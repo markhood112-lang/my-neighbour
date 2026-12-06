@@ -1,0 +1,575 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#d71920">
+<title>MY Neighbour | Welcome</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f7f7f7;
+    color: #252525;
+    min-height: 100vh;
+}
+
+header {
+    height: 68px;
+    padding: 0 6%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fff;
+    border-bottom: 1px solid #eee;
+    position: relative;
+    z-index: 2;
+}
+
+.logo {
+    font-size: 24px;
+    font-weight: 800;
+    color: #d71920;
+    letter-spacing: -.7px;
+}
+
+.logo span {
+    color: #222;
+}
+
+.header-link {
+    text-decoration: none;
+    color: #d71920;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+main {
+    min-height: calc(100vh - 125px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 30px 18px;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+}
+
+main::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(
+            rgba(255,255,255,.38),
+            rgba(255,255,255,.38)
+        ),
+        url("20261205_233757.gif");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    z-index: -1;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 460px;
+    background: rgba(255,255,255,.97);
+    padding: 30px;
+    border: 1px solid rgba(255,255,255,.8);
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.18);
+    backdrop-filter: blur(5px);
+}
+
+.auth-card h2 {
+    font-size: 27px;
+    letter-spacing: -.5px;
+    margin-bottom: 7px;
+    text-align: center;
+}
+
+.subtitle {
+    color: #777;
+    font-size: 13px;
+    text-align: center;
+    margin-bottom: 22px;
+    line-height: 1.5;
+}
+
+.field {
+    margin-bottom: 13px;
+}
+
+.field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.field input {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+    outline: none;
+    font-size: 13px;
+    background: #fff;
+}
+
+.field input:focus {
+    border-color: #d71920;
+    box-shadow: 0 0 0 2px rgba(215,25,32,.07);
+}
+
+.password-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.password-box input {
+    padding-right: 48px;
+}
+
+.eye-btn {
+    position: absolute;
+    right: 9px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 18px;
+    padding: 5px;
+}
+
+.password-message {
+    display: block;
+    font-size: 11px;
+    margin-top: 5px;
+}
+
+.submit-btn {
+    width: 100%;
+    height: 46px;
+    border: none;
+    border-radius: 7px;
+    background: #d71920;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 5px;
+}
+
+.submit-btn:hover {
+    background: #b9141b;
+}
+
+.forgot {
+    display: block;
+    text-align: right;
+    color: #d71920;
+    text-decoration: none;
+    font-size: 12px;
+    margin: 0 0 15px;
+}
+
+.switch-auth {
+    text-align: center;
+    font-size: 13px;
+    color: #777;
+    margin-top: 19px;
+}
+
+.switch-auth button {
+    border: none;
+    background: none;
+    color: #d71920;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.status-message {
+    font-size: 12px;
+    line-height: 1.5;
+    margin: 9px 0;
+    text-align: center;
+}
+
+.hidden {
+    display: none !important;
+}
+
+footer {
+    border-top: 1px solid #eee;
+    background: #fff;
+    text-align: center;
+    padding: 15px;
+    color: #888;
+    font-size: 11px;
+    position: relative;
+    z-index: 2;
+}
+
+/* COMPACT MOBILE DESIGN */
+@media(max-width: 480px) {
+    header {
+        height: 58px;
+        padding: 0 16px;
+    }
+
+    .logo {
+        font-size: 21px;
+    }
+
+    .header-link {
+        font-size: 13px;
+    }
+
+    main {
+        min-height: calc(100vh - 105px);
+        padding: 14px 12px;
+        align-items: flex-start;
+    }
+
+    .auth-card {
+        max-width: 380px;
+        padding: 18px 16px;
+        border-radius: 11px;
+    }
+
+    .auth-card h2 {
+        font-size: 22px;
+        margin-bottom: 5px;
+    }
+
+    .subtitle {
+        font-size: 12px;
+        margin-bottom: 15px;
+    }
+
+    .field {
+        margin-bottom: 10px;
+    }
+
+    .field label {
+        font-size: 11px;
+        margin-bottom: 5px;
+    }
+
+    .field input {
+        height: 39px;
+        font-size: 12px;
+    }
+
+    .eye-btn {
+        font-size: 16px;
+    }
+
+    .submit-btn {
+        height: 42px;
+        font-size: 13px;
+    }
+
+    .switch-auth {
+        margin-top: 14px;
+        font-size: 12px;
+    }
+
+    .switch-auth button {
+        font-size: 12px;
+    }
+
+    .forgot {
+        margin-bottom: 11px;
+    }
+
+    footer {
+        padding: 12px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">MY <span>Neighbour</span></div>
+    <a href="#" class="header-link" id="headerAction">Sign In</a>
+</header>
+
+<main>
+
+    <section class="auth-card">
+
+        <!-- SIGN UP FORM -->
+
+        <div id="signupPanel">
+
+            <h2>Create Your Account</h2>
+
+            <p class="subtitle">
+                Join MY Neighbour and connect with your community.
+            </p>
+
+            <form id="signupForm">
+
+                <div class="field">
+                    <label for="fullName">Full Name</label>
+                    <input type="text" id="fullName"
+                        placeholder="Enter your full name"
+                        autocomplete="name" required>
+                </div>
+
+                <div class="field">
+                    <label for="phone">Phone Number</label>
+                    <input type="tel" id="phone"
+                        placeholder="08012345678"
+                        autocomplete="tel" required>
+                </div>
+
+                <div class="field">
+                    <label for="signupEmail">Email Address</label>
+                    <input type="email" id="signupEmail"
+                        placeholder="Enter your email"
+                        autocomplete="email" required>
+                </div>
+
+                <div class="field">
+                    <label for="signupPassword">Password</label>
+
+                    <div class="password-box">
+                        <input type="password" id="signupPassword"
+                            minlength="8"
+                            placeholder="Create a password"
+                            autocomplete="new-password" required>
+
+                        <button type="button" class="eye-btn"
+                            onclick="togglePassword('signupPassword', this)"
+                            aria-label="Show password">👁</button>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="confirmPassword">Confirm Password</label>
+
+                    <div class="password-box">
+                        <input type="password" id="confirmPassword"
+                            minlength="8"
+                            placeholder="Enter password again"
+                            autocomplete="new-password" required>
+
+                        <button type="button" class="eye-btn"
+                            onclick="togglePassword('confirmPassword', this)"
+                            aria-label="Show confirm password">👁</button>
+                    </div>
+
+                    <small id="passwordMessage"
+                        class="password-message"></small>
+                </div>
+
+                <div id="signupStatus" class="status-message"></div>
+
+                <button type="submit" class="submit-btn">
+                    Create My Account
+                </button>
+
+            </form>
+
+            <div class="switch-auth">
+                Already have an account?
+                <button type="button" onclick="showSignin()">
+                    Sign In
+                </button>
+            </div>
+
+        </div>
+
+        <!-- SIGN IN FORM -->
+
+        <div id="signinPanel" class="hidden">
+
+            <h2>Welcome Back!</h2>
+
+            <p class="subtitle">
+                Sign in to continue to MY Neighbour.
+            </p>
+
+            <form id="signinForm">
+
+                <div class="field">
+                    <label for="signinEmail">Email Address</label>
+                    <input type="email" id="signinEmail"
+                        placeholder="Enter your registered email"
+                        autocomplete="email" required>
+                </div>
+
+                <div class="field">
+                    <label for="signinPassword">Password</label>
+
+                    <div class="password-box">
+                        <input type="password" id="signinPassword"
+                            placeholder="Enter your password"
+                            autocomplete="current-password" required>
+
+                        <button type="button" class="eye-btn"
+                            onclick="togglePassword('signinPassword', this)"
+                            aria-label="Show password">👁</button>
+                    </div>
+                </div>
+
+                <a href="#" class="forgot" id="forgotPassword">
+                    Forgot Password?
+                </a>
+
+                <div id="signinStatus" class="status-message"></div>
+
+                <button type="submit" class="submit-btn">
+                    Sign In
+                </button>
+
+            </form>
+
+            <div class="switch-auth">
+                Don't have an account?
+                <button type="button" onclick="showSignup()">
+                    Create Account
+                </button>
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+<footer>
+    MY Neighbour © 2026 · Everything Around You.
+</footer>
+
+<script>
+
+// SWITCH BETWEEN SIGNUP AND SIGNIN
+
+function showSignin() {
+    document.getElementById("signupPanel").classList.add("hidden");
+    document.getElementById("signinPanel").classList.remove("hidden");
+    document.getElementById("headerAction").textContent = "Create Account";
+    window.scrollTo(0, 0);
+}
+
+function showSignup() {
+    document.getElementById("signinPanel").classList.add("hidden");
+    document.getElementById("signupPanel").classList.remove("hidden");
+    document.getElementById("headerAction").textContent = "Sign In";
+    window.scrollTo(0, 0);
+}
+
+document.getElementById("headerAction").addEventListener("click", function(event) {
+    event.preventDefault();
+
+    if (document.getElementById("signupPanel").classList.contains("hidden")) {
+        showSignup();
+    } else {
+        showSignin();
+    }
+});
+
+// SHOW AND HIDE PASSWORD
+
+function togglePassword(inputId, button) {
+    const input = document.getElementById(inputId);
+
+    if (input.type === "password") {
+        input.type = "text";
+        button.textContent = "🙈";
+        button.setAttribute("aria-label", "Hide password");
+    } else {
+        input.type = "password";
+        button.textContent = "👁";
+        button.setAttribute("aria-label", "Show password");
+    }
+}
+
+// PASSWORD MATCHING
+
+const signupPassword = document.getElementById("signupPassword");
+const confirmPassword = document.getElementById("confirmPassword");
+const passwordMessage = document.getElementById("passwordMessage");
+
+function checkPasswords() {
+    if (!confirmPassword.value) {
+        passwordMessage.textContent = "";
+        return;
+    }
+
+    if (signupPassword.value === confirmPassword.value) {
+        passwordMessage.textContent = "✓ Passwords match";
+        passwordMessage.style.color = "green";
+    } else {
+        passwordMessage.textContent = "✕ Passwords do not match";
+        passwordMessage.style.color = "#d71920";
+    }
+}
+
+signupPassword.addEventListener("input", checkPasswords);
+confirmPassword.addEventListener("input", checkPasswords);
+
+// SIGNUP VALIDATION PREVIEW
+
+document.getElementById("signupForm").addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    const status = document.getElementById("signupStatus");
+
+    if (signupPassword.value.length < 8) {
+        status.style.color = "#d71920";
+        status.textContent = "Password must contain at least 8 characters.";
+        return;
+    }
+
+    if (signupPassword.value !== confirmPassword.value) {
+        status.style.color = "#d71920";
+        status.textContent = "Your passwords do not match.";
+        return;
+    }
+
+    status.style.color = "green";
+    status.textContent =
+        "Password verified! Account registration will be connected next.";
+});
+
+// SIGNIN PREVIEW
+
+document.getElementById("signinForm").addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    document.getElementById("signinStatus").style.color = "#d71920";
+    document.getElementById("signinStatus").textContent =
+        "Sign in will be activated after connecting MY Neighbour to Supabase.";
+});
+
+// FORGOT PASSWORD PREVIEW
+
+document.getElementById("forgotPassword").addEventListener("click", function(event) {
+    event.preventDefault();
+
+    document.getElementById("signinStatus").style.color = "#d71920";
+    document.getElementById("signinStatus").textContent =
+        "Password recovery will be activated after connecting Supabase.";
+});
+
+</script>
+
+</body>
+</html>
