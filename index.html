@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,297 +7,56 @@
 <title>MY Neighbour | Welcome</title>
 
 <style>
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
-
-body {
-    font-family: Arial, Helvetica, sans-serif;
-    background: #f7f7f7;
-    color: #252525;
-    min-height: 100vh;
-}
-
-header {
-    height: 68px;
-    padding: 0 6%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: #fff;
-    border-bottom: 1px solid #eee;
-    position: relative;
-    z-index: 2;
-}
-
-.logo {
-    font-size: 24px;
-    font-weight: 800;
-    color: #d71920;
-    letter-spacing: -.7px;
-}
-
-.logo span {
-    color: #222;
-}
-
-.header-link {
-    text-decoration: none;
-    color: #d71920;
-    font-size: 14px;
-    font-weight: 700;
-}
-
-main {
-    min-height: calc(100vh - 125px);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 30px 18px;
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-}
-
-main::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image:
-        linear-gradient(
-            rgba(255,255,255,.38),
-            rgba(255,255,255,.38)
-        ),
-        url("20261205_233757.gif");
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    z-index: -1;
-}
-
-.auth-card {
-    width: 100%;
-    max-width: 460px;
-    background: rgba(255,255,255,.97);
-    padding: 30px;
-    border: 1px solid rgba(255,255,255,.8);
-    border-radius: 14px;
-    box-shadow: 0 12px 40px rgba(0,0,0,.18);
-    backdrop-filter: blur(5px);
-}
-
-.auth-card h2 {
-    font-size: 27px;
-    letter-spacing: -.5px;
-    margin-bottom: 7px;
-    text-align: center;
-}
-
-.subtitle {
-    color: #777;
-    font-size: 13px;
-    text-align: center;
-    margin-bottom: 22px;
-    line-height: 1.5;
-}
-
-.field {
-    margin-bottom: 13px;
-}
-
-.field label {
-    display: block;
-    font-size: 12px;
-    font-weight: 700;
-    margin-bottom: 6px;
-}
-
-.field input {
-    width: 100%;
-    height: 44px;
-    padding: 0 12px;
-    border: 1px solid #ddd;
-    border-radius: 7px;
-    outline: none;
-    font-size: 13px;
-    background: #fff;
-}
-
-.field input:focus {
-    border-color: #d71920;
-    box-shadow: 0 0 0 2px rgba(215,25,32,.07);
-}
-
-.password-box {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.password-box input {
-    padding-right: 48px;
-}
-
-.eye-btn {
-    position: absolute;
-    right: 9px;
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    font-size: 18px;
-    padding: 5px;
-}
-
-.password-message {
-    display: block;
-    font-size: 11px;
-    margin-top: 5px;
-}
-
-.submit-btn {
-    width: 100%;
-    height: 46px;
-    border: none;
-    border-radius: 7px;
-    background: #d71920;
-    color: #fff;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-    margin-top: 5px;
-}
-
-.submit-btn:hover {
-    background: #b9141b;
-}
-
-.forgot {
-    display: block;
-    text-align: right;
-    color: #d71920;
-    text-decoration: none;
-    font-size: 12px;
-    margin: 0 0 15px;
-}
-
-.switch-auth {
-    text-align: center;
-    font-size: 13px;
-    color: #777;
-    margin-top: 19px;
-}
-
-.switch-auth button {
-    border: none;
-    background: none;
-    color: #d71920;
-    font-weight: 700;
-    cursor: pointer;
-    font-size: 13px;
-}
-
-.status-message {
-    font-size: 12px;
-    line-height: 1.5;
-    margin: 9px 0;
-    text-align: center;
-}
-
-.hidden {
-    display: none !important;
-}
-
-footer {
-    border-top: 1px solid #eee;
-    background: #fff;
-    text-align: center;
-    padding: 15px;
-    color: #888;
-    font-size: 11px;
-    position: relative;
-    z-index: 2;
-}
-
-/* COMPACT MOBILE DESIGN */
-@media(max-width: 480px) {
-    header {
-        height: 58px;
-        padding: 0 16px;
-    }
-
-    .logo {
-        font-size: 21px;
-    }
-
-    .header-link {
-        font-size: 13px;
-    }
-
-    main {
-        min-height: calc(100vh - 105px);
-        padding: 14px 12px;
-        align-items: flex-start;
-    }
-
-    .auth-card {
-        max-width: 380px;
-        padding: 18px 16px;
-        border-radius: 11px;
-    }
-
-    .auth-card h2 {
-        font-size: 22px;
-        margin-bottom: 5px;
-    }
-
-    .subtitle {
-        font-size: 12px;
-        margin-bottom: 15px;
-    }
-
-    .field {
-        margin-bottom: 10px;
-    }
-
-    .field label {
-        font-size: 11px;
-        margin-bottom: 5px;
-    }
-
-    .field input {
-        height: 39px;
-        font-size: 12px;
-    }
-
-    .eye-btn {
-        font-size: 16px;
-    }
-
-    .submit-btn {
-        height: 42px;
-        font-size: 13px;
-    }
-
-    .switch-auth {
-        margin-top: 14px;
-        font-size: 12px;
-    }
-
-    .switch-auth button {
-        font-size: 12px;
-    }
-
-    .forgot {
-        margin-bottom: 11px;
-    }
-
-    footer {
-        padding: 12px;
-    }
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,Helvetica,sans-serif;background:#f7f7f7;color:#252525;min-height:100vh}
+header{height:68px;padding:0 6%;display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid #eee;position:relative;z-index:2}
+.logo{font-size:24px;font-weight:800;color:#d71920;letter-spacing:-.7px}
+.logo span{color:#222}
+.header-link{text-decoration:none;color:#d71920;font-size:14px;font-weight:700}
+main{min-height:calc(100vh - 125px);display:flex;justify-content:center;align-items:center;padding:30px 18px;position:relative;isolation:isolate;overflow:hidden}
+main::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.38),rgba(255,255,255,.38)),url("20261205_233757.gif");background-size:cover;background-position:center;background-repeat:no-repeat;z-index:-1}
+.auth-card{width:100%;max-width:460px;background:rgba(255,255,255,.97);padding:30px;border:1px solid rgba(255,255,255,.8);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.18);backdrop-filter:blur(5px)}
+.auth-card h2{font-size:27px;letter-spacing:-.5px;margin-bottom:7px;text-align:center}
+.subtitle{color:#777;font-size:13px;text-align:center;margin-bottom:22px;line-height:1.5}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}
+.field input{width:100%;height:44px;padding:0 12px;border:1px solid #ddd;border-radius:7px;outline:none;font-size:13px;background:#fff}
+.field input:focus{border-color:#d71920;box-shadow:0 0 0 2px rgba(215,25,32,.07)}
+.password-box{position:relative;display:flex;align-items:center}
+.password-box input{padding-right:48px}
+.eye-btn{position:absolute;right:9px;border:none;background:transparent;cursor:pointer;font-size:18px;padding:5px}
+.password-message{display:block;font-size:11px;margin-top:5px}
+.submit-btn{width:100%;height:46px;border:none;border-radius:7px;background:#d71920;color:#fff;font-size:14px;font-weight:700;cursor:pointer;margin-top:5px}
+.submit-btn:hover{background:#b9141b}
+.submit-btn:disabled{opacity:.65;cursor:not-allowed}
+.forgot{display:block;text-align:right;color:#d71920;text-decoration:none;font-size:12px;margin:0 0 15px}
+.switch-auth{text-align:center;font-size:13px;color:#777;margin-top:19px}
+.switch-auth button{border:none;background:none;color:#d71920;font-weight:700;cursor:pointer;font-size:13px}
+.status-message{font-size:12px;line-height:1.5;margin:9px 0;text-align:center;overflow-wrap:anywhere}
+.hidden{display:none!important}
+footer{border-top:1px solid #eee;background:#fff;text-align:center;padding:15px;color:#888;font-size:11px;position:relative;z-index:2}
+@media(max-width:480px){
+header{height:58px;padding:0 16px}
+.logo{font-size:21px}
+.header-link{font-size:13px}
+main{min-height:calc(100vh - 105px);padding:14px 12px;align-items:flex-start}
+.auth-card{max-width:380px;padding:18px 16px;border-radius:11px}
+.auth-card h2{font-size:22px;margin-bottom:5px}
+.subtitle{font-size:12px;margin-bottom:15px}
+.field{margin-bottom:10px}
+.field label{font-size:11px;margin-bottom:5px}
+.field input{height:39px;font-size:12px}
+.eye-btn{font-size:16px}
+.submit-btn{height:42px;font-size:13px}
+.switch-auth{margin-top:14px;font-size:12px}
+.switch-auth button{font-size:12px}
+.forgot{margin-bottom:11px}
+footer{padding:12px}
 }
 </style>
+
+<!-- Supabase library -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 
 <body>
@@ -309,200 +67,190 @@ footer {
 </header>
 
 <main>
+<section class="auth-card">
 
-    <section class="auth-card">
+    <!-- SIGN UP -->
+    <div id="signupPanel">
+        <h2>Create Your Account</h2>
+        <p class="subtitle">Join MY Neighbour and connect with your community.</p>
 
-        <!-- SIGN UP FORM -->
-
-        <div id="signupPanel">
-
-            <h2>Create Your Account</h2>
-
-            <p class="subtitle">
-                Join MY Neighbour and connect with your community.
-            </p>
-
-            <form id="signupForm">
-
-                <div class="field">
-                    <label for="fullName">Full Name</label>
-                    <input type="text" id="fullName"
-                        placeholder="Enter your full name"
-                        autocomplete="name" required>
-                </div>
-
-                <div class="field">
-                    <label for="phone">Phone Number</label>
-                    <input type="tel" id="phone"
-                        placeholder="08012345678"
-                        autocomplete="tel" required>
-                </div>
-
-                <div class="field">
-                    <label for="signupEmail">Email Address</label>
-                    <input type="email" id="signupEmail"
-                        placeholder="Enter your email"
-                        autocomplete="email" required>
-                </div>
-
-                <div class="field">
-                    <label for="signupPassword">Password</label>
-
-                    <div class="password-box">
-                        <input type="password" id="signupPassword"
-                            minlength="8"
-                            placeholder="Create a password"
-                            autocomplete="new-password" required>
-
-                        <button type="button" class="eye-btn"
-                            onclick="togglePassword('signupPassword', this)"
-                            aria-label="Show password">👁</button>
-                    </div>
-                </div>
-
-                <div class="field">
-                    <label for="confirmPassword">Confirm Password</label>
-
-                    <div class="password-box">
-                        <input type="password" id="confirmPassword"
-                            minlength="8"
-                            placeholder="Enter password again"
-                            autocomplete="new-password" required>
-
-                        <button type="button" class="eye-btn"
-                            onclick="togglePassword('confirmPassword', this)"
-                            aria-label="Show confirm password">👁</button>
-                    </div>
-
-                    <small id="passwordMessage"
-                        class="password-message"></small>
-                </div>
-
-                <div id="signupStatus" class="status-message"></div>
-
-                <button type="submit" class="submit-btn">
-                    Create My Account
-                </button>
-
-            </form>
-
-            <div class="switch-auth">
-                Already have an account?
-                <button type="button" onclick="showSignin()">
-                    Sign In
-                </button>
+        <form id="signupForm">
+            <div class="field">
+                <label for="fullName">Full Name</label>
+                <input type="text" id="fullName" placeholder="Enter your full name" autocomplete="name" required>
             </div>
 
-        </div>
-
-        <!-- SIGN IN FORM -->
-
-        <div id="signinPanel" class="hidden">
-
-            <h2>Welcome Back!</h2>
-
-            <p class="subtitle">
-                Sign in to continue to MY Neighbour.
-            </p>
-
-            <form id="signinForm">
-
-                <div class="field">
-                    <label for="signinEmail">Email Address</label>
-                    <input type="email" id="signinEmail"
-                        placeholder="Enter your registered email"
-                        autocomplete="email" required>
-                </div>
-
-                <div class="field">
-                    <label for="signinPassword">Password</label>
-
-                    <div class="password-box">
-                        <input type="password" id="signinPassword"
-                            placeholder="Enter your password"
-                            autocomplete="current-password" required>
-
-                        <button type="button" class="eye-btn"
-                            onclick="togglePassword('signinPassword', this)"
-                            aria-label="Show password">👁</button>
-                    </div>
-                </div>
-
-                <a href="#" class="forgot" id="forgotPassword">
-                    Forgot Password?
-                </a>
-
-                <div id="signinStatus" class="status-message"></div>
-
-                <button type="submit" class="submit-btn">
-                    Sign In
-                </button>
-
-            </form>
-
-            <div class="switch-auth">
-                Don't have an account?
-                <button type="button" onclick="showSignup()">
-                    Create Account
-                </button>
+            <div class="field">
+                <label for="phone">Phone Number</label>
+                <input type="tel" id="phone" placeholder="08012345678" autocomplete="tel" required>
             </div>
 
+            <div class="field">
+                <label for="signupEmail">Email Address</label>
+                <input type="email" id="signupEmail" placeholder="Enter your email" autocomplete="email" required>
+            </div>
+
+            <div class="field">
+                <label for="signupPassword">Password</label>
+                <div class="password-box">
+                    <input type="password" id="signupPassword" minlength="8" placeholder="Create a password" autocomplete="new-password" required>
+                    <button type="button" class="eye-btn" onclick="togglePassword('signupPassword',this)">👁</button>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="confirmPassword">Confirm Password</label>
+                <div class="password-box">
+                    <input type="password" id="confirmPassword" minlength="8" placeholder="Enter password again" autocomplete="new-password" required>
+                    <button type="button" class="eye-btn" onclick="togglePassword('confirmPassword',this)">👁</button>
+                </div>
+                <small id="passwordMessage" class="password-message"></small>
+            </div>
+
+            <div id="signupStatus" class="status-message" role="status"></div>
+            <button type="submit" class="submit-btn" id="signupButton">Create My Account</button>
+        </form>
+
+        <div class="switch-auth">
+            Already have an account?
+            <button type="button" onclick="showSignin()">Sign In</button>
         </div>
+    </div>
 
-    </section>
+    <!-- SIGN IN -->
+    <div id="signinPanel" class="hidden">
+        <h2>Welcome Back!</h2>
+        <p class="subtitle">Sign in to continue to MY Neighbour.</p>
 
+        <form id="signinForm">
+            <div class="field">
+                <label for="signinEmail">Email Address</label>
+                <input type="email" id="signinEmail" placeholder="Enter your registered email" autocomplete="email" required>
+            </div>
+
+            <div class="field">
+                <label for="signinPassword">Password</label>
+                <div class="password-box">
+                    <input type="password" id="signinPassword" placeholder="Enter your password" autocomplete="current-password" required>
+                    <button type="button" class="eye-btn" onclick="togglePassword('signinPassword',this)">👁</button>
+                </div>
+            </div>
+
+            <a href="#" class="forgot" id="forgotPassword">Forgot Password?</a>
+            <div id="signinStatus" class="status-message" role="status"></div>
+            <button type="submit" class="submit-btn" id="signinButton">Sign In</button>
+        </form>
+
+        <div class="switch-auth">
+            Don't have an account?
+            <button type="button" onclick="showSignup()">Create Account</button>
+        </div>
+    </div>
+
+    <!-- PASSWORD RESET -->
+    <div id="resetPanel" class="hidden">
+        <h2>Reset Password</h2>
+        <p class="subtitle">Enter your new password below.</p>
+
+        <form id="resetForm">
+            <div class="field">
+                <label for="newPassword">New Password</label>
+                <div class="password-box">
+                    <input type="password" id="newPassword" minlength="8" autocomplete="new-password" required>
+                    <button type="button" class="eye-btn" onclick="togglePassword('newPassword',this)">👁</button>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="newPasswordConfirm">Confirm New Password</label>
+                <input type="password" id="newPasswordConfirm" minlength="8" autocomplete="new-password" required>
+            </div>
+
+            <div id="resetStatus" class="status-message" role="status"></div>
+            <button type="submit" class="submit-btn" id="resetButton">Update Password</button>
+        </form>
+    </div>
+
+</section>
 </main>
 
-<footer>
-    MY Neighbour © 2026 · Everything Around You.
-</footer>
+<footer>MY Neighbour © 2026 · Everything Around You.</footer>
 
 <script>
+// SUPABASE CONNECTION
+const SUPABASE_URL = "https://dckotrwpcxeckldklrbf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_HCdGDhutLB4HSVr-lZ_cQw_iqA3daAj";
 
-// SWITCH BETWEEN SIGNUP AND SIGNIN
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+const SITE_URL = "https://my-neighbour.pages.dev";
+
+// PANEL SWITCHING
+function hidePanels() {
+    ["signupPanel","signinPanel","resetPanel"].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+    });
+}
 
 function showSignin() {
-    document.getElementById("signupPanel").classList.add("hidden");
+    hidePanels();
     document.getElementById("signinPanel").classList.remove("hidden");
     document.getElementById("headerAction").textContent = "Create Account";
-    window.scrollTo(0, 0);
+    window.scrollTo(0,0);
 }
 
 function showSignup() {
-    document.getElementById("signinPanel").classList.add("hidden");
+    hidePanels();
     document.getElementById("signupPanel").classList.remove("hidden");
     document.getElementById("headerAction").textContent = "Sign In";
-    window.scrollTo(0, 0);
+    window.scrollTo(0,0);
 }
 
-document.getElementById("headerAction").addEventListener("click", function(event) {
-    event.preventDefault();
+function showReset() {
+    hidePanels();
+    document.getElementById("resetPanel").classList.remove("hidden");
+    document.getElementById("headerAction").textContent = "Password Reset";
+    window.scrollTo(0,0);
+}
 
-    if (document.getElementById("signupPanel").classList.contains("hidden")) {
-        showSignup();
-    } else {
+document.getElementById("headerAction").addEventListener("click",function(event){
+    event.preventDefault();
+    if (!document.getElementById("signupPanel").classList.contains("hidden")) {
         showSignin();
+    } else {
+        showSignup();
     }
 });
 
-// SHOW AND HIDE PASSWORD
-
-function togglePassword(inputId, button) {
+// PASSWORD VISIBILITY
+function togglePassword(inputId,button) {
     const input = document.getElementById(inputId);
-
     if (input.type === "password") {
         input.type = "text";
         button.textContent = "🙈";
-        button.setAttribute("aria-label", "Hide password");
     } else {
         input.type = "password";
         button.textContent = "👁";
-        button.setAttribute("aria-label", "Show password");
     }
 }
 
-// PASSWORD MATCHING
+// STATUS DISPLAY
+function showStatus(id,message,success=false) {
+    const element = document.getElementById(id);
+    element.textContent = message;
+    element.style.color = success ? "green" : "#d71920";
+}
 
+function setLoading(buttonId,loading,label) {
+    const button = document.getElementById(buttonId);
+    button.disabled = loading;
+    button.textContent = loading ? "Please wait..." : label;
+}
+
+// PASSWORD MATCH
 const signupPassword = document.getElementById("signupPassword");
 const confirmPassword = document.getElementById("confirmPassword");
 const passwordMessage = document.getElementById("passwordMessage");
@@ -522,52 +270,172 @@ function checkPasswords() {
     }
 }
 
-signupPassword.addEventListener("input", checkPasswords);
-confirmPassword.addEventListener("input", checkPasswords);
+signupPassword.addEventListener("input",checkPasswords);
+confirmPassword.addEventListener("input",checkPasswords);
 
-// SIGNUP VALIDATION PREVIEW
-
-document.getElementById("signupForm").addEventListener("submit", function(event) {
+// CREATE ACCOUNT
+document.getElementById("signupForm").addEventListener("submit",async function(event){
     event.preventDefault();
 
-    const status = document.getElementById("signupStatus");
+    const fullName = document.getElementById("fullName").value.trim();
+    const phone = document.getElementById("phone").value.trim();
+    const email = document.getElementById("signupEmail").value.trim();
+    const password = signupPassword.value;
+    const confirm = confirmPassword.value;
 
-    if (signupPassword.value.length < 8) {
-        status.style.color = "#d71920";
-        status.textContent = "Password must contain at least 8 characters.";
+    if (password.length < 8) {
+        showStatus("signupStatus","Password must contain at least 8 characters.");
         return;
     }
 
-    if (signupPassword.value !== confirmPassword.value) {
-        status.style.color = "#d71920";
-        status.textContent = "Your passwords do not match.";
+    if (password !== confirm) {
+        showStatus("signupStatus","Your passwords do not match.");
         return;
     }
 
-    status.style.color = "green";
-    status.textContent =
-        "Password verified! Account registration will be connected next.";
+    setLoading("signupButton",true,"Create My Account");
+
+    try {
+        const {data,error} = await supabaseClient.auth.signUp({
+            email: email,
+            password: password,
+            options: {
+                emailRedirectTo: SITE_URL,
+                data: {
+                    full_name: fullName,
+                    phone: phone
+                }
+            }
+        });
+
+        if (error) throw error;
+
+        if (data.session) {
+            showStatus("signupStatus","Your account has been created and you are signed in.",true);
+        } else {
+            showStatus("signupStatus","Registration successful! Please check your email and click the confirmation link before signing in.",true);
+        }
+
+        document.getElementById("signupForm").reset();
+        passwordMessage.textContent = "";
+
+    } catch(error) {
+        showStatus("signupStatus",error.message || "Registration failed. Please try again.");
+    } finally {
+        setLoading("signupButton",false,"Create My Account");
+    }
 });
 
-// SIGNIN PREVIEW
-
-document.getElementById("signinForm").addEventListener("submit", function(event) {
+// SIGN IN
+document.getElementById("signinForm").addEventListener("submit",async function(event){
     event.preventDefault();
 
-    document.getElementById("signinStatus").style.color = "#d71920";
-    document.getElementById("signinStatus").textContent =
-        "Sign in will be activated after connecting MY Neighbour to Supabase.";
+    const email = document.getElementById("signinEmail").value.trim();
+    const password = document.getElementById("signinPassword").value;
+
+    setLoading("signinButton",true,"Sign In");
+
+    try {
+        const {data,error} = await supabaseClient.auth.signInWithPassword({
+            email: email,
+            password: password
+        });
+
+        if (error) throw error;
+
+        showStatus("signinStatus","Sign-in successful! Your account is authenticated.",true);
+        document.getElementById("signinForm").reset();
+
+    } catch(error) {
+        showStatus("signinStatus",error.message || "Sign-in failed. Check your email and password.");
+    } finally {
+        setLoading("signinButton",false,"Sign In");
+    }
 });
 
-// FORGOT PASSWORD PREVIEW
-
-document.getElementById("forgotPassword").addEventListener("click", function(event) {
+// FORGOT PASSWORD
+document.getElementById("forgotPassword").addEventListener("click",async function(event){
     event.preventDefault();
 
-    document.getElementById("signinStatus").style.color = "#d71920";
-    document.getElementById("signinStatus").textContent =
-        "Password recovery will be activated after connecting Supabase.";
+    const email = document.getElementById("signinEmail").value.trim();
+
+    if (!email) {
+        showStatus("signinStatus","Please enter your email address first.");
+        document.getElementById("signinEmail").focus();
+        return;
+    }
+
+    showStatus("signinStatus","Sending password reset email...",true);
+
+    try {
+        const {error} = await supabaseClient.auth.resetPasswordForEmail(email,{
+            redirectTo: SITE_URL
+        });
+
+        if (error) throw error;
+
+        showStatus("signinStatus","If an account exists for this email, a password reset link has been sent. Check your inbox.",true);
+
+    } catch(error) {
+        showStatus("signinStatus",error.message || "Could not send password reset email.");
+    }
 });
+
+// HANDLE PASSWORD RECOVERY LINK
+supabaseClient.auth.onAuthStateChange((event) => {
+    if (event === "PASSWORD_RECOVERY") {
+        showReset();
+        showStatus("resetStatus","Enter your new password.");
+    }
+});
+
+// SAVE NEW PASSWORD
+document.getElementById("resetForm").addEventListener("submit",async function(event){
+    event.preventDefault();
+
+    const password = document.getElementById("newPassword").value;
+    const confirm = document.getElementById("newPasswordConfirm").value;
+
+    if (password.length < 8) {
+        showStatus("resetStatus","Password must contain at least 8 characters.");
+        return;
+    }
+
+    if (password !== confirm) {
+        showStatus("resetStatus","The passwords do not match.");
+        return;
+    }
+
+    setLoading("resetButton",true,"Update Password");
+
+    try {
+        const {error} = await supabaseClient.auth.updateUser({
+            password: password
+        });
+
+        if (error) throw error;
+
+        showStatus("resetStatus","Your password has been updated successfully. You can now sign in.",true);
+        document.getElementById("resetForm").reset();
+
+        await supabaseClient.auth.signOut();
+
+        setTimeout(showSignin,2000);
+
+    } catch(error) {
+        showStatus("resetStatus",error.message || "Password update failed. Please try again.");
+    } finally {
+        setLoading("resetButton",false,"Update Password");
+    }
+});
+
+// IF A PASSWORD RECOVERY LINK OPENS THIS PAGE
+(async function checkRecoverySession(){
+    const {data} = await supabaseClient.auth.getSession();
+    if (data.session && window.location.hash.includes("type=recovery")) {
+        showReset();
+    }
+})();
 
 </script>
 
