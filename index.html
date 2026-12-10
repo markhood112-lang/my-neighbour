@@ -384,7 +384,7 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
                     neighbourhood: neighbourhood,
                     phone: phone,
                     phone_verified: false,
-                    membership_status: "pending"
+                    membership_status: "active"
                 }
             }
         });
@@ -395,7 +395,7 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
             window.location.replace("member.html");
             return;
         } else {
-            showStatus("signupStatus","Registration successful! Please check your email and click the confirmation link before signing in.",true);
+            showStatus("signupStatus","Registration submitted. If your account was not signed in automatically, return to the sign-in form and sign in with your email and password.",true);
             document.getElementById("signupForm").reset();
             passwordMessage.textContent = "";
         }
