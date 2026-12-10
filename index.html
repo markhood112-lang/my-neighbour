@@ -21,7 +21,11 @@ main::before{content:"";position:absolute;inset:0;background-image:linear-gradie
 .field{margin-bottom:13px}
 .field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}
 .field input,.field select{width:100%;height:44px;padding:0 12px;border:1px solid #ddd;border-radius:7px;outline:none;font-size:13px;background:#fff}
+.sex-options{display:flex;align-items:center;gap:22px;min-height:44px;padding:0 12px;border:1px solid #ddd;border-radius:7px;background:#fff}
+.sex-option{display:inline-flex;align-items:center;gap:7px;font-size:13px;cursor:pointer}
+.sex-option input{width:16px;height:16px;margin:0;accent-color:#d71920;cursor:pointer}
 .field input:focus,.field select:focus{border-color:#d71920;box-shadow:0 0 0 2px rgba(215,25,32,.07)}
+.sex-options:focus-within{border-color:#d71920;box-shadow:0 0 0 2px rgba(215,25,32,.07)}
 .password-box{position:relative;display:flex;align-items:center}
 .password-box input{padding-right:48px}
 .eye-btn{position:absolute;right:9px;border:none;background:transparent;cursor:pointer;font-size:18px;padding:5px}
@@ -46,6 +50,8 @@ main{min-height:calc(100vh - 105px);padding:14px 12px;align-items:flex-start}
 .field{margin-bottom:10px}
 .field label{font-size:11px;margin-bottom:5px}
 .field input,.field select{height:39px;font-size:12px}
+.sex-options{min-height:39px;gap:20px}
+.sex-option{font-size:12px}
 .eye-btn{font-size:16px}
 .submit-btn{height:42px;font-size:13px}
 .switch-auth{margin-top:14px;font-size:12px}
@@ -91,12 +97,11 @@ footer{padding:12px}
             </div>
 
             <div class="field">
-                <label for="sex">Sex</label>
-                <select id="sex" required>
-                    <option value="">Select sex</option>
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
-                </select>
+                <label>Sex</label>
+                <div class="sex-options" role="radiogroup" aria-label="Sex">
+                    <label class="sex-option"><input type="radio" name="sex" value="male" required> Male</label>
+                    <label class="sex-option"><input type="radio" name="sex" value="female" required> Female</label>
+                </div>
             </div>
 
             <div class="field">
@@ -329,7 +334,7 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
     const fullName = document.getElementById("fullName").value.trim();
     const username = document.getElementById("username").value.trim();
     const dateOfBirth = document.getElementById("dateOfBirth").value;
-    const sex = document.getElementById("sex").value;
+    const sex = document.querySelector('input[name="sex"]:checked')?.value || "";
     const neighbourhood = document.getElementById("neighbourhood").value.trim();
     const rawPhone = document.getElementById("phone").value.trim();
     const email = document.getElementById("signupEmail").value.trim().toLowerCase();
