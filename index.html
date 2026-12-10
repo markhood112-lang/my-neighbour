@@ -304,7 +304,8 @@ confirmPassword.addEventListener("input",checkPasswords);
 
 // NIGERIAN PHONE NORMALIZATION AND AGE CHECK
 function normalizeNigerianPhone(value) {
-    const digits = value.replace(/[\\s()-]/g,"").replace(/^\\+/,"");
+    let digits = String(value || "").replace(/\\D/g, "");
+    if (digits.startsWith("00")) digits = digits.slice(2);
     if (/^0[789][01]\\d{8}$/.test(digits)) return "+234" + digits.slice(1);
     if (/^234[789][01]\\d{8}$/.test(digits)) return "+" + digits;
     return null;
