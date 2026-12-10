@@ -304,11 +304,17 @@ confirmPassword.addEventListener("input",checkPasswords);
 
 // NIGERIAN PHONE NORMALIZATION AND AGE CHECK
 function normalizeNigerianPhone(value) {
-    let digits = String(value || "").replace(/\\D/g, "");
+    let digits = String(value || "").replace(/\D/g, "");
+
+    // Accept local, international, and international-dialling-prefix formats.
     if (digits.startsWith("00")) digits = digits.slice(2);
-    if (/^0[789][01]\\d{8}$/.test(digits)) return "+234" + digits.slice(1);
-    if (/^234[789][01]\\d{8}$/.test(digits)) return "+" + digits;
-    return null;
+    if (digits.startsWith("234")) digits = digits.slice(3);
+    if (digits.startsWith("0")) digits = digits.slice(1);
+
+    // Nigerian mobile numbers contain 10 national digits and start with 7, 8, or 9.
+    if (!/^[789]\d{9}$/.test(digits)) return null;
+
+    return "+234" + digits;
 }
 
 function isAtLeast18(dateString) {
