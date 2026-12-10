@@ -377,13 +377,13 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
         if (error) throw error;
 
         if (data.session) {
-            showStatus("signupStatus","Your account has been created and you are signed in.",true);
+            window.location.replace("member.html");
+            return;
         } else {
             showStatus("signupStatus","Registration successful! Please check your email and click the confirmation link before signing in.",true);
+            document.getElementById("signupForm").reset();
+            passwordMessage.textContent = "";
         }
-
-        document.getElementById("signupForm").reset();
-        passwordMessage.textContent = "";
 
     } catch(error) {
         showStatus("signupStatus",error.message || "Registration failed. Please try again.");
@@ -409,8 +409,8 @@ document.getElementById("signinForm").addEventListener("submit",async function(e
 
         if (error) throw error;
 
-        showStatus("signinStatus","Sign-in successful! Your account is authenticated.",true);
-        document.getElementById("signinForm").reset();
+        window.location.replace("member.html");
+        return;
 
     } catch(error) {
         showStatus("signinStatus",error.message || "Sign-in failed. Check your email and password.");
