@@ -117,7 +117,7 @@ const SUPABASE_URL = "https://dckotrwpcxeckldklrbf.supabase.co";
 const SUPABASE_KEY = "sb_publishable_HCdGDhutLB4HSVr-lZ_cQw_iqA3daAj";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-function initials(name){return (name||"M").trim().split(/\\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase()||"M"}
+function initials(name){return (name||"M").trim().split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase()||"M"}
 function showPage(page){
   document.querySelectorAll(".page-panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+page));
   document.querySelectorAll("[data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===page));
@@ -155,9 +155,9 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
   const username=meta.username?"@"+meta.username:"MY Neighbour member";
   const area=meta.neighbourhood||"Neighbourhood not added";
   const mark=initials(name);
-  document.getElementById("welcomeTitle").textContent="Welcome, "+name.split(/\\s+/)[0];
+  document.getElementById("welcomeTitle").textContent="Welcome, "+name.split(/\s+/)[0];
   document.getElementById("welcomeArea").textContent=area;
-  document.getElementById("topName").textContent=name.split(/\\s+/)[0];
+  document.getElementById("topName").textContent=name.split(/\s+/)[0];
   document.getElementById("topAvatar").textContent=mark;
   document.getElementById("profileAvatar").textContent=mark;
   document.getElementById("profileName").textContent=name;
