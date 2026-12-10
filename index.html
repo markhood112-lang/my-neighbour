@@ -20,8 +20,8 @@ main::before{content:"";position:absolute;inset:0;background-image:linear-gradie
 .subtitle{color:#777;font-size:13px;text-align:center;margin-bottom:22px;line-height:1.5}
 .field{margin-bottom:13px}
 .field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}
-.field input{width:100%;height:44px;padding:0 12px;border:1px solid #ddd;border-radius:7px;outline:none;font-size:13px;background:#fff}
-.field input:focus{border-color:#d71920;box-shadow:0 0 0 2px rgba(215,25,32,.07)}
+.field input,.field select{width:100%;height:44px;padding:0 12px;border:1px solid #ddd;border-radius:7px;outline:none;font-size:13px;background:#fff}
+.field input:focus,.field select:focus{border-color:#d71920;box-shadow:0 0 0 2px rgba(215,25,32,.07)}
 .password-box{position:relative;display:flex;align-items:center}
 .password-box input{padding-right:48px}
 .eye-btn{position:absolute;right:9px;border:none;background:transparent;cursor:pointer;font-size:18px;padding:5px}
@@ -45,7 +45,7 @@ main{min-height:calc(100vh - 105px);padding:14px 12px;align-items:flex-start}
 .subtitle{font-size:12px;margin-bottom:15px}
 .field{margin-bottom:10px}
 .field label{font-size:11px;margin-bottom:5px}
-.field input{height:39px;font-size:12px}
+.field input,.field select{height:39px;font-size:12px}
 .eye-btn{font-size:16px}
 .submit-btn{height:42px;font-size:13px}
 .switch-auth{margin-top:14px;font-size:12px}
@@ -88,6 +88,15 @@ footer{padding:12px}
             <div class="field">
                 <label for="dateOfBirth">Date of Birth</label>
                 <input type="date" id="dateOfBirth" required>
+            </div>
+
+            <div class="field">
+                <label for="sex">Sex</label>
+                <select id="sex" required>
+                    <option value="">Select sex</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                </select>
             </div>
 
             <div class="field">
@@ -320,6 +329,7 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
     const fullName = document.getElementById("fullName").value.trim();
     const username = document.getElementById("username").value.trim();
     const dateOfBirth = document.getElementById("dateOfBirth").value;
+    const sex = document.getElementById("sex").value;
     const neighbourhood = document.getElementById("neighbourhood").value.trim();
     const rawPhone = document.getElementById("phone").value.trim();
     const email = document.getElementById("signupEmail").value.trim().toLowerCase();
@@ -332,6 +342,10 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
     }
     if (!dateOfBirth || !isAtLeast18(dateOfBirth)) {
         showStatus("signupStatus","You must be at least 18 years old to create an account.");
+        return;
+    }
+    if (!["male","female"].includes(sex)) {
+        showStatus("signupStatus","Please select your sex.");
         return;
     }
     if (!neighbourhood) {
@@ -366,6 +380,7 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
                     full_name: fullName,
                     username: username,
                     date_of_birth: dateOfBirth,
+                    sex: sex,
                     neighbourhood: neighbourhood,
                     phone: phone,
                     phone_verified: false,
