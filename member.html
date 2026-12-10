@@ -151,7 +151,6 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
   if(error||!data.session){window.location.replace("index.html");return}
   const user=data.session.user;
   const meta=user.user_metadata||{};
-  const name=meta.full_name||"MY Neighbour Member";
   let profile=null;
   try {
     const result=await supabaseClient
