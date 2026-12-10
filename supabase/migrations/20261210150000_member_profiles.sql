@@ -110,7 +110,11 @@ begin
     end if;
 
     v_membership_number :=
-        'MN-' || lpad(nextval('public.member_number_seq')::text, 6, '0');
+        'MN-' || lpad(
+            nextval('public.member_number_seq')::text,
+            greatest(6, length(currval('public.member_number_seq')::text)),
+            '0'
+        );
 
     insert into public.member_profiles (
         user_id,
