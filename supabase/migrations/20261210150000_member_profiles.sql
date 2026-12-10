@@ -13,6 +13,7 @@ create table if not exists public.member_profiles (
     full_name text not null,
     username text not null,
     date_of_birth date not null,
+    sex text not null check (sex in ('male', 'female')),
     neighbourhood text not null,
     phone_e164 text not null,
     phone_verified boolean not null default false,
@@ -58,6 +59,7 @@ declare
     v_full_name text;
     v_username text;
     v_dob date;
+    v_sex text;
     v_today date;
     v_neighbourhood text;
     v_phone_raw text;
@@ -85,6 +87,7 @@ begin
     v_neighbourhood := nullif(btrim(v_meta ->> 'neighbourhood'), '');
     v_phone_raw := coalesce(v_meta ->> 'phone', '');
     v_dob := nullif(v_meta ->> 'date_of_birth', '')::date;
+    v_sex := lower(nullif(btrim(v_meta ->> 'sex'), ''));
     v_today := (clock_timestamp() at time zone 'Africa/Lagos')::date;
 
     if v_full_name is null then
@@ -98,6 +101,9 @@ begin
     end if;
     if v_dob is null or v_dob > (v_today - interval '18 years')::date then
         raise exception 'Members must be at least 18 years old.';
+    end if;
+    if v_sex not in ('male', 'female') or v_sex is null then
+        raise exception 'Please select male or female for the sex field.';
     end if;
 
     v_phone_digits := regexp_replace(v_phone_raw, '[^0-9]', '', 'g');
@@ -122,6 +128,7 @@ begin
         full_name,
         username,
         date_of_birth,
+        sex,
         neighbourhood,
         phone_e164,
         phone_verified,
@@ -133,6 +140,7 @@ begin
         v_full_name,
         v_username,
         v_dob,
+        v_sex,
         v_neighbourhood,
         v_phone_e164,
         false,
@@ -156,5 +164,37 @@ create trigger on_auth_email_verified_member_profile
     for each row
     when (old.email_confirmed_at is null and new.email_confirmed_at is not null)
     execute function public.create_member_profile_after_email_verification();
+
+
+-- Public profile lookup returns only approved public fields.
+-- Private data (date of birth, phone, and email) is never returned here.
+create or replace function public.get_public_member_profile(p_username text)
+returns table (
+    membership_number text,
+    full_name text,
+    username text,
+    neighbourhood text,
+    sex text,
+    membership_status text
+)
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $
+    select
+        mp.membership_number,
+        mp.full_name,
+        mp.username,
+        mp.neighbourhood,
+        mp.sex,
+        mp.membership_status
+    from public.member_profiles as mp
+    where lower(mp.username) = lower(btrim(p_username))
+    limit 1;
+$;
+
+revoke all on function public.get_public_member_profile(text) from public, anon;
+grant execute on function public.get_public_member_profile(text) to authenticated;
 
 revoke all on function public.create_member_profile_after_email_verification() from public, anon, authenticated;
