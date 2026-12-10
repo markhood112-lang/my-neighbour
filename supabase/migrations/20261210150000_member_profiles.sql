@@ -1,5 +1,6 @@
 -- MY Neighbour: first member-profile foundation.
--- Review this migration before running it in Supabase.
+-- Members become active immediately after successful signup.
+-- Email confirmation is not required for account access.
 -- This file is saved in GitHub only; it has NOT been applied to the live database.
 
 create sequence if not exists public.member_number_seq
@@ -17,8 +18,8 @@ create table if not exists public.member_profiles (
     neighbourhood text not null,
     phone_e164 text not null,
     phone_verified boolean not null default false,
-    membership_status text not null default 'pending'
-        check (membership_status in ('pending', 'verified', 'rejected', 'suspended')),
+    membership_status text not null default 'active'
+        check (membership_status in ('active', 'suspended')),
     role text not null default 'member',
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now(),
@@ -48,7 +49,7 @@ revoke all on table public.member_profiles from anon, authenticated;
 grant select on table public.member_profiles to authenticated;
 grant all on table public.member_profiles to service_role;
 
-create or replace function public.create_member_profile_after_email_verification()
+create or replace function public.create_member_profile_after_signup()
 returns trigger
 language plpgsql
 security definer
@@ -67,20 +68,8 @@ declare
     v_phone_e164 text;
     v_membership_number text;
 begin
-    -- A profile is created only after Supabase confirms the email address.
-    if new.email_confirmed_at is null then
-        return new;
-    end if;
-
-    -- Keep the operation safe if Supabase fires the trigger more than once.
-    if exists (
-        select 1
-        from public.member_profiles
-        where user_id = new.id
-    ) then
-        return new;
-    end if;
-
+    -- Create the profile immediately when the auth account is created.
+    -- Email confirmation is deliberately not required.
     v_meta := coalesce(new.raw_user_meta_data, '{}'::jsonb);
     v_full_name := nullif(btrim(v_meta ->> 'full_name'), '');
     v_username := lower(nullif(btrim(v_meta ->> 'username'), ''));
@@ -144,7 +133,7 @@ begin
         v_neighbourhood,
         v_phone_e164,
         false,
-        'pending',
+        'active',
         'member'
     );
 
@@ -152,49 +141,45 @@ begin
 end;
 $$;
 
+-- Remove any earlier email-confirmation-based trigger/function definitions.
 drop trigger if exists on_auth_user_created_member_profile on auth.users;
+drop trigger if exists on_auth_email_verified_member_profile on auth.users;
+drop function if exists public.create_member_profile_after_email_verification();
+
 create trigger on_auth_user_created_member_profile
     after insert on auth.users
     for each row
-    execute function public.create_member_profile_after_email_verification();
+    execute function public.create_member_profile_after_signup();
 
-drop trigger if exists on_auth_email_verified_member_profile on auth.users;
-create trigger on_auth_email_verified_member_profile
-    after update of email_confirmed_at on auth.users
-    for each row
-    when (old.email_confirmed_at is null and new.email_confirmed_at is not null)
-    execute function public.create_member_profile_after_email_verification();
-
-
--- Public profile lookup returns only approved public fields.
+-- Public profile lookup returns only public fields.
 -- Private data (date of birth, phone, and email) is never returned here.
+-- All newly registered members are active; administrative status is not exposed.
 create or replace function public.get_public_member_profile(p_username text)
 returns table (
     membership_number text,
     full_name text,
     username text,
     neighbourhood text,
-    sex text,
-    membership_status text
+    sex text
 )
 language sql
 stable
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
     select
         mp.membership_number,
         mp.full_name,
         mp.username,
         mp.neighbourhood,
-        mp.sex,
-        mp.membership_status
+        mp.sex
     from public.member_profiles as mp
     where lower(mp.username) = lower(btrim(p_username))
+      and mp.membership_status = 'active'
     limit 1;
-$;
+$$;
 
 revoke all on function public.get_public_member_profile(text) from public, anon;
 grant execute on function public.get_public_member_profile(text) to authenticated;
 
-revoke all on function public.create_member_profile_after_email_verification() from public, anon, authenticated;
+revoke all on function public.create_member_profile_after_signup() from public, anon, authenticated;
