@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#d71920">
+<title>MY Neighbour | Community</title>
+<style>
+:root{--red:#d71920;--red-dark:#b9141b;--ink:#202124;--muted:#6f7378;--line:#ececee;--soft:#fff4f4;--bg:#f6f7f9;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg)}
+button,input{font:inherit}
+button{cursor:pointer}
+.topbar{height:66px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:0 max(20px,calc((100vw - 1280px)/2));position:sticky;top:0;z-index:10}
+.brand{font-size:22px;font-weight:800;color:var(--red);white-space:nowrap;letter-spacing:-.5px}.brand span{color:var(--ink)}
+.search-wrap{flex:1;max-width:570px;position:relative}.search-wrap input{width:100%;height:42px;border:1px solid var(--line);border-radius:24px;padding:0 18px 0 43px;background:#f7f7f8;outline:none}.search-wrap input:focus{border-color:var(--red);background:#fff}.search-icon{position:absolute;left:16px;top:12px;color:#858585}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:12px}.icon-btn{border:1px solid var(--line);background:#fff;border-radius:50%;width:40px;height:40px;font-size:17px}.user-chip{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700}.avatar{width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--red);display:grid;place-items:center;font-weight:800}
+.layout{max-width:1280px;margin:22px auto;padding:0 20px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px}
+.sidebar{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;height:max-content;position:sticky;top:86px}
+.side-label{font-size:10px;letter-spacing:1px;font-weight:800;color:#9a9a9a;padding:10px 10px 8px}
+.nav-btn{width:100%;border:0;background:transparent;border-radius:9px;padding:11px 10px;display:flex;align-items:center;gap:11px;text-align:left;color:#505258;font-size:13px;margin:2px 0}
+.nav-btn:hover,.nav-btn.active{background:var(--soft);color:var(--red);font-weight:700}
+.nav-btn .nav-emoji{width:20px;text-align:center;font-size:16px}
+.sidebar-note{margin:15px 4px 2px;padding:12px;background:#fafafa;border-radius:10px;color:#777;font-size:11px;line-height:1.5}
+.content{min-width:0}
+.welcome{background:linear-gradient(115deg,#b9141b,#e52b32);color:#fff;border-radius:16px;padding:24px 26px;display:flex;justify-content:space-between;align-items:center;gap:16px;overflow:hidden;position:relative}
+.welcome:after{content:"";position:absolute;width:230px;height:230px;border:35px solid rgba(255,255,255,.08);border-radius:50%;right:-60px;top:-100px}
+.welcome h1{font-size:25px;margin:0 0 7px}.welcome p{margin:0;color:#ffe7e7;font-size:13px;line-height:1.5}.welcome .welcome-tag{background:rgba(255,255,255,.16);padding:9px 12px;border-radius:20px;font-size:11px;white-space:nowrap;position:relative;z-index:1}
+.section{margin-top:22px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.section-head h2{font-size:17px;margin:0}.section-head p{font-size:11px;color:var(--muted);margin:4px 0 0}
+.status-card{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:14px}.status-symbol{width:38px;height:38px;border-radius:10px;background:#fff4e5;display:grid;place-items:center;font-size:18px}.status-copy{flex:1}.status-copy strong{font-size:13px}.status-copy p{font-size:11px;color:var(--muted);margin:4px 0 0;line-height:1.45}.pending{font-size:10px;font-weight:800;color:#9a5a00;background:#fff4df;padding:6px 9px;border-radius:20px}
+.category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.category{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px 12px;min-height:104px;text-align:left;transition:.15s}.category:hover{border-color:#f0a0a3;transform:translateY(-2px)}.category .emoji{font-size:23px;display:block;margin-bottom:10px}.category strong{font-size:12px;display:block}.category small{font-size:10px;color:var(--muted);display:block;margin-top:5px}
+.quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.quick-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}.quick-card .q-icon{font-size:20px}.quick-card h3{font-size:13px;margin:10px 0 5px}.quick-card p{font-size:11px;color:var(--muted);line-height:1.5;margin:0}
+.empty-panel{background:#fff;border:1px dashed #d9dadd;border-radius:12px;padding:28px 18px;text-align:center;color:var(--muted)}.empty-panel .empty-icon{font-size:28px}.empty-panel h3{font-size:14px;color:var(--ink);margin:10px 0 5px}.empty-panel p{font-size:11px;line-height:1.5;margin:0}
+.page-panel{display:none}.page-panel.active{display:block}
+.profile-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}.profile-top{display:flex;align-items:center;gap:14px;padding-bottom:18px;border-bottom:1px solid var(--line)}.profile-top .avatar{width:58px;height:58px;font-size:20px}.profile-top h2{margin:0;font-size:18px}.profile-top p{margin:5px 0 0;color:var(--muted);font-size:12px}.profile-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-top:18px}.detail label{display:block;font-size:10px;color:var(--muted);margin-bottom:5px}.detail strong{font-size:12px;overflow-wrap:anywhere}
+.mobile-nav{display:none}
+@media(max-width:850px){.layout{grid-template-columns:1fr;margin-top:14px}.sidebar{display:none}.category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.topbar{padding:0 14px;gap:12px}.user-chip span:last-child{display:none}}
+@media(max-width:560px){.topbar{height:58px}.brand{font-size:19px}.search-wrap input{height:38px;font-size:12px;padding-left:35px}.search-icon{left:12px;top:10px}.top-actions{gap:6px}.icon-btn{width:35px;height:35px}.layout{padding:0 12px 85px;margin:12px auto}.welcome{padding:20px 17px;align-items:flex-start;flex-direction:column}.welcome h1{font-size:21px}.welcome .welcome-tag{font-size:10px}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.category{min-height:95px;padding:12px}.quick-grid{grid-template-columns:1fr}.section{margin-top:18px}.profile-details{grid-template-columns:1fr}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);justify-content:space-around;padding:7px 4px calc(7px + env(safe-area-inset-bottom));z-index:20}.mobile-nav button{border:0;background:transparent;color:#777;font-size:9px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:48px}.mobile-nav button b{font-size:18px;font-weight:400}.mobile-nav button.active{color:var(--red);font-weight:700}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">MY <span>Neighbour</span></div>
+  <div class="search-wrap"><span class="search-icon">⌕</span><input id="globalSearch" type="search" placeholder="Search categories and community..." aria-label="Search categories"></div>
+  <div class="top-actions"><button class="icon-btn" id="notificationButton" aria-label="Notifications">♧</button><div class="user-chip"><div class="avatar" id="topAvatar">M</div><span id="topName">Member</span></div></div>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="side-label">YOUR SPACE</div>
+    <button class="nav-btn active" data-page="home"><span class="nav-emoji">⌂</span>Home</button>
+    <button class="nav-btn" data-page="explore"><span class="nav-emoji">⌕</span>Explore</button>
+    <button class="nav-btn" data-page="community"><span class="nav-emoji">◎</span>Community</button>
+    <button class="nav-btn" data-page="chat"><span class="nav-emoji">▤</span>Chat</button>
+    <button class="nav-btn" data-page="notifications"><span class="nav-emoji">♧</span>Notifications</button>
+    <button class="nav-btn" data-page="profile"><span class="nav-emoji">◉</span>Profile</button>
+    <div class="side-label">ACCOUNT</div>
+    <button class="nav-btn" id="signOutButton"><span class="nav-emoji">⇥</span>Sign Out</button>
+    <div class="sidebar-note">A community space for Sapele and surrounding communities.</div>
+  </aside>
+  <main class="content">
+    <section class="page-panel active" id="page-home">
+      <div class="welcome"><div><h1 id="welcomeTitle">Welcome to MY Neighbour</h1><p>Discover people, opportunities and useful services around your community.</p></div><div class="welcome-tag" id="welcomeArea">Your neighbourhood</div></div>
+      <div class="status-card"><div class="status-symbol">✓</div><div class="status-copy"><strong>Membership verification</strong><p id="membershipStatusDescription">Your account can explore community content. Commercial listings will be available after your membership is verified.</p></div><span class="pending" id="membershipStatusBadge">PENDING</span></div>
+      <section class="section"><div class="section-head"><div><h2>Explore categories</h2><p>Find what you need around you.</p></div></div>
+        <div class="category-grid" id="homeCategories">
+          <button class="category" data-category="Agriculture & Farming"><span class="emoji">🌱</span><strong>Agriculture & Farming</strong><small>Farming and produce</small></button>
+          <button class="category" data-category="Jobs & Work"><span class="emoji">💼</span><strong>Jobs & Work</strong><small>Jobs and opportunities</small></button>
+          <button class="category" data-category="Homes & Property"><span class="emoji">🏠</span><strong>Homes & Property</strong><small>Rentals and property</small></button>
+          <button class="category" data-category="Local Services"><span class="emoji">🛠️</span><strong>Local Services</strong><small>Help and repairs</small></button>
+          <button class="category" data-category="Food & Wholesale"><span class="emoji">🍲</span><strong>Food & Wholesale</strong><small>Food and supplies</small></button>
+          <button class="category" data-category="Fashion & Beauty"><span class="emoji">👗</span><strong>Fashion & Beauty</strong><small>Style and care</small></button>
+          <button class="category" data-category="Skills & Learning"><span class="emoji">🎓</span><strong>Skills & Learning</strong><small>Training and talent</small></button>
+          <button class="category" data-category="Community"><span class="emoji">🤝</span><strong>Community</strong><small>News and activities</small></button>
+        </div>
+      </section>
+      <section class="section"><div class="section-head"><div><h2>Your community</h2><p>Community features will appear here as they become available.</p></div></div>
+        <div class="quick-grid">
+          <div class="quick-card"><span class="q-icon">📍</span><h3>Neighbourhood updates</h3><p>Local notices and updates will be shown here when community posts are connected.</p></div>
+          <div class="quick-card"><span class="q-icon">📣</span><h3>Featured announcements</h3><p>Official community announcements will appear here.</p></div>
+          <div class="quick-card"><span class="q-icon">🛍️</span><h3>Marketplace</h3><p>Approved adverts and listings will appear here when marketplace publishing is ready.</p></div>
+        </div>
+      </section>
+    </section>
+    <section class="page-panel" id="page-explore"><div class="section-head"><div><h2>Explore all categories</h2><p>Choose a topic to explore. Search filters these categories.</p></div></div><div class="category-grid" id="allCategories">
+      <button class="category" data-category="Agriculture & Farming"><span class="emoji">🌱</span><strong>Agriculture & Farming</strong><small>Farming and produce</small></button>
+      <button class="category" data-category="Women & Family"><span class="emoji">👩‍👧</span><strong>Women & Family</strong><small>Family support</small></button>
+      <button class="category" data-category="Children & Development"><span class="emoji">🧒</span><strong>Children & Development</strong><small>Child development</small></button>
+      <button class="category" data-category="Skills & Talent"><span class="emoji">🎨</span><strong>Skills & Talent</strong><small>Showcase your skills</small></button>
+      <button class="category" data-category="Freelance & Remote"><span class="emoji">💻</span><strong>Freelance & Remote</strong><small>Remote opportunities</small></button>
+      <button class="category" data-category="Free Items"><span class="emoji">🎁</span><strong>Free Items</strong><small>Give and receive</small></button>
+      <button class="category" data-category="Pets & Veterinary"><span class="emoji">🐾</span><strong>Pets & Veterinary</strong><small>Pets and animal care</small></button>
+      <button class="category" data-category="Home & Living"><span class="emoji">🛋️</span><strong>Home & Living</strong><small>Home needs</small></button>
+      <button class="category" data-category="Fashion & Beauty"><span class="emoji">👗</span><strong>Fashion & Beauty</strong><small>Style and care</small></button>
+      <button class="category" data-category="Technology"><span class="emoji">📱</span><strong>Technology</strong><small>Devices and digital help</small></button>
+      <button class="category" data-category="Jobs & Temporary Work"><span class="emoji">💼</span><strong>Jobs & Temporary Work</strong><small>Work opportunities</small></button>
+      <button class="category" data-category="Delivery & Logistics"><span class="emoji">🚚</span><strong>Delivery & Logistics</strong><small>Transport and delivery</small></button>
+      <button class="category" data-category="Wholesale & Local Food"><span class="emoji">🥬</span><strong>Wholesale & Local Food</strong><small>Food and supplies</small></button>
+      <button class="category" data-category="Religious Directory"><span class="emoji">🕊️</span><strong>Religious Directory</strong><small>Local places of worship</small></button>
+      <button class="category" data-category="Community Media"><span class="emoji">📻</span><strong>Community Media</strong><small>Notices, radio and video</small></button>
+      <button class="category" data-category="Charity & Support"><span class="emoji">❤️</span><strong>Charity & Support</strong><small>Community assistance</small></button>
+      <button class="category" data-category="Auctions & Local Deals"><span class="emoji">🏷️</span><strong>Auctions & Local Deals</strong><small>Deals and auctions</small></button>
+      <button class="category" data-category="Professional Services"><span class="emoji">🧰</span><strong>Professional Services</strong><small>Local service providers</small></button>
+    </div></section>
+    <section class="page-panel" id="page-community"><div class="section-head"><div><h2>Community</h2><p>Updates and conversations from your local area.</p></div></div><div class="empty-panel"><div class="empty-icon">🤝</div><h3>Community feed is being prepared</h3><p>There are no community posts connected yet. This area will show approved community updates when the posting system is built.</p></div></section>
+    <section class="page-panel" id="page-chat"><div class="section-head"><div><h2>Chat</h2><p>Public rooms and approved private conversations.</p></div></div><div class="empty-panel"><div class="empty-icon">💬</div><h3>Chat is coming in a later build step</h3><p>Your account will use the same MY Neighbour login. No separate chat registration will be needed.</p></div></section>
+    <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="empty-panel"><div class="empty-icon">🔔</div><h3>No notifications to show</h3><p>New notifications will appear here when the notification service is connected.</p></div></section>
+    <section class="page-panel" id="page-profile"><div class="section-head"><div><h2>Your profile</h2><p>Your basic account information.</p></div></div><div class="profile-card"><div class="profile-top"><div class="avatar" id="profileAvatar">M</div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p></div></div><div class="profile-details"><div class="detail"><label>EMAIL</label><strong id="profileEmail">—</strong></div><div class="detail"><label>PHONE</label><strong id="profilePhone">Not added</strong></div><div class="detail"><label>NEIGHBOURHOOD</label><strong id="profileArea">Not added</strong></div><div class="detail"><label>MEMBERSHIP NUMBER</label><strong id="profileMembershipNumber">Not assigned yet</strong></div><div class="detail"><label>MEMBERSHIP STATUS</label><strong id="profileMembershipStatus">Pending verification</strong></div></div></div></section>
+  </main>
+</div>
+<nav class="mobile-nav" aria-label="Main navigation">
+  <button class="active" data-page="home"><b>⌂</b>Home</button><button data-page="explore"><b>⌕</b>Explore</button><button data-page="community"><b>◎</b>Community</button><button data-page="chat"><b>▤</b>Chat</button><button data-page="profile"><b>◉</b>Profile</button>
+</nav>
+<script>
+const SUPABASE_URL = "https://dckotrwpcxeckldklrbf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_HCdGDhutLB4HSVr-lZ_cQw_iqA3daAj";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+function initials(name){return (name||"M").trim().split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase()||"M"}
+function showPage(page){
+  document.querySelectorAll(".page-panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+page));
+  document.querySelectorAll("[data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===page));
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
+document.getElementById("notificationButton").addEventListener("click",()=>showPage("notifications"));
+document.getElementById("signOutButton").addEventListener("click",async()=>{
+  const {error}=await supabaseClient.auth.signOut();
+  if(error){alert("Could not sign out. Please try again.");return}
+  window.location.replace("index.html");
+});
+document.querySelectorAll(".category").forEach(button=>button.addEventListener("click",()=>{
+  const term=button.dataset.category;
+  document.getElementById("globalSearch").value=term;
+  showPage("explore");
+  filterCategories(term);
+}));
+function filterCategories(term){
+  const query=(term||"").trim().toLowerCase();
+  document.querySelectorAll("#allCategories .category").forEach(card=>{
+    card.hidden=!!query&&!card.dataset.category.toLowerCase().includes(query);
+  });
+}
+document.getElementById("globalSearch").addEventListener("input",event=>{
+  showPage("explore");
+  filterCategories(event.target.value);
+});
+(async function loadMember(){
+  const {data,error}=await supabaseClient.auth.getSession();
+  if(error||!data.session){window.location.replace("index.html");return}
+  const user=data.session.user;
+  const meta=user.user_metadata||{};
+  let profile=null;
+  try {
+    const result=await supabaseClient
+      .from("member_profiles")
+      .select("membership_number,full_name,username,neighbourhood,membership_status")
+      .eq("user_id",user.id)
+      .maybeSingle();
+    if(!result.error) profile=result.data;
+  } catch (_) {
+    // Keep the homepage usable until the approved database migration is applied.
+  }
+  const name=(profile&&profile.full_name)||meta.full_name||"MY Neighbour Member";
+  const username=(profile&&profile.username)||meta.username;
+  const area=(profile&&profile.neighbourhood)||meta.neighbourhood||"Neighbourhood not added";
+  const membershipStatus=(profile&&profile.membership_status)||"pending";
+  const mark=initials(name);
+  document.getElementById("welcomeTitle").textContent="Welcome, "+name.split(/\s+/)[0];
+  document.getElementById("welcomeArea").textContent=area;
+  document.getElementById("topName").textContent=name.split(/\s+/)[0];
+  document.getElementById("topAvatar").textContent=mark;
+  document.getElementById("profileAvatar").textContent=mark;
+  document.getElementById("profileName").textContent=name;
+  document.getElementById("profileUsername").textContent=username?"@"+username:"MY Neighbour member";
+  document.getElementById("profileEmail").textContent=user.email||"—";
+  document.getElementById("profilePhone").textContent="Hidden by default";
+  document.getElementById("profileArea").textContent=area;
+  document.getElementById("profileMembershipNumber").textContent=(profile&&profile.membership_number)||"Not assigned yet";
+  document.getElementById("profileMembershipStatus").textContent=membershipStatus.charAt(0).toUpperCase()+membershipStatus.slice(1);
+  document.getElementById("membershipStatusBadge").textContent=membershipStatus.toUpperCase();
+  document.getElementById("membershipStatusDescription").textContent=profile
+    ? "Your account can explore community content. Commercial listings are available after membership verification."
+    : "Your profile database is not connected yet. Your membership number will appear here after the approved database setup.";
+})();
+</script>
+</body>
+</html>

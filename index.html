@@ -20,8 +20,8 @@ main::before{content:"";position:absolute;inset:0;background-image:linear-gradie
 .subtitle{color:#777;font-size:13px;text-align:center;margin-bottom:22px;line-height:1.5}
 .field{margin-bottom:13px}
 .field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}
-.field input{width:100%;height:44px;padding:0 12px;border:1px solid #ddd;border-radius:7px;outline:none;font-size:13px;background:#fff}
-.field input:focus{border-color:#d71920;box-shadow:0 0 0 2px rgba(215,25,32,.07)}
+.field input,.field select{width:100%;height:44px;padding:0 12px;border:1px solid #ddd;border-radius:7px;outline:none;font-size:13px;background:#fff}
+.field input:focus,.field select:focus{border-color:#d71920;box-shadow:0 0 0 2px rgba(215,25,32,.07)}
 .password-box{position:relative;display:flex;align-items:center}
 .password-box input{padding-right:48px}
 .eye-btn{position:absolute;right:9px;border:none;background:transparent;cursor:pointer;font-size:18px;padding:5px}
@@ -45,7 +45,7 @@ main{min-height:calc(100vh - 105px);padding:14px 12px;align-items:flex-start}
 .subtitle{font-size:12px;margin-bottom:15px}
 .field{margin-bottom:10px}
 .field label{font-size:11px;margin-bottom:5px}
-.field input{height:39px;font-size:12px}
+.field input,.field select{height:39px;font-size:12px}
 .eye-btn{font-size:16px}
 .submit-btn{height:42px;font-size:13px}
 .switch-auth{margin-top:14px;font-size:12px}
@@ -81,8 +81,32 @@ footer{padding:12px}
             </div>
 
             <div class="field">
-                <label for="phone">Phone Number</label>
-                <input type="tel" id="phone" placeholder="08012345678" autocomplete="tel" required>
+                <label for="username">Username</label>
+                <input type="text" id="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" placeholder="Choose a username" autocomplete="username" required>
+            </div>
+
+            <div class="field">
+                <label for="dateOfBirth">Date of Birth</label>
+                <input type="date" id="dateOfBirth" required>
+            </div>
+
+            <div class="field">
+                <label for="sex">Sex</label>
+                <select id="sex" required>
+                    <option value="">Select sex</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="neighbourhood">Neighbourhood</label>
+                <input type="text" id="neighbourhood" maxlength="80" placeholder="e.g. Amukpe, Sapele" autocomplete="address-level3" required>
+            </div>
+
+            <div class="field">
+                <label for="phone">Nigerian Phone Number</label>
+                <input type="tel" id="phone" placeholder="08012345678 or +2348012345678" autocomplete="tel" required>
             </div>
 
             <div class="field">
@@ -273,15 +297,66 @@ function checkPasswords() {
 signupPassword.addEventListener("input",checkPasswords);
 confirmPassword.addEventListener("input",checkPasswords);
 
+// NIGERIAN PHONE NORMALIZATION AND AGE CHECK
+function normalizeNigerianPhone(value) {
+    const digits = value.replace(/[\\s()-]/g,"").replace(/^\\+/,"");
+    if (/^0[789][01]\\d{8}$/.test(digits)) return "+234" + digits.slice(1);
+    if (/^234[789][01]\\d{8}$/.test(digits)) return "+" + digits;
+    return null;
+}
+
+function isAtLeast18(dateString) {
+    const birth = new Date(dateString + "T00:00:00");
+    if (Number.isNaN(birth.getTime())) return false;
+    const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone:"Africa/Lagos", year:"numeric", month:"2-digit", day:"2-digit"
+    }).formatToParts(new Date());
+    const today = {
+        year:Number(parts.find(p => p.type === "year").value),
+        month:Number(parts.find(p => p.type === "month").value),
+        day:Number(parts.find(p => p.type === "day").value)
+    };
+    let age = today.year - birth.getFullYear();
+    if (today.month < birth.getMonth()+1 ||
+        (today.month === birth.getMonth()+1 && today.day < birth.getDate())) age--;
+    return age >= 18;
+}
+
 // CREATE ACCOUNT
 document.getElementById("signupForm").addEventListener("submit",async function(event){
     event.preventDefault();
 
     const fullName = document.getElementById("fullName").value.trim();
-    const phone = document.getElementById("phone").value.trim();
-    const email = document.getElementById("signupEmail").value.trim();
+    const username = document.getElementById("username").value.trim();
+    const dateOfBirth = document.getElementById("dateOfBirth").value;
+    const sex = document.getElementById("sex").value;
+    const neighbourhood = document.getElementById("neighbourhood").value.trim();
+    const rawPhone = document.getElementById("phone").value.trim();
+    const email = document.getElementById("signupEmail").value.trim().toLowerCase();
     const password = signupPassword.value;
     const confirm = confirmPassword.value;
+
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+        showStatus("signupStatus","Username must be 3–20 characters using only letters, numbers or underscores.");
+        return;
+    }
+    if (!dateOfBirth || !isAtLeast18(dateOfBirth)) {
+        showStatus("signupStatus","You must be at least 18 years old to create an account.");
+        return;
+    }
+    if (!["male","female"].includes(sex)) {
+        showStatus("signupStatus","Please select your sex.");
+        return;
+    }
+    if (!neighbourhood) {
+        showStatus("signupStatus","Please enter your neighbourhood.");
+        return;
+    }
+    const phone = normalizeNigerianPhone(rawPhone);
+    if (!phone) {
+        showStatus("signupStatus","Enter a valid Nigerian phone number, for example 08012345678 or +2348012345678.");
+        return;
+    }
 
     if (password.length < 8) {
         showStatus("signupStatus","Password must contain at least 8 characters.");
@@ -303,7 +378,13 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
                 emailRedirectTo: SITE_URL,
                 data: {
                     full_name: fullName,
-                    phone: phone
+                    username: username,
+                    date_of_birth: dateOfBirth,
+                    sex: sex,
+                    neighbourhood: neighbourhood,
+                    phone: phone,
+                    phone_verified: false,
+                    membership_status: "active"
                 }
             }
         });
@@ -311,13 +392,13 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
         if (error) throw error;
 
         if (data.session) {
-            showStatus("signupStatus","Your account has been created and you are signed in.",true);
+            window.location.replace("member.html");
+            return;
         } else {
-            showStatus("signupStatus","Registration successful! Please check your email and click the confirmation link before signing in.",true);
+            showStatus("signupStatus","Registration submitted. If your account was not signed in automatically, return to the sign-in form and sign in with your email and password.",true);
+            document.getElementById("signupForm").reset();
+            passwordMessage.textContent = "";
         }
-
-        document.getElementById("signupForm").reset();
-        passwordMessage.textContent = "";
 
     } catch(error) {
         showStatus("signupStatus",error.message || "Registration failed. Please try again.");
@@ -343,8 +424,8 @@ document.getElementById("signinForm").addEventListener("submit",async function(e
 
         if (error) throw error;
 
-        showStatus("signinStatus","Sign-in successful! Your account is authenticated.",true);
-        document.getElementById("signinForm").reset();
+        window.location.replace("member.html");
+        return;
 
     } catch(error) {
         showStatus("signinStatus",error.message || "Sign-in failed. Check your email and password.");
