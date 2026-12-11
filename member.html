@@ -308,15 +308,20 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
   const photoLabel=document.getElementById("profilePhotoLabel");
   const photoHelp=document.getElementById("profilePhotoHelp");
   const sevenDaysMs=7*24*60*60*1000;
+  let photoNextAllowed=0;
   function updatePhotoChangeLimit(changedAt){
-    const nextAllowed=changedAt?new Date(changedAt).getTime()+sevenDaysMs:0;
-    const waiting=nextAllowed>Date.now();
+    photoNextAllowed=changedAt?new Date(changedAt).getTime()+sevenDaysMs:0;
+    const waiting=photoNextAllowed>Date.now();
     photoInput.disabled=waiting;
     photoLabel.classList.toggle("disabled",waiting);
-    photoHelp.textContent=waiting
-      ? "You can change your profile photo again on "+new Date(nextAllowed).toLocaleString()+". "
-      : "";
+    photoHelp.textContent="";
   }
+  photoLabel.addEventListener("click",event=>{
+    if(photoInput.disabled && photoNextAllowed>Date.now()){
+      event.preventDefault();
+      photoHelp.textContent="You can change your profile photo again on "+new Date(photoNextAllowed).toLocaleString()+".";
+    }
+  });
   updatePhotoChangeLimit(profile&&profile.avatar_changed_at);
   async function displayAvatarPhoto(path){
     if(!path)return;
