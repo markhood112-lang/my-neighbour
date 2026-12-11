@@ -550,6 +550,20 @@ document.getElementById("resetForm").addEventListener("submit",async function(ev
     }
 })();
 
+
+// Keep Backspace working as text editing inside fields, but never let it
+// act as an accidental browser-back shortcut outside editable controls.
+document.addEventListener("keydown", function(event) {
+    if (event.key !== "Backspace") return;
+    const target = event.target;
+    const isEditable = target && (
+        target.isContentEditable ||
+        target.tagName === "TEXTAREA" ||
+        (target.tagName === "INPUT" && !["button","submit","reset","checkbox","radio","file"].includes(target.type))
+    );
+    if (!isEditable) event.preventDefault();
+});
+
 </script>
 
 </body>
