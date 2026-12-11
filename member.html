@@ -316,10 +316,16 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
     photoLabel.classList.toggle("disabled",waiting);
     photoHelp.textContent="";
   }
+  let photoHelpTimer=null;
   photoLabel.addEventListener("click",event=>{
     if(photoInput.disabled && photoNextAllowed>Date.now()){
       event.preventDefault();
       photoHelp.textContent="You can change your profile photo again on "+new Date(photoNextAllowed).toLocaleString()+".";
+      if(photoHelpTimer) clearTimeout(photoHelpTimer);
+      photoHelpTimer=setTimeout(()=>{
+        photoHelp.textContent="";
+        photoHelpTimer=null;
+      },4000);
     }
   });
   updatePhotoChangeLimit(profile&&profile.avatar_changed_at);
