@@ -118,12 +118,30 @@ const SUPABASE_KEY = "sb_publishable_HCdGDhutLB4HSVr-lZ_cQw_iqA3daAj";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 function initials(name){return (name||"M").trim().split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase()||"M"}
-function showPage(page){
+const MEMBER_PAGES = ["home","explore","community","chat","notifications","profile"];
+
+function showPage(page, options = {}){
+  if (!MEMBER_PAGES.includes(page)) page = "home";
   document.querySelectorAll(".page-panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+page));
   document.querySelectorAll("[data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===page));
+
+  if (options.history !== false) {
+    const nextHash = "#" + page;
+    if (window.location.hash !== nextHash) {
+      window.history.pushState({ memberPage: page }, "", nextHash);
+    }
+  }
   window.scrollTo({top:0,behavior:"smooth"});
 }
+
+function restoreMemberPageFromUrl(){
+  const requestedPage = window.location.hash.replace(/^#/, "").toLowerCase();
+  showPage(MEMBER_PAGES.includes(requestedPage) ? requestedPage : "home", {history:false});
+}
+
+window.addEventListener("popstate", restoreMemberPageFromUrl);
 document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
+restoreMemberPageFromUrl();
 document.getElementById("notificationButton").addEventListener("click",()=>showPage("notifications"));
 document.getElementById("signOutButton").addEventListener("click",async()=>{
   const {error}=await supabaseClient.auth.signOut();
