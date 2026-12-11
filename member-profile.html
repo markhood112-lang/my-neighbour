@@ -47,6 +47,16 @@ h1{color:#fff}
 .detail-icon{color:#aaa}
 .detail strong,.status strong{color:#f2f2f2}
 
+
+/* Keep the public cover photo inside and across the complete profile header box. */
+.profile-hero{position:relative!important;isolation:isolate;min-height:390px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important;overflow:hidden!important;padding:30px 18px 28px!important;background:#171717!important}
+.profile-hero>.profile-cover{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;z-index:0!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important}
+.profile-hero>.avatar,.profile-hero>h1,.profile-hero>.username{position:relative!important;z-index:1!important}
+.profile-hero>.avatar{margin:0 auto 16px!important}
+.profile-hero>h1{color:#fff!important;text-shadow:0 1px 5px rgba(0,0,0,.8)}
+.profile-hero>.username{color:#fff!important;text-shadow:0 1px 5px rgba(0,0,0,.85)}
+@media(max-width:520px){.profile-hero{min-height:370px!important;padding:26px 14px 24px!important}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
