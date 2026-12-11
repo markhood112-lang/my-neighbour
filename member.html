@@ -200,6 +200,18 @@ body{background:#080808;color:#f2f2f2}
 .coin-history-row small{display:block;color:#aaa}
 .coin-history-row button{border:1px solid #555;background:#222;color:#fff;border-radius:7px;padding:6px 9px;font-size:10px;margin-top:6px}
 
+
+.coin-admin-panel{background:#171717;border:1px solid #513033;border-radius:13px;padding:15px;margin:0 0 15px;color:#f5f5f5}
+.coin-admin-panel h3{font-size:13px;margin:15px 0 9px}
+.coin-admin-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0}
+.coin-admin-form label{font-size:11px;color:#ddd;display:flex;gap:7px;align-items:center}
+.coin-admin-form button{min-height:38px}
+.coin-admin-package,.coin-admin-purchase{border-top:1px solid #333;padding:11px 0;font-size:11px;line-height:1.7}
+.coin-admin-package button,.coin-admin-purchase button{border:1px solid #555;background:#242424;color:#fff;border-radius:7px;padding:7px 9px;font-size:10px;margin:5px 5px 0 0}
+.coin-admin-purchase strong{font-size:12px}
+.coin-admin-purchase small{display:block;color:#aaa;font-size:10px}
+.coin-admin-purchase button.approve{background:#145b34;border-color:#26794d}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -281,6 +293,30 @@ body{background:#080808;color:#f2f2f2}
     <p id="coinPurchaseMessage" class="chat-muted" role="status"></p>
     <div class="coin-history"><strong>My coin purchases</strong><div id="coinPurchaseHistory"><p class="chat-muted">Loading purchase history...</p></div></div>
   </div>
+  <section class="coin-admin-panel" id="coinAdminPanel" hidden>
+    <div class="coin-buy-head"><div><strong>Coin Administration</strong><p>Owner controls and administrator payment verification.</p></div><button type="button" id="refreshCoinAdmin">Refresh</button></div>
+    <div id="coinOwnerControls" hidden>
+      <h3>Owner: coin packages</h3>
+      <div class="coin-admin-form">
+        <input id="adminPackageName" class="coin-reference-input" placeholder="Package name">
+        <input id="adminPackageCoins" class="coin-reference-input" type="number" min="1" placeholder="Coin quantity">
+        <input id="adminPackagePrice" class="coin-reference-input" type="number" min="1" placeholder="Price in Naira (₦)">
+        <label><input id="adminPackageActive" type="checkbox"> Make package available to members</label>
+        <button type="button" class="chat-action-button" id="saveCoinPackage">Save new package</button>
+      </div>
+      <div id="adminCoinPackages"></div>
+      <h3>Owner: dedicated bank account</h3>
+      <div class="coin-admin-form">
+        <input id="adminBankName" class="coin-reference-input" placeholder="Bank name">
+        <input id="adminAccountName" class="coin-reference-input" placeholder="Account name">
+        <input id="adminAccountNumber" class="coin-reference-input" inputmode="numeric" maxlength="10" placeholder="10-digit account number">
+        <button type="button" class="chat-action-button" id="saveCoinBank">Save bank account</button>
+      </div>
+      <p id="coinOwnerMessage" class="chat-muted" role="status"></p>
+    </div>
+    <h3>Payment verification queue</h3>
+    <div id="adminCoinPurchaseQueue"><p class="chat-muted">Loading payment requests...</p></div>
+  </section>
   <div class="chat-layout">
     <div class="chat-contacts">
       <div class="chat-search-box"><label for="chatMemberSearch">Find a member</label><div class="chat-search-row"><input id="chatMemberSearch" type="search" placeholder="Name, username or membership number"><button id="chatSearchButton" type="button">Search</button></div><p id="chatSearchMessage" role="status"></p><div id="chatSearchResults"></div></div>
@@ -529,6 +565,99 @@ async function submitCoinPurchase(){
   await loadCoinPurchaseHistory();
 }
 
+
+let coinAdminRole=null;
+async function initCoinAdmin(role){
+  coinAdminRole=role;
+  if(role!=="owner"&&role!=="admin")return;
+  const panel=document.getElementById("coinAdminPanel");panel.hidden=false;
+  if(role==="owner")document.getElementById("coinOwnerControls").hidden=false;
+  document.getElementById("refreshCoinAdmin").addEventListener("click",loadCoinAdminData);
+  if(role==="owner"){
+    document.getElementById("saveCoinPackage").addEventListener("click",saveOwnerCoinPackage);
+    document.getElementById("saveCoinBank").addEventListener("click",saveOwnerCoinBank);
+  }
+  await loadCoinAdminData();
+}
+async function loadCoinAdminData(){
+  if(coinAdminRole==="owner"){
+    const [packages,bank]=await Promise.all([
+      supabaseClient.from("coin_packages").select("id,package_name,coin_quantity,price_ngn,is_active").order("created_at",{ascending:false}),
+      supabaseClient.from("coin_bank_account").select("bank_name,account_name,account_number").eq("singleton",true).maybeSingle()
+    ]);
+    const host=document.getElementById("adminCoinPackages");host.replaceChildren();
+    if(packages.error)host.textContent="Could not load packages.";
+    else if(!packages.data.length)host.textContent="No coin packages have been created.";
+    else packages.data.forEach(pkg=>{
+      const row=document.createElement("div");row.className="coin-admin-package";
+      row.innerHTML="<strong>"+chatEscape(pkg.package_name)+"</strong> · "+Number(pkg.coin_quantity).toLocaleString()+" coins · ₦"+Number(pkg.price_ngn).toLocaleString("en-NG")+" · "+(pkg.is_active?"Active":"Inactive");
+      const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";
+      edit.addEventListener("click",async()=>{
+        const name=prompt("Package name",pkg.package_name);if(name===null)return;
+        const qty=prompt("Coin quantity",String(pkg.coin_quantity));if(qty===null)return;
+        const price=prompt("Price in Naira",String(pkg.price_ngn));if(price===null)return;
+        const active=confirm("Make this package available to members? Select Cancel to deactivate it.");
+        const {error}=await supabaseClient.rpc("owner_save_coin_package",{p_package_id:pkg.id,p_package_name:name,p_coin_quantity:Number(qty),p_price_ngn:Number(price),p_is_active:active});
+        document.getElementById("coinOwnerMessage").textContent=error?error.message:"Package updated.";
+        await loadCoinAdminData();
+      });
+      row.append(edit);host.append(row);
+    });
+    if(bank.data){
+      document.getElementById("adminBankName").value=bank.data.bank_name;
+      document.getElementById("adminAccountName").value=bank.data.account_name;
+      document.getElementById("adminAccountNumber").value=bank.data.account_number;
+    }
+  }
+  const queue=document.getElementById("adminCoinPurchaseQueue");
+  const {data,error}=await supabaseClient.rpc("admin_list_coin_purchases");
+  queue.replaceChildren();
+  if(error){queue.textContent="Payment queue could not be loaded: "+error.message;return;}
+  if(!data||!data.length){queue.textContent="No coin purchase requests yet.";return;}
+  data.forEach(p=>{
+    const row=document.createElement("div");row.className="coin-admin-purchase";
+    row.innerHTML="<strong>"+chatEscape(p.member_name||("@"+p.username||"Member"))+"</strong> · @"+chatEscape(p.username||"unknown")+"<small>"+chatEscape(p.package_name)+" · "+Number(p.coin_quantity).toLocaleString()+" coins · ₦"+Number(p.price_ngn).toLocaleString("en-NG")+"</small><small>Transfer reference: "+chatEscape(p.payment_reference)+"</small><small>Member note: "+chatEscape(p.member_note||"None")+" · Status: "+chatEscape(p.status)+"</small>"+(p.review_note?"<small>Review note: "+chatEscape(p.review_note)+"</small>":"");
+    if(p.status==="pending"){
+      const approve=document.createElement("button");approve.className="approve";approve.textContent="Approve and credit coins";
+      const reject=document.createElement("button");reject.textContent="Reject payment";
+      approve.addEventListener("click",()=>reviewCoinPurchase(p.purchase_id,true));
+      reject.addEventListener("click",()=>reviewCoinPurchase(p.purchase_id,false));
+      row.append(approve,reject);
+    }
+    queue.append(row);
+  });
+}
+async function saveOwnerCoinPackage(){
+  const name=document.getElementById("adminPackageName").value.trim();
+  const coins=Number(document.getElementById("adminPackageCoins").value);
+  const price=Number(document.getElementById("adminPackagePrice").value);
+  const active=document.getElementById("adminPackageActive").checked;
+  const msg=document.getElementById("coinOwnerMessage");
+  if(!name||!Number.isSafeInteger(coins)||coins<=0||!Number.isSafeInteger(price)||price<=0){msg.textContent="Enter a package name, whole-number coin quantity and Naira price.";return;}
+  const {error}=await supabaseClient.rpc("owner_save_coin_package",{p_package_id:null,p_package_name:name,p_coin_quantity:coins,p_price_ngn:price,p_is_active:active});
+  msg.textContent=error?error.message:"Coin package saved.";
+  if(!error){document.getElementById("adminPackageName").value="";document.getElementById("adminPackageCoins").value="";document.getElementById("adminPackagePrice").value="";document.getElementById("adminPackageActive").checked=false;await loadCoinAdminData();}
+}
+async function saveOwnerCoinBank(){
+  const bank=document.getElementById("adminBankName").value.trim();
+  const account=document.getElementById("adminAccountName").value.trim();
+  const number=document.getElementById("adminAccountNumber").value.trim();
+  const msg=document.getElementById("coinOwnerMessage");
+  const {error}=await supabaseClient.rpc("owner_save_coin_bank_account",{p_bank_name:bank,p_account_name:account,p_account_number:number});
+  msg.textContent=error?error.message:"Dedicated bank account saved.";
+}
+async function reviewCoinPurchase(id,approve){
+  const note=prompt(approve?"Enter the payment verification note (e.g. bank transfer confirmed):":"Enter the reason for rejecting this payment:");
+  if(note===null)return;
+  if(note.trim().length<3){alert("A review note is required.");return;}
+  const {data,error}=await supabaseClient.rpc("admin_review_coin_purchase",{p_purchase_id:id,p_approve:approve,p_review_note:note.trim()});
+  if(error){alert(error.message||"Could not review payment.");return;}
+  alert(approve?"Payment approved. "+Number(data[0].credited_coins).toLocaleString()+" coins credited.":"Payment rejected.");
+  await loadCoinAdminData();await loadCoinPurchaseHistory();
+  const wallet=await supabaseClient.from("member_coin_wallets").select("balance").eq("user_id",privateChatState.userId).maybeSingle();
+  if(wallet.data){privateChatState.balance=Number(wallet.data.balance)||0;document.getElementById("chatCoinBalance").textContent=privateChatState.balance;}
+}
+
 async function initPrivateChat(userId){
   privateChatState.userId=userId;
   const [walletResult,settingsResult]=await Promise.all([
@@ -666,13 +795,14 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
   try {
     const result=await supabaseClient
       .from("member_profiles")
-      .select("membership_number,full_name,username,neighbourhood,phone_e164,membership_status,is_profile_locked,show_phone,avatar_path,avatar_changed_at,cover_path,cover_changed_at")
+      .select("membership_number,full_name,username,neighbourhood,phone_e164,membership_status,role,is_profile_locked,show_phone,avatar_path,avatar_changed_at,cover_path,cover_changed_at")
       .eq("user_id",user.id)
       .maybeSingle();
     if(!result.error) profile=result.data;
   } catch (_) {
     // Keep the homepage usable until the approved database migration is applied.
   }
+  initCoinAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member");
   const name=(profile&&profile.full_name)||meta.full_name||"MY Neighbour Member";
   const username=(profile&&profile.username)||meta.username;
   const area=(profile&&profile.neighbourhood)||meta.neighbourhood||"Neighbourhood not added";
