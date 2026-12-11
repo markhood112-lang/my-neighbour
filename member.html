@@ -34,7 +34,7 @@ button{cursor:pointer}
 .empty-panel{background:#fff;border:1px dashed #d9dadd;border-radius:12px;padding:28px 18px;text-align:center;color:var(--muted)}.empty-panel .empty-icon{font-size:28px}.empty-panel h3{font-size:14px;color:var(--ink);margin:10px 0 5px}.empty-panel p{font-size:11px;line-height:1.5;margin:0}
 .page-panel{display:none}.page-panel.active{display:block}
 .profile-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}.profile-top{display:flex;align-items:center;gap:14px;padding-bottom:18px;border-bottom:1px solid var(--line)}.profile-top .avatar{width:58px;height:58px;font-size:20px}.profile-top h2{margin:0;font-size:18px}.profile-top p{margin:5px 0 0;color:var(--muted);font-size:12px}.public-profile-link{display:inline-block;margin-top:8px;color:var(--red);font-size:11px;font-weight:700;text-decoration:none}.public-profile-link[hidden]{display:none}.profile-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-top:18px}
-.privacy-settings{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.privacy-settings h3{font-size:14px;margin:0 0 6px}.privacy-settings>p{font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 12px}.privacy-option{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid var(--line)}.privacy-option strong{display:block;font-size:12px}.privacy-option small{display:block;color:var(--muted);font-size:10px;line-height:1.45;margin-top:4px}.privacy-option input{width:20px;height:20px;accent-color:var(--red);flex:0 0 auto}.privacy-message{font-size:11px;color:var(--muted);min-height:16px;margin-top:8px}.detail label{display:block;font-size:10px;color:var(--muted);margin-bottom:5px}.detail strong{font-size:12px;overflow-wrap:anywhere}
+.privacy-settings{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.privacy-settings h3{font-size:14px;margin:0 0 6px}.privacy-settings>p{font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 12px}.privacy-option{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid var(--line)}.privacy-option strong{display:block;font-size:12px}.privacy-option small{display:block;color:var(--muted);font-size:10px;line-height:1.45;margin-top:4px}.privacy-option input{width:20px;height:20px;accent-color:var(--red);flex:0 0 auto}.privacy-message{font-size:11px;color:var(--muted);min-height:16px;margin-top:8px}.detail label{display:block;font-size:10px;color:var(--muted);margin-bottom:5px}.detail strong{font-size:12px;overflow-wrap:anywhere}.member-search-panel{margin-top:24px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}.member-search-message{font-size:12px;color:var(--muted);margin:4px 0 12px}.member-search-results{display:grid;gap:9px}.member-result{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink)}.member-result:hover{border-color:#f0a0a3;background:#fffafa}.member-result-avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--red);font-weight:800;flex:0 0 auto}.member-result-copy{min-width:0;flex:1}.member-result-copy strong{display:block;font-size:13px;overflow-wrap:anywhere}.member-result-copy small{display:block;color:var(--muted);font-size:11px;margin-top:4px;line-height:1.4}.member-result-number{font-size:10px;color:var(--muted);text-align:right;overflow-wrap:anywhere}
 .mobile-nav{display:none}
 @media(max-width:850px){.layout{grid-template-columns:1fr;margin-top:14px}.sidebar{display:none}.category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.topbar{padding:0 14px;gap:12px}.user-chip span:last-child{display:none}}
 @media(max-width:560px){.topbar{height:58px}.brand{font-size:19px}.search-wrap input{height:38px;font-size:12px;padding-left:35px}.search-icon{left:12px;top:10px}.top-actions{gap:6px}.icon-btn{width:35px;height:35px}.layout{padding:0 12px 85px;margin:12px auto}.welcome{padding:20px 17px;align-items:flex-start;flex-direction:column}.welcome h1{font-size:21px}.welcome .welcome-tag{font-size:10px}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.category{min-height:95px;padding:12px}.quick-grid{grid-template-columns:1fr}.section{margin-top:18px}.profile-details{grid-template-columns:1fr}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);justify-content:space-around;padding:7px 4px calc(7px + env(safe-area-inset-bottom));z-index:20}.mobile-nav button{border:0;background:transparent;color:#777;font-size:9px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:48px}.mobile-nav button b{font-size:18px;font-weight:400}.mobile-nav button.active{color:var(--red);font-weight:700}}
@@ -44,7 +44,7 @@ button{cursor:pointer}
 <body>
 <header class="topbar">
   <div class="brand">MY <span>Neighbour</span></div>
-  <div class="search-wrap"><span class="search-icon">⌕</span><input id="globalSearch" type="search" placeholder="Search categories and community..." aria-label="Search categories"></div>
+  <div class="search-wrap"><span class="search-icon">⌕</span><input id="globalSearch" type="search" placeholder="Search categories or members..." aria-label="Search categories or members"></div>
   <div class="top-actions"><button class="icon-btn" id="notificationButton" aria-label="Notifications">♧</button><div class="user-chip"><div class="avatar" id="topAvatar">M</div><span id="topName">Member</span></div></div>
 </header>
 <div class="layout">
@@ -103,20 +103,20 @@ button{cursor:pointer}
       <button class="category" data-category="Charity & Support"><span class="emoji">❤️</span><strong>Charity & Support</strong><small>Community assistance</small></button>
       <button class="category" data-category="Auctions & Local Deals"><span class="emoji">🏷️</span><strong>Auctions & Local Deals</strong><small>Deals and auctions</small></button>
       <button class="category" data-category="Professional Services"><span class="emoji">🧰</span><strong>Professional Services</strong><small>Local service providers</small></button>
-    </div></section>
+    </div><div class="member-search-panel" id="memberSearchPanel" aria-live="polite"><div class="section-head"><div><h2>Find members</h2><p>Search by name, username or neighbourhood.</p></div></div><p class="member-search-message" id="memberSearchMessage">Type at least 2 characters in the search box to find members.</p><div class="member-search-results" id="memberSearchResults"></div></div></section>
     <section class="page-panel" id="page-community"><div class="section-head"><div><h2>Community</h2><p>Updates and conversations from your local area.</p></div></div><div class="empty-panel"><div class="empty-icon">🤝</div><h3>Community feed is being prepared</h3><p>There are no community posts connected yet. This area will show approved community updates when the posting system is built.</p></div></section>
     <section class="page-panel" id="page-chat"><div class="section-head"><div><h2>Chat</h2><p>Public rooms and approved private conversations.</p></div></div><div class="empty-panel"><div class="empty-icon">💬</div><h3>Chat is coming in a later build step</h3><p>Your account will use the same MY Neighbour login. No separate chat registration will be needed.</p></div></section>
     <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="empty-panel"><div class="empty-icon">🔔</div><h3>No notifications to show</h3><p>New notifications will appear here when the notification service is connected.</p></div></section>
     <section class="page-panel" id="page-profile"><div class="section-head"><div><h2>Your profile</h2><p>Your basic account information.</p></div></div><div class="profile-card"><div class="profile-top"><div class="avatar" id="profileAvatar">M</div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a></div></div><div class="profile-details"><div class="detail"><label>PHONE</label><strong id="profilePhone">Not added</strong></div><div class="detail"><label>NEIGHBOURHOOD</label><strong id="profileArea">Not added</strong></div><div class="detail"><label>MEMBERSHIP NUMBER</label><strong id="profileMembershipNumber">Not assigned yet</strong></div><div class="detail"><label>ACCOUNT STATUS</label><strong id="profileMembershipStatus">Status unavailable</strong></div></div>
 <div class="privacy-settings">
   <h3>Profile privacy</h3>
-  <p>Choose what other members can see. Your date of birth and membership number remain private to you.</p>
+  <p>Your date of birth remains private. Your membership number is public. Your own phone number is always visible to you.</p>
   <label class="privacy-option" for="lockProfileSetting">
     <span><strong>Lock my profile</strong><small>When enabled, other members will not see your full name or sex. Your username and neighbourhood remain visible.</small></span>
     <input type="checkbox" id="lockProfileSetting">
   </label>
   <label class="privacy-option" for="showPhoneSetting">
-    <span><strong>Show my phone number</strong><small>Saved as your preference. Phone display to other members is not yet available.</small></span>
+    <span><strong>Show my phone number</strong><small>Your phone number remains visible to you. Other members can see it only when you turn this setting on.</small></span>
     <input type="checkbox" id="showPhoneSetting">
   </label>
   <p class="privacy-message" id="privacySaveMessage" role="status" aria-live="polite"></p>
@@ -191,9 +191,54 @@ function filterCategories(term){
     card.hidden=!!query&&!card.dataset.category.toLowerCase().includes(query);
   });
 }
+let memberSearchRequestNumber=0;
+async function searchMembers(term){
+  const message=document.getElementById("memberSearchMessage");
+  const results=document.getElementById("memberSearchResults");
+  const query=(term||"").trim();
+  const requestNumber=++memberSearchRequestNumber;
+  results.replaceChildren();
+  if(query.length<2){
+    message.textContent="Type at least 2 characters in the search box to find members.";
+    return;
+  }
+  message.textContent="Searching members...";
+  const {data,error}=await supabaseClient.rpc("search_member_profiles",{p_query:query});
+  if(requestNumber!==memberSearchRequestNumber)return;
+  if(error){
+    message.textContent="Member search is temporarily unavailable. Please try again.";
+    return;
+  }
+  if(!data||data.length===0){
+    message.textContent="No matching members found.";
+    return;
+  }
+  message.textContent=data.length===20?"Showing up to 20 matching members.":"Found "+data.length+" matching member"+(data.length===1?"":"s")+".";
+  data.forEach(member=>{
+    const link=document.createElement("a");
+    link.className="member-result";
+    link.href="member-profile.html?username="+encodeURIComponent(member.username||"");
+    const avatar=document.createElement("span");
+    avatar.className="member-result-avatar";
+    avatar.textContent=initials(member.full_name||member.username||"M");
+    const copy=document.createElement("span");
+    copy.className="member-result-copy";
+    const title=document.createElement("strong");
+    title.textContent=member.full_name||("@"+(member.username||"member"));
+    const detail=document.createElement("small");
+    detail.textContent="@"+(member.username||"")+" · "+(member.neighbourhood||"Neighbourhood not listed");
+    copy.append(title,detail);
+    const number=document.createElement("span");
+    number.className="member-result-number";
+    number.textContent=member.membership_number||"";
+    link.append(avatar,copy,number);
+    results.append(link);
+  });
+}
 document.getElementById("globalSearch").addEventListener("input",event=>{
   showPage("explore");
   filterCategories(event.target.value);
+  searchMembers(event.target.value);
 });
 (async function loadMember(){
   const {data,error}=await supabaseClient.auth.getSession();
@@ -204,7 +249,7 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
   try {
     const result=await supabaseClient
       .from("member_profiles")
-      .select("membership_number,full_name,username,neighbourhood,membership_status,is_profile_locked,show_phone")
+      .select("membership_number,full_name,username,neighbourhood,phone_e164,membership_status,is_profile_locked,show_phone")
       .eq("user_id",user.id)
       .maybeSingle();
     if(!result.error) profile=result.data;
@@ -228,7 +273,7 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
     publicProfileLink.href="member-profile.html?username="+encodeURIComponent(username);
     publicProfileLink.hidden=false;
   }
-  document.getElementById("profilePhone").textContent="Hidden by default";
+  document.getElementById("profilePhone").textContent=(profile&&profile.phone_e164)||"Not added";
   document.getElementById("profileArea").textContent=area;
   document.getElementById("profileMembershipNumber").textContent=(profile&&profile.membership_number)||"Not assigned yet";
   const statusLabel=membershipStatus ? membershipStatus.charAt(0).toUpperCase()+membershipStatus.slice(1) : "Status unavailable";
