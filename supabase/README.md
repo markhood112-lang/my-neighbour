@@ -1,22 +1,41 @@
-# Supabase database setup
+# MY Neighbour — Supabase Database
 
-The SQL migration in this folder is the first MY Neighbour member-profile foundation.
+## Member Profile Foundation
 
-## Important
-- The migration is stored in GitHub for review. It has not been run against Supabase.
-- Do not paste it into a live project until the Owner has reviewed and approved it.
-- It creates a member profile only after Supabase confirms the member's email.
-- It enforces the minimum age on the database side using Africa/Lagos date.
-- It assigns permanent membership numbers in the form MN-000001.
-- New accounts receive the Member role and Pending membership status. Signup metadata cannot assign an admin role.
-- Members can read only their own profile. Direct member writes are blocked.
-- Phone numbers are normalized to Nigerian +234 format. A phone number is not treated as verified by this migration.
+The member-profile migration establishes the first database foundation for MY Neighbour.
 
-## Before applying
-1. Confirm the Supabase project is the MY Neighbour project.
-2. Take a database backup.
-3. Review the SQL and confirm the current Auth configuration.
-4. Apply only after explicit Owner approval.
-5. Test email confirmation, duplicate usernames, under-18 dates, invalid phone numbers, and profile privacy before using real members.
+### Registration rules
 
-This is a foundation only. Profile editing, public profile views, admin verification actions, and phone OTP verification are separate later steps.
+- A member profile is created automatically when a new Supabase Auth account is created.
+- Members become active immediately after successful registration.
+- Email confirmation is not required for access, subject to the Supabase Auth configuration.
+- Members must be at least 18 years old. The database enforces this using the Africa/Lagos date.
+- Every member receives a unique membership number in the format `MN-000001`.
+- New accounts receive the `member` role.
+- Signup metadata cannot assign administrative privileges.
+
+### Profile privacy and security
+
+- Members can read their own protected profile.
+- Public profile information must be returned through an authorised, privacy-controlled function.
+- Date of birth, email address and phone number must not be exposed through public profile lookup.
+- Phone numbers are normalised to Nigerian `+234` format.
+- Phone numbers are not considered verified until a separate verification process confirms them.
+- Direct member changes to protected database fields are restricted.
+
+### Existing database foundation
+
+The existing member-profile migration is the starting point for future MY Neighbour features.
+
+New features, including MY Neighbour Connect, must reuse the existing `member_profiles.user_id` relationship. Do not create a second registration or member-profile system.
+
+### Before applying database changes
+
+1. Confirm the correct MY Neighbour Supabase project.
+2. Take an encrypted database backup.
+3. Review the complete SQL migration.
+4. Obtain explicit Owner approval.
+5. Apply changes in a controlled sequence.
+6. Test registration, login, privacy, permissions and existing member records.
+
+No database migration should be applied without the Owner's approval.
