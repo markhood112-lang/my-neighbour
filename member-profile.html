@@ -120,8 +120,6 @@ function initials(name){
     imageTasks.push((async()=>{
       const {data,error}=await supabaseClient.storage.from("member-avatars").createSignedUrl(profile.avatar_path,3600);
       if(error||!data||!data.signedUrl)return;
-      const preload=new Image();preload.src=data.signedUrl;
-      try{if(preload.decode)await preload.decode();}catch(_){}
       const avatar=document.getElementById("profileAvatar");
       avatar.classList.add("has-photo");
       avatar.style.backgroundImage='url("'+data.signedUrl.replace(/"/g,"%22")+'")';
@@ -132,8 +130,6 @@ function initials(name){
     imageTasks.push((async()=>{
       const {data,error}=await supabaseClient.storage.from("member-covers").createSignedUrl(profile.cover_path,3600);
       if(error||!data||!data.signedUrl)return;
-      const preload=new Image();preload.src=data.signedUrl;
-      try{if(preload.decode)await preload.decode();}catch(_){}
       document.getElementById("profileCoverPhoto").style.backgroundImage='url("'+data.signedUrl.replace(/"/g,"%22")+'")';
     })());
   }
