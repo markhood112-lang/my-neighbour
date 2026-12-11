@@ -240,15 +240,16 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
     privacySaveMessage.textContent="Saving your privacy setting...";
     const update={};
     update[field]=value;
-    const {error:updateError}=await supabaseClient
+    const {data:updatedRows,error:updateError}=await supabaseClient
       .from("member_profiles")
       .update(update)
-      .eq("user_id",user.id);
+      .eq("user_id",user.id)
+      .select("user_id");
     lockProfileSetting.disabled=false;
     showPhoneSetting.disabled=false;
-    if(updateError){
+    if(updateError || !updatedRows || updatedRows.length!==1){
       control.checked=previousValue;
-      privacySaveMessage.textContent="Could not save this setting. Please try again.";
+      privacySaveMessage.textContent="Could not confirm that your setting was saved. Please try again.";
       return;
     }
     privacySaveMessage.textContent="Privacy setting saved.";
