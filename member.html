@@ -355,9 +355,6 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
     const {data:signedData,error:signedError}=await supabaseClient.storage.from("member-avatars").createSignedUrl(path,3600);
     if(signedError||!signedData||!signedData.signedUrl)return;
     const url=signedData.signedUrl;
-    const preload=new Image();
-    preload.src=url;
-    try{if(preload.decode)await preload.decode();}catch(_){}
     [document.getElementById("topAvatar"),document.getElementById("profileAvatar")].forEach(element=>{
       element.classList.add("has-photo");
       element.style.backgroundImage='url("'+url.replace(/"/g,"%22")+'")';
@@ -381,9 +378,6 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
     if(!path)return;
     const {data,error}=await supabaseClient.storage.from("member-covers").createSignedUrl(path,3600);
     if(error||!data||!data.signedUrl)return;
-    const preload=new Image();
-    preload.src=data.signedUrl;
-    try{if(preload.decode)await preload.decode();}catch(_){}
     coverImage.style.backgroundImage='url("'+data.signedUrl.replace(/"/g,"%22")+'")';
   }
   // Start both private-image requests together so one image never waits for the other.
