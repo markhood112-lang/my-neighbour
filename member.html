@@ -685,12 +685,13 @@ async function initPrivateChat(userId){
 }
 
 function initials(name){return (name||"M").trim().split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase()||"M"}
-const MEMBER_PAGES = ["home","explore","community","chat","notifications","profile"];
+const MEMBER_PAGES = ["home","explore","community","chat","coin-admin","notifications","profile"];
 
 const MEMBER_PAGE_STORAGE_KEY = "myNeighbourLastMemberPage";
 
 function showPage(page, options = {}){
   if (!MEMBER_PAGES.includes(page)) page = "home";
+  if (page === "coin-admin" && coinAdminRole !== "owner" && coinAdminRole !== "admin") page = "home";
   document.querySelectorAll(".page-panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+page));
   document.querySelectorAll("[data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===page));
 
