@@ -114,21 +114,30 @@ function initials(name){
   document.getElementById("profileName").textContent=visibleName;
   document.getElementById("profileUsername").textContent="@"+profile.username;
   document.getElementById("profileAvatar").textContent=locked?"MN":initials(profile.full_name);
+  // Sign and preload the avatar and cover concurrently; reveal each only after its image is ready.
+  const imageTasks=[];
   if(profile.avatar_path){
-    const {data:avatarData,error:avatarError}=await supabaseClient.storage.from("member-avatars").createSignedUrl(profile.avatar_path,3600);
-    if(!avatarError&&avatarData&&avatarData.signedUrl){
+    imageTasks.push((async()=>{
+      const {data,error}=await supabaseClient.storage.from("member-avatars").createSignedUrl(profile.avatar_path,3600);
+      if(error||!data||!data.signedUrl)return;
+      const preload=new Image();preload.src=data.signedUrl;
+      try{if(preload.decode)await preload.decode();}catch(_){}
       const avatar=document.getElementById("profileAvatar");
       avatar.classList.add("has-photo");
-      avatar.style.backgroundImage='url("'+avatarData.signedUrl.replace(/"/g,"%22")+'")';
+      avatar.style.backgroundImage='url("'+data.signedUrl.replace(/"/g,"%22")+'")';
       avatar.textContent="";
-    }
+    })());
   }
   if(profile.cover_path){
-    const {data:coverData,error:coverError}=await supabaseClient.storage.from("member-covers").createSignedUrl(profile.cover_path,3600);
-    if(!coverError&&coverData&&coverData.signedUrl){
-      document.getElementById("profileCoverPhoto").style.backgroundImage='url("'+coverData.signedUrl.replace(/"/g,"%22")+'")';
-    }
+    imageTasks.push((async()=>{
+      const {data,error}=await supabaseClient.storage.from("member-covers").createSignedUrl(profile.cover_path,3600);
+      if(error||!data||!data.signedUrl)return;
+      const preload=new Image();preload.src=data.signedUrl;
+      try{if(preload.decode)await preload.decode();}catch(_){}
+      document.getElementById("profileCoverPhoto").style.backgroundImage='url("'+data.signedUrl.replace(/"/g,"%22")+'")';
+    })());
   }
+  await Promise.all(imageTasks);
   document.getElementById("profileMembershipNumber").textContent=profile.membership_number||"Not assigned";
   document.getElementById("profileNeighbourhood").textContent=profile.neighbourhood||"Not available";
 
