@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#d71920">
+<title>Member Profile | MY Neighbour</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,Helvetica,sans-serif;background:#f6f6f6;color:#252525;min-height:100vh}
+header{height:64px;background:#fff;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100% - 900px)/2))}
+.brand{font-size:22px;font-weight:800;color:#d71920;letter-spacing:-.6px}.brand span{color:#222}
+header a{font-size:12px;color:#d71920;font-weight:700;text-decoration:none}
+main{max-width:720px;margin:32px auto;padding:0 16px}
+.profile-card{background:#fff;border:1px solid #e8e8e8;border-radius:14px;padding:24px;box-shadow:0 8px 28px rgba(0,0,0,.05)}
+.profile-heading{display:flex;align-items:center;gap:16px;padding-bottom:22px;border-bottom:1px solid #eee}
+.avatar{width:66px;height:66px;flex:0 0 66px;border-radius:50%;display:grid;place-items:center;background:#fdebed;color:#d71920;font-size:24px;font-weight:800}
+h1{font-size:21px;line-height:1.3}.username{color:#777;font-size:13px;margin-top:5px}
+.details{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding-top:20px}
+.detail{background:#fafafa;border:1px solid #eee;border-radius:9px;padding:14px}
+.detail label{display:block;color:#888;font-size:10px;font-weight:700;margin-bottom:7px}
+.detail strong{font-size:13px;overflow-wrap:anywhere}
+.notice{font-size:12px;line-height:1.6;color:#666;background:#fff8e8;border:1px solid #f2e3bf;border-radius:9px;padding:14px;margin-top:18px}
+.status{padding:28px 10px;text-align:center;color:#666;font-size:13px;line-height:1.6}
+.status strong{display:block;color:#292929;font-size:16px;margin-bottom:7px}
+@media(max-width:520px){header{height:58px;padding:0 15px}.brand{font-size:19px}main{margin:18px auto;padding:0 12px}.profile-card{padding:18px}.profile-heading{gap:12px}.avatar{width:54px;height:54px;flex-basis:54px;font-size:20px}h1{font-size:18px}.details{grid-template-columns:1fr}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header>
+  <div class="brand">MY <span>Neighbour</span></div>
+  <a href="member.html">Back to MY Neighbour</a>
+</header>
+<main>
+  <section class="profile-card" aria-live="polite">
+    <div id="profileStatus" class="status">Checking your sign-in...</div>
+    <div id="profileContent" hidden>
+      <div class="profile-heading">
+        <div class="avatar" id="profileAvatar">MN</div>
+        <div>
+          <h1 id="profileName">Member profile</h1>
+          <p class="username" id="profileUsername"></p>
+        </div>
+      </div>
+      <div class="details">
+        <div class="detail"><label>NEIGHBOURHOOD</label><strong id="profileNeighbourhood"></strong></div>
+        <div class="detail" id="sexDetail"><label>SEX</label><strong id="profileSex"></strong></div>
+      </div>
+      <p class="notice" id="lockedNotice" hidden>This member has locked their profile. Their username and neighbourhood remain visible, while their full name and sex are hidden.</p>
+    </div>
+  </section>
+</main>
+<script>
+const SUPABASE_URL = "https://dckotrwpcxeckldklrbf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_HCdGDhutLB4HSVr-lZ_cQw_iqA3daAj";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+function showStatus(title,message){
+  const box=document.getElementById("profileStatus");
+  box.hidden=false;
+  box.innerHTML="";
+  const strong=document.createElement("strong");
+  strong.textContent=title;
+  const detail=document.createElement("span");
+  detail.textContent=message;
+  box.append(strong,detail);
+}
+function initials(name){
+  return String(name||"MN").trim().split(/\\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase()||"MN";
+}
+
+(async function loadPublicMemberProfile(){
+  const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+  if(sessionError||!sessionData.session){
+    window.location.replace("index.html#signin");
+    return;
+  }
+
+  const username=(new URLSearchParams(window.location.search).get("username")||"").trim();
+  if(!/^[a-z0-9_]{3,20}$/i.test(username)){
+    showStatus("Profile link is not valid","Please open a member profile using a valid username.");
+    return;
+  }
+
+  const {data,error}=await supabaseClient.rpc("get_public_member_profile",{p_username:username});
+  if(error){
+    showStatus("Could not load this profile","Please check your connection and try again.");
+    return;
+  }
+  const profile=Array.isArray(data)?data[0]:data;
+  if(!profile){
+    showStatus("Member not found","This profile may not exist or may not be available.");
+    return;
+  }
+
+  const locked=!profile.full_name;
+  const visibleName=locked?"Profile locked":profile.full_name;
+  document.getElementById("profileName").textContent=visibleName;
+  document.getElementById("profileUsername").textContent="@"+profile.username;
+  document.getElementById("profileAvatar").textContent=locked?"MN":initials(profile.full_name);
+  document.getElementById("profileNeighbourhood").textContent=profile.neighbourhood||"Not available";
+
+  if(locked){
+    document.getElementById("sexDetail").hidden=true;
+    document.getElementById("lockedNotice").hidden=false;
+  }else{
+    document.getElementById("profileSex").textContent=profile.sex||"Not available";
+  }
+
+  document.getElementById("profileStatus").hidden=true;
+  document.getElementById("profileContent").hidden=false;
+})();
+</script>
+</body>
+</html>
