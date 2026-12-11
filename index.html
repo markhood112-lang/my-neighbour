@@ -224,26 +224,46 @@ function hidePanels() {
     });
 }
 
-function showSignin() {
+function currentAuthPanel() {
+    if (!document.getElementById("signinPanel").classList.contains("hidden")) return "signin";
+    if (!document.getElementById("resetPanel").classList.contains("hidden")) return "reset";
+    return "signup";
+}
+
+function showAuthPanel(panel, options = {}) {
+    const validPanels = ["signup", "signin", "reset"];
+    if (!validPanels.includes(panel)) panel = "signup";
+
     hidePanels();
-    document.getElementById("signinPanel").classList.remove("hidden");
-    document.getElementById("headerAction").textContent = "Create Account";
+    document.getElementById(panel + "Panel").classList.remove("hidden");
+
+    const headerLabels = {
+        signup: "Sign In",
+        signin: "Create Account",
+        reset: "Password Reset"
+    };
+    document.getElementById("headerAction").textContent = headerLabels[panel];
+
+    if (options.history !== false) {
+        const nextHash = "#" + panel;
+        if (window.location.hash !== nextHash) {
+            window.history.pushState({ authPanel: panel }, "", nextHash);
+        }
+    }
     window.scrollTo(0,0);
 }
 
-function showSignup() {
-    hidePanels();
-    document.getElementById("signupPanel").classList.remove("hidden");
-    document.getElementById("headerAction").textContent = "Sign In";
-    window.scrollTo(0,0);
+function showSignin(options) { showAuthPanel("signin", options); }
+function showSignup(options) { showAuthPanel("signup", options); }
+function showReset(options) { showAuthPanel("reset", options); }
+
+function restoreAuthPanelFromUrl() {
+    const panel = window.location.hash.replace(/^#/, "").toLowerCase();
+    showAuthPanel(["signup", "signin", "reset"].includes(panel) ? panel : "signup", { history: false });
 }
 
-function showReset() {
-    hidePanels();
-    document.getElementById("resetPanel").classList.remove("hidden");
-    document.getElementById("headerAction").textContent = "Password Reset";
-    window.scrollTo(0,0);
-}
+window.addEventListener("popstate", restoreAuthPanelFromUrl);
+window.addEventListener("DOMContentLoaded", restoreAuthPanelFromUrl);
 
 document.getElementById("headerAction").addEventListener("click",function(event){
     event.preventDefault();
