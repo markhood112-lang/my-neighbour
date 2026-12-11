@@ -33,7 +33,8 @@ button{cursor:pointer}
 .quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.quick-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}.quick-card .q-icon{font-size:20px}.quick-card h3{font-size:13px;margin:10px 0 5px}.quick-card p{font-size:11px;color:var(--muted);line-height:1.5;margin:0}
 .empty-panel{background:#fff;border:1px dashed #d9dadd;border-radius:12px;padding:28px 18px;text-align:center;color:var(--muted)}.empty-panel .empty-icon{font-size:28px}.empty-panel h3{font-size:14px;color:var(--ink);margin:10px 0 5px}.empty-panel p{font-size:11px;line-height:1.5;margin:0}
 .page-panel{display:none}.page-panel.active{display:block}
-.profile-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}.profile-top{display:flex;align-items:center;gap:14px;padding-bottom:18px;border-bottom:1px solid var(--line)}.profile-top .avatar{width:58px;height:58px;font-size:20px}.profile-top h2{margin:0;font-size:18px}.profile-top p{margin:5px 0 0;color:var(--muted);font-size:12px}.profile-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-top:18px}.detail label{display:block;font-size:10px;color:var(--muted);margin-bottom:5px}.detail strong{font-size:12px;overflow-wrap:anywhere}
+.profile-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}.profile-top{display:flex;align-items:center;gap:14px;padding-bottom:18px;border-bottom:1px solid var(--line)}.profile-top .avatar{width:58px;height:58px;font-size:20px}.profile-top h2{margin:0;font-size:18px}.profile-top p{margin:5px 0 0;color:var(--muted);font-size:12px}.profile-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-top:18px}
+.privacy-settings{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.privacy-settings h3{font-size:14px;margin:0 0 6px}.privacy-settings>p{font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 12px}.privacy-option{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid var(--line)}.privacy-option strong{display:block;font-size:12px}.privacy-option small{display:block;color:var(--muted);font-size:10px;line-height:1.45;margin-top:4px}.privacy-option input{width:20px;height:20px;accent-color:var(--red);flex:0 0 auto}.privacy-message{font-size:11px;color:var(--muted);min-height:16px;margin-top:8px}.detail label{display:block;font-size:10px;color:var(--muted);margin-bottom:5px}.detail strong{font-size:12px;overflow-wrap:anywhere}
 .mobile-nav{display:none}
 @media(max-width:850px){.layout{grid-template-columns:1fr;margin-top:14px}.sidebar{display:none}.category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.topbar{padding:0 14px;gap:12px}.user-chip span:last-child{display:none}}
 @media(max-width:560px){.topbar{height:58px}.brand{font-size:19px}.search-wrap input{height:38px;font-size:12px;padding-left:35px}.search-icon{left:12px;top:10px}.top-actions{gap:6px}.icon-btn{width:35px;height:35px}.layout{padding:0 12px 85px;margin:12px auto}.welcome{padding:20px 17px;align-items:flex-start;flex-direction:column}.welcome h1{font-size:21px}.welcome .welcome-tag{font-size:10px}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.category{min-height:95px;padding:12px}.quick-grid{grid-template-columns:1fr}.section{margin-top:18px}.profile-details{grid-template-columns:1fr}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);justify-content:space-around;padding:7px 4px calc(7px + env(safe-area-inset-bottom));z-index:20}.mobile-nav button{border:0;background:transparent;color:#777;font-size:9px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:48px}.mobile-nav button b{font-size:18px;font-weight:400}.mobile-nav button.active{color:var(--red);font-weight:700}}
@@ -106,7 +107,21 @@ button{cursor:pointer}
     <section class="page-panel" id="page-community"><div class="section-head"><div><h2>Community</h2><p>Updates and conversations from your local area.</p></div></div><div class="empty-panel"><div class="empty-icon">🤝</div><h3>Community feed is being prepared</h3><p>There are no community posts connected yet. This area will show approved community updates when the posting system is built.</p></div></section>
     <section class="page-panel" id="page-chat"><div class="section-head"><div><h2>Chat</h2><p>Public rooms and approved private conversations.</p></div></div><div class="empty-panel"><div class="empty-icon">💬</div><h3>Chat is coming in a later build step</h3><p>Your account will use the same MY Neighbour login. No separate chat registration will be needed.</p></div></section>
     <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="empty-panel"><div class="empty-icon">🔔</div><h3>No notifications to show</h3><p>New notifications will appear here when the notification service is connected.</p></div></section>
-    <section class="page-panel" id="page-profile"><div class="section-head"><div><h2>Your profile</h2><p>Your basic account information.</p></div></div><div class="profile-card"><div class="profile-top"><div class="avatar" id="profileAvatar">M</div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p></div></div><div class="profile-details"><div class="detail"><label>PHONE</label><strong id="profilePhone">Not added</strong></div><div class="detail"><label>NEIGHBOURHOOD</label><strong id="profileArea">Not added</strong></div><div class="detail"><label>MEMBERSHIP NUMBER</label><strong id="profileMembershipNumber">Not assigned yet</strong></div><div class="detail"><label>ACCOUNT STATUS</label><strong id="profileMembershipStatus">Status unavailable</strong></div></div></div></section>
+    <section class="page-panel" id="page-profile"><div class="section-head"><div><h2>Your profile</h2><p>Your basic account information.</p></div></div><div class="profile-card"><div class="profile-top"><div class="avatar" id="profileAvatar">M</div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p></div></div><div class="profile-details"><div class="detail"><label>PHONE</label><strong id="profilePhone">Not added</strong></div><div class="detail"><label>NEIGHBOURHOOD</label><strong id="profileArea">Not added</strong></div><div class="detail"><label>MEMBERSHIP NUMBER</label><strong id="profileMembershipNumber">Not assigned yet</strong></div><div class="detail"><label>ACCOUNT STATUS</label><strong id="profileMembershipStatus">Status unavailable</strong></div></div>
+<div class="privacy-settings">
+  <h3>Profile privacy</h3>
+  <p>Choose what other members can see. Your date of birth and membership number remain private to you.</p>
+  <label class="privacy-option" for="lockProfileSetting">
+    <span><strong>Lock my profile</strong><small>When enabled, other members will not see your full name or sex. Your username and neighbourhood remain visible.</small></span>
+    <input type="checkbox" id="lockProfileSetting">
+  </label>
+  <label class="privacy-option" for="showPhoneSetting">
+    <span><strong>Show my phone number</strong><small>Saved as your preference. Phone display to other members is not yet available.</small></span>
+    <input type="checkbox" id="showPhoneSetting">
+  </label>
+  <p class="privacy-message" id="privacySaveMessage" role="status" aria-live="polite"></p>
+</div>
+</div></div></section>
   </main>
 </div>
 <nav class="mobile-nav" aria-label="Main navigation">
@@ -189,7 +204,7 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
   try {
     const result=await supabaseClient
       .from("member_profiles")
-      .select("membership_number,full_name,username,neighbourhood,membership_status")
+      .select("membership_number,full_name,username,neighbourhood,membership_status,is_profile_locked,show_phone")
       .eq("user_id",user.id)
       .maybeSingle();
     if(!result.error) profile=result.data;
@@ -213,6 +228,42 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
   document.getElementById("profileMembershipNumber").textContent=(profile&&profile.membership_number)||"Not assigned yet";
   const statusLabel=membershipStatus ? membershipStatus.charAt(0).toUpperCase()+membershipStatus.slice(1) : "Status unavailable";
   document.getElementById("profileMembershipStatus").textContent=statusLabel;
+  const lockProfileSetting=document.getElementById("lockProfileSetting");
+  const showPhoneSetting=document.getElementById("showPhoneSetting");
+  const privacySaveMessage=document.getElementById("privacySaveMessage");
+  lockProfileSetting.checked=Boolean(profile&&profile.is_profile_locked);
+  showPhoneSetting.checked=Boolean(profile&&profile.show_phone);
+
+  async function savePrivacySetting(field, value, control, previousValue){
+    lockProfileSetting.disabled=true;
+    showPhoneSetting.disabled=true;
+    privacySaveMessage.textContent="Saving your privacy setting...";
+    const update={};
+    update[field]=value;
+    const {error:updateError}=await supabaseClient
+      .from("member_profiles")
+      .update(update)
+      .eq("user_id",user.id);
+    lockProfileSetting.disabled=false;
+    showPhoneSetting.disabled=false;
+    if(updateError){
+      control.checked=previousValue;
+      privacySaveMessage.textContent="Could not save this setting. Please try again.";
+      return;
+    }
+    privacySaveMessage.textContent="Privacy setting saved.";
+    if(field==="is_profile_locked") profile.is_profile_locked=value;
+    if(field==="show_phone") profile.show_phone=value;
+  }
+
+  lockProfileSetting.addEventListener("change",()=>{
+    const previousValue=!lockProfileSetting.checked;
+    savePrivacySetting("is_profile_locked",lockProfileSetting.checked,lockProfileSetting,previousValue);
+  });
+  showPhoneSetting.addEventListener("change",()=>{
+    const previousValue=!showPhoneSetting.checked;
+    savePrivacySetting("show_phone",showPhoneSetting.checked,showPhoneSetting,previousValue);
+  });
   const statusBadge=document.getElementById("membershipStatusBadge");
   statusBadge.textContent=membershipStatus ? membershipStatus.toUpperCase() : "UNAVAILABLE";
   statusBadge.classList.toggle("active",membershipStatus==="active");
