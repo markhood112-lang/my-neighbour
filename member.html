@@ -293,6 +293,20 @@ body{background:#080808;color:#f2f2f2}
     <p id="coinPurchaseMessage" class="chat-muted" role="status"></p>
     <div class="coin-history"><strong>My coin purchases</strong><div id="coinPurchaseHistory"><p class="chat-muted">Loading purchase history...</p></div></div>
   </div>
+
+  <div class="chat-layout">
+    <div class="chat-contacts">
+      <div class="chat-search-box"><label for="chatMemberSearch">Find a member</label><div class="chat-search-row"><input id="chatMemberSearch" type="search" placeholder="Name, username or membership number"><button id="chatSearchButton" type="button">Search</button></div><p id="chatSearchMessage" role="status"></p><div id="chatSearchResults"></div></div>
+      <div class="chat-list-head"><strong>Your conversations</strong><button id="chatRefreshButton" type="button" aria-label="Refresh conversations">↻</button></div>
+      <div id="privateConversationList"><p class="chat-muted">Loading conversations...</p></div>
+    </div>
+    <div class="chat-window" id="privateChatWindow">
+      <div class="chat-empty"><div>💬</div><strong>Select a conversation</strong><p>Choose an accepted conversation or find a member to start a chat request.</p></div>
+    </div>
+  </div>
+</section>
+    <section class="page-panel" id="page-coin-admin">
+      <div class="section-head"><div><h2>Coin Administration</h2><p>Restricted to the Owner and authorized Administrators.</p></div></div>
   <section class="coin-admin-panel" id="coinAdminPanel" hidden>
     <div class="coin-buy-head"><div><strong>Coin Administration</strong><p>Owner controls and administrator payment verification.</p></div><button type="button" id="refreshCoinAdmin">Refresh</button></div>
     <div id="coinOwnerControls" hidden>
@@ -317,17 +331,7 @@ body{background:#080808;color:#f2f2f2}
     <h3>Payment verification queue</h3>
     <div id="adminCoinPurchaseQueue"><p class="chat-muted">Loading payment requests...</p></div>
   </section>
-  <div class="chat-layout">
-    <div class="chat-contacts">
-      <div class="chat-search-box"><label for="chatMemberSearch">Find a member</label><div class="chat-search-row"><input id="chatMemberSearch" type="search" placeholder="Name, username or membership number"><button id="chatSearchButton" type="button">Search</button></div><p id="chatSearchMessage" role="status"></p><div id="chatSearchResults"></div></div>
-      <div class="chat-list-head"><strong>Your conversations</strong><button id="chatRefreshButton" type="button" aria-label="Refresh conversations">↻</button></div>
-      <div id="privateConversationList"><p class="chat-muted">Loading conversations...</p></div>
-    </div>
-    <div class="chat-window" id="privateChatWindow">
-      <div class="chat-empty"><div>💬</div><strong>Select a conversation</strong><p>Choose an accepted conversation or find a member to start a chat request.</p></div>
-    </div>
-  </div>
-</section>
+    </section>
     <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="empty-panel"><div class="empty-icon">🔔</div><h3>No notifications to show</h3><p>New notifications will appear here when the notification service is connected.</p></div></section>
     <section class="page-panel" id="page-profile"><div class="profile-card"><div class="profile-top"><div class="cover-photo-wrap"><div class="cover-photo-image" id="profileCoverPhoto"></div><div class="cover-controls"><label class="cover-upload-label" id="profileCoverLabel" for="profileCoverInput">Change cover photo</label><input id="profileCoverInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="cover-help" id="profileCoverHelp"></p></div></div><div class="avatar" id="profileAvatar">M</div><div class="photo-controls"><label class="photo-upload-label" id="profilePhotoLabel" for="profilePhotoInput">Change profile photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-help" id="profilePhotoHelp"></p></div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a></div></div><div class="profile-details"><div class="detail"><span class="profile-detail-icon" aria-hidden="true">☎</span><div class="profile-detail-copy"><label>Phone number</label><strong id="profilePhone">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">⌖</span><div class="profile-detail-copy"><label>Neighbourhood</label><strong id="profileArea">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">▣</span><div class="profile-detail-copy"><label>Membership number</label><strong id="profileMembershipNumber">Not assigned yet</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">✓</span><div class="profile-detail-copy"><label>Account status</label><strong id="profileMembershipStatus">Status unavailable</strong></div></div></div>
 <div class="privacy-settings">
@@ -347,7 +351,7 @@ body{background:#080808;color:#f2f2f2}
   </main>
 </div>
 <nav class="mobile-nav" aria-label="Main navigation">
-  <button class="active" data-page="home"><b>⌂</b>Home</button><button data-page="explore"><b>⌕</b>Explore</button><button data-page="community"><b>◎</b>Community</button><button data-page="chat"><b>▤</b>Chat</button><button data-page="profile"><b>◉</b>Profile</button>
+  <button class="active" data-page="home"><b>⌂</b>Home</button><button data-page="explore"><b>⌕</b>Explore</button><button data-page="community"><b>◎</b>Community</button><button data-page="chat"><b>▤</b>Chat</button><button data-page="coin-admin" id="coinAdminMobileNav" hidden><b>🪙</b>Coins</button><button data-page="profile"><b>◉</b>Profile</button>
 </nav>
 <script>
 const SUPABASE_URL = "https://dckotrwpcxeckldklrbf.supabase.co";
@@ -571,6 +575,8 @@ async function initCoinAdmin(role){
   coinAdminRole=role;
   if(role!=="owner"&&role!=="admin")return;
   const panel=document.getElementById("coinAdminPanel");panel.hidden=false;
+  document.getElementById("coinAdminNav").hidden=false;
+  document.getElementById("coinAdminMobileNav").hidden=false;
   if(role==="owner")document.getElementById("coinOwnerControls").hidden=false;
   document.getElementById("refreshCoinAdmin").addEventListener("click",loadCoinAdminData);
   if(role==="owner"){
