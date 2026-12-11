@@ -74,7 +74,14 @@ button{cursor:pointer}
 .photo-upload-label{display:inline-block;background:#fff4f4;border:1px solid #f3c7c9;border-radius:18px;padding:8px 14px;color:#b9141b;font-size:11px;font-weight:700;cursor:pointer}
 .photo-upload-label.disabled{opacity:.55;cursor:not-allowed}
 .photo-help{font-size:10px;color:var(--muted);line-height:1.45;margin:7px auto 0;max-width:260px}
-#profilePhotoInput{display:none}
+.cover-photo-wrap{height:148px;margin:-28px -18px 22px;position:relative;background:#f0f1f3}
+.cover-photo-image{width:100%;height:100%;background:linear-gradient(120deg,#f5dfe0,#f4f5f7);background-position:center;background-size:cover;background-repeat:no-repeat}
+.cover-controls{position:absolute;right:10px;bottom:9px;text-align:right}
+.cover-upload-label{display:inline-block;background:rgba(255,255,255,.94);border:1px solid #e5e5e5;border-radius:18px;padding:8px 12px;color:#b9141b;font-size:11px;font-weight:700;cursor:pointer}
+.cover-upload-label.disabled{opacity:.55;cursor:not-allowed}
+.cover-help{position:absolute;right:0;bottom:calc(100% + 5px);width:max-content;max-width:min(280px,85vw);padding:6px 9px;background:#fff4f4;border:1px solid #f3c7c9;border-radius:8px;color:var(--muted);font-size:10px;line-height:1.45;z-index:6;pointer-events:none}
+#profilePhotoInput,#profileCoverInput{display:none}
+@media(max-width:560px){.cover-photo-wrap{height:126px;margin:-25px -14px 20px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -144,7 +151,7 @@ button{cursor:pointer}
     <section class="page-panel" id="page-community"><div class="section-head"><div><h2>Community</h2><p>Updates and conversations from your local area.</p></div></div><div class="empty-panel"><div class="empty-icon">🤝</div><h3>Community feed is being prepared</h3><p>There are no community posts connected yet. This area will show approved community updates when the posting system is built.</p></div></section>
     <section class="page-panel" id="page-chat"><div class="section-head"><div><h2>Chat</h2><p>Public rooms and approved private conversations.</p></div></div><div class="empty-panel"><div class="empty-icon">💬</div><h3>Chat is coming in a later build step</h3><p>Your account will use the same MY Neighbour login. No separate chat registration will be needed.</p></div></section>
     <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="empty-panel"><div class="empty-icon">🔔</div><h3>No notifications to show</h3><p>New notifications will appear here when the notification service is connected.</p></div></section>
-    <section class="page-panel" id="page-profile"><div class="section-head"><div><h2>Your profile</h2><p>Your MY Neighbour member information.</p></div></div><div class="profile-card"><div class="profile-top"><div class="avatar" id="profileAvatar">M</div><div class="photo-controls"><label class="photo-upload-label" id="profilePhotoLabel" for="profilePhotoInput">Change profile photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-help" id="profilePhotoHelp"></p></div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a></div></div><div class="profile-details"><div class="detail"><span class="profile-detail-icon" aria-hidden="true">☎</span><div class="profile-detail-copy"><label>Phone number</label><strong id="profilePhone">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">⌖</span><div class="profile-detail-copy"><label>Neighbourhood</label><strong id="profileArea">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">▣</span><div class="profile-detail-copy"><label>Membership number</label><strong id="profileMembershipNumber">Not assigned yet</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">✓</span><div class="profile-detail-copy"><label>Account status</label><strong id="profileMembershipStatus">Status unavailable</strong></div></div></div>
+    <section class="page-panel" id="page-profile"><div class="section-head"><div><h2>Your profile</h2><p>Your MY Neighbour member information.</p></div></div><div class="profile-card"><div class="profile-top"><div class="cover-photo-wrap"><div class="cover-photo-image" id="profileCoverPhoto"></div><div class="cover-controls"><label class="cover-upload-label" id="profileCoverLabel" for="profileCoverInput">Change cover photo</label><input id="profileCoverInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="cover-help" id="profileCoverHelp"></p></div></div><div class="avatar" id="profileAvatar">M</div><div class="photo-controls"><label class="photo-upload-label" id="profilePhotoLabel" for="profilePhotoInput">Change profile photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-help" id="profilePhotoHelp"></p></div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a></div></div><div class="profile-details"><div class="detail"><span class="profile-detail-icon" aria-hidden="true">☎</span><div class="profile-detail-copy"><label>Phone number</label><strong id="profilePhone">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">⌖</span><div class="profile-detail-copy"><label>Neighbourhood</label><strong id="profileArea">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">▣</span><div class="profile-detail-copy"><label>Membership number</label><strong id="profileMembershipNumber">Not assigned yet</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">✓</span><div class="profile-detail-copy"><label>Account status</label><strong id="profileMembershipStatus">Status unavailable</strong></div></div></div>
 <div class="privacy-settings">
   <h3>Profile privacy</h3>
   <p>Your date of birth remains private. Your membership number is public. Your own phone number is always visible to you.</p>
@@ -286,7 +293,7 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
   try {
     const result=await supabaseClient
       .from("member_profiles")
-      .select("membership_number,full_name,username,neighbourhood,phone_e164,membership_status,is_profile_locked,show_phone,avatar_path,avatar_changed_at")
+      .select("membership_number,full_name,username,neighbourhood,phone_e164,membership_status,is_profile_locked,show_phone,avatar_path,avatar_changed_at,cover_path,cover_changed_at")
       .eq("user_id",user.id)
       .maybeSingle();
     if(!result.error) profile=result.data;
@@ -340,6 +347,83 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
     });
   }
   if(profile&&profile.avatar_path) await displayAvatarPhoto(profile.avatar_path);
+  const coverInput=document.getElementById("profileCoverInput");
+  const coverLabel=document.getElementById("profileCoverLabel");
+  const coverHelp=document.getElementById("profileCoverHelp");
+  const coverImage=document.getElementById("profileCoverPhoto");
+  let coverNextAllowed=0;
+  let coverHelpTimer=null;
+  function updateCoverChangeLimit(changedAt){
+    coverNextAllowed=changedAt?new Date(changedAt).getTime()+sevenDaysMs:0;
+    const waiting=coverNextAllowed>Date.now();
+    coverInput.disabled=waiting;
+    coverLabel.classList.toggle("disabled",waiting);
+    coverHelp.textContent="";
+  }
+  function displayCoverPhoto(path){
+    if(!path)return;
+    supabaseClient.storage.from("member-covers").createSignedUrl(path,3600).then(({data,error})=>{
+      if(!error&&data&&data.signedUrl) coverImage.style.backgroundImage='url("'+data.signedUrl.replace(/"/g,"%22")+'")';
+    });
+  }
+  if(profile&&profile.cover_path) displayCoverPhoto(profile.cover_path);
+  updateCoverChangeLimit(profile&&profile.cover_changed_at);
+  coverLabel.addEventListener("click",event=>{
+    if(coverInput.disabled&&coverNextAllowed>Date.now()){
+      event.preventDefault();
+      coverHelp.textContent="You can change your cover photo again on "+new Date(coverNextAllowed).toLocaleString()+".";
+      if(coverHelpTimer)clearTimeout(coverHelpTimer);
+      coverHelpTimer=setTimeout(()=>{coverHelp.textContent="";coverHelpTimer=null;},1000);
+    }
+  });
+  coverInput.addEventListener("change",async()=>{
+    const file=coverInput.files&&coverInput.files[0];
+    if(!file)return;
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+      coverHelp.textContent="Choose a JPEG, PNG or WebP image.";
+      coverInput.value="";
+      return;
+    }
+    if(file.size>3*1024*1024){
+      coverHelp.textContent="That image is larger than 3 MB. Choose a smaller cover photo.";
+      coverInput.value="";
+      return;
+    }
+    coverInput.disabled=true;
+    coverLabel.classList.add("disabled");
+    coverLabel.textContent="Uploading cover...";
+    coverHelp.textContent="Please keep this page open while your cover photo uploads.";
+    const extension=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
+    const newPath=user.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2)+"."+extension;
+    const {error:uploadError}=await supabaseClient.storage.from("member-covers").upload(newPath,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+    if(uploadError){
+      coverInput.disabled=false;
+      coverLabel.classList.remove("disabled");
+      coverLabel.textContent="Change cover photo";
+      coverHelp.textContent="Cover photo upload failed. Please try again.";
+      coverInput.value="";
+      return;
+    }
+    const oldPath=profile&&profile.cover_path;
+    const {data:updatedRows,error:updateCoverError}=await supabaseClient.from("member_profiles").update({cover_path:newPath}).eq("user_id",user.id).select("cover_path,cover_changed_at");
+    if(updateCoverError||!updatedRows||updatedRows.length!==1){
+      await supabaseClient.storage.from("member-covers").remove([newPath]);
+      coverInput.disabled=false;
+      coverLabel.classList.remove("disabled");
+      coverLabel.textContent="Change cover photo";
+      coverHelp.textContent=updateCoverError&&updateCoverError.message?updateCoverError.message:"Could not save your cover photo. Please try again.";
+      coverInput.value="";
+      return;
+    }
+    profile.cover_path=newPath;
+    profile.cover_changed_at=updatedRows[0].cover_changed_at;
+    if(oldPath)await supabaseClient.storage.from("member-covers").remove([oldPath]);
+    displayCoverPhoto(newPath);
+    coverLabel.textContent="Change cover photo";
+    updateCoverChangeLimit(profile.cover_changed_at);
+    coverHelp.textContent="Your cover photo has been updated.";
+    coverInput.value="";
+  });
   photoInput.addEventListener("change",async()=>{
     const file=photoInput.files&&photoInput.files[0];
     if(!file)return;
