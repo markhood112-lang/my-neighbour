@@ -82,6 +82,25 @@ button{cursor:pointer}
 .cover-help{position:absolute;right:0;bottom:calc(100% + 5px);width:max-content;max-width:min(280px,85vw);padding:6px 9px;background:#fff4f4;border:1px solid #f3c7c9;border-radius:8px;color:var(--muted);font-size:10px;line-height:1.45;z-index:6;pointer-events:none}
 #profilePhotoInput,#profileCoverInput{display:none}
 @media(max-width:560px){.cover-photo-wrap{height:126px;margin:-25px -14px 20px}}
+
+/* Cover image spans the complete own-profile header, behind the avatar and member details. */
+#page-profile .profile-top{position:relative;min-height:410px;overflow:hidden;display:block;text-align:center;background:#30343b;border:1px solid var(--line);border-radius:13px;padding:30px 18px 28px}
+#page-profile .cover-photo-wrap{position:absolute;inset:0;height:auto;margin:0;border-radius:12px;overflow:hidden;z-index:0;background:#454950}
+#page-profile .cover-photo-image{position:absolute;inset:0;width:100%;height:100%;background-image:linear-gradient(135deg,#555b64,#252a32);background-position:center;background-size:cover;background-repeat:no-repeat}
+#page-profile .cover-photo-wrap:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.16),rgba(0,0,0,.52));pointer-events:none}
+#page-profile .cover-controls{z-index:3;right:12px;bottom:12px}
+#page-profile .profile-top>.avatar,#page-profile .profile-top>.photo-controls,#page-profile .profile-top>div:last-child{position:relative;z-index:2}
+#page-profile .profile-top .avatar{margin:34px auto 15px}
+#page-profile .profile-top h2{color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.65)}
+#page-profile .profile-top p{color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.7)}
+#page-profile .public-profile-link{display:inline-block;padding:8px 13px;border-radius:18px;background:rgba(255,255,255,.94);color:#b9141b;text-shadow:none;margin-top:12px}
+#page-profile .cover-help{color:#333;background:#fff;border-color:#eee}
+@media(max-width:560px){
+ #page-profile .profile-top{min-height:390px;padding:25px 14px 28px}
+ #page-profile .profile-top .avatar{margin-top:34px}
+ #page-profile .cover-controls{right:10px;bottom:10px}
+}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
