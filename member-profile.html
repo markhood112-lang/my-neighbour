@@ -44,6 +44,7 @@ h1{font-size:21px;line-height:1.3}.username{color:#777;font-size:13px;margin-top
         </div>
       </div>
       <div class="details">
+        <div class="detail"><label>MEMBERSHIP NUMBER</label><strong id="profileMembershipNumber"></strong></div>
         <div class="detail"><label>NEIGHBOURHOOD</label><strong id="profileNeighbourhood"></strong></div>
         <div class="detail" id="sexDetail"><label>SEX</label><strong id="profileSex"></strong></div>
       </div>
@@ -98,6 +99,7 @@ function initials(name){
   document.getElementById("profileName").textContent=visibleName;
   document.getElementById("profileUsername").textContent="@"+profile.username;
   document.getElementById("profileAvatar").textContent=locked?"MN":initials(profile.full_name);
+  document.getElementById("profileMembershipNumber").textContent=profile.membership_number||"Not assigned";
   document.getElementById("profileNeighbourhood").textContent=profile.neighbourhood||"Not available";
 
   if(locked){
