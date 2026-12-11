@@ -725,7 +725,6 @@ function restoreMemberPageFromUrl(){
 
 window.addEventListener("popstate", restoreMemberPageFromUrl);
 document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
-restoreMemberPageFromUrl();
 document.getElementById("notificationButton").addEventListener("click",()=>showPage("notifications"));
 document.getElementById("signOutButton").addEventListener("click",async()=>{
   const {error}=await supabaseClient.auth.signOut();
@@ -811,6 +810,8 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
     // Keep the homepage usable until the approved database migration is applied.
   }
   initCoinAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member");
+  // Restore the requested page only after the member role is known.
+  restoreMemberPageFromUrl();
   const name=(profile&&profile.full_name)||meta.full_name||"MY Neighbour Member";
   const username=(profile&&profile.username)||meta.username;
   const area=(profile&&profile.neighbourhood)||meta.neighbourhood||"Neighbourhood not added";
