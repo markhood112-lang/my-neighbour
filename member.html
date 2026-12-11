@@ -354,13 +354,16 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
     if(!path)return;
     const {data:signedData,error:signedError}=await supabaseClient.storage.from("member-avatars").createSignedUrl(path,3600);
     if(signedError||!signedData||!signedData.signedUrl)return;
+    const url=signedData.signedUrl;
+    const preload=new Image();
+    preload.src=url;
+    try{if(preload.decode)await preload.decode();}catch(_){}
     [document.getElementById("topAvatar"),document.getElementById("profileAvatar")].forEach(element=>{
       element.classList.add("has-photo");
-      element.style.backgroundImage='url("'+signedData.signedUrl.replace(/"/g,"%22")+'")';
+      element.style.backgroundImage='url("'+url.replace(/"/g,"%22")+'")';
       element.textContent="";
     });
   }
-  if(profile&&profile.avatar_path) await displayAvatarPhoto(profile.avatar_path);
   const coverInput=document.getElementById("profileCoverInput");
   const coverLabel=document.getElementById("profileCoverLabel");
   const coverHelp=document.getElementById("profileCoverHelp");
@@ -374,13 +377,20 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
     coverLabel.classList.toggle("disabled",waiting);
     coverHelp.textContent="";
   }
-  function displayCoverPhoto(path){
+  async function displayCoverPhoto(path){
     if(!path)return;
-    supabaseClient.storage.from("member-covers").createSignedUrl(path,3600).then(({data,error})=>{
-      if(!error&&data&&data.signedUrl) coverImage.style.backgroundImage='url("'+data.signedUrl.replace(/"/g,"%22")+'")';
-    });
+    const {data,error}=await supabaseClient.storage.from("member-covers").createSignedUrl(path,3600);
+    if(error||!data||!data.signedUrl)return;
+    const preload=new Image();
+    preload.src=data.signedUrl;
+    try{if(preload.decode)await preload.decode();}catch(_){}
+    coverImage.style.backgroundImage='url("'+data.signedUrl.replace(/"/g,"%22")+'")';
   }
-  if(profile&&profile.cover_path) displayCoverPhoto(profile.cover_path);
+  // Start both private-image requests together so one image never waits for the other.
+  const profileImagesReady=Promise.all([
+    profile&&profile.avatar_path?displayAvatarPhoto(profile.avatar_path):Promise.resolve(),
+    profile&&profile.cover_path?displayCoverPhoto(profile.cover_path):Promise.resolve()
+  ]);
   updateCoverChangeLimit(profile&&profile.cover_changed_at);
   coverLabel.addEventListener("click",event=>{
     if(coverInput.disabled&&coverNextAllowed>Date.now()){
