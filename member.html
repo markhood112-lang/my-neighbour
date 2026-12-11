@@ -770,7 +770,7 @@ async function loadPublicChatSuspension(){
  const {data,error}=await supabaseClient.rpc("public_chat_get_my_suspension");if(error){host.textContent="";return;}host.replaceChildren();
  if(!data||!data.length)return;
  const item=data[0],box=document.createElement("div");box.className="public-chat-notification";
- const title=document.createElement("strong");title.textContent="Public chat suspended — ";const detail=document.createElement("span");detail.textContent="Duration: "+item.duration+". Reason: "+item.reason+(item.ends_at?" · Until "+new Date(item.ends_at).toLocaleString():" · No end date set.");box.append(title,detail);
+ const ended=!!item.ends_at&&new Date(item.ends_at).getTime()<=Date.now();const title=document.createElement("strong");title.textContent=ended?"Suspension period ended — ":"Public chat suspended — ";const detail=document.createElement("span");detail.textContent="Duration: "+item.duration+". Reason: "+item.reason+(item.ends_at?" · "+(ended?"Ended ":"Until ")+new Date(item.ends_at).toLocaleString():" · No end date set.");box.append(title,detail);
  if(item.appeal_status==="pending"){const p=document.createElement("p");p.textContent="Your one appeal has been submitted and is waiting for the Owner's decision.";box.append(p);}
  else if(item.appeal_status==="rejected"){const p=document.createElement("p");p.textContent="The Owner rejected your appeal. No second appeal can be submitted for this suspension.";box.append(p);}
  else if(!item.appeal_id&&Date.now()<=new Date(item.appeal_deadline).getTime()){
