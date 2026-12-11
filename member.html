@@ -325,7 +325,7 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
       photoHelpTimer=setTimeout(()=>{
         photoHelp.textContent="";
         photoHelpTimer=null;
-      },4000);
+      },1000);
     }
   });
   updatePhotoChangeLimit(profile&&profile.avatar_changed_at);
