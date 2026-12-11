@@ -134,6 +134,51 @@ body{background:#080808;color:#f2f2f2}
 .photo-preview-close{position:absolute;top:14px;right:16px;width:44px;height:44px;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:#222;color:#fff;font-size:30px;line-height:1;cursor:pointer}
 .photo-preview-overlay:focus{outline:none}
 
+
+/* Private chat interface */
+.chat-wallet{background:#211315;border:1px solid #633035;border-radius:20px;padding:8px 12px;font-size:12px;color:#ffdfe0;white-space:nowrap}
+.chat-layout{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:14px;min-height:520px}
+.chat-contacts,.chat-window{background:#141414;border:1px solid #303030;border-radius:13px;min-width:0;overflow:hidden}
+.chat-search-box{padding:14px;border-bottom:1px solid #303030}
+.chat-search-box label{display:block;font-size:12px;font-weight:700;margin-bottom:8px}
+.chat-search-row{display:flex;gap:7px}
+.chat-search-row input,.chat-compose input{min-width:0;flex:1;background:#080808;border:1px solid #393939;border-radius:9px;color:#fff;padding:11px;font-size:12px}
+.chat-search-row button,.chat-action-button{border:0;border-radius:9px;background:#d71920;color:#fff;padding:0 13px;font-size:11px;font-weight:700}
+.chat-search-box p{font-size:10px;color:#aaa;min-height:13px;margin:7px 0 0}
+.chat-search-result,.chat-contact{display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid #292929}
+.chat-search-result-copy,.chat-contact-copy{min-width:0;flex:1}
+.chat-search-result strong,.chat-contact strong{display:block;font-size:12px;overflow-wrap:anywhere}
+.chat-search-result small,.chat-contact small{display:block;color:#aaa;font-size:10px;margin-top:4px}
+.chat-search-result button{border:1px solid #8b3035;background:#281012;color:#ffb9bc;border-radius:8px;padding:7px 9px;font-size:10px}
+.chat-list-head{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border-bottom:1px solid #303030;font-size:12px}
+.chat-list-head button{border:0;background:transparent;color:#ff777c;font-size:21px}
+.chat-muted{padding:12px 14px;color:#aaa;font-size:11px;line-height:1.5}
+.chat-contact{cursor:pointer}
+.chat-contact.active{background:#281012}
+.chat-contact-copy{overflow:hidden}
+.chat-contact-status{font-size:9px;color:#ff999d;margin-top:5px}
+.chat-window{display:flex;flex-direction:column;min-height:520px}
+.chat-empty{margin:auto;text-align:center;padding:28px;color:#aaa}
+.chat-empty div{font-size:35px;margin-bottom:10px}
+.chat-empty strong{display:block;color:#f4f4f4;font-size:14px}
+.chat-empty p{font-size:11px;line-height:1.6;max-width:300px}
+.chat-conversation-head{padding:13px 15px;border-bottom:1px solid #303030}
+.chat-conversation-head strong{font-size:13px}
+.chat-conversation-head small{display:block;color:#aaa;font-size:10px;margin-top:4px}
+.chat-request-actions{display:flex;gap:8px;padding:12px 15px;border-bottom:1px solid #303030}
+.chat-request-actions button{border:0;border-radius:8px;padding:9px 12px;font-size:11px;font-weight:700}
+.chat-accept{background:#176b3a;color:#fff}.chat-reject{background:#383838;color:#fff}
+.chat-messages{display:flex;flex-direction:column;gap:9px;padding:14px;flex:1;min-height:280px;max-height:430px;overflow:auto}
+.chat-bubble{max-width:82%;align-self:flex-start;background:#242424;border:1px solid #343434;border-radius:12px 12px 12px 3px;padding:9px 11px;overflow-wrap:anywhere}
+.chat-bubble.mine{align-self:flex-end;background:#351719;border-color:#633035;border-radius:12px 12px 3px 12px}
+.chat-bubble p{font-size:12px;line-height:1.5;margin:0;white-space:pre-wrap}
+.chat-bubble small{display:block;color:#aaa;font-size:9px;margin-top:5px;text-align:right}
+.chat-compose{padding:12px;border-top:1px solid #303030;display:flex;gap:8px;align-items:center}
+.chat-compose button{border:0;border-radius:9px;background:#d71920;color:#fff;padding:11px 14px;font-weight:700}
+.chat-compose button:disabled{opacity:.45}
+.chat-cost-note{font-size:10px;color:#aaa;padding:0 13px 11px;line-height:1.5}
+@media(max-width:700px){.chat-layout{grid-template-columns:1fr;min-height:0}.chat-window{min-height:420px}.chat-contacts{max-height:460px;overflow:auto}.chat-messages{min-height:210px;max-height:330px}.chat-wallet{font-size:10px;padding:7px 9px}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -201,7 +246,19 @@ body{background:#080808;color:#f2f2f2}
       <button class="category" data-category="Professional Services"><span class="emoji">🧰</span><strong>Professional Services</strong><small>Local service providers</small></button>
     </div><div class="member-search-panel" id="memberSearchPanel" aria-live="polite"><div class="section-head"><div><h2>Find members</h2><p>Search by name, username or neighbourhood.</p></div></div><p class="member-search-message" id="memberSearchMessage">Type at least 2 characters in the search box to find members.</p><div class="member-search-results" id="memberSearchResults"></div></div></section>
     <section class="page-panel" id="page-community"><div class="section-head"><div><h2>Community</h2><p>Updates and conversations from your local area.</p></div></div><div class="empty-panel"><div class="empty-icon">🤝</div><h3>Community feed is being prepared</h3><p>There are no community posts connected yet. This area will show approved community updates when the posting system is built.</p></div></section>
-    <section class="page-panel" id="page-chat"><div class="section-head"><div><h2>Chat</h2><p>Public rooms and approved private conversations.</p></div></div><div class="empty-panel"><div class="empty-icon">💬</div><h3>Chat is coming in a later build step</h3><p>Your account will use the same MY Neighbour login. No separate chat registration will be needed.</p></div></section>
+    <section class="page-panel" id="page-chat">
+  <div class="section-head"><div><h2>Private Chat</h2><p>Message other active MY Neighbour members after they accept your request.</p></div><div class="chat-wallet">🪙 <strong id="chatCoinBalance">0</strong> coins</div></div>
+  <div class="chat-layout">
+    <div class="chat-contacts">
+      <div class="chat-search-box"><label for="chatMemberSearch">Find a member</label><div class="chat-search-row"><input id="chatMemberSearch" type="search" placeholder="Name, username or membership number"><button id="chatSearchButton" type="button">Search</button></div><p id="chatSearchMessage" role="status"></p><div id="chatSearchResults"></div></div>
+      <div class="chat-list-head"><strong>Your conversations</strong><button id="chatRefreshButton" type="button" aria-label="Refresh conversations">↻</button></div>
+      <div id="privateConversationList"><p class="chat-muted">Loading conversations...</p></div>
+    </div>
+    <div class="chat-window" id="privateChatWindow">
+      <div class="chat-empty"><div>💬</div><strong>Select a conversation</strong><p>Choose an accepted conversation or find a member to start a chat request.</p></div>
+    </div>
+  </div>
+</section>
     <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="empty-panel"><div class="empty-icon">🔔</div><h3>No notifications to show</h3><p>New notifications will appear here when the notification service is connected.</p></div></section>
     <section class="page-panel" id="page-profile"><div class="profile-card"><div class="profile-top"><div class="cover-photo-wrap"><div class="cover-photo-image" id="profileCoverPhoto"></div><div class="cover-controls"><label class="cover-upload-label" id="profileCoverLabel" for="profileCoverInput">Change cover photo</label><input id="profileCoverInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="cover-help" id="profileCoverHelp"></p></div></div><div class="avatar" id="profileAvatar">M</div><div class="photo-controls"><label class="photo-upload-label" id="profilePhotoLabel" for="profilePhotoInput">Change profile photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-help" id="profilePhotoHelp"></p></div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a></div></div><div class="profile-details"><div class="detail"><span class="profile-detail-icon" aria-hidden="true">☎</span><div class="profile-detail-copy"><label>Phone number</label><strong id="profilePhone">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">⌖</span><div class="profile-detail-copy"><label>Neighbourhood</label><strong id="profileArea">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">▣</span><div class="profile-detail-copy"><label>Membership number</label><strong id="profileMembershipNumber">Not assigned yet</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">✓</span><div class="profile-detail-copy"><label>Account status</label><strong id="profileMembershipStatus">Status unavailable</strong></div></div></div>
 <div class="privacy-settings">
@@ -227,6 +284,169 @@ body{background:#080808;color:#f2f2f2}
 const SUPABASE_URL = "https://dckotrwpcxeckldklrbf.supabase.co";
 const SUPABASE_KEY = "sb_publishable_HCdGDhutLB4HSVr-lZ_cQw_iqA3daAj";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+
+let privateChatState={userId:null,activeConversationId:null,conversations:[],messages:[],balance:0,settings:{coins_per_unit_block:15,units_per_block:30,emoji_units:2,sticker_units:3}};
+function chatEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function chatDisplayName(person){return person.other_profile_locked?("@"+person.other_username):(person.other_full_name||("@"+person.other_username));}
+function chatWordUnits(value){
+  const words=(String(value||"").trim().match(/\S+/g)||[]).length;
+  const emojis=(String(value||"").match(/[😀-🙏🌀-🗿🚀-🛿]/gu)||[]).length;
+  return Math.max(1,words)+emojis*Math.max(1,Number(privateChatState.settings.emoji_units)||2);
+}
+function chatEstimate(value){
+  if(!privateChatState.messages.length)return 0;
+  const units=chatWordUnits(value);
+  const blocks=Math.ceil(units/Math.max(1,Number(privateChatState.settings.units_per_block)||30));
+  return blocks*Math.max(1,Number(privateChatState.settings.coins_per_unit_block)||15);
+}
+function chatStatusLabel(item){
+  if(item.conversation_status==="accepted")return "Accepted";
+  if(item.conversation_status==="pending")return item.requested_by_me?"Request sent · Waiting":"New request · Your response needed";
+  if(item.conversation_status==="rejected")return "Request declined";
+  return item.conversation_status;
+}
+async function loadPrivateChatOverview(){
+  const list=document.getElementById("privateConversationList");
+  const {data,error}=await supabaseClient.rpc("get_private_chat_overview");
+  if(error){list.innerHTML='<p class="chat-muted">Could not load conversations. Please refresh and try again.</p>';return;}
+  privateChatState.conversations=data||[];
+  if(!privateChatState.conversations.length){list.innerHTML='<p class="chat-muted">No private conversations yet. Search for a member above to send a chat request.</p>';return;}
+  list.replaceChildren();
+  privateChatState.conversations.forEach(item=>{
+    const row=document.createElement("div");
+    row.className="chat-contact"+(item.conversation_id===privateChatState.activeConversationId?" active":"");
+    const copy=document.createElement("div");copy.className="chat-contact-copy";
+    const title=document.createElement("strong");title.textContent=chatDisplayName(item);
+    const detail=document.createElement("small");detail.textContent="@"+item.other_username+" · "+(item.other_neighbourhood||"Neighbourhood not listed");
+    const status=document.createElement("div");status.className="chat-contact-status";status.textContent=chatStatusLabel(item);
+    copy.append(title,detail,status);row.append(copy);
+    row.addEventListener("click",()=>openPrivateConversation(item.conversation_id));
+    list.append(row);
+  });
+}
+async function searchPrivateChatMembers(){
+  const query=document.getElementById("chatMemberSearch").value.trim();
+  const message=document.getElementById("chatSearchMessage");
+  const results=document.getElementById("chatSearchResults");
+  results.replaceChildren();
+  if(query.length<2){message.textContent="Enter at least 2 characters.";return;}
+  message.textContent="Searching...";
+  const {data,error}=await supabaseClient.rpc("search_private_chat_members",{p_query:query});
+  if(error){message.textContent="Member search is temporarily unavailable.";return;}
+  if(!data||!data.length){message.textContent="No active members found.";return;}
+  message.textContent="Select a member to send a private chat request.";
+  data.forEach(person=>{
+    const row=document.createElement("div");row.className="chat-search-result";
+    const copy=document.createElement("div");copy.className="chat-search-result-copy";
+    const title=document.createElement("strong");title.textContent=person.is_profile_locked?"@"+person.username:(person.full_name||("@"+person.username));
+    const detail=document.createElement("small");detail.textContent="@"+person.username+" · "+person.neighbourhood+" · "+person.membership_number;
+    const button=document.createElement("button");button.type="button";button.textContent="Request chat";
+    button.addEventListener("click",async()=>{
+      button.disabled=true;button.textContent="Sending...";
+      const {data:conversationId,error:requestError}=await supabaseClient.rpc("request_private_conversation",{p_recipient_id:person.user_id});
+      if(requestError){message.textContent=requestError.message||"Could not send request.";button.disabled=false;button.textContent="Request chat";return;}
+      message.textContent="Chat request sent.";
+      await loadPrivateChatOverview();
+      if(conversationId)await openPrivateConversation(conversationId);
+    });
+    copy.append(title,detail);row.append(copy,button);results.append(row);
+  });
+}
+async function openPrivateConversation(conversationId){
+  privateChatState.activeConversationId=conversationId;
+  await loadPrivateChatOverview();
+  const item=privateChatState.conversations.find(row=>row.conversation_id===conversationId);
+  const panel=document.getElementById("privateChatWindow");
+  if(!item){panel.innerHTML='<div class="chat-empty"><strong>Conversation unavailable</strong></div>';return;}
+  const {data:messages,error}=await supabaseClient.from("private_messages").select("id,sender_id,message_type,body,coin_cost,is_free_message,created_at").eq("conversation_id",conversationId).order("created_at",{ascending:true}).limit(200);
+  if(error){panel.innerHTML='<div class="chat-empty"><strong>Could not load messages</strong><p>Please refresh and try again.</p></div>';return;}
+  privateChatState.messages=messages||[];
+  let html='<div class="chat-conversation-head"><strong>'+chatEscape(chatDisplayName(item))+'</strong><small>@'+chatEscape(item.other_username)+' · '+chatEscape(item.other_neighbourhood||"Neighbourhood not listed")+'</small></div>';
+  if(item.conversation_status==="pending"&&!item.requested_by_me){
+    html+='<div class="chat-request-actions"><button class="chat-accept" id="chatAcceptRequest">Accept request</button><button class="chat-reject" id="chatRejectRequest">Reject</button></div>';
+  }else if(item.conversation_status==="pending"){
+    html+='<div class="chat-cost-note">Your request is waiting for the other member to accept it.</div>';
+  }else if(item.conversation_status==="rejected"){
+    html+='<div class="chat-cost-note">This request was declined. You may send another request after the 7-day waiting period.</div>';
+  }
+  html+='<div class="chat-messages" id="privateChatMessages"></div>';
+  if(item.conversation_status==="accepted"){
+    html+='<div class="chat-compose"><input id="privateChatMessageInput" type="text" maxlength="4000" placeholder="Write a message..." autocomplete="off"><button id="privateChatSendButton" type="button">Send</button></div><div class="chat-cost-note" id="privateChatCostNote"></div>';
+  }
+  panel.innerHTML=html;
+  const messagesBox=document.getElementById("privateChatMessages");
+  privateChatState.messages.forEach(msg=>{
+    const bubble=document.createElement("div");bubble.className="chat-bubble"+(msg.sender_id===privateChatState.userId?" mine":"");
+    const body=document.createElement("p");body.textContent=msg.body;
+    const meta=document.createElement("small");
+    meta.textContent=(msg.is_free_message?"Free message":(msg.coin_cost+" coins"))+" · "+new Date(msg.created_at).toLocaleString();
+    bubble.append(body,meta);messagesBox.append(bubble);
+  });
+  messagesBox.scrollTop=messagesBox.scrollHeight;
+  const accept=document.getElementById("chatAcceptRequest");
+  const reject=document.getElementById("chatRejectRequest");
+  if(accept)accept.addEventListener("click",()=>respondToPrivateRequest(conversationId,true));
+  if(reject)reject.addEventListener("click",()=>respondToPrivateRequest(conversationId,false));
+  const input=document.getElementById("privateChatMessageInput");
+  const send=document.getElementById("privateChatSendButton");
+  if(input&&send){
+    const updateCost=()=>{
+      const note=document.getElementById("privateChatCostNote");
+      const free=privateChatState.messages.length===0;
+      const cost=chatEstimate(input.value);
+      note.textContent=free?"Your first message in this conversation is free. After that, messages cost 15 coins per 30 counted words.":("Estimated cost: "+cost+" coins. 15 coins per 30 counted words. Your balance: "+privateChatState.balance+" coins.");
+      send.disabled=!input.value.trim()||(!free&&privateChatState.balance<cost);
+    };
+    input.addEventListener("input",updateCost);
+    updateCost();
+    send.addEventListener("click",()=>sendPrivateChatMessage(conversationId));
+    input.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();sendPrivateChatMessage(conversationId);}});
+  }
+}
+async function respondToPrivateRequest(conversationId,accept){
+  const {error}=await supabaseClient.rpc("respond_private_conversation",{p_conversation_id:conversationId,p_accept:accept});
+  if(error){alert(error.message||"Could not update this request.");return;}
+  await loadPrivateChatOverview();
+  if(accept)await openPrivateConversation(conversationId);
+  else document.getElementById("privateChatWindow").innerHTML='<div class="chat-empty"><strong>Request declined</strong><p>The sender can request again after the 7-day waiting period.</p></div>';
+}
+async function sendPrivateChatMessage(conversationId){
+  const input=document.getElementById("privateChatMessageInput");
+  const button=document.getElementById("privateChatSendButton");
+  const body=input&&input.value.trim();
+  if(!body||!button)return;
+  const free=privateChatState.messages.length===0;
+  const estimated=chatEstimate(body);
+  if(!free&&privateChatState.balance<estimated){alert("You do not have enough coins. Please add coins to continue.");return;}
+  button.disabled=true;button.textContent="Sending...";
+  const {data,error}=await supabaseClient.rpc("send_private_message",{p_conversation_id:conversationId,p_body:body,p_message_type:"text"});
+  if(error){alert(error.message||"Message could not be sent.");button.disabled=false;button.textContent="Send";return;}
+  input.value="";
+  if(data&&data[0]&&typeof data[0].wallet_balance!=="undefined"){
+    privateChatState.balance=Number(data[0].wallet_balance)||0;
+    document.getElementById("chatCoinBalance").textContent=privateChatState.balance;
+  }
+  await openPrivateConversation(conversationId);
+}
+async function initPrivateChat(userId){
+  privateChatState.userId=userId;
+  const [walletResult,settingsResult]=await Promise.all([
+    supabaseClient.from("member_coin_wallets").select("balance").eq("user_id",userId).maybeSingle(),
+    supabaseClient.from("private_chat_coin_settings").select("coins_per_unit_block,units_per_block,emoji_units,sticker_units").eq("id",true).maybeSingle()
+  ]);
+  if(walletResult.data)privateChatState.balance=Number(walletResult.data.balance)||0;
+  if(settingsResult.data)privateChatState.settings=settingsResult.data;
+  document.getElementById("chatCoinBalance").textContent=privateChatState.balance;
+  document.getElementById("chatSearchButton").addEventListener("click",searchPrivateChatMembers);
+  document.getElementById("chatMemberSearch").addEventListener("keydown",event=>{if(event.key==="Enter")searchPrivateChatMembers();});
+  document.getElementById("chatRefreshButton").addEventListener("click",async()=>{
+    await loadPrivateChatOverview();
+    if(privateChatState.activeConversationId)await openPrivateConversation(privateChatState.activeConversationId);
+  });
+  document.querySelectorAll('[data-page="chat"]').forEach(button=>button.addEventListener("click",loadPrivateChatOverview));
+  await loadPrivateChatOverview();
+}
 
 function initials(name){return (name||"M").trim().split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase()||"M"}
 const MEMBER_PAGES = ["home","explore","community","chat","notifications","profile"];
@@ -340,6 +560,7 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
   const {data,error}=await supabaseClient.auth.getSession();
   if(error||!data.session){window.location.replace("index.html");return}
   const user=data.session.user;
+  initPrivateChat(user.id);
   const meta=user.user_metadata||{};
   let profile=null;
   try {
