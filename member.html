@@ -27,7 +27,7 @@ button{cursor:pointer}
 .welcome:after{content:"";position:absolute;width:230px;height:230px;border:35px solid rgba(255,255,255,.08);border-radius:50%;right:-60px;top:-100px}
 .welcome h1{font-size:25px;margin:0 0 7px}.welcome p{margin:0;color:#ffe7e7;font-size:13px;line-height:1.5}.welcome .welcome-tag{background:rgba(255,255,255,.16);padding:9px 12px;border-radius:20px;font-size:11px;white-space:nowrap;position:relative;z-index:1}
 .section{margin-top:22px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.section-head h2{font-size:17px;margin:0}.section-head p{font-size:11px;color:var(--muted);margin:4px 0 0}
-.status-card{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:14px}.status-symbol{width:38px;height:38px;border-radius:10px;background:#fff4e5;display:grid;place-items:center;font-size:18px}.status-copy{flex:1}.status-copy strong{font-size:13px}.status-copy p{font-size:11px;color:var(--muted);margin:4px 0 0;line-height:1.45}.pending{font-size:10px;font-weight:800;color:#9a5a00;background:#fff4df;padding:6px 9px;border-radius:20px}
+.status-card{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:14px}.status-symbol{width:38px;height:38px;border-radius:10px;background:#fff4e5;display:grid;place-items:center;font-size:18px}.status-copy{flex:1}.status-copy strong{font-size:13px}.status-copy p{font-size:11px;color:var(--muted);margin:4px 0 0;line-height:1.45}.status-badge{font-size:10px;font-weight:800;color:#555;background:#f0f1f2;padding:6px 9px;border-radius:20px}.status-badge.active{color:#176b3a;background:#e8f6ed}
 .category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
 .category{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px 12px;min-height:104px;text-align:left;transition:.15s}.category:hover{border-color:#f0a0a3;transform:translateY(-2px)}.category .emoji{font-size:23px;display:block;margin-bottom:10px}.category strong{font-size:12px;display:block}.category small{font-size:10px;color:var(--muted);display:block;margin-top:5px}
 .quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.quick-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}.quick-card .q-icon{font-size:20px}.quick-card h3{font-size:13px;margin:10px 0 5px}.quick-card p{font-size:11px;color:var(--muted);line-height:1.5;margin:0}
@@ -62,7 +62,7 @@ button{cursor:pointer}
   <main class="content">
     <section class="page-panel active" id="page-home">
       <div class="welcome"><div><h1 id="welcomeTitle">Welcome to MY Neighbour</h1><p>Discover people, opportunities and useful services around your community.</p></div><div class="welcome-tag" id="welcomeArea">Your neighbourhood</div></div>
-      <div class="status-card"><div class="status-symbol">✓</div><div class="status-copy"><strong>Membership verification</strong><p id="membershipStatusDescription">Your account can explore community content. Commercial listings will be available after your membership is verified.</p></div><span class="pending" id="membershipStatusBadge">PENDING</span></div>
+      <div class="status-card"><div class="status-symbol">✓</div><div class="status-copy"><strong>Account status</strong><p id="membershipStatusDescription">Your account status will appear here when your member profile is available.</p></div><span class="status-badge" id="membershipStatusBadge">UNAVAILABLE</span></div>
       <section class="section"><div class="section-head"><div><h2>Explore categories</h2><p>Find what you need around you.</p></div></div>
         <div class="category-grid" id="homeCategories">
           <button class="category" data-category="Agriculture & Farming"><span class="emoji">🌱</span><strong>Agriculture & Farming</strong><small>Farming and produce</small></button>
@@ -106,7 +106,7 @@ button{cursor:pointer}
     <section class="page-panel" id="page-community"><div class="section-head"><div><h2>Community</h2><p>Updates and conversations from your local area.</p></div></div><div class="empty-panel"><div class="empty-icon">🤝</div><h3>Community feed is being prepared</h3><p>There are no community posts connected yet. This area will show approved community updates when the posting system is built.</p></div></section>
     <section class="page-panel" id="page-chat"><div class="section-head"><div><h2>Chat</h2><p>Public rooms and approved private conversations.</p></div></div><div class="empty-panel"><div class="empty-icon">💬</div><h3>Chat is coming in a later build step</h3><p>Your account will use the same MY Neighbour login. No separate chat registration will be needed.</p></div></section>
     <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="empty-panel"><div class="empty-icon">🔔</div><h3>No notifications to show</h3><p>New notifications will appear here when the notification service is connected.</p></div></section>
-    <section class="page-panel" id="page-profile"><div class="section-head"><div><h2>Your profile</h2><p>Your basic account information.</p></div></div><div class="profile-card"><div class="profile-top"><div class="avatar" id="profileAvatar">M</div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p></div></div><div class="profile-details"><div class="detail"><label>EMAIL</label><strong id="profileEmail">—</strong></div><div class="detail"><label>PHONE</label><strong id="profilePhone">Not added</strong></div><div class="detail"><label>NEIGHBOURHOOD</label><strong id="profileArea">Not added</strong></div><div class="detail"><label>MEMBERSHIP NUMBER</label><strong id="profileMembershipNumber">Not assigned yet</strong></div><div class="detail"><label>MEMBERSHIP STATUS</label><strong id="profileMembershipStatus">Pending verification</strong></div></div></div></section>
+    <section class="page-panel" id="page-profile"><div class="section-head"><div><h2>Your profile</h2><p>Your basic account information.</p></div></div><div class="profile-card"><div class="profile-top"><div class="avatar" id="profileAvatar">M</div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p></div></div><div class="profile-details"><div class="detail"><label>PHONE</label><strong id="profilePhone">Not added</strong></div><div class="detail"><label>NEIGHBOURHOOD</label><strong id="profileArea">Not added</strong></div><div class="detail"><label>MEMBERSHIP NUMBER</label><strong id="profileMembershipNumber">Not assigned yet</strong></div><div class="detail"><label>ACCOUNT STATUS</label><strong id="profileMembershipStatus">Status unavailable</strong></div></div></div></section>
   </main>
 </div>
 <nav class="mobile-nav" aria-label="Main navigation">
@@ -165,7 +165,7 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
   const name=(profile&&profile.full_name)||meta.full_name||"MY Neighbour Member";
   const username=(profile&&profile.username)||meta.username;
   const area=(profile&&profile.neighbourhood)||meta.neighbourhood||"Neighbourhood not added";
-  const membershipStatus=(profile&&profile.membership_status)||"pending";
+  const membershipStatus=profile&&profile.membership_status ? String(profile.membership_status).toLowerCase() : null;
   const mark=initials(name);
   document.getElementById("welcomeTitle").textContent="Welcome, "+name.split(/\s+/)[0];
   document.getElementById("welcomeArea").textContent=area;
@@ -174,15 +174,19 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
   document.getElementById("profileAvatar").textContent=mark;
   document.getElementById("profileName").textContent=name;
   document.getElementById("profileUsername").textContent=username?"@"+username:"MY Neighbour member";
-  document.getElementById("profileEmail").textContent=user.email||"—";
   document.getElementById("profilePhone").textContent="Hidden by default";
   document.getElementById("profileArea").textContent=area;
   document.getElementById("profileMembershipNumber").textContent=(profile&&profile.membership_number)||"Not assigned yet";
-  document.getElementById("profileMembershipStatus").textContent=membershipStatus.charAt(0).toUpperCase()+membershipStatus.slice(1);
-  document.getElementById("membershipStatusBadge").textContent=membershipStatus.toUpperCase();
-  document.getElementById("membershipStatusDescription").textContent=profile
-    ? "Your account can explore community content. Commercial listings are available after membership verification."
-    : "Your profile database is not connected yet. Your membership number will appear here after the approved database setup.";
+  const statusLabel=membershipStatus ? membershipStatus.charAt(0).toUpperCase()+membershipStatus.slice(1) : "Status unavailable";
+  document.getElementById("profileMembershipStatus").textContent=statusLabel;
+  const statusBadge=document.getElementById("membershipStatusBadge");
+  statusBadge.textContent=membershipStatus ? membershipStatus.toUpperCase() : "UNAVAILABLE";
+  statusBadge.classList.toggle("active",membershipStatus==="active");
+  document.getElementById("membershipStatusDescription").textContent=membershipStatus==="active"
+    ? "Your account is active and ready to use MY Neighbour. Commercial adverts require administrator approval before publication."
+    : membershipStatus
+      ? "Your current account status is "+statusLabel+". If you believe this is incorrect, contact MY Neighbour support."
+      : "Your account status is unavailable because your member profile could not be loaded. This does not mean your account is pending.";
 })();
 </script>
 </body>
