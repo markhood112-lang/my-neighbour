@@ -69,6 +69,12 @@ button{cursor:pointer}
  #page-profile .privacy-settings{padding:16px}
 }
 
+.avatar.has-photo{background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;color:transparent!important}
+.photo-controls{margin:0 auto 15px;text-align:center}
+.photo-upload-label{display:inline-block;background:#fff4f4;border:1px solid #f3c7c9;border-radius:18px;padding:8px 14px;color:#b9141b;font-size:11px;font-weight:700;cursor:pointer}
+.photo-upload-label.disabled{opacity:.55;cursor:not-allowed}
+.photo-help{font-size:10px;color:var(--muted);line-height:1.45;margin:7px auto 0;max-width:260px}
+#profilePhotoInput{display:none}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -138,7 +144,7 @@ button{cursor:pointer}
     <section class="page-panel" id="page-community"><div class="section-head"><div><h2>Community</h2><p>Updates and conversations from your local area.</p></div></div><div class="empty-panel"><div class="empty-icon">🤝</div><h3>Community feed is being prepared</h3><p>There are no community posts connected yet. This area will show approved community updates when the posting system is built.</p></div></section>
     <section class="page-panel" id="page-chat"><div class="section-head"><div><h2>Chat</h2><p>Public rooms and approved private conversations.</p></div></div><div class="empty-panel"><div class="empty-icon">💬</div><h3>Chat is coming in a later build step</h3><p>Your account will use the same MY Neighbour login. No separate chat registration will be needed.</p></div></section>
     <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="empty-panel"><div class="empty-icon">🔔</div><h3>No notifications to show</h3><p>New notifications will appear here when the notification service is connected.</p></div></section>
-    <section class="page-panel" id="page-profile"><div class="section-head"><div><h2>Your profile</h2><p>Your MY Neighbour member information.</p></div></div><div class="profile-card"><div class="profile-top"><div class="avatar" id="profileAvatar">M</div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a></div></div><div class="profile-details"><div class="detail"><span class="profile-detail-icon" aria-hidden="true">☎</span><div class="profile-detail-copy"><label>Phone number</label><strong id="profilePhone">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">⌖</span><div class="profile-detail-copy"><label>Neighbourhood</label><strong id="profileArea">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">▣</span><div class="profile-detail-copy"><label>Membership number</label><strong id="profileMembershipNumber">Not assigned yet</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">✓</span><div class="profile-detail-copy"><label>Account status</label><strong id="profileMembershipStatus">Status unavailable</strong></div></div></div>
+    <section class="page-panel" id="page-profile"><div class="section-head"><div><h2>Your profile</h2><p>Your MY Neighbour member information.</p></div></div><div class="profile-card"><div class="profile-top"><div class="avatar" id="profileAvatar">M</div><div class="photo-controls"><label class="photo-upload-label" id="profilePhotoLabel" for="profilePhotoInput">Change profile photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-help" id="profilePhotoHelp">JPEG, PNG or WebP · maximum 3 MB. Profile photos can be changed once every 7 days.</p></div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a></div></div><div class="profile-details"><div class="detail"><span class="profile-detail-icon" aria-hidden="true">☎</span><div class="profile-detail-copy"><label>Phone number</label><strong id="profilePhone">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">⌖</span><div class="profile-detail-copy"><label>Neighbourhood</label><strong id="profileArea">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">▣</span><div class="profile-detail-copy"><label>Membership number</label><strong id="profileMembershipNumber">Not assigned yet</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">✓</span><div class="profile-detail-copy"><label>Account status</label><strong id="profileMembershipStatus">Status unavailable</strong></div></div></div>
 <div class="privacy-settings">
   <h3>Profile privacy</h3>
   <p>Your date of birth remains private. Your membership number is public. Your own phone number is always visible to you.</p>
@@ -280,7 +286,7 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
   try {
     const result=await supabaseClient
       .from("member_profiles")
-      .select("membership_number,full_name,username,neighbourhood,phone_e164,membership_status,is_profile_locked,show_phone")
+      .select("membership_number,full_name,username,neighbourhood,phone_e164,membership_status,is_profile_locked,show_phone,avatar_path,avatar_changed_at")
       .eq("user_id",user.id)
       .maybeSingle();
     if(!result.error) profile=result.data;
@@ -298,6 +304,79 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
   document.getElementById("topAvatar").textContent=mark;
   document.getElementById("profileAvatar").textContent=mark;
   document.getElementById("profileName").textContent=name;
+  const photoInput=document.getElementById("profilePhotoInput");
+  const photoLabel=document.getElementById("profilePhotoLabel");
+  const photoHelp=document.getElementById("profilePhotoHelp");
+  const sevenDaysMs=7*24*60*60*1000;
+  function updatePhotoChangeLimit(changedAt){
+    const nextAllowed=changedAt?new Date(changedAt).getTime()+sevenDaysMs:0;
+    const waiting=nextAllowed>Date.now();
+    photoInput.disabled=waiting;
+    photoLabel.classList.toggle("disabled",waiting);
+    photoHelp.textContent=waiting
+      ? "You can change your profile photo again on "+new Date(nextAllowed).toLocaleString()+". "
+      : "JPEG, PNG or WebP · maximum 3 MB. Profile photos can be changed once every 7 days.";
+  }
+  updatePhotoChangeLimit(profile&&profile.avatar_changed_at);
+  async function displayAvatarPhoto(path){
+    if(!path)return;
+    const {data:signedData,error:signedError}=await supabaseClient.storage.from("member-avatars").createSignedUrl(path,3600);
+    if(signedError||!signedData||!signedData.signedUrl)return;
+    [document.getElementById("topAvatar"),document.getElementById("profileAvatar")].forEach(element=>{
+      element.classList.add("has-photo");
+      element.style.backgroundImage='url("'+signedData.signedUrl.replace(/"/g,"%22")+'")';
+      element.textContent="";
+    });
+  }
+  if(profile&&profile.avatar_path) await displayAvatarPhoto(profile.avatar_path);
+  photoInput.addEventListener("change",async()=>{
+    const file=photoInput.files&&photoInput.files[0];
+    if(!file)return;
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+      photoHelp.textContent="Choose a JPEG, PNG or WebP image.";
+      photoInput.value="";
+      return;
+    }
+    if(file.size>3*1024*1024){
+      photoHelp.textContent="That image is larger than 3 MB. Choose a smaller photo.";
+      photoInput.value="";
+      return;
+    }
+    photoInput.disabled=true;
+    photoLabel.classList.add("disabled");
+    photoLabel.textContent="Uploading photo...";
+    photoHelp.textContent="Please keep this page open while your photo uploads.";
+    const extension=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
+    const newPath=user.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2)+"."+extension;
+    const {error:uploadError}=await supabaseClient.storage.from("member-avatars").upload(newPath,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+    if(uploadError){
+      photoInput.disabled=false;
+      photoLabel.classList.remove("disabled");
+      photoLabel.textContent="Change profile photo";
+      photoHelp.textContent="Photo upload failed. Please try again.";
+      photoInput.value="";
+      return;
+    }
+    const oldPath=profile&&profile.avatar_path;
+    const {data:updatedRows,error:updatePhotoError}=await supabaseClient.from("member_profiles").update({avatar_path:newPath}).eq("user_id",user.id).select("avatar_path,avatar_changed_at");
+    if(updatePhotoError||!updatedRows||updatedRows.length!==1){
+      await supabaseClient.storage.from("member-avatars").remove([newPath]);
+      photoInput.disabled=false;
+      photoLabel.classList.remove("disabled");
+      photoLabel.textContent="Change profile photo";
+      photoHelp.textContent=updatePhotoError&&updatePhotoError.message?updatePhotoError.message:"Could not save your profile photo. Please try again.";
+      photoInput.value="";
+      return;
+    }
+    profile.avatar_path=newPath;
+    profile.avatar_changed_at=updatedRows[0].avatar_changed_at;
+    if(oldPath)await supabaseClient.storage.from("member-avatars").remove([oldPath]);
+    await displayAvatarPhoto(newPath);
+    photoLabel.textContent="Change profile photo";
+    updatePhotoChangeLimit(profile.avatar_changed_at);
+    photoHelp.textContent="Your profile photo has been updated.";
+    photoInput.value="";
+  });
   document.getElementById("profileUsername").textContent=username?"@"+username:"MY Neighbour member";
   const publicProfileLink=document.getElementById("publicProfileLink");
   if(username){
