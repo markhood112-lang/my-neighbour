@@ -434,7 +434,7 @@ body{background:#080808;color:#f2f2f2}
   </main>
 </div>
 <nav class="mobile-nav" aria-label="Main navigation">
-  <button class="active" data-page="home"><b>⌂</b>Home</button><button data-page="explore"><b>⌕</b>Explore</button><button data-page="community"><b>◎</b>Community</button><button data-page="chat"><b>▤</b>Chat</button><button data-page="coin-admin" id="coinAdminMobileNav" hidden><b>🪙</b>Coins</button><button data-page="profile"><b>◉</b>Profile</button>
+  <button class="active" data-page="home"><b>⌂</b>Home</button><button data-page="explore"><b>⌕</b>Explore</button><button data-page="community"><b>◎</b>Community</button><button data-page="chat"><b>▤</b>Chat</button><button data-page="coin-admin" id="coinAdminMobileNav" hidden><b>🪙</b>Coins</button><button data-page="profile"><b>◉</b>Profile</button><button id="mobileSignOutButton" type="button"><b>⇥</b>Sign Out</button>
 </nav>
 <script>
 const SUPABASE_URL = "https://dckotrwpcxeckldklrbf.supabase.co";
@@ -959,11 +959,11 @@ function restoreMemberPageFromUrl(){
 window.addEventListener("popstate", restoreMemberPageFromUrl);
 document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
 document.getElementById("notificationButton").addEventListener("click",()=>showPage("notifications"));
-document.getElementById("signOutButton").addEventListener("click",async()=>{
+document.querySelectorAll("#signOutButton, #mobileSignOutButton").forEach(button=>button.addEventListener("click",async()=>{
   const {error}=await supabaseClient.auth.signOut();
   if(error){alert("Could not sign out. Please try again.");return}
   window.location.replace("index.html");
-});
+}));
 document.querySelectorAll(".category").forEach(button=>button.addEventListener("click",()=>{
   const term=button.dataset.category;
   document.getElementById("globalSearch").value=term;
