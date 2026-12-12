@@ -395,6 +395,51 @@ body{background:#080808;color:#f2f2f2}
 #page-profile .privacy-settings{background:transparent!important;border:0!important;padding:20px!important}
 #page-profile .privacy-settings h3,#page-profile .privacy-option strong{color:#f5f5f5!important}
 .photo-upload-label{background:#141412!important;border:1px solid rgba(230,180,80,.45)!important;color:#e6b450!important}
+
+/* Profile page: match the supplied black-and-gold mobile reference. */
+#page-profile{background:#050505!important;color:#f5f5f5!important;padding:0 0 18px!important}
+#page-profile .profile-page-title{margin:22px 18px 12px;font-size:30px;line-height:1.15;font-weight:700;color:#fff}
+#page-profile .profile-card{background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}
+#page-profile .profile-top{position:relative!important;isolation:isolate!important;overflow:visible!important;display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;min-height:0!important;margin:0 12px!important;padding:0 0 18px!important;border:0!important;border-radius:0!important;background:transparent!important}
+#page-profile .cover-photo-wrap{display:block!important;position:absolute!important;z-index:0!important;top:0!important;left:0!important;right:0!important;width:100%!important;height:216px!important;margin:0!important;border-radius:13px!important;overflow:hidden!important;background:#151515!important}
+#page-profile .cover-photo-image{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;filter:brightness(.55)}
+#page-profile .cover-controls{position:absolute!important;right:9px!important;bottom:9px!important;z-index:3!important}
+#page-profile .cover-upload-label,#page-profile .photo-upload-label{background:rgba(0,0,0,.72)!important;border:1px solid rgba(230,180,80,.55)!important;color:#e6b450!important;border-radius:7px!important;padding:6px 8px!important;font-size:10px!important}
+#page-profile .profile-top .avatar{position:relative!important;z-index:2!important;width:116px!important;height:116px!important;min-width:116px!important;margin:100px auto 14px!important;border:3px solid #e6b450!important;border-radius:50%!important;box-shadow:0 0 0 3px rgba(0,0,0,.85)!important;background-color:#222!important}
+#page-profile .photo-controls{position:relative!important;z-index:3!important;margin:-8px 0 8px!important}
+#page-profile .profile-top>div:last-child{position:relative!important;z-index:2!important;display:block!important;width:100%!important}
+#page-profile .profile-top h2{margin:4px 0 0!important;color:#fff!important;font-size:23px!important;font-weight:700!important;text-shadow:none!important}
+#page-profile .profile-top p{margin:7px 0 13px!important;color:#aaa!important;font-size:14px!important;text-shadow:none!important}
+#page-profile .public-profile-link{display:inline-block!important;background:transparent!important;color:#e6b450!important;border:1px solid rgba(230,180,80,.7)!important;border-radius:9px!important;padding:10px 18px!important;font-size:14px!important}
+#page-profile .profile-details{display:block!important;margin:12px 22px 0!important;padding:0!important;background:transparent!important;border:0!important}
+#page-profile .profile-details .detail{display:flex!important;align-items:center!important;gap:16px!important;min-height:72px!important;padding:15px 4px!important;border-bottom:1px solid #303030!important}
+#page-profile .profile-detail-icon{width:34px!important;flex:0 0 34px!important;color:#e6b450!important;font-size:22px!important;text-align:left!important}
+#page-profile .profile-detail-copy{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;flex:1!important;min-width:0!important}
+#page-profile .profile-details .detail label{margin:0!important;color:#f5f5f5!important;font-size:15px!important;font-weight:700!important}
+#page-profile .profile-details .detail strong{color:#aaa!important;font-size:15px!important;font-weight:500!important;text-align:right!important;overflow-wrap:anywhere!important}
+#page-profile .privacy-settings{margin:20px 22px 0!important;padding:0!important;background:transparent!important;border:0!important}
+#page-profile .privacy-settings h3{margin:0 0 12px!important;color:#aaa!important;font-size:15px!important;font-weight:500!important}
+#page-profile .privacy-settings>p:not(.privacy-message){display:none!important}
+#page-profile .privacy-option{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;min-height:62px!important;padding:12px 0!important;border-bottom:1px solid #303030!important}
+#page-profile .privacy-option span{display:block!important}
+#page-profile .privacy-option strong{color:#f5f5f5!important;font-size:15px!important}
+#page-profile .privacy-option small{display:none!important}
+#page-profile #showPhoneSetting{display:none!important}
+#page-profile label[for="showPhoneSetting"]{display:none!important}
+#page-profile #lockProfileSetting{appearance:none!important;-webkit-appearance:none!important;width:72px!important;height:44px!important;flex:0 0 72px!important;border:0!important;border-radius:24px!important;background:#555!important;position:relative!important;cursor:pointer!important;padding:0!important}
+#page-profile #lockProfileSetting:before{content:""!important;position:absolute!important;top:4px!important;left:4px!important;width:36px!important;height:36px!important;border-radius:50%!important;background:#aaa!important;transition:transform .18s ease,background .18s ease!important}
+#page-profile #lockProfileSetting:checked{background:#777!important}
+#page-profile #lockProfileSetting:checked:before{transform:translateX(28px)!important;background:#e6b450!important}
+#page-profile .privacy-message{min-height:18px!important;color:#aaa!important;font-size:11px!important;margin:8px 0!important}
+#page-profile #profileSignOutButton{display:block!important;margin:16px auto 8px!important;padding:8px 12px!important;border:0!important;background:transparent!important;color:#e6b450!important;text-decoration:underline!important;font-size:16px!important;font-weight:700!important}
+@media(max-width:560px){
+ #page-profile .profile-page-title{margin:22px 18px 12px;font-size:30px}
+ #page-profile .cover-photo-wrap{height:216px!important}
+ #page-profile .profile-top .avatar{width:116px!important;height:116px!important;margin-top:100px!important}
+ #page-profile .profile-details{margin-left:22px!important;margin-right:22px!important}
+ #page-profile .privacy-settings{margin-left:22px!important;margin-right:22px!important}
+}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -544,12 +589,12 @@ body{background:#080808;color:#f2f2f2}
   </section>
     </section>
     <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="empty-panel"><div class="empty-icon">🔔</div><h3>No notifications to show</h3><p>New notifications will appear here when the notification service is connected.</p></div></section>
-    <section class="page-panel" id="page-profile"><div class="profile-card"><div class="profile-top"><div class="cover-photo-wrap"><div class="cover-photo-image" id="profileCoverPhoto"></div><div class="cover-controls"><label class="cover-upload-label" id="profileCoverLabel" for="profileCoverInput">Change cover photo</label><input id="profileCoverInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="cover-help" id="profileCoverHelp"></p></div></div><div class="avatar" id="profileAvatar">M</div><div class="photo-controls"><label class="photo-upload-label" id="profilePhotoLabel" for="profilePhotoInput">Change profile photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-help" id="profilePhotoHelp"></p></div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a></div></div><div class="profile-details"><div class="detail"><span class="profile-detail-icon" aria-hidden="true">☎</span><div class="profile-detail-copy"><label>Phone number</label><strong id="profilePhone">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">⌖</span><div class="profile-detail-copy"><label>Neighbourhood</label><strong id="profileArea">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">▣</span><div class="profile-detail-copy"><label>Membership number</label><strong id="profileMembershipNumber">Not assigned yet</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">✓</span><div class="profile-detail-copy"><label>Account status</label><strong id="profileMembershipStatus">Status unavailable</strong></div></div></div>
+    <section class="page-panel" id="page-profile"><div class="profile-page-title">Profile</div><div class="profile-card"><div class="profile-top"><div class="cover-photo-wrap"><div class="cover-photo-image" id="profileCoverPhoto"></div><div class="cover-controls"><label class="cover-upload-label" id="profileCoverLabel" for="profileCoverInput">Change cover photo</label><input id="profileCoverInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="cover-help" id="profileCoverHelp"></p></div></div><div class="avatar" id="profileAvatar">M</div><div class="photo-controls"><label class="photo-upload-label" id="profilePhotoLabel" for="profilePhotoInput">Change profile photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-help" id="profilePhotoHelp"></p></div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a></div></div><div class="profile-details"><div class="detail"><span class="profile-detail-icon" aria-hidden="true">☎</span><div class="profile-detail-copy"><label>Phone number</label><strong id="profilePhone">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">⌖</span><div class="profile-detail-copy"><label>Neighbourhood</label><strong id="profileArea">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">▣</span><div class="profile-detail-copy"><label>Membership number</label><strong id="profileMembershipNumber">Not assigned yet</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">✓</span><div class="profile-detail-copy"><label>Account status</label><strong id="profileMembershipStatus">Status unavailable</strong></div></div></div>
 <div class="privacy-settings">
   <h3>Profile privacy</h3>
   <p>Your date of birth remains private. Your membership number is public. Your own phone number is always visible to you.</p>
   <label class="privacy-option" for="lockProfileSetting">
-    <span><strong>Lock my profile</strong><small>When enabled, other members will not see your full name or sex. Your username and neighbourhood remain visible.</small></span>
+    <span><strong>Lock my profile</strong><small>When enabled, your profile is locked. Other members will not see your full name, sex or phone number. Your username and neighbourhood remain visible.</small></span>
     <input type="checkbox" id="lockProfileSetting">
   </label>
   <label class="privacy-option" for="showPhoneSetting">
