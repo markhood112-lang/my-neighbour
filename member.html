@@ -254,7 +254,13 @@ body{background:#080808;color:#f2f2f2}
 #page-chat .public-chat-room-item button{flex:0 0 auto;border:0;border-radius:9px;background:linear-gradient(135deg,#e52b35,#a9141d);color:#fff;padding:9px 11px;font-size:10px;font-weight:800;box-shadow:0 4px 12px rgba(215,25,32,.18)}
 #page-chat .public-chat-unread{color:#ff9297!important}
 #page-chat .public-chat-room-panel{overflow:hidden}
-#page-chat .public-chat-room-head{padding:17px 18px;background:linear-gradient(110deg,rgba(215,25,32,.16),transparent 78%);border-bottom:1px solid #303034}
+#page-chat .public-chat-room-head{padding:17px 18px;background:linear-gradient(110deg,rgba(215,25,32,.2),rgba(28,28,32,.96) 68%);border-bottom:1px solid #39393f;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+#page-chat .public-chat-room-identity{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+#page-chat .public-chat-room-avatar{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#ed3540,#81121a);font-size:22px;box-shadow:0 6px 18px rgba(215,25,32,.25)}
+#page-chat .public-chat-room-title{min-width:0}
+#page-chat .public-chat-room-title strong{display:block;font-size:16px;line-height:1.3;color:#fff;overflow-wrap:anywhere}
+#page-chat .public-chat-room-title small{display:block;margin-top:4px;font-size:10px;letter-spacing:.35px;text-transform:uppercase;color:#c1aeb0}
+#page-chat .public-chat-room-actions{justify-content:flex-end}
 #page-chat .public-chat-room-head strong{font-size:15px;color:#fff}
 #page-chat .public-chat-room-head small{font-size:11px;color:#b5b5b8;line-height:1.5}
 #page-chat .public-chat-room-actions button{border-color:#45454b;background:#252529;color:#eee;border-radius:9px;padding:8px 10px;font-size:10px}
@@ -279,7 +285,9 @@ body{background:#080808;color:#f2f2f2}
  #page-chat #publicChatRoomList{grid-template-columns:1fr;gap:8px;padding:9px}
  #page-chat .public-chat-room-item{min-height:76px}
  #page-chat .public-chat-room-panel{min-height:480px}
- #page-chat .public-chat-room-head{padding:14px;gap:12px}
+ #page-chat .public-chat-room-head{padding:14px;gap:12px;align-items:flex-start}
+ #page-chat .public-chat-room-identity{flex-basis:100%}
+ #page-chat .public-chat-room-title strong{font-size:15px}
  #page-chat .public-chat-room-actions{width:100%}
  #page-chat .public-chat-room-actions button{flex:1}
  #page-chat .public-chat-messages{min-height:250px;max-height:48vh;padding:13px}
@@ -782,10 +790,16 @@ async function openPublicChatRoom(roomId){
 async function renderPublicChatRoom(){
  const panel=document.getElementById("publicChatRoomPanel"),room=publicChatState.activeRoom;if(!panel||!room)return;const membership=publicChatMembership(room.id);panel.replaceChildren();
  const head=document.createElement("div");head.className="public-chat-room-head";
+ const identity=document.createElement("div");identity.className="public-chat-room-identity";
+ const roomIcon=document.createElement("span");roomIcon.className="public-chat-room-avatar";roomIcon.textContent="💬";
+ const roomCopy=document.createElement("div");roomCopy.className="public-chat-room-title";
+ const roomTitle=document.createElement("strong");roomTitle.textContent=room.name;
+ const roomSubtitle=document.createElement("small");roomSubtitle.textContent="MY Neighbour public group";
+ roomCopy.append(roomTitle,roomSubtitle);identity.append(roomIcon,roomCopy);
  const actions=document.createElement("div");actions.className="public-chat-room-actions";
  const mute=document.createElement("button");mute.textContent=membership.muted?"Unmute":"Mute";mute.addEventListener("click",async()=>{const {error}=await supabaseClient.rpc("public_chat_set_room_muted",{p_room_id:room.id,p_muted:!membership.muted});if(error){alert(error.message);return;}await loadPublicChatRooms();await renderPublicChatRoom();});
  const leave=document.createElement("button");leave.textContent="Leave room";leave.addEventListener("click",async()=>{if(!confirm("Leave this room? You will no longer be able to read messages until you join again."))return;const {error}=await supabaseClient.rpc("public_chat_leave_room",{p_room_id:room.id});if(error){alert(error.message);return;}publicChatState.activeRoomId=null;publicChatState.activeRoom=null;await loadPublicChatRooms();publicChatShowMessage("You have left the room.");if(publicChatState.roomChannel){await supabaseClient.removeChannel(publicChatState.roomChannel);publicChatState.roomChannel=null;}});
- const presence=document.createElement("button");presence.textContent=membership.hide_online?"Show online status":"Hide online status";presence.addEventListener("click",async()=>{const next=!membership.hide_online;const {error}=await supabaseClient.rpc("public_chat_set_hide_online",{p_room_id:room.id,p_hidden:next});if(error){alert(error.message);return;}if(publicChatState.roomChannel){if(next)await publicChatState.roomChannel.untrack();else await publicChatState.roomChannel.track({user_id:publicChatState.userId,online_at:new Date().toISOString()});}await loadPublicChatRooms();await renderPublicChatRoom();});actions.append(mute,presence,leave);head.append(actions);panel.append(head);
+ const presence=document.createElement("button");presence.textContent=membership.hide_online?"Show online status":"Hide online status";presence.addEventListener("click",async()=>{const next=!membership.hide_online;const {error}=await supabaseClient.rpc("public_chat_set_hide_online",{p_room_id:room.id,p_hidden:next});if(error){alert(error.message);return;}if(publicChatState.roomChannel){if(next)await publicChatState.roomChannel.untrack();else await publicChatState.roomChannel.track({user_id:publicChatState.userId,online_at:new Date().toISOString()});}await loadPublicChatRooms();await renderPublicChatRoom();});actions.append(mute,presence,leave);head.append(identity,actions);panel.append(head);
  const welcome=document.createElement("div");welcome.className="public-chat-welcome";welcome.textContent="Welcome to "+room.name+". Be respectful, keep conversations helpful, and follow MY Neighbour community rules.";panel.append(welcome);
  const messages=document.createElement("div");messages.className="public-chat-messages";messages.id="publicChatMessages";panel.append(messages);
  const reply=document.createElement("div");reply.id="publicChatReplyNotice";reply.className="public-chat-reply-notice";reply.hidden=true;panel.append(reply);
