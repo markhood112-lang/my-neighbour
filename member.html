@@ -1049,7 +1049,14 @@ restoreMemberPageFromUrl();
   // Later profile, photo, or chat setup must not prevent this badge from updating.
   const membershipStatus=profile&&profile.membership_status ? String(profile.membership_status).toLowerCase() : null;
   const statusLabel=membershipStatus ? membershipStatus.charAt(0).toUpperCase()+membershipStatus.slice(1) : "Status unavailable";
-
+  const statusBadge=document.getElementById("membershipStatusBadge");
+  statusBadge.textContent=membershipStatus ? membershipStatus.toUpperCase() : "UNAVAILABLE";
+  statusBadge.classList.toggle("active",membershipStatus==="active");
+  document.getElementById("membershipStatusDescription").textContent=membershipStatus==="active"
+    ? "Your account is active and ready to use MY Neighbour. Commercial adverts require administrator approval before publication."
+    : membershipStatus
+      ? "Your current account status is "+statusLabel+". If you believe this is incorrect, contact MY Neighbour support."
+      : "Your account status is unavailable because your member profile could not be loaded. This does not mean your account is pending.";
 
   initCoinAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member");
   initPublicChat(user.id,profile&&profile.role?String(profile.role).toLowerCase():"member");
