@@ -430,11 +430,12 @@ body{background:#080808;color:#f2f2f2}
   </label>
   <p class="privacy-message" id="privacySaveMessage" role="status" aria-live="polite"></p>
 </div>
+<button class="nav-btn" id="profileSignOutButton" type="button"><span class="nav-emoji">⇥</span>Sign Out</button>
 </div></div></section>
   </main>
 </div>
 <nav class="mobile-nav" aria-label="Main navigation">
-  <button class="active" data-page="home"><b>⌂</b>Home</button><button data-page="explore"><b>⌕</b>Explore</button><button data-page="community"><b>◎</b>Community</button><button data-page="chat"><b>▤</b>Chat</button><button data-page="coin-admin" id="coinAdminMobileNav" hidden><b>🪙</b>Coins</button><button data-page="profile"><b>◉</b>Profile</button><button id="mobileSignOutButton" type="button"><b>⇥</b>Sign Out</button>
+  <button class="active" data-page="home"><b>⌂</b>Home</button><button data-page="explore"><b>⌕</b>Explore</button><button data-page="community"><b>◎</b>Community</button><button data-page="chat"><b>▤</b>Chat</button><button data-page="coin-admin" id="coinAdminMobileNav" hidden><b>🪙</b>Coins</button><button data-page="profile"><b>◉</b>Profile</button>
 </nav>
 <script>
 const SUPABASE_URL = "https://dckotrwpcxeckldklrbf.supabase.co";
@@ -959,7 +960,7 @@ function restoreMemberPageFromUrl(){
 window.addEventListener("popstate", restoreMemberPageFromUrl);
 document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
 document.getElementById("notificationButton").addEventListener("click",()=>showPage("notifications"));
-document.querySelectorAll("#signOutButton, #mobileSignOutButton").forEach(button=>button.addEventListener("click",async()=>{
+document.querySelectorAll("#signOutButton, #profileSignOutButton").forEach(button=>button.addEventListener("click",async()=>{
   const {error}=await supabaseClient.auth.signOut();
   if(error){alert("Could not sign out. Please try again.");return}
   window.location.replace("index.html");
