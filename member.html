@@ -440,6 +440,36 @@ body{background:#080808;color:#f2f2f2}
  #page-profile .privacy-settings{margin-left:22px!important;margin-right:22px!important}
 }
 
+
+/* Compact phone-screen profile layout: smaller cover, less empty space. */
+#page-profile{width:100%!important;min-height:calc(100dvh - 114px)!important;max-width:none!important;margin:0!important;overflow-x:hidden!important}
+#page-profile .profile-page-title{margin:12px 16px 8px!important;font-size:25px!important}
+#page-profile .profile-top{margin:0 8px!important;padding-bottom:8px!important}
+#page-profile .cover-photo-wrap{height:118px!important;border-radius:10px!important}
+#page-profile .profile-top .avatar{width:96px!important;height:96px!important;min-width:96px!important;margin:66px auto 8px!important}
+#page-profile .photo-controls{margin:-5px 0 5px!important}
+#page-profile .profile-top h2{font-size:20px!important}
+#page-profile .profile-top p{margin:4px 0 8px!important}
+#page-profile .public-profile-link{padding:7px 13px!important;font-size:12px!important}
+#page-profile .profile-details{margin:6px 16px 0!important}
+#page-profile .profile-details .detail{min-height:56px!important;padding:10px 2px!important;gap:10px!important}
+#page-profile .profile-detail-icon{font-size:19px!important}
+#page-profile .profile-details .detail label,#page-profile .profile-details .detail strong{font-size:13px!important}
+#page-profile .privacy-settings{margin:12px 16px 0!important}
+#page-profile .privacy-settings h3{margin-bottom:6px!important}
+#page-profile .privacy-option{min-height:50px!important;padding:7px 0!important}
+#page-profile .privacy-option strong{font-size:13px!important}
+#page-profile #lockProfileSetting{width:58px!important;height:34px!important;flex-basis:58px!important}
+#page-profile #lockProfileSetting:before{width:26px!important;height:26px!important;top:4px!important;left:4px!important}
+#page-profile #lockProfileSetting:checked:before{transform:translateX(24px)!important}
+#page-profile #profileSignOutButton{margin:8px auto 4px!important;font-size:14px!important}
+@media(max-width:560px){
+ #page-profile .profile-page-title{margin:12px 16px 8px!important;font-size:25px!important}
+ #page-profile .cover-photo-wrap{height:118px!important}
+ #page-profile .profile-top .avatar{width:96px!important;height:96px!important;margin-top:66px!important}
+ #page-profile .profile-details,#page-profile .privacy-settings{margin-left:16px!important;margin-right:16px!important}
+}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
