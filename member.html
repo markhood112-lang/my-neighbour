@@ -1285,14 +1285,7 @@ restoreMemberPageFromUrl();
     const previousValue=!showPhoneSetting.checked;
     savePrivacySetting("show_phone",showPhoneSetting.checked,showPhoneSetting,previousValue);
   });
-  const statusBadge=document.getElementById("membershipStatusBadge");
-  statusBadge.textContent=membershipStatus ? membershipStatus.toUpperCase() : "UNAVAILABLE";
-  statusBadge.classList.toggle("active",membershipStatus==="active");
-  document.getElementById("membershipStatusDescription").textContent=membershipStatus==="active"
-    ? "Your account is active and ready to use MY Neighbour. Commercial adverts require administrator approval before publication."
-    : membershipStatus
-      ? "Your current account status is "+statusLabel+". If you believe this is incorrect, contact MY Neighbour support."
-      : "Your account status is unavailable because your member profile could not be loaded. This does not mean your account is pending.";
+
 })();
 
 // Keep Backspace working as text editing inside fields, but never let it
