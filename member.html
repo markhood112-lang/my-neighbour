@@ -824,8 +824,7 @@ async function renderPublicChatRoom(){
  const roomIcon=document.createElement("span");roomIcon.className="public-chat-room-avatar";roomIcon.textContent="💬";
  const roomCopy=document.createElement("div");roomCopy.className="public-chat-room-title";
  const roomTitle=document.createElement("strong");roomTitle.textContent=room.name;
- const roomSubtitle=document.createElement("small");roomSubtitle.textContent="MY Neighbour public group";
- roomCopy.append(roomTitle,roomSubtitle);identity.append(roomIcon,roomCopy);
+ roomCopy.append(roomTitle);identity.append(roomIcon,roomCopy);
  const actions=document.createElement("div");actions.className="public-chat-room-actions";
  const mute=document.createElement("button");mute.textContent=membership.muted?"Unmute":"Mute";mute.addEventListener("click",async()=>{const {error}=await supabaseClient.rpc("public_chat_set_room_muted",{p_room_id:room.id,p_muted:!membership.muted});if(error){alert(error.message);return;}await loadPublicChatRooms();await renderPublicChatRoom();});
  const leave=document.createElement("button");leave.textContent="Leave room";leave.addEventListener("click",async()=>{if(!confirm("Leave this room? You will no longer be able to read messages until you join again."))return;const {error}=await supabaseClient.rpc("public_chat_leave_room",{p_room_id:room.id});if(error){alert(error.message);return;}publicChatState.activeRoomId=null;publicChatState.activeRoom=null;try{sessionStorage.removeItem("myNeighbourSelectedPublicRoom");sessionStorage.setItem("myNeighbourPublicChatNoAutoOpen","1");}catch(_){}await loadPublicChatRooms();publicChatShowMessage("You have left the room.");if(publicChatState.roomChannel){await supabaseClient.removeChannel(publicChatState.roomChannel);publicChatState.roomChannel=null;}});
