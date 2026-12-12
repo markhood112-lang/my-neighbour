@@ -1042,8 +1042,15 @@ restoreMemberPageFromUrl();
       .maybeSingle();
     if(!result.error) profile=result.data;
   } catch (_) {
-    // Keep the homepage usable until the approved database migration is applied.
+    // Keep the homepage usable if the profile request fails.
   }
+
+  // Show the account status as soon as the profile request finishes.
+  // Later profile, photo, or chat setup must not prevent this badge from updating.
+  const membershipStatus=profile&&profile.membership_status ? String(profile.membership_status).toLowerCase() : null;
+  const statusLabel=membershipStatus ? membershipStatus.charAt(0).toUpperCase()+membershipStatus.slice(1) : "Status unavailable";
+
+
   initCoinAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member");
   initPublicChat(user.id,profile&&profile.role?String(profile.role).toLowerCase():"member");
   // Restore the requested page only after the member role is known.
@@ -1051,7 +1058,6 @@ restoreMemberPageFromUrl();
   const name=(profile&&profile.full_name)||meta.full_name||"MY Neighbour Member";
   const username=(profile&&profile.username)||meta.username;
   const area=(profile&&profile.neighbourhood)||meta.neighbourhood||"Neighbourhood not added";
-  const membershipStatus=profile&&profile.membership_status ? String(profile.membership_status).toLowerCase() : null;
   const mark=initials(name);
   document.getElementById("welcomeTitle").textContent="Welcome, "+name.split(/\s+/)[0];
   document.getElementById("welcomeArea").textContent=area;
