@@ -282,6 +282,46 @@ body{background:#080808;color:#f2f2f2}
 }
 
 
+
+/* Mobile chat: use the full space between the app header and bottom navigation. */
+@media(max-width:560px){
+  #page-chat.active{
+    position:fixed;
+    top:58px;
+    right:0;
+    bottom:calc(56px + env(safe-area-inset-bottom));
+    left:0;
+    z-index:15;
+    display:flex;
+    flex-direction:column;
+    gap:0;
+    margin:0;
+    padding:8px 0 0;
+    overflow:hidden;
+    background:#080808;
+  }
+  #page-chat>.section-head{flex:0 0 auto;margin:0 12px 8px;min-height:28px}
+  #page-chat .chat-mode-tabs{flex:0 0 auto;margin:0 10px 8px;gap:7px}
+  #page-chat .chat-mode-tabs button{flex:1;padding:10px 8px;border-radius:9px;font-size:12px}
+  #page-chat #publicChatSection{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;overflow:hidden}
+  #page-chat #publicChatSection[hidden],#page-chat #publicChatGateContent[hidden],#page-chat #privateChatSection[hidden]{display:none!important}
+  #page-chat #publicChatGateContent{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;overflow-y:auto}
+  #page-chat .public-chat-notifications,#page-chat #publicChatSuspensionArea{flex:0 0 auto;margin-left:10px;margin-right:10px}
+  #page-chat .public-chat-layout{display:flex;flex:1 1 auto;min-height:0;margin:0;overflow:hidden}
+  #page-chat .public-chat-room-panel{display:flex;flex:1 1 auto;width:100%;height:100%;min-height:0;max-height:none;border:0;border-radius:0;box-shadow:none}
+  #page-chat .public-chat-room-head{padding:10px 12px}
+  #page-chat .public-chat-room-actions{gap:4px}
+  #page-chat .public-chat-room-actions button{font-size:10px;padding:7px 8px}
+  #page-chat .public-chat-messages{flex:1 1 auto;min-height:0;max-height:none;padding:14px 12px;overscroll-behavior:contain}
+  #page-chat .public-chat-message{max-width:88%;padding:9px 11px;border-radius:12px}
+  #page-chat .public-chat-message-body{font-size:14px;line-height:1.5}
+  #page-chat .public-chat-compose{padding:9px 10px}
+  #page-chat .public-chat-compose input{height:44px;min-height:44px;font-size:14px}
+  #page-chat .public-chat-compose>button{min-width:62px;height:44px;font-size:12px}
+  #page-chat .public-chat-stickers{padding:0 10px 9px}
+  #page-chat #privateChatSection{flex:1 1 auto;min-height:0;overflow-y:auto;padding:0 10px}
+}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
