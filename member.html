@@ -1029,9 +1029,49 @@ async function initMarketplace(role){
  if(marketplaceRole==="owner"||marketplaceRole==="admin"){document.getElementById("marketplaceAdminPanel").hidden=false;document.getElementById("refreshMarketplaceAdmin").addEventListener("click",loadMarketplace);}
  document.getElementById("openMarketplaceForm").addEventListener("click",()=>{document.getElementById("marketplaceFormPanel").hidden=false;});
  document.getElementById("closeMarketplaceForm").addEventListener("click",()=>{document.getElementById("marketplaceFormPanel").hidden=true;});
- document.getElementById("submitMarketplaceAd").addEventListener("click",async()=>{const button=document.getElementById("submitMarketplaceAd"),message=document.getElementById("marketplaceAdFormMessage"),category=document.getElementById("marketplaceAdCategory").value,title=document.getElementById("marketplaceAdTitle").value.trim(),description=document.getElementById("marketplaceAdDescription").value.trim(),price=document.getElementById("marketplaceAdPrice").value.trim();if(title.length<5||description.length<20){message.textContent="Enter a title of at least 5 characters and a description of at least 20 characters.";return;}button.disabled=true;button.textContent="Submitting...";const x=await supabaseClient.rpc("submit_marketplace_ad",{p_category:category,p_title:title,p_description:description,p_price_text:price||null});if(x.error){message.textContent=x.error.message||"Your advert could not be submitted.";button.disabled=false;button.textContent="Submit for approval";return;}message.textContent="Your advert has been submitted and is waiting for administrator approval.";document.getElementById("marketplaceAdTitle").value="";document.getElementById("marketplaceAdDescription").value="";document.getElementById("marketplaceAdPrice").value="";button.disabled=false;button.textContent="Submit for approval";await loadMarketplace();});
  await loadMarketplace();
 }
+
+// Handle Marketplace submissions independently from Marketplace list loading.
+// This keeps the submit action available even if the initial list refresh fails.
+document.addEventListener("click",async event=>{
+ const button=event.target instanceof Element?event.target.closest("#submitMarketplaceAd"):null;
+ if(!button||button.disabled)return;
+ const message=document.getElementById("marketplaceAdFormMessage");
+ const category=document.getElementById("marketplaceAdCategory").value;
+ const title=document.getElementById("marketplaceAdTitle").value.trim();
+ const description=document.getElementById("marketplaceAdDescription").value.trim();
+ const price=document.getElementById("marketplaceAdPrice").value.trim();
+ if(title.length<5||description.length<20){
+  message.textContent="Enter a title of at least 5 characters and a description of at least 20 characters.";
+  return;
+ }
+ button.disabled=true;
+ button.textContent="Submitting...";
+ let submitted=false;
+ try{
+  const {error}=await supabaseClient.rpc("submit_marketplace_ad",{
+   p_category:category,
+   p_title:title,
+   p_description:description,
+   p_price_text:price||null
+  });
+  if(error)throw error;
+  submitted=true;
+  message.textContent="Your advert has been submitted and is waiting for administrator approval.";
+  document.getElementById("marketplaceAdTitle").value="";
+  document.getElementById("marketplaceAdDescription").value="";
+  document.getElementById("marketplaceAdPrice").value="";
+ }catch(error){
+  message.textContent=error&&error.message?error.message:"Your advert could not be submitted. Please try again.";
+ }finally{
+  button.disabled=false;
+  button.textContent="Submit for approval";
+ }
+ if(submitted){
+  try{await loadMarketplace();}catch(_){}
+ }
+});
 
 let coinAdminRole=null;
 async function initCoinAdmin(role){
