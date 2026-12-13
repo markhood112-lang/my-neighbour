@@ -555,6 +555,17 @@ body.profile-page-open .topbar{display:none!important}
 .home-feed-comment-form input{min-width:0;flex:1;background:#202020;color:#fff;border:1px solid #393939;border-radius:7px;padding:9px;font:inherit;font-size:11px}
 .home-feed-comment-form button{background:#d71920;border-color:#d71920}
 .home-feed-count{color:#aaa;font-size:10px;margin-left:auto;align-self:center}
+.home-feed-photo-tools{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.home-feed-photo-picker{display:inline-block;background:#281012;border:1px solid #6c292d;color:#ff777c;border-radius:8px;padding:9px 12px;font-size:11px;font-weight:700;cursor:pointer}
+.home-feed-photo-tools>span{font-size:10px;color:#aaa}
+.home-feed-photo-previews{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.home-feed-photo-preview{position:relative;width:86px;height:86px;border-radius:9px;overflow:hidden;border:1px solid #444}
+.home-feed-photo-preview img{width:100%;height:100%;object-fit:cover}
+.home-feed-photo-preview button{position:absolute;top:4px;right:4px;width:23px;height:23px;border:0;border-radius:50%;background:rgba(0,0,0,.8);color:#fff;font-size:16px;line-height:1;cursor:pointer}
+.home-feed-post-photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:12px}
+.home-feed-post-photo{display:block;width:100%;max-height:360px;aspect-ratio:4/3;object-fit:cover;border-radius:9px;background:#222;cursor:zoom-in}
+.home-feed-post-photo:only-child{grid-column:1/-1;max-height:520px;aspect-ratio:auto;object-fit:contain}
+
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -587,7 +598,13 @@ body.profile-page-open .topbar{display:none!important}
         <div class="section-head"><div><h2>Community Feed</h2><p>Updates shared by members of your community.</p></div><button type="button" class="home-feed-refresh" id="refreshHomeFeed">Refresh</button></div>
         <form class="home-feed-composer" id="homeFeedComposer">
           <label for="homeFeedPostText"><strong>What's on your mind?</strong></label>
-          <textarea id="homeFeedPostText" maxlength="3000" placeholder="Share an update with your community..." required></textarea>
+          <textarea id="homeFeedPostText" maxlength="3000" placeholder="Share an update with your community..."></textarea>
+          <div class="home-feed-photo-tools">
+            <label class="home-feed-photo-picker" for="homeFeedPhotoInput">＋ Add photos</label>
+            <input id="homeFeedPhotoInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
+            <span>Up to 5 MB per photo</span>
+          </div>
+          <div class="home-feed-photo-previews" id="homeFeedPhotoPreviews" aria-live="polite"></div>
           <div class="home-feed-composer-actions"><span class="chat-muted">Ordinary posts publish immediately.</span><button type="submit" id="publishHomePost">Post</button></div>
           <p class="home-feed-message" id="homeFeedComposerMessage" role="status" aria-live="polite"></p>
         </form>
@@ -1486,7 +1503,7 @@ async function loadHomeFeed(){
   list.append(loading);
   const {data:posts,error}=await supabaseClient
     .from("member_posts")
-    .select("id,author_id,content,created_at")
+    .select("id,author_id,content,media_paths,created_at")
     .is("deleted_at",null)
     .order("created_at",{ascending:false})
     .limit(30);
@@ -1556,6 +1573,24 @@ async function loadHomeFeed(){
     authorBox.append(name,meta);head.append(avatar,authorBox);
     card.append(head);
     if(post.content){const content=document.createElement("p");content.className="home-feed-post-content";content.textContent=post.content;card.append(content);}
+    const mediaPaths=Array.isArray(post.media_paths)?post.media_paths:[];
+    if(mediaPaths.length){
+      const photoGrid=document.createElement("div");photoGrid.className="home-feed-post-photos";
+      const signedPhotos=await Promise.all(mediaPaths.map(path=>supabaseClient.storage.from("member-posts").createSignedUrl(path,3600)));
+      signedPhotos.forEach((result,index)=>{
+        if(result.error||!result.data||!result.data.signedUrl)return;
+        const photo=document.createElement("img");photo.className="home-feed-post-photo";photo.src=result.data.signedUrl;photo.alt="Photo shared in a community post";photo.loading="lazy";
+        photo.addEventListener("click",()=>{
+          const overlay=document.getElementById("photoPreviewOverlay");
+          const previewImage=document.getElementById("photoPreviewImage");
+          const closeButton=document.getElementById("photoPreviewClose");
+          if(!overlay||!previewImage||!closeButton)return;
+          previewImage.src=result.data.signedUrl;previewImage.alt="Expanded community post photo";overlay.hidden=false;closeButton.focus();
+        });
+        photoGrid.append(photo);
+      });
+      if(photoGrid.childElementCount)card.append(photoGrid);
+    }
     const postLikes=likesByPost.get(post.id)||[];
     const likeButton=document.createElement("button");likeButton.type="button";
     const alreadyLiked=postLikes.some(like=>like.user_id===homeFeedUserId);
@@ -1592,7 +1627,7 @@ async function loadHomeFeed(){
         editForm.addEventListener("submit",async event=>{
           event.preventDefault();
           const updatedContent=editInput.value.trim();
-          if(!updatedContent){homeFeedMessage("homeFeedComposerMessage","A post cannot be empty.");return;}
+          if(!updatedContent&&!mediaPaths.length){homeFeedMessage("homeFeedComposerMessage","A post cannot be empty.");return;}
           saveButton.disabled=true;saveButton.textContent="Saving...";
           const {error:updateError}=await supabaseClient.from("member_posts")
             .update({content:updatedContent,updated_at:new Date().toISOString()})
@@ -1647,24 +1682,74 @@ function initHomeFeed(userId,profile,meta){
   const textInput=document.getElementById("homeFeedPostText");
   const submit=document.getElementById("publishHomePost");
   const refresh=document.getElementById("refreshHomeFeed");
+  const photoInput=document.getElementById("homeFeedPhotoInput");
+  const photoPreviews=document.getElementById("homeFeedPhotoPreviews");
+  let selectedPostPhotos=[];
+  let selectedPhotoUrls=[];
+  function clearPostPhotoPreviews(){
+    selectedPhotoUrls.forEach(url=>URL.revokeObjectURL(url));
+    selectedPhotoUrls=[];
+    if(photoPreviews)photoPreviews.replaceChildren();
+  }
+  function renderPostPhotoPreviews(){
+    clearPostPhotoPreviews();
+    selectedPostPhotos.forEach((file,index)=>{
+      const url=URL.createObjectURL(file);selectedPhotoUrls.push(url);
+      const wrapper=document.createElement("div");wrapper.className="home-feed-photo-preview";
+      const image=document.createElement("img");image.src=url;image.alt="Selected photo preview";
+      const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","Remove selected photo");
+      remove.addEventListener("click",()=>{selectedPostPhotos.splice(index,1);renderPostPhotoPreviews();});
+      wrapper.append(image,remove);photoPreviews.append(wrapper);
+    });
+  }
   if(!composer||composer.dataset.initialized==="true")return;
   composer.dataset.initialized="true";
   refresh.addEventListener("click",loadHomeFeed);
+  photoInput.addEventListener("change",()=>{
+    const chosen=Array.from(photoInput.files||[]);
+    const allowed=["image/jpeg","image/png","image/webp","image/gif"];
+    if(chosen.some(file=>!allowed.includes(file.type))){
+      homeFeedMessage("homeFeedComposerMessage","Choose JPG, PNG, WebP or GIF photos only.");photoInput.value="";return;
+    }
+    if(chosen.some(file=>file.size>5242880)){
+      homeFeedMessage("homeFeedComposerMessage","Each photo must be 5 MB or smaller.");photoInput.value="";return;
+    }
+    selectedPostPhotos=selectedPostPhotos.concat(chosen);
+    photoInput.value="";
+    renderPostPhotoPreviews();
+    homeFeedMessage("homeFeedComposerMessage",selectedPostPhotos.length+" photo(s) ready to upload.");
+  });
   composer.addEventListener("submit",async event=>{
     event.preventDefault();
     const content=textInput.value.trim();
-    if(!content){homeFeedMessage("homeFeedComposerMessage","Write something before posting.");return;}
+    if(!content&&!selectedPostPhotos.length){homeFeedMessage("homeFeedComposerMessage","Write something or add at least one photo.");return;}
     submit.disabled=true;
     submit.textContent="Publishing...";
-    homeFeedMessage("homeFeedComposerMessage","Publishing your post...");
-    const {error}=await supabaseClient.from("member_posts").insert({author_id:homeFeedUserId,content});
+    const uploadedPaths=[];
+    try{
+      for(let index=0;index<selectedPostPhotos.length;index++){
+        const file=selectedPostPhotos[index];
+        const extension=({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif" })[file.type];
+        const uniqueName=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2);
+        const path=homeFeedUserId+"/"+uniqueName+"."+extension;
+        homeFeedMessage("homeFeedComposerMessage","Uploading photo "+(index+1)+" of "+selectedPostPhotos.length+"...");
+        const {error:uploadError}=await supabaseClient.storage.from("member-posts").upload(path,file,{contentType:file.type,upsert:false});
+        if(uploadError)throw uploadError;
+        uploadedPaths.push(path);
+      }
+      homeFeedMessage("homeFeedComposerMessage","Publishing your post...");
+      const {error:insertError}=await supabaseClient.from("member_posts").insert({author_id:homeFeedUserId,content,media_paths:uploadedPaths});
+      if(insertError)throw insertError;
+    }catch(error){
+      if(uploadedPaths.length)await supabaseClient.storage.from("member-posts").remove(uploadedPaths);
+      homeFeedMessage("homeFeedComposerMessage","Your post could not be published. Check your connection and try again.");
+      submit.disabled=false;submit.textContent="Post";return;
+    }
     submit.disabled=false;
     submit.textContent="Post";
-    if(error){
-      homeFeedMessage("homeFeedComposerMessage","Your post could not be published. Please try again.");
-      return;
-    }
     textInput.value="";
+    selectedPostPhotos=[];
+    clearPostPhotoPreviews();
     homeFeedMessage("homeFeedComposerMessage","Your post has been published.");
     await loadHomeFeed();
   });
