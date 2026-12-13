@@ -1574,7 +1574,45 @@ async function loadHomeFeed(){
       if(result.error){homeFeedMessage("homeFeedComposerMessage","Your like could not be updated. Please try again.");likeButton.disabled=false;return;}
       await loadHomeFeed();
     });
-    actions.append(likeButton,likeCount);card.append(actions);
+    actions.append(likeButton,likeCount);
+    if(isOwn){
+      const editButton=document.createElement("button");editButton.type="button";editButton.textContent="Edit";
+      const deleteButton=document.createElement("button");deleteButton.type="button";deleteButton.textContent="Delete";
+      actions.append(editButton,deleteButton);
+      editButton.addEventListener("click",()=>{
+        if(card.querySelector(".home-feed-edit-form"))return;
+        const editForm=document.createElement("form");editForm.className="home-feed-comment-form home-feed-edit-form";
+        const editInput=document.createElement("input");editInput.type="text";editInput.maxLength=3000;editInput.value=post.content||"";editInput.setAttribute("aria-label","Edit your post");
+        const saveButton=document.createElement("button");saveButton.type="submit";saveButton.textContent="Save";
+        const cancelButton=document.createElement("button");cancelButton.type="button";cancelButton.textContent="Cancel";
+        cancelButton.addEventListener("click",()=>editForm.remove());
+        editForm.append(editInput,saveButton,cancelButton);
+        card.insertBefore(editForm,actions);
+        editInput.focus();
+      });
+      deleteButton.addEventListener("click",async()=>{
+        if(!window.confirm("Delete this post? This cannot be undone."))return;
+        deleteButton.disabled=true;deleteButton.textContent="Deleting...";
+        const {error:deleteError}=await supabaseClient.from("member_posts").delete().eq("id",post.id).eq("author_id",homeFeedUserId);
+        if(deleteError){homeFeedMessage("homeFeedComposerMessage","Your post could not be deleted. Please try again.");deleteButton.disabled=false;deleteButton.textContent="Delete";return;}
+        await loadHomeFeed();
+      });
+    }
+    card.append(actions);
+    const editForm=card.querySelector(".home-feed-edit-form");
+    if(editForm){
+      editForm.addEventListener("submit",async event=>{
+        event.preventDefault();
+        const updatedContent=editForm.querySelector("input").value.trim();
+        if(!updatedContent){homeFeedMessage("homeFeedComposerMessage","A post cannot be empty.");return;}
+        const save=editForm.querySelector('button[type="submit"]');save.disabled=true;save.textContent="Saving...";
+        const {error:updateError}=await supabaseClient.from("member_posts")
+          .update({content:updatedContent,updated_at:new Date().toISOString()})
+          .eq("id",post.id).eq("author_id",homeFeedUserId);
+        if(updateError){homeFeedMessage("homeFeedComposerMessage","Your post could not be updated. Please try again.");save.disabled=false;save.textContent="Save";return;}
+        await loadHomeFeed();
+      });
+    }
     const commentSection=document.createElement("div");commentSection.className="home-feed-comments";
     const commentList=document.createElement("div");commentList.className="home-feed-comment-list";
     for(const comment of (commentsByPost.get(post.id)||[])){
