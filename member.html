@@ -1513,9 +1513,17 @@ async function loadHomeFeed(){
     supabaseClient.from("member_post_likes").select("post_id,user_id").in("post_id",postIds),
     supabaseClient.from("member_post_comments").select("id,post_id,author_id,content,created_at").in("post_id",postIds).order("created_at",{ascending:true})
   ]);
-  const profiles=profileResult.error?[]:(profileResult.data||[]);
+  let profiles=profileResult.error?[]:(profileResult.data||[]);
   const likes=likeResult.error?[]:(likeResult.data||[]);
   const comments=commentResult.error?[]:(commentResult.data||[]);
+  const allAuthorIds=[...new Set([...authorIds,...comments.map(comment=>comment.author_id).filter(Boolean)])];
+  const missingProfileIds=allAuthorIds.filter(id=>!profiles.some(profile=>profile.user_id===id));
+  if(missingProfileIds.length){
+    const extraProfiles=await supabaseClient.from("member_profiles")
+      .select("user_id,full_name,username,is_profile_locked")
+      .in("user_id",missingProfileIds);
+    if(!extraProfiles.error)profiles=profiles.concat(extraProfiles.data||[]);
+  }
   const profileById=new Map(profiles.map(profile=>[profile.user_id,profile]));
   const likesByPost=new Map();
   for(const like of likes){
