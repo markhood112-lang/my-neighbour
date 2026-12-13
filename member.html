@@ -1793,15 +1793,22 @@ function showPage(page, options = {}){
   if (options.scroll !== false) window.scrollTo({top:0,behavior:"smooth"});
 }
 
-function restoreMemberPageFromUrl(){
+function restoreMemberPageFromUrl(event){
   const requestedPage = window.location.hash.replace(/^#/, "").toLowerCase();
   let savedPage = "";
   try { savedPage = sessionStorage.getItem(MEMBER_PAGE_STORAGE_KEY) || ""; } catch (_) {}
-  const page = MEMBER_PAGES.includes(requestedPage)
-    ? requestedPage
-    : MEMBER_PAGES.includes(savedPage)
-      ? savedPage
-      : "home";
+  // During browser/Android Back navigation, follow the actual history entry.
+  // Do not restore the last saved section when the previous entry has no hash.
+  const historyPage = event && event.state && event.state.memberPage;
+  const page = MEMBER_PAGES.includes(historyPage)
+    ? historyPage
+    : MEMBER_PAGES.includes(requestedPage)
+      ? requestedPage
+      : event
+        ? "home"
+        : MEMBER_PAGES.includes(savedPage)
+          ? savedPage
+          : "home";
   showPage(page, {history:false,scroll:false});
   // Add the restored section to the URL so refresh and copied links agree.
   if (window.location.hash !== "#" + page) {
@@ -1809,7 +1816,7 @@ function restoreMemberPageFromUrl(){
   }
 }
 
-window.addEventListener("popstate", restoreMemberPageFromUrl);
+window.addEventListener("popstate", event=>restoreMemberPageFromUrl(event));
 document.querySelectorAll(".page-panel:not(#page-home):not(#page-chat):not(#page-profile)").forEach(panel=>{
   if(panel.querySelector(".member-back-button")) return;
   const back=document.createElement("button");
@@ -1820,7 +1827,18 @@ document.querySelectorAll(".page-panel:not(#page-home):not(#page-chat):not(#page
   back.addEventListener("click",goBackMemberPage);
   panel.insertBefore(back,panel.firstChild);
 });
-function goBackMemberPage(){ showPage(previousMemberPage || "home"); }
+function goBackMemberPage(){
+  // Use browser history so Back returns to the exact page/section visited before this one.
+  // This also makes the Android system Back button and the visible Back button consistent.
+  if (window.history.state && MEMBER_PAGES.includes(window.history.state.memberPage)) {
+    window.history.back();
+    return;
+  }
+  // Fallback only when there is a known different in-app section.
+  if (previousMemberPage && previousMemberPage !== currentMemberPage) {
+    showPage(previousMemberPage);
+  }
+}
 document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
 document.getElementById("notificationButton").addEventListener("click",()=>showPage("notifications"));
 document.getElementById("topProfileButton").addEventListener("click",()=>showPage("profile"));
