@@ -300,7 +300,8 @@ body{background:#080808;color:#f2f2f2}
     overflow:hidden;
     background:#080808;
   }
-  #page-chat>.section-head{display:none!important}
+  #page-chat>.section-head{display:block!important;position:relative;height:0;min-height:0;margin:0;padding:0;overflow:visible;z-index:2}
+  #page-chat>.section-head .public-chat-online{position:absolute;top:4px;right:12px;padding:2px 6px;font-size:9px}
   #page-chat .chat-mode-tabs{flex:0 0 auto;margin:0 10px 8px;gap:7px}
   #page-chat .chat-mode-tabs button{flex:1;padding:10px 8px;border-radius:9px;font-size:12px}
   #page-chat #publicChatSection{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;overflow:hidden}
