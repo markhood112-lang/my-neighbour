@@ -939,7 +939,7 @@ async function sendPrivateChatMessage(conversationId){
     if(balance)balance.textContent=privateChatState.balance;
   }
   button.dataset.sending="";
-  button.disabled=!input.value.trim()||(!privateChatState.messages.length&&privateChatState.balance<chatEstimate(input.value));
+  input.dispatchEvent(new Event("input"));
 }
 
 let selectedCoinPackage=null;
