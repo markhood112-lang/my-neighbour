@@ -304,6 +304,7 @@ body{background:#080808;color:#f2f2f2}
   #page-chat>.section-head{display:block!important;position:relative;height:0;min-height:0;margin:0;padding:0;overflow:visible;z-index:2}
   #page-chat>.section-head .public-chat-online{position:absolute;top:4px;right:12px;padding:2px 6px;font-size:9px}
   #page-chat>.section-head .chat-screen-title{position:absolute;top:4px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;color:#fff;white-space:nowrap}
+  #page-chat>.section-head .chat-page-close{position:absolute;top:0;left:10px;z-index:5;width:30px;height:30px;border:0;border-radius:50%;background:#242424;color:#fff;font-size:24px;line-height:1;display:grid;place-items:center}
   #page-chat .chat-mode-tabs{flex:0 0 auto;margin:0 10px 8px;gap:7px}
   #page-chat .chat-mode-tabs button{flex:1;padding:10px 8px;border-radius:9px;font-size:12px}
   #page-chat #publicChatSection{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;overflow:hidden}
@@ -585,7 +586,7 @@ body.profile-page-open .topbar{display:none!important}
     </div><div class="member-search-panel" id="memberSearchPanel" aria-live="polite"><div class="section-head"><div><h2>Find members</h2><p>Search by name, username or neighbourhood.</p></div></div><p class="member-search-message" id="memberSearchMessage">Type at least 2 characters in the search box to find members.</p><div class="member-search-results" id="memberSearchResults"></div></div></section>
     <section class="page-panel" id="page-community"><div class="section-head"><div><h2>Community</h2><p>Updates and conversations from your local area.</p></div></div><div class="empty-panel"><div class="empty-icon">🤝</div><h3>Community feed is being prepared</h3><p>There are no community posts connected yet. This area will show approved community updates when the posting system is built.</p></div></section>
     <section class="page-panel" id="page-chat">
-<div class="section-head"><div></div><div class="chat-screen-title">Chat room</div><div class="public-chat-online" id="publicChatOnlineCount">● Online <strong>87</strong></div></div>
+<div class="section-head"><button type="button" id="closeChatPage" class="chat-page-close" aria-label="Close chat">×</button><div></div><div class="chat-screen-title">Chat room</div><div class="public-chat-online" id="publicChatOnlineCount">● Online <strong>87</strong></div></div>
 <div class="chat-mode-tabs"><button type="button" class="active" id="publicChatTab">Public Rooms</button><button type="button" id="privateChatTab" hidden>Private Chat</button></div>
 <div id="publicChatSection"><div id="publicChatAgeGate" class="public-chat-age-gate" hidden><strong>Adults-only public chat</strong><p>Are you 18 years or older? Your saved date of birth will also be checked before you can enter.</p><div><button type="button" id="publicChatAgeYes">Yes, I am 18 or older</button><button type="button" id="publicChatAgeNo">No, I am under 18</button></div><p id="publicChatAgeMessage" role="status"></p></div><div id="publicChatGateContent">
 <div class="public-chat-notifications" id="publicChatNotificationArea" aria-live="polite"></div>
@@ -1164,11 +1165,13 @@ const MEMBER_PAGES = ["home","explore","community","chat","coin-admin","notifica
 
 const MEMBER_PAGE_STORAGE_KEY = "myNeighbourLastMemberPage";
 let lastNonProfilePage = "home";
+let lastNonChatPage = "home";
 
 function showPage(page, options = {}){
   if (!MEMBER_PAGES.includes(page)) page = "home";
   if (page === "coin-admin" && coinAdminRole !== "owner" && coinAdminRole !== "admin") page = "home";
   if (page !== "profile") lastNonProfilePage = page;
+  if (page !== "chat") lastNonChatPage = page;
   document.body.classList.toggle("chat-page-open", page === "chat");
   document.body.classList.toggle("profile-page-open", page === "profile");
   document.querySelectorAll(".page-panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+page));
@@ -1208,6 +1211,7 @@ document.getElementById("notificationButton").addEventListener("click",()=>showP
 document.getElementById("topProfileButton").addEventListener("click",()=>showPage("profile"));
 document.getElementById("topProfileButton").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showPage("profile");}});
 document.getElementById("closeProfilePage").addEventListener("click",()=>showPage(lastNonProfilePage));
+document.getElementById("closeChatPage").addEventListener("click",()=>showPage(lastNonChatPage));
 document.querySelectorAll("#signOutButton, #profileSignOutButton").forEach(button=>button.addEventListener("click",async()=>{
   const {error}=await supabaseClient.auth.signOut();
   if(error){alert("Could not sign out. Please try again.");return}
