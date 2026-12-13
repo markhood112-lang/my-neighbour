@@ -1771,7 +1771,14 @@ async function loadHomeFeed(options={}){
   if(options.silent){
     const existingCards=new Map(Array.from(list.querySelectorAll(".home-feed-post[data-post-id]")).map(card=>[card.dataset.postId,card]));
     const orderedCards=Array.from(feedFragment.children).map(card=>existingCards.get(card.dataset.postId)||card);
-    list.replaceChildren(...orderedCards);
+    const keepCards=new Set(orderedCards);
+    Array.from(list.querySelectorAll(".home-feed-post[data-post-id]")).forEach(card=>{
+      if(!keepCards.has(card))card.remove();
+    });
+    orderedCards.forEach((card,index)=>{
+      const currentAtIndex=list.children[index]||null;
+      if(currentAtIndex!==card)list.insertBefore(card,currentAtIndex);
+    });
   }else{
     list.replaceChildren(feedFragment);
   }
