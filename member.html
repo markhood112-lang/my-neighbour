@@ -479,6 +479,8 @@ body.chat-page-open .mobile-nav{display:none!important}
 body.profile-page-open .mobile-nav{display:none!important}
 body.chat-page-open .topbar{display:none!important}
 body.profile-page-open .topbar{display:none!important}
+#page-profile{position:relative!important}
+#page-profile .profile-page-close{position:absolute;top:8px;right:12px;z-index:50;width:38px;height:38px;border:0;border-radius:50%;background:#242424;color:#fff;font-size:28px;line-height:1;display:grid;place-items:center}
 
 /* Keep the requested Public Rooms heading hidden; remove only the room title/actions strip. */
 #page-chat .chat-mode-tabs{display:none!important}
@@ -648,7 +650,7 @@ body.profile-page-open .topbar{display:none!important}
   </section>
     </section>
     <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="empty-panel"><div class="empty-icon">🔔</div><h3>No notifications to show</h3><p>New notifications will appear here when the notification service is connected.</p></div></section>
-    <section class="page-panel" id="page-profile"><div class="profile-page-title">Profile</div><div class="profile-card"><div class="profile-top"><div class="avatar" id="profileAvatar">M</div><div class="photo-controls"><label class="photo-upload-label" id="profilePhotoLabel" for="profilePhotoInput">Change profile photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-help" id="profilePhotoHelp"></p></div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a></div></div><div class="profile-details"><div class="detail"><span class="profile-detail-icon" aria-hidden="true">☎</span><div class="profile-detail-copy"><label>Phone number</label><strong id="profilePhone">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">⌖</span><div class="profile-detail-copy"><label>Neighbourhood</label><strong id="profileArea">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">▣</span><div class="profile-detail-copy"><label>Membership number</label><strong id="profileMembershipNumber">Not assigned yet</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">✓</span><div class="profile-detail-copy"><label>Account status</label><strong id="profileMembershipStatus">Status unavailable</strong></div></div></div>
+    <section class="page-panel" id="page-profile"><button type="button" id="closeProfilePage" class="profile-page-close" aria-label="Close profile">×</button><div class="profile-page-title">Profile</div><div class="profile-card"><div class="profile-top"><div class="avatar" id="profileAvatar">M</div><div class="photo-controls"><label class="photo-upload-label" id="profilePhotoLabel" for="profilePhotoInput">Change profile photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-help" id="profilePhotoHelp"></p></div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a></div></div><div class="profile-details"><div class="detail"><span class="profile-detail-icon" aria-hidden="true">☎</span><div class="profile-detail-copy"><label>Phone number</label><strong id="profilePhone">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">⌖</span><div class="profile-detail-copy"><label>Neighbourhood</label><strong id="profileArea">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">▣</span><div class="profile-detail-copy"><label>Membership number</label><strong id="profileMembershipNumber">Not assigned yet</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">✓</span><div class="profile-detail-copy"><label>Account status</label><strong id="profileMembershipStatus">Status unavailable</strong></div></div></div>
 <div class="privacy-settings">
   <h3>Profile privacy</h3>
   <p>Your date of birth remains private. Your membership number is public. Your own phone number is always visible to you.</p>
@@ -1161,10 +1163,12 @@ function initials(name){return (name||"M").trim().split(/\s+/).slice(0,2).map(pa
 const MEMBER_PAGES = ["home","explore","community","chat","coin-admin","notifications","profile"];
 
 const MEMBER_PAGE_STORAGE_KEY = "myNeighbourLastMemberPage";
+let lastNonProfilePage = "home";
 
 function showPage(page, options = {}){
   if (!MEMBER_PAGES.includes(page)) page = "home";
   if (page === "coin-admin" && coinAdminRole !== "owner" && coinAdminRole !== "admin") page = "home";
+  if (page !== "profile") lastNonProfilePage = page;
   document.body.classList.toggle("chat-page-open", page === "chat");
   document.body.classList.toggle("profile-page-open", page === "profile");
   document.querySelectorAll(".page-panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+page));
@@ -1203,6 +1207,7 @@ document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener
 document.getElementById("notificationButton").addEventListener("click",()=>showPage("notifications"));
 document.getElementById("topProfileButton").addEventListener("click",()=>showPage("profile"));
 document.getElementById("topProfileButton").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showPage("profile");}});
+document.getElementById("closeProfilePage").addEventListener("click",()=>showPage(lastNonProfilePage));
 document.querySelectorAll("#signOutButton, #profileSignOutButton").forEach(button=>button.addEventListener("click",async()=>{
   const {error}=await supabaseClient.auth.signOut();
   if(error){alert("Could not sign out. Please try again.");return}
