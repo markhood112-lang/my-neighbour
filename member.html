@@ -23,7 +23,7 @@ button{cursor:pointer}
 .nav-btn .nav-emoji{width:20px;text-align:center;font-size:16px}
 .sidebar-note{margin:15px 4px 2px;padding:12px;background:#fafafa;border-radius:10px;color:#777;font-size:11px;line-height:1.5}
 .content{min-width:0}
-.home-ai-shortcut{display:flex;align-items:center;gap:13px;width:100%;margin:14px 0 0;padding:13px 16px;border:1px solid #333;border-radius:14px;background:linear-gradient(110deg,#171717,#242424);color:#fff;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.16)}.home-ai-shortcut .ai-mark{width:43px;height:43px;flex:0 0 43px;border-radius:50%;display:grid;place-items:center;background:#d71920;color:#fff;font-size:23px;font-weight:800}.home-ai-shortcut .ai-copy{min-width:0;flex:1}.home-ai-shortcut .ai-copy strong{display:block;font-size:13px}.home-ai-shortcut .ai-copy small{display:block;margin-top:4px;color:#c4c4c4;font-size:11px}.home-ai-shortcut .ai-arrow{font-size:22px;color:#ff656b}
+.floating-ai-button{position:fixed;right:20px;bottom:28px;z-index:9999;width:62px;height:62px;border:2px solid #fff;border-radius:50%;background:#d71920;color:#fff;box-shadow:0 5px 20px rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;gap:2px;flex-direction:column;font-size:11px;font-weight:800;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.floating-ai-button .floating-ai-star{font-size:25px;line-height:25px}.floating-ai-button:active{cursor:grabbing;transform:scale(.97)}.floating-ai-button:focus-visible{outline:3px solid #fff;outline-offset:3px}@media(max-width:560px){.floating-ai-button{right:15px;bottom:92px;width:58px;height:58px}}
 .welcome{background:linear-gradient(115deg,#b9141b,#e52b32);color:#fff;border-radius:16px;padding:24px 26px;display:flex;justify-content:space-between;align-items:center;gap:16px;overflow:hidden;position:relative}
 .welcome:after{content:"";position:absolute;width:230px;height:230px;border:35px solid rgba(255,255,255,.08);border-radius:50%;right:-60px;top:-100px}
 .welcome h1{font-size:25px;margin:0 0 7px}.welcome p{margin:0;color:#ffe7e7;font-size:13px;line-height:1.5}.welcome .welcome-tag{background:rgba(255,255,255,.16);padding:9px 12px;border-radius:20px;font-size:11px;white-space:nowrap;position:relative;z-index:1}
@@ -594,8 +594,8 @@ body.profile-page-open .topbar{display:none!important}
   </aside>
   <main class="content">
     <section class="page-panel active" id="page-home">
+      <button type="button" class="floating-ai-button" id="floatingAiButton" aria-label="Open MY Neighbour AI Assistant. Drag to move." title="Drag to move or tap to open"><span class="floating-ai-star">✦</span><span>AI</span></button>
       <div class="welcome"><div><h1 id="welcomeTitle">Welcome to MY Neighbour</h1><p>Discover people, opportunities and useful services around your community.</p></div><div class="welcome-tag" id="welcomeArea">Your neighbourhood</div></div>
-      <button class="home-ai-shortcut" type="button" onclick="window.location.href='ai-assistant.html'" aria-label="Open MY Neighbour AI Assistant"><span class="ai-mark">✦</span><span class="ai-copy"><strong>MY Neighbour AI Assistant</strong><small>Ask a question and get help with your community</small></span><span class="ai-arrow">›</span></button>
       <div class="status-card"><div class="status-symbol">✓</div><div class="status-copy"><strong>Account status</strong><p id="membershipStatusDescription">Your account status will appear here when your member profile is available.</p></div><span class="status-badge" id="membershipStatusBadge">UNAVAILABLE</span></div>
       <section class="section" id="homeFeedSection" aria-label="Community feed">
         <div class="section-head"><div><h2>Community Feed</h2><p>Updates shared by members of your community.</p></div><button type="button" class="home-feed-refresh" id="refreshHomeFeed">Refresh</button></div>
@@ -2174,6 +2174,61 @@ document.addEventListener("keydown", function(event) {
   closeButton.addEventListener("click",closePreview);
   overlay.addEventListener("click",event=>{if(event.target===overlay)closePreview();});
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!overlay.hidden)closePreview();});
+})();
+
+// Draggable MY Neighbour AI shortcut on the Home feed only.
+(function(){
+ const button=document.getElementById("floatingAiButton");
+ if(!button)return;
+ const storageKey="myNeighbourFloatingAiPosition";
+ let dragging=false,moved=false,startX=0,startY=0,originX=0,originY=0;
+ const clamp=(value,min,max)=>Math.min(Math.max(value,min),max);
+ function applyPosition(x,y){
+   const maxX=Math.max(0,window.innerWidth-button.offsetWidth);
+   const maxY=Math.max(0,window.innerHeight-button.offsetHeight);
+   button.style.left=clamp(x,0,maxX)+"px";
+   button.style.top=clamp(y,0,maxY)+"px";
+   button.style.right="auto";
+   button.style.bottom="auto";
+ }
+ try{
+   const saved=JSON.parse(localStorage.getItem(storageKey)||"null");
+   if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)){
+     requestAnimationFrame(()=>applyPosition(saved.x,saved.y));
+   }
+ }catch(_){}
+ button.addEventListener("pointerdown",event=>{
+   if(event.button!==undefined&&event.button!==0)return;
+   dragging=true;moved=false;startX=event.clientX;startY=event.clientY;
+   const rect=button.getBoundingClientRect();originX=rect.left;originY=rect.top;
+   try{button.setPointerCapture(event.pointerId);}catch(_){}
+ });
+ button.addEventListener("pointermove",event=>{
+   if(!dragging)return;
+   const dx=event.clientX-startX,dy=event.clientY-startY;
+   if(Math.abs(dx)>4||Math.abs(dy)>4)moved=true;
+   if(moved){event.preventDefault();applyPosition(originX+dx,originY+dy);}
+ });
+ function finishDrag(){
+   if(!dragging)return;
+   dragging=false;
+   if(moved){
+     const rect=button.getBoundingClientRect();
+     try{localStorage.setItem(storageKey,JSON.stringify({x:rect.left,y:rect.top}));}catch(_){}
+     button.dataset.dragged="true";
+     setTimeout(()=>{delete button.dataset.dragged;},250);
+   }
+ }
+ button.addEventListener("pointerup",finishDrag);
+ button.addEventListener("pointercancel",finishDrag);
+ button.addEventListener("click",event=>{
+   if(button.dataset.dragged==="true"){event.preventDefault();event.stopPropagation();return;}
+   window.location.href="ai-assistant.html";
+ });
+ window.addEventListener("resize",()=>{
+   const rect=button.getBoundingClientRect();
+   applyPosition(rect.left,rect.top);
+ });
 })();
 </script>
 
