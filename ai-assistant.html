@@ -24,7 +24,6 @@ textarea{width:100%;min-height:88px;resize:vertical;background:#0d0d0d;color:#ff
 <body>
 <header><div class="brand">MY <span>Neighbour</span><small>Member help assistant</small></div><button id="back" type="button">Back</button></header>
 <main>
-  <section class="intro"><strong>Hello! I'm the MY Neighbour Assistant.</strong><br>Ask me about membership, profiles, community rules and other published MY Neighbour guidance.</section>
   <p id="status">Checking your sign-in…</p>
   <section class="chatbox">
     <div id="messages"><div class="message assistant">Welcome. What would you like to know about MY Neighbour?</div></div>
@@ -58,7 +57,6 @@ textarea{width:100%;min-height:88px;resize:vertical;background:#0d0d0d;color:#ff
      if(error)throw error;
      if(data?.error)throw new Error(data.error);
      addMessage(data?.answer||"I couldn't find an answer in the published guidance. Please contact MY Neighbour Support.","assistant",data?.sources||[]);
-     $("status").textContent="Search complete.";
    }catch(error){$("status").textContent=error.message||"Unable to search right now. Please try again.";}
    finally{$("send").disabled=false;}
  });
