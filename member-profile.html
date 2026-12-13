@@ -66,6 +66,7 @@ h1{color:#fff}
 .photo-preview-close{position:absolute;top:14px;right:16px;width:44px;height:44px;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:#222;color:#fff;font-size:30px;line-height:1;cursor:pointer}
 .photo-preview-overlay:focus{outline:none}
 
+.member-follow-profile-actions{display:flex;justify-content:center;align-items:center;gap:9px;flex-wrap:wrap;margin-top:17px;position:relative;z-index:2}.member-follow-profile-actions[hidden],.member-follow-list-panel[hidden]{display:none!important}.member-follow-count{border:1px solid #555;background:#202020;color:#eee;border-radius:18px;padding:8px 11px;font-size:11px;font-weight:700}.member-follow-list-panel{margin-top:12px;background:#151515;border:1px solid #303030;border-radius:10px;padding:12px}.member-follow-list-head{display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:13px;margin-bottom:10px}.member-follow-list-head button{border:1px solid #555;background:#222;color:#eee;border-radius:7px;padding:6px 9px;font-size:11px}.member-follow-list{display:grid;gap:8px}.member-follow-list-row{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid #333;border-radius:8px}.member-follow-list-row a{color:#fff;text-decoration:none;flex:1;min-width:0;font-size:12px}.member-follow-list-row small{display:block;color:#aaa;font-size:10px;margin-top:3px}.member-follow-list-row .member-follow-button{padding:7px 9px;min-width:74px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -83,6 +84,15 @@ h1{color:#fff}
         <div class="avatar" id="profileAvatar">MN</div>
         <h1 id="profileName">Member profile</h1>
         <p class="username" id="profileUsername"></p>
+        <div class="member-follow-profile-actions" id="memberFollowActions" hidden>
+          <button type="button" class="member-follow-button" id="profileFollowButton">Follow</button>
+          <button type="button" class="member-follow-count" id="profileFollowersButton">0 Followers</button>
+          <button type="button" class="member-follow-count" id="profileFollowingButton">0 Following</button>
+        </div>
+      </section>
+      <section class="member-follow-list-panel" id="memberFollowListPanel" hidden>
+        <div class="member-follow-list-head"><strong id="memberFollowListTitle"></strong><button type="button" id="closeMemberFollowList">Close</button></div>
+        <div id="memberFollowList" class="member-follow-list"></div>
       </section>
       <div class="section-label">MEMBER INFORMATION</div>
       <section class="details">
@@ -149,6 +159,93 @@ function initials(name){
   const visibleName=locked?"Profile locked":profile.full_name;
   document.getElementById("profileName").textContent=visibleName;
   document.getElementById("profileUsername").textContent="@"+profile.username;
+  const followActions=document.getElementById("memberFollowActions");
+  const followButton=document.getElementById("profileFollowButton");
+  const followersButton=document.getElementById("profileFollowersButton");
+  const followingButton=document.getElementById("profileFollowingButton");
+  const followListPanel=document.getElementById("memberFollowListPanel");
+  const followList=document.getElementById("memberFollowList");
+  const followListTitle=document.getElementById("memberFollowListTitle");
+  const isOwnProfile=profile.user_id===sessionData.session.user.id;
+  if(!isOwnProfile){
+    followActions.hidden=false;
+    followButton.addEventListener("click",()=>toggleProfileFollow(profile.username,followButton));
+    await refreshProfileFollowButton(profile.username,followButton);
+  }
+  async function refreshCounts(){
+    const {data,error}=await supabaseClient.rpc("get_member_follow_summary",{p_username:profile.username});
+    if(error)return;
+    const summary=Array.isArray(data)?data[0]:data;
+    if(!summary)return;
+    followersButton.textContent=summary.follower_count+" Followers";
+    followingButton.textContent=summary.following_count+" Following";
+  }
+  async function toggleProfileFollow(username,button){
+    if(button.disabled)return;
+    const following=button.dataset.following==="true";
+    button.disabled=true;
+    const {error}=await supabaseClient.rpc(following?"unfollow_member":"follow_member",{p_username:username});
+    button.disabled=false;
+    if(error){showStatus("Follow not updated","Please try again.");return;}
+    button.dataset.following=following?"false":"true";
+    button.textContent=following?"Follow":"Following";
+    button.classList.toggle("is-following",!following);
+    await refreshCounts();
+  }
+  async function refreshProfileFollowButton(username,button){
+    const {data,error}=await supabaseClient.rpc("get_member_follow_summary",{p_username:username});
+    if(error)return;
+    const summary=Array.isArray(data)?data[0]:data;
+    button.dataset.following=summary&&summary.is_following?"true":"false";
+    button.textContent=button.dataset.following==="true"?"Following":"Follow";
+    button.classList.toggle("is-following",button.dataset.following==="true");
+  }
+  async function showFollowList(kind){
+    followListTitle.textContent=kind==="followers"?"Followers":"Following";
+    followList.replaceChildren();
+    followListPanel.hidden=false;
+    const {data,error}=await supabaseClient.rpc(kind==="followers"?"get_member_followers":"get_member_following",{p_username:profile.username});
+    if(error){followList.textContent="Could not load this list. Please try again.";return;}
+    if(!data||!data.length){followList.textContent="No members in this list yet.";return;}
+    data.forEach(person=>{
+      const row=document.createElement("div");
+      row.className="member-follow-list-row";
+      const link=document.createElement("a");
+      link.href="member-profile.html?username="+encodeURIComponent(person.username);
+      link.textContent=person.full_name||("@"+person.username);
+      const small=document.createElement("small");
+      small.textContent="@"+person.username+" · "+(person.membership_number||"Member");
+      link.append(small);
+      row.append(link);
+      if(kind==="followers"&&isOwnProfile){
+        const remove=document.createElement("button");
+        remove.type="button";
+        remove.className="member-follow-button";
+        remove.textContent="Remove";
+        remove.addEventListener("click",async()=>{
+          remove.disabled=true;
+          const {error:removeError}=await supabaseClient.rpc("remove_member_follower",{p_follower_id:person.user_id});
+          if(removeError){remove.disabled=false;alert("Could not remove this follower.");return;}
+          row.remove();
+          await refreshCounts();
+        });
+        row.append(remove);
+      }else if(!isOwnProfile&&person.username){
+        const follow=document.createElement("button");
+        follow.type="button";
+        follow.className="member-follow-button";
+        follow.textContent="Follow";
+        follow.addEventListener("click",()=>toggleProfileFollow(person.username,follow));
+        row.append(follow);
+        refreshProfileFollowButton(person.username,follow);
+      }
+      followList.append(row);
+    });
+  }
+  followersButton.addEventListener("click",()=>showFollowList("followers"));
+  followingButton.addEventListener("click",()=>showFollowList("following"));
+  document.getElementById("closeMemberFollowList").addEventListener("click",()=>{followListPanel.hidden=true;});
+  await refreshCounts();
   document.getElementById("profileAvatar").textContent=locked?"MN":initials(profile.full_name);
   // Sign and preload the avatar and cover concurrently; reveal each only after its image is ready.
   const imageTasks=[];
