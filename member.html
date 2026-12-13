@@ -526,6 +526,23 @@ body.profile-page-open .topbar{display:none!important}
 .marketplace-admin-row button{margin:8px 6px 0 0;padding:8px 11px;font-size:11px}
 @media(max-width:520px){.marketplace-section{padding:12px}.marketplace-grid{grid-template-columns:1fr 1fr;gap:8px}.marketplace-ad-card{padding:10px}.marketplace-ad-card h3{font-size:13px}}
 
+
+/* Home feed: scoped styles only */
+.home-feed-composer,.home-feed-post{background:#141414;border:1px solid #303030;border-radius:12px;padding:15px;margin-top:14px;color:#f2f2f2}
+.home-feed-composer textarea{display:block;width:100%;min-height:92px;resize:vertical;background:#202020;color:#fff;border:1px solid #383838;border-radius:9px;padding:12px;font:inherit;outline:none}
+.home-feed-composer textarea:focus{border-color:#d71920}
+.home-feed-composer-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.home-feed-composer button,.home-feed-refresh{border:0;border-radius:8px;background:#d71920;color:#fff;padding:10px 16px;font-weight:700}
+.home-feed-message{font-size:11px;color:#aaa;min-height:16px;margin:8px 0 0}
+.home-feed-list{display:grid;gap:10px;margin-top:12px}
+.home-feed-post-head{display:flex;align-items:center;gap:10px}
+.home-feed-post-avatar{width:38px;height:38px;border-radius:50%;background:#281012;color:#ff6268;display:grid;place-items:center;font-weight:800;flex:0 0 auto;background-size:cover;background-position:center}
+.home-feed-post-author{min-width:0;flex:1}
+.home-feed-post-author strong{display:block;font-size:12px;color:#fff}
+.home-feed-post-author small{display:block;color:#aaa;font-size:10px;margin-top:3px}
+.home-feed-post-content{font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;margin:13px 0 2px;color:#eee}
+.home-feed-empty{background:#141414;border:1px dashed #383838;border-radius:12px;padding:22px 15px;text-align:center;color:#aaa;font-size:12px;margin-top:12px}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -553,6 +570,16 @@ body.profile-page-open .topbar{display:none!important}
     <section class="page-panel active" id="page-home">
       <div class="welcome"><div><h1 id="welcomeTitle">Welcome to MY Neighbour</h1><p>Discover people, opportunities and useful services around your community.</p></div><div class="welcome-tag" id="welcomeArea">Your neighbourhood</div></div>
       <div class="status-card"><div class="status-symbol">✓</div><div class="status-copy"><strong>Account status</strong><p id="membershipStatusDescription">Your account status will appear here when your member profile is available.</p></div><span class="status-badge" id="membershipStatusBadge">UNAVAILABLE</span></div>
+      <section class="section" id="homeFeedSection" aria-label="Community feed">
+        <div class="section-head"><div><h2>Community Feed</h2><p>Updates shared by members of your community.</p></div><button type="button" class="home-feed-refresh" id="refreshHomeFeed">Refresh</button></div>
+        <form class="home-feed-composer" id="homeFeedComposer">
+          <label for="homeFeedPostText"><strong>What's on your mind?</strong></label>
+          <textarea id="homeFeedPostText" maxlength="3000" placeholder="Share an update with your community..." required></textarea>
+          <div class="home-feed-composer-actions"><span class="chat-muted">Ordinary posts publish immediately.</span><button type="submit" id="publishHomePost">Post</button></div>
+          <p class="home-feed-message" id="homeFeedComposerMessage" role="status" aria-live="polite"></p>
+        </form>
+        <div class="home-feed-list" id="homeFeedList"><div class="home-feed-empty">Loading community posts...</div></div>
+      </section>
      <section class="marketplace-section" aria-label="Marketplace">
        <div class="marketplace-head"><div><h2>Marketplace</h2><p>Approved adverts from members around your community.</p></div><button type="button" id="openMarketplaceForm">+ Sell</button></div>
        <div class="marketplace-seller-row" id="marketplaceSellerRow"><p class="chat-muted">Loading approved sellers...</p></div>
@@ -1424,6 +1451,115 @@ function initMemberNotifications(userId){
  loadMemberNotificationPreferences();
 }
 
+
+let homeFeedUserId=null;
+let homeFeedOwnProfile=null;
+let homeFeedMeta={};
+function homeFeedInitials(value){
+  return String(value||"M").trim().split(/\\s+/).slice(0,2).map(part=>part.charAt(0)).join("").toUpperCase()||"M";
+}
+function homeFeedMessage(target,message){
+  const node=document.getElementById(target);
+  if(node)node.textContent=message;
+}
+async function loadHomeFeed(){
+  const list=document.getElementById("homeFeedList");
+  if(!list)return;
+  list.replaceChildren();
+  const loading=document.createElement("div");
+  loading.className="home-feed-empty";
+  loading.textContent="Loading community posts...";
+  list.append(loading);
+  const {data:posts,error}=await supabaseClient
+    .from("member_posts")
+    .select("id,author_id,content,created_at")
+    .is("deleted_at",null)
+    .order("created_at",{ascending:false})
+    .limit(30);
+  if(error){
+    list.replaceChildren();
+    const failed=document.createElement("div");
+    failed.className="home-feed-empty";
+    failed.textContent="Could not load community posts. Please refresh and try again.";
+    list.append(failed);
+    return;
+  }
+  if(!posts||!posts.length){
+    list.replaceChildren();
+    const empty=document.createElement("div");
+    empty.className="home-feed-empty";
+    empty.textContent="No posts yet. Be the first to share an update with your community.";
+    list.append(empty);
+    return;
+  }
+  const authorIds=[...new Set(posts.map(post=>post.author_id).filter(Boolean))];
+  let profiles=[];
+  if(authorIds.length){
+    const profileResult=await supabaseClient.from("member_profiles")
+      .select("user_id,full_name,username,avatar_path,is_profile_locked")
+      .in("user_id",authorIds);
+    if(!profileResult.error)profiles=profileResult.data||[];
+  }
+  const profileById=new Map(profiles.map(profile=>[profile.user_id,profile]));
+  list.replaceChildren();
+  for(const post of posts){
+    const author=profileById.get(post.author_id)||{};
+    const isOwn=post.author_id===homeFeedUserId;
+    const displayName=author.is_profile_locked&&!isOwn
+      ? (author.username?"@"+author.username:"MY Neighbour Member")
+      : (author.full_name||author.username||(isOwn&&homeFeedOwnProfile&&homeFeedOwnProfile.full_name)||"MY Neighbour Member");
+    const card=document.createElement("article");
+    card.className="home-feed-post";
+    const head=document.createElement("div");head.className="home-feed-post-head";
+    const avatar=document.createElement("span");avatar.className="home-feed-post-avatar";
+    avatar.textContent=homeFeedInitials(displayName);
+    if(author.avatar_path){
+      const {data:signed,error:signedError}=await supabaseClient.storage.from("member-avatars").createSignedUrl(author.avatar_path,3600);
+      if(!signedError&&signed&&signed.signedUrl)avatar.style.backgroundImage='url("'+signed.signedUrl.replace(/"/g,"%22")+'")';
+    }
+    const authorBox=document.createElement("div");authorBox.className="home-feed-post-author";
+    const name=document.createElement("strong");name.textContent=displayName;
+    const meta=document.createElement("small");
+    const username=author.username?"@"+author.username+" · ":"";
+    const date=new Date(post.created_at);
+    meta.textContent=username+(Number.isNaN(date.getTime())?"":date.toLocaleString());
+    authorBox.append(name,meta);head.append(avatar,authorBox);
+    const content=document.createElement("p");content.className="home-feed-post-content";content.textContent=post.content||"";
+    card.append(head,content);list.append(card);
+  }
+}
+function initHomeFeed(userId,profile,meta){
+  homeFeedUserId=userId;
+  homeFeedOwnProfile=profile||{};
+  homeFeedMeta=meta||{};
+  const composer=document.getElementById("homeFeedComposer");
+  const textInput=document.getElementById("homeFeedPostText");
+  const submit=document.getElementById("publishHomePost");
+  const refresh=document.getElementById("refreshHomeFeed");
+  if(!composer||composer.dataset.initialized==="true")return;
+  composer.dataset.initialized="true";
+  refresh.addEventListener("click",loadHomeFeed);
+  composer.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const content=textInput.value.trim();
+    if(!content){homeFeedMessage("homeFeedComposerMessage","Write something before posting.");return;}
+    submit.disabled=true;
+    submit.textContent="Publishing...";
+    homeFeedMessage("homeFeedComposerMessage","Publishing your post...");
+    const {error}=await supabaseClient.from("member_posts").insert({author_id:homeFeedUserId,content});
+    submit.disabled=false;
+    submit.textContent="Post";
+    if(error){
+      homeFeedMessage("homeFeedComposerMessage","Your post could not be published. Please try again.");
+      return;
+    }
+    textInput.value="";
+    homeFeedMessage("homeFeedComposerMessage","Your post has been published.");
+    await loadHomeFeed();
+  });
+  loadHomeFeed();
+}
+
 const MEMBER_PAGES = ["home","explore","community","chat","coin-admin","notifications","profile"];
 
 const MEMBER_PAGE_STORAGE_KEY = "myNeighbourLastMemberPage";
@@ -1591,6 +1727,8 @@ restoreMemberPageFromUrl();
   } catch (_) {
     // Keep the homepage usable if the profile request fails.
   }
+
+  initHomeFeed(user.id,profile,meta);
 
   // Show the account status as soon as the profile request finishes.
   // Later profile, photo, or chat setup must not prevent this badge from updating.
