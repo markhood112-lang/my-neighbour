@@ -477,6 +477,7 @@ body{background:#080808;color:#f2f2f2}
 /* Hide the mobile bottom navigation while the Chat page is open. */
 body.chat-page-open .mobile-nav{display:none!important}
 body.chat-page-open .topbar{display:none!important}
+body.profile-page-open .topbar{display:none!important}
 
 /* Keep the requested Public Rooms heading hidden; remove only the room title/actions strip. */
 #page-chat .chat-mode-tabs{display:none!important}
@@ -1164,6 +1165,7 @@ function showPage(page, options = {}){
   if (!MEMBER_PAGES.includes(page)) page = "home";
   if (page === "coin-admin" && coinAdminRole !== "owner" && coinAdminRole !== "admin") page = "home";
   document.body.classList.toggle("chat-page-open", page === "chat");
+  document.body.classList.toggle("profile-page-open", page === "profile");
   document.querySelectorAll(".page-panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+page));
   document.querySelectorAll("[data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===page));
 
