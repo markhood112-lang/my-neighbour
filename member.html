@@ -424,8 +424,8 @@ body{background:#080808;color:#f2f2f2}
 #page-profile .privacy-option span{display:block!important}
 #page-profile .privacy-option strong{color:#f5f5f5!important;font-size:15px!important}
 #page-profile .privacy-option small{display:none!important}
-#page-profile #showPhoneSetting{display:none!important}
-#page-profile label[for="showPhoneSetting"]{display:none!important}
+#page-profile #showPhoneSetting{display:block!important}
+#page-profile label[for="showPhoneSetting"]{display:flex!important}
 #page-profile #lockProfileSetting{appearance:none!important;-webkit-appearance:none!important;width:72px!important;height:44px!important;flex:0 0 72px!important;border:0!important;border-radius:24px!important;background:#555!important;position:relative!important;cursor:pointer!important;padding:0!important}
 #page-profile #lockProfileSetting:before{content:""!important;position:absolute!important;top:4px!important;left:4px!important;width:36px!important;height:36px!important;border-radius:50%!important;background:#aaa!important;transition:transform .18s ease,background .18s ease!important}
 #page-profile #lockProfileSetting:checked{background:#777!important}
@@ -445,7 +445,7 @@ body{background:#080808;color:#f2f2f2}
 #page-profile{width:100%!important;min-height:calc(100dvh - 114px)!important;max-width:none!important;margin:0!important;overflow-x:hidden!important}
 #page-profile .profile-page-title{margin:12px 16px 8px!important;font-size:25px!important}
 #page-profile .profile-top{margin:0 8px!important;padding-bottom:8px!important}
-#page-profile .cover-photo-wrap{height:59px!important;border-radius:10px!important}
+#page-profile .cover-photo-wrap{height:30px!important;border-radius:10px!important}
 #page-profile .profile-top .avatar{width:96px!important;height:96px!important;min-width:96px!important;margin:66px auto 8px!important}
 #page-profile .photo-controls{margin:-5px 0 5px!important}
 #page-profile .profile-top h2{font-size:20px!important}
@@ -462,10 +462,10 @@ body{background:#080808;color:#f2f2f2}
 #page-profile #lockProfileSetting{width:58px!important;height:34px!important;flex-basis:58px!important}
 #page-profile #lockProfileSetting:before{width:26px!important;height:26px!important;top:4px!important;left:4px!important}
 #page-profile #lockProfileSetting:checked:before{transform:translateX(24px)!important}
-#page-profile #profileSignOutButton{margin:8px auto 4px!important;font-size:14px!important}
+#page-profile #profileSignOutButton{display:block!important;position:static!important;margin:12px auto 12px!important;font-size:14px!important}
 @media(max-width:560px){
  #page-profile .profile-page-title{margin:12px 16px 8px!important;font-size:25px!important}
- #page-profile .cover-photo-wrap{height:59px!important}
+ #page-profile .cover-photo-wrap{height:30px!important}
  #page-profile .profile-top .avatar{width:96px!important;height:96px!important;margin-top:66px!important}
  #page-profile .profile-details,#page-profile .privacy-settings{margin-left:16px!important;margin-right:16px!important}
 }
