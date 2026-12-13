@@ -924,6 +924,54 @@ async function submitCoinPurchase(){
 }
 
 
+
+let marketplaceRole="member",marketplaceInitialized=false;
+function mpNode(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el;}
+function mpCategory(value){return ({product:"Product",service:"Service",job:"Job",property:"Property"})[value]||value;}
+async function loadMarketplace(){
+ const adsHost=document.getElementById("marketplaceAdList"),sellersHost=document.getElementById("marketplaceSellerRow"),myAdsHost=document.getElementById("marketplaceMyAds"),myEnquiriesHost=document.getElementById("marketplaceMyEnquiries");
+ const [adsR,myAdsR,enquiriesR]=await Promise.all([supabaseClient.rpc("get_marketplace_ads"),supabaseClient.rpc("get_my_marketplace_ads"),supabaseClient.rpc("get_my_marketplace_enquiries")]);
+ adsHost.replaceChildren();sellersHost.replaceChildren();myAdsHost.replaceChildren();myEnquiriesHost.replaceChildren();
+ if(adsR.error){adsHost.textContent="Approved adverts could not be loaded.";sellersHost.textContent="Approved sellers could not be loaded.";}
+ else{
+  const ads=adsR.data||[];
+  if(!ads.length){adsHost.textContent="There are no approved adverts yet. Check back soon.";sellersHost.textContent="Approved sellers will appear here.";}
+  else{
+   const sellers=new Map();ads.forEach(ad=>{if(!sellers.has(ad.seller_id))sellers.set(ad.seller_id,ad);});
+   sellers.forEach(ad=>{const item=mpNode("button","marketplace-seller");item.type="button";item.append(mpNode("span","marketplace-seller-avatar",initials(ad.seller_name||ad.seller_username)),mpNode("span","",ad.seller_name||("@"+ad.seller_username)));item.addEventListener("click",()=>document.getElementById("marketplaceAdList").scrollIntoView({behavior:"smooth",block:"start"}));sellersHost.append(item);});
+   ads.forEach(ad=>{
+    const card=mpNode("article","marketplace-ad-card");card.append(mpNode("div","marketplace-ad-meta",mpCategory(ad.category)+" · "+(ad.seller_neighbourhood||"Neighbourhood not listed")),mpNode("h3","",ad.title),mpNode("p","",ad.description));
+    if(ad.price_text)card.append(mpNode("div","marketplace-ad-price",ad.price_text));
+    card.append(mpNode("small","",ad.seller_name+" · @"+ad.seller_username));
+    const btn=mpNode("button","","Enquire through Admin Support");btn.type="button";
+    btn.addEventListener("click",async()=>{const message=window.prompt("Write your enquiry. Admin Support will review it and forward it to the seller.");if(message===null)return;btn.disabled=true;btn.textContent="Sending...";const result=await supabaseClient.rpc("submit_marketplace_enquiry",{p_ad_id:ad.ad_id,p_message:message});if(result.error){alert(result.error.message||"Your enquiry could not be submitted.");btn.disabled=false;btn.textContent="Enquire through Admin Support";return;}alert("Your enquiry has been sent to Admin Support. It will be forwarded to the seller after review.");await loadMarketplace();});
+    card.append(btn);adsHost.append(card);
+   });
+  }
+ }
+ if(myAdsR.error)myAdsHost.textContent="Your adverts could not be loaded.";
+ else if(!myAdsR.data||!myAdsR.data.length)myAdsHost.textContent="You have not submitted any adverts yet.";
+ else{const stack=mpNode("div","marketplace-list-stack");myAdsR.data.forEach(ad=>{const row=mpNode("div","marketplace-list-row");row.append(mpNode("strong","",ad.title),mpNode("small","",mpCategory(ad.category)+" · "+new Date(ad.created_at).toLocaleString()),mpNode("span","marketplace-status",ad.status==="approved"?"Approved and published":ad.status==="rejected"?"Not approved":"Awaiting administrator approval"));if(ad.review_note)row.append(mpNode("small","","Admin note: "+ad.review_note));stack.append(row);});myAdsHost.append(stack);}
+ if(enquiriesR.error)myEnquiriesHost.textContent="Your enquiry activity could not be loaded.";
+ else if(!enquiriesR.data||!enquiriesR.data.length)myEnquiriesHost.textContent="No enquiries have been sent by you or forwarded to you yet.";
+ else{const stack=mpNode("div","marketplace-list-stack");enquiriesR.data.forEach(item=>{const row=mpNode("div","marketplace-list-row");row.append(mpNode("strong","",item.ad_title),mpNode("small","","Other member: "+item.other_member_name+" · @"+item.other_username),mpNode("p","",item.message),mpNode("span","marketplace-status",item.status==="pending"?"Waiting for Admin Support review":item.status==="forwarded"?"Forwarded to seller":"Closed"));if(item.admin_note)row.append(mpNode("small","","Admin Support note: "+item.admin_note));stack.append(row);});myEnquiriesHost.append(stack);}
+ if(marketplaceRole==="owner"||marketplaceRole==="admin")await loadMarketplaceAdmin();
+}
+async function loadMarketplaceAdmin(){
+ const adsHost=document.getElementById("marketplacePendingAds"),enquiriesHost=document.getElementById("marketplacePendingEnquiries");
+ const [adsR,enquiriesR]=await Promise.all([supabaseClient.rpc("admin_list_marketplace_ads"),supabaseClient.rpc("admin_list_marketplace_enquiries")]);adsHost.replaceChildren();enquiriesHost.replaceChildren();
+ if(adsR.error)adsHost.textContent="Pending adverts could not be loaded.";else if(!adsR.data||!adsR.data.length)adsHost.textContent="No adverts are waiting for approval.";else{const stack=mpNode("div","marketplace-admin-stack");adsR.data.forEach(ad=>{const row=mpNode("div","marketplace-admin-row");row.append(mpNode("strong","",ad.title),mpNode("small","",mpCategory(ad.category)+" · "+ad.seller_name+" · @"+ad.seller_username+" · "+ad.seller_neighbourhood),mpNode("p","",ad.description));if(ad.price_text)row.append(mpNode("small","",ad.price_text));const approve=mpNode("button","","Approve and publish");approve.type="button";approve.addEventListener("click",async()=>{approve.disabled=true;const x=await supabaseClient.rpc("admin_review_marketplace_ad",{p_ad_id:ad.ad_id,p_approve:true,p_note:null});if(x.error){alert(x.error.message||"Approval failed.");approve.disabled=false;return;}await loadMarketplace();});const reject=mpNode("button","","Reject");reject.type="button";reject.addEventListener("click",async()=>{const note=window.prompt("Optional reason for rejecting this advert:")||null;reject.disabled=true;const x=await supabaseClient.rpc("admin_review_marketplace_ad",{p_ad_id:ad.ad_id,p_approve:false,p_note:note});if(x.error){alert(x.error.message||"Rejection failed.");reject.disabled=false;return;}await loadMarketplace();});row.append(approve,reject);stack.append(row);});adsHost.append(stack);}
+ if(enquiriesR.error)enquiriesHost.textContent="Pending enquiries could not be loaded.";else if(!enquiriesR.data||!enquiriesR.data.length)enquiriesHost.textContent="No buyer enquiries are waiting for forwarding.";else{const stack=mpNode("div","marketplace-admin-stack");enquiriesR.data.forEach(item=>{const row=mpNode("div","marketplace-admin-row");row.append(mpNode("strong","",item.ad_title),mpNode("small","","Buyer: "+item.buyer_name+" · @"+item.buyer_username+" · "+item.buyer_neighbourhood),mpNode("small","","Seller: "+item.seller_name+" · @"+item.seller_username),mpNode("p","",item.message));const forward=mpNode("button","","Forward enquiry to seller");forward.type="button";forward.addEventListener("click",async()=>{const note=window.prompt("Optional note from Admin Support to the seller:")||null;forward.disabled=true;const x=await supabaseClient.rpc("admin_forward_marketplace_enquiry",{p_enquiry_id:item.enquiry_id,p_admin_note:note});if(x.error){alert(x.error.message||"The enquiry could not be forwarded.");forward.disabled=false;return;}await loadMarketplace();});row.append(forward);stack.append(row);});enquiriesHost.append(stack);}
+}
+async function initMarketplace(role){
+ marketplaceRole=String(role||"member").toLowerCase();if(marketplaceInitialized)return;marketplaceInitialized=true;
+ if(marketplaceRole==="owner"||marketplaceRole==="admin"){document.getElementById("marketplaceAdminPanel").hidden=false;document.getElementById("refreshMarketplaceAdmin").addEventListener("click",loadMarketplace);}
+ document.getElementById("openMarketplaceForm").addEventListener("click",()=>{document.getElementById("marketplaceFormPanel").hidden=false;});
+ document.getElementById("closeMarketplaceForm").addEventListener("click",()=>{document.getElementById("marketplaceFormPanel").hidden=true;});
+ document.getElementById("submitMarketplaceAd").addEventListener("click",async()=>{const button=document.getElementById("submitMarketplaceAd"),message=document.getElementById("marketplaceAdFormMessage"),category=document.getElementById("marketplaceAdCategory").value,title=document.getElementById("marketplaceAdTitle").value.trim(),description=document.getElementById("marketplaceAdDescription").value.trim(),price=document.getElementById("marketplaceAdPrice").value.trim();if(title.length<5||description.length<20){message.textContent="Enter a title of at least 5 characters and a description of at least 20 characters.";return;}button.disabled=true;button.textContent="Submitting...";const x=await supabaseClient.rpc("submit_marketplace_ad",{p_category:category,p_title:title,p_description:description,p_price_text:price||null});if(x.error){message.textContent=x.error.message||"Your advert could not be submitted.";button.disabled=false;button.textContent="Submit for approval";return;}message.textContent="Your advert has been submitted and is waiting for administrator approval.";document.getElementById("marketplaceAdTitle").value="";document.getElementById("marketplaceAdDescription").value="";document.getElementById("marketplaceAdPrice").value="";button.disabled=false;button.textContent="Submit for approval";await loadMarketplace();});
+ await loadMarketplace();
+}
+
 let coinAdminRole=null;
 async function initCoinAdmin(role){
   coinAdminRole=role;
@@ -1338,6 +1386,7 @@ restoreMemberPageFromUrl();
       : "Your account status is unavailable because your member profile could not be loaded. This does not mean your account is pending.";
 
   initCoinAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member");
+  initMarketplace(profile&&profile.role?String(profile.role).toLowerCase():"member");
   initPublicChat(user.id,profile&&profile.role?String(profile.role).toLowerCase():"member");
   // Restore the requested page only after the member role is known.
   restoreMemberPageFromUrl();
