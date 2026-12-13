@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080808">
+<title>MY Neighbour Assistant</title>
+<style>
+:root{color-scheme:dark;--bg:#080808;--panel:#151515;--line:#303030;--muted:#aaa;--red:#d71920;--white:#f4f4f4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:15px Arial,Helvetica,sans-serif}
+header{position:sticky;top:0;background:#101010;border-bottom:1px solid var(--line);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-size:19px;font-weight:800;color:#ff6268}.brand span{color:#fff}header small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+button,textarea{font:inherit}button{border:1px solid #444;background:#222;color:#fff;border-radius:9px;padding:10px 13px;font-weight:700}button.primary{background:var(--red);border-color:var(--red)}button:disabled{opacity:.5}
+main{max-width:760px;margin:22px auto;padding:0 13px}.intro,.chatbox{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:16px}
+.intro{margin-bottom:13px;line-height:1.5;color:#ddd}.intro strong{color:#fff}.notice{font-size:12px;color:#bbb;margin-top:7px}
+#status{font-size:12px;color:#aaa;min-height:18px;margin:0 0 10px}
+#messages{display:grid;gap:12px;margin-bottom:15px}.message{max-width:94%;padding:12px 13px;border-radius:12px;white-space:pre-wrap;line-height:1.55;overflow-wrap:anywhere}.assistant{background:#242424;border:1px solid #383838;justify-self:start}.user{background:#571a1e;border:1px solid #8c292f;justify-self:end}
+.source{font-size:11px;color:#bbb;margin-top:9px;border-top:1px solid #444;padding-top:7px}
+textarea{width:100%;min-height:88px;resize:vertical;background:#0d0d0d;color:#fff;border:1px solid #444;border-radius:9px;padding:12px;line-height:1.5}
+.actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}.hint{font-size:11px;color:#999}
+@media(max-width:480px){header{padding:12px}.brand{font-size:16px}.intro,.chatbox{padding:13px}.message{max-width:100%}}
+</style>
+</head>
+<body>
+<header><div class="brand">MY <span>Neighbour</span><small>Member help assistant</small></div><button id="back" type="button">Back</button></header>
+<main>
+  <section class="intro"><strong>Hello! I'm the MY Neighbour Assistant.</strong><br>Ask me about membership, profiles, community rules and other published MY Neighbour guidance.<div class="notice">I search information approved by the Owner. I do not guess when an answer is not available. This free version retrieves approved guidance; it is not a generative AI model.</div></section>
+  <p id="status">Checking your sign-in…</p>
+  <section class="chatbox">
+    <div id="messages"><div class="message assistant">Welcome. What would you like to know about MY Neighbour?</div></div>
+    <form id="askForm">
+      <textarea id="question" maxlength="500" placeholder="Type your question here…" required></textarea>
+      <div class="actions"><span class="hint">Maximum 500 characters</span><button class="primary" id="send" type="submit">Ask</button></div>
+    </form>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+ const URL="https://dckotrwpcxeckldklrbf.supabase.co";
+ const KEY="sb_publishable_HCdGDhutLB4HSVr-lZ_cQw_iqA3daAj";
+ const client=window.supabase.createClient(URL,KEY);
+ const $=id=>document.getElementById(id);
+ let ready=false;
+ function addMessage(text,kind,sources=[]){
+   const node=document.createElement("div");node.className="message "+kind;node.textContent=text;
+   if(sources.length){const source=document.createElement("div");source.className="source";source.textContent="Sources: "+sources.map(s=>s.title).join("; ");node.append(source);}
+   $("messages").append(node);node.scrollIntoView({behavior:"smooth",block:"end"});
+ }
+ $("back").addEventListener("click",()=>location.href="member.html");
+ $("askForm").addEventListener("submit",async event=>{
+   event.preventDefault();
+   if(!ready)return;
+   const question=$("question").value.trim();if(!question)return;
+   addMessage(question,"user");$("question").value="";$("send").disabled=true;$("status").textContent="Searching Owner-approved guidance…";
+   try{
+     const {data,error}=await client.functions.invoke("ai-knowledge-admin",{body:{action:"ask",question}});
+     if(error)throw error;
+     if(data?.error)throw new Error(data.error);
+     addMessage(data?.answer||"I couldn't find an answer in the published guidance. Please contact MY Neighbour Support.","assistant",data?.sources||[]);
+     $("status").textContent="Search complete.";
+   }catch(error){$("status").textContent=error.message||"Unable to search right now. Please try again.";}
+   finally{$("send").disabled=false;}
+ });
+ async function start(){
+   if(!window.supabase){$("status").textContent="The secure service did not load. Refresh this page.";return;}
+   const {data,error}=await client.auth.getSession();
+   if(error||!data.session){$("status").textContent="Please sign in first. Opening the sign-in page…";setTimeout(()=>location.replace("index.html"),1200);return;}
+   ready=true;$("status").textContent="Signed in. You can ask your question.";
+ }
+ start();
+})();
+</script>
+</body>
+</html>
