@@ -1456,7 +1456,7 @@ let homeFeedUserId=null;
 let homeFeedOwnProfile=null;
 let homeFeedMeta={};
 function homeFeedInitials(value){
-  return String(value||"M").trim().split(/\\s+/).slice(0,2).map(part=>part.charAt(0)).join("").toUpperCase()||"M";
+  return String(value||"M").trim().split(/\s+/).slice(0,2).map(part=>part.charAt(0)).join("").toUpperCase()||"M";
 }
 function homeFeedMessage(target,message){
   const node=document.getElementById(target);
