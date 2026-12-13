@@ -1239,7 +1239,7 @@ function initials(name){return (name||"M").trim().split(/\s+/).slice(0,2).map(pa
 let memberNotificationUserId=null;
 let memberNotificationPreferences=null;
 
-const MEMBER_PUSH_VAPID_PUBLIC_KEY="BAorTLG_-JwW8DVVAjfrZJUED2jaFZzqEZQ-Y7dn_dF_fCwdl6V4QBbU8FnGOT49zg4Jnp2EVAz2Jd_TAIASONI0";
+const MEMBER_PUSH_VAPID_PUBLIC_KEY="BLxcvQUKcExCl0OyDV3MnRa4Ree-10hsRCEnDZu5Og5TI_yfMxvGU1uMkvyvgecp4g-1a0zS-lBOIvnirVXfWT0";
 function memberPushKeyBytes(base64String){
  const padding="=".repeat((4-base64String.length%4)%4);
  const base64=(base64String+padding).replace(/-/g,"+").replace(/_/g,"/");
