@@ -86,6 +86,7 @@ h1{color:#fff}
         <p class="username" id="profileUsername"></p>
         <div class="member-follow-profile-actions" id="memberFollowActions" hidden>
           <button type="button" class="member-follow-button" id="profileFollowButton">Follow</button>
+          <button type="button" class="member-follow-button" id="profileMessageButton">Message</button>
           <button type="button" class="member-follow-count" id="profileFollowersButton">0 Followers</button>
           <button type="button" class="member-follow-count" id="profileFollowingButton">0 Following</button>
         </div>
@@ -161,6 +162,7 @@ function initials(name){
   document.getElementById("profileUsername").textContent="@"+profile.username;
   const followActions=document.getElementById("memberFollowActions");
   const followButton=document.getElementById("profileFollowButton");
+  const messageButton=document.getElementById("profileMessageButton");
   const followersButton=document.getElementById("profileFollowersButton");
   const followingButton=document.getElementById("profileFollowingButton");
   const followListPanel=document.getElementById("memberFollowListPanel");
@@ -171,9 +173,11 @@ function initials(name){
   followActions.hidden=false;
   if(!isOwnProfile){
     followButton.addEventListener("click",()=>toggleProfileFollow(profile.username,followButton));
+    messageButton.addEventListener("click",()=>{window.location.href="member.html?message="+encodeURIComponent(profile.username)+"#chat";});
     await refreshProfileFollowButton(profile.username,followButton);
   }else{
     followButton.hidden=true;
+    messageButton.hidden=true;
   }
   async function refreshCounts(){
     const {data,error}=await supabaseClient.rpc("get_member_follow_summary",{p_username:profile.username});
