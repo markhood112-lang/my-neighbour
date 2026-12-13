@@ -1767,11 +1767,20 @@ let currentMemberPage = "home";
 let previousMemberPage = "home";
 let lastNonProfilePage = "home";
 let lastNonChatPage = "home";
+// Keep an explicit in-app stack. Browser history state alone is not reliable
+// when the site is opened from a home-screen shortcut or a deep link.
+const memberPageStack = [];
 
 function showPage(page, options = {}){
   if (!MEMBER_PAGES.includes(page)) page = "home";
-  if (page !== currentMemberPage) { previousMemberPage = currentMemberPage; currentMemberPage = page; }
   if (page === "coin-admin" && coinAdminRole !== "owner" && coinAdminRole !== "admin") page = "home";
+  if (page !== currentMemberPage) {
+    if (options.history !== false) {
+      previousMemberPage = currentMemberPage;
+      memberPageStack.push(currentMemberPage);
+    }
+    currentMemberPage = page;
+  }
   if (page !== "profile") lastNonProfilePage = page;
   if (page !== "chat") lastNonChatPage = page;
   document.body.classList.toggle("member-section-open", page !== "home");
@@ -1779,41 +1788,33 @@ function showPage(page, options = {}){
   document.body.classList.toggle("profile-page-open", page === "profile");
   document.querySelectorAll(".page-panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+page));
   document.querySelectorAll("[data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===page));
-
-  // Keep the selected section through refreshes in this browser tab.
   try { sessionStorage.setItem(MEMBER_PAGE_STORAGE_KEY, page); } catch (_) {}
-
   if (options.history !== false) {
     const nextHash = "#" + page;
-    if (window.location.hash !== nextHash) {
-      window.history.pushState({ memberPage: page }, "", nextHash);
-    }
+    if (window.location.hash !== nextHash) window.history.pushState({ memberPage: page }, "", nextHash);
   }
   if (page === "notifications") loadMemberNotifications();
   if (options.scroll !== false) window.scrollTo({top:0,behavior:"smooth"});
 }
 
 function restoreMemberPageFromUrl(event){
-  const requestedPage = window.location.hash.replace(/^#/, "").toLowerCase();
-  let savedPage = "";
-  try { savedPage = sessionStorage.getItem(MEMBER_PAGE_STORAGE_KEY) || ""; } catch (_) {}
-  // During browser/Android Back navigation, follow the actual history entry.
-  // Do not restore the last saved section when the previous entry has no hash.
-  const historyPage = event && event.state && event.state.memberPage;
-  const page = MEMBER_PAGES.includes(historyPage)
-    ? historyPage
-    : MEMBER_PAGES.includes(requestedPage)
-      ? requestedPage
-      : event
-        ? "home"
-        : MEMBER_PAGES.includes(savedPage)
-          ? savedPage
-          : "home";
-  showPage(page, {history:false,scroll:false});
-  // Add the restored section to the URL so refresh and copied links agree.
-  if (window.location.hash !== "#" + page) {
-    window.history.replaceState({ memberPage: page }, "", "#" + page);
+  let page;
+  if (event) {
+    // Android/browser Back: the app stack is the source of truth.
+    page = memberPageStack.length ? memberPageStack.pop() : "home";
+  } else {
+    const requestedPage = window.location.hash.replace(/^#/, "").toLowerCase();
+    let savedPage = "";
+    try { savedPage = sessionStorage.getItem(MEMBER_PAGE_STORAGE_KEY) || ""; } catch (_) {}
+    page = MEMBER_PAGES.includes(requestedPage) ? requestedPage
+      : MEMBER_PAGES.includes(savedPage) ? savedPage : "home";
+    memberPageStack.length = 0;
   }
+  if (!MEMBER_PAGES.includes(page)) page = "home";
+  previousMemberPage = memberPageStack.length ? memberPageStack[memberPageStack.length-1] : "home";
+  currentMemberPage = page;
+  showPage(page, {history:false,scroll:false});
+  if (window.location.hash !== "#" + page) window.history.replaceState({ memberPage: page }, "", "#" + page);
 }
 
 window.addEventListener("popstate", event=>restoreMemberPageFromUrl(event));
@@ -1828,15 +1829,21 @@ document.querySelectorAll(".page-panel:not(#page-home):not(#page-chat):not(#page
   panel.insertBefore(back,panel.firstChild);
 });
 function goBackMemberPage(){
-  // Use browser history so Back returns to the exact page/section visited before this one.
-  // This also makes the Android system Back button and the visible Back button consistent.
-  if (window.history.state && MEMBER_PAGES.includes(window.history.state.memberPage)) {
-    window.history.back();
+  // Both the visible control and Android Back use the same in-app navigation stack.
+  if (memberPageStack.length) {
+    if (window.history.state && MEMBER_PAGES.includes(window.history.state.memberPage)) {
+      window.history.back();
+      return;
+    }
+    const page = memberPageStack.pop();
+    previousMemberPage = memberPageStack.length ? memberPageStack[memberPageStack.length-1] : "home";
+    showPage(page, {history:false});
+    window.history.replaceState({memberPage:page}, "", "#" + page);
     return;
   }
-  // Fallback only when there is a known different in-app section.
-  if (previousMemberPage && previousMemberPage !== currentMemberPage) {
-    showPage(previousMemberPage);
+  if (currentMemberPage !== "home") {
+    showPage("home", {history:false});
+    window.history.replaceState({memberPage:"home"}, "", "#home");
   }
 }
 document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
