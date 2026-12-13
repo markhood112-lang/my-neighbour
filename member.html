@@ -677,7 +677,7 @@ body.profile-page-open .topbar{display:none!important}
     <div id="adminCoinPurchaseQueue"><p class="chat-muted">Loading payment requests...</p></div>
   </section>
     </section>
-    <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="notification-toolbar"><button type="button" id="refreshMemberNotifications">Refresh</button><button type="button" id="markAllMemberNotificationsRead">Mark all as read</button></div><p class="notification-status" id="memberNotificationStatus" role="status" aria-live="polite">Loading notifications...</p><div class="notification-list" id="memberNotificationList"></div><section class="notification-preferences"><h3>Notification preferences</h3><p>Choose which types of updates you want to receive in your notification centre. Device push alerts will be added after push delivery is configured.</p><label class="notification-preference"><span>Private chat updates</span><input type="checkbox" id="notificationPrefChat" checked></label><label class="notification-preference"><span>Announcements</span><input type="checkbox" id="notificationPrefAnnouncements" checked></label><label class="notification-preference"><span>Marketplace updates</span><input type="checkbox" id="notificationPrefMarketplace" checked></label><label class="notification-preference"><span>Job updates</span><input type="checkbox" id="notificationPrefJobs" checked></label><label class="notification-preference"><span>Account and system updates</span><input type="checkbox" id="notificationPrefAccount" checked></label><button type="button" id="saveMemberNotificationPreferences">Save preferences</button><p class="notification-status" id="memberNotificationPreferenceStatus" role="status"></p></section></section>
+    <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="notification-toolbar"><button type="button" id="refreshMemberNotifications">Refresh</button><button type="button" id="markAllMemberNotificationsRead">Mark all as read</button></div><p class="notification-status" id="memberNotificationStatus" role="status" aria-live="polite">Loading notifications...</p><div class="notification-list" id="memberNotificationList"></div><section class="notification-preferences"><h3>Notification preferences</h3><p>Choose which updates appear in your notification centre and whether MY Neighbour can send alerts to this phone or browser.</p><div class="notification-push-control"><button type="button" id="enableMemberPush">Enable phone/browser alerts</button><button type="button" id="disableMemberPush" hidden>Turn off push alerts</button><p class="notification-status" id="memberPushStatus" role="status" aria-live="polite">Push alerts are off.</p></div><label class="notification-preference"><span>Private chat updates</span><input type="checkbox" id="notificationPrefChat" checked></label><label class="notification-preference"><span>Announcements</span><input type="checkbox" id="notificationPrefAnnouncements" checked></label><label class="notification-preference"><span>Marketplace updates</span><input type="checkbox" id="notificationPrefMarketplace" checked></label><label class="notification-preference"><span>Job updates</span><input type="checkbox" id="notificationPrefJobs" checked></label><label class="notification-preference"><span>Account and system updates</span><input type="checkbox" id="notificationPrefAccount" checked></label><button type="button" id="saveMemberNotificationPreferences">Save preferences</button><p class="notification-status" id="memberNotificationPreferenceStatus" role="status"></p></section></section>
     <section class="page-panel" id="page-profile"><button type="button" id="closeProfilePage" class="profile-page-close" aria-label="Close profile">×</button><div class="profile-page-title">Profile</div><div class="profile-card"><div class="profile-top"><div class="avatar" id="profileAvatar">M</div><div class="photo-controls"><label class="photo-upload-label" id="profilePhotoLabel" for="profilePhotoInput">Change profile photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-help" id="profilePhotoHelp"></p></div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a></div></div><div class="profile-details"><div class="detail"><span class="profile-detail-icon" aria-hidden="true">☎</span><div class="profile-detail-copy"><label>Phone number</label><strong id="profilePhone">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">⌖</span><div class="profile-detail-copy"><label>Neighbourhood</label><strong id="profileArea">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">▣</span><div class="profile-detail-copy"><label>Membership number</label><strong id="profileMembershipNumber">Not assigned yet</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">✓</span><div class="profile-detail-copy"><label>Account status</label><strong id="profileMembershipStatus">Status unavailable</strong></div></div></div>
 <div class="privacy-settings">
   <h3>Profile privacy</h3>
@@ -1238,6 +1238,68 @@ async function initPrivateChat(userId){
 function initials(name){return (name||"M").trim().split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase()||"M"}
 let memberNotificationUserId=null;
 let memberNotificationPreferences=null;
+
+const MEMBER_PUSH_VAPID_PUBLIC_KEY="BAorTLG_-JwW8DVVAjfrZJUED2jaFZzqEZQ-Y7dn_dF_fCwdl6V4QBbU8FnGOT49zg4Jnp2EVAz2Jd_TAIASONI0";
+function memberPushKeyBytes(base64String){
+ const padding="=".repeat((4-base64String.length%4)%4);
+ const base64=(base64String+padding).replace(/-/g,"+").replace(/_/g,"/");
+ const raw=atob(base64);
+ return Uint8Array.from(raw,char=>char.charCodeAt(0));
+}
+function updateMemberPushControls(){
+ const enabled=!!(memberNotificationPreferences&&memberNotificationPreferences.push_enabled);
+ const enableButton=document.getElementById("enableMemberPush");
+ const disableButton=document.getElementById("disableMemberPush");
+ const status=document.getElementById("memberPushStatus");
+ if(enableButton)enableButton.hidden=enabled;
+ if(disableButton)disableButton.hidden=!enabled;
+ if(status&&enabled)status.textContent="Phone/browser push alerts are enabled.";
+ if(status&&!enabled)status.textContent="Push alerts are off.";
+}
+async function enableMemberPush(){
+ const status=document.getElementById("memberPushStatus");
+ const button=document.getElementById("enableMemberPush");
+ button.disabled=true;status.textContent="Setting up push alerts...";
+ try{
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))throw new Error("This browser does not support push notifications.");
+  const permission=await Notification.requestPermission();
+  if(permission!=="granted")throw new Error("Notification permission was not granted. Check your browser or phone settings.");
+  const registration=await navigator.serviceWorker.register("/my-neighbour/sw.js",{scope:"/my-neighbour/"});
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:memberPushKeyBytes(MEMBER_PUSH_VAPID_PUBLIC_KEY)});
+  const details=subscription.toJSON();
+  if(!details.keys||!details.keys.p256dh||!details.keys.auth)throw new Error("The browser did not return a valid push subscription.");
+  const {error}=await supabaseClient.rpc("save_my_push_subscription",{
+   p_endpoint:subscription.endpoint,p_p256dh:details.keys.p256dh,p_auth:details.keys.auth,
+   p_expiration_time:subscription.expirationTime?new Date(subscription.expirationTime).toISOString():null
+  });
+  if(error)throw error;
+  if(!memberNotificationPreferences)memberNotificationPreferences={};
+  memberNotificationPreferences.push_enabled=true;updateMemberPushControls();
+  status.textContent="Push alerts are enabled on this phone/browser.";
+ }catch(error){
+  console.error("Could not enable member push alerts",error);
+  status.textContent=error&&error.message?error.message:"Could not enable push alerts. Please try again.";
+ }finally{button.disabled=false;}
+}
+async function disableMemberPush(){
+ const status=document.getElementById("memberPushStatus");
+ const button=document.getElementById("disableMemberPush");
+ button.disabled=true;status.textContent="Turning off push alerts...";
+ try{
+  const {error}=await supabaseClient.rpc("disable_my_push_notifications");
+  if(error)throw error;
+  const registration=await navigator.serviceWorker.getRegistration("/my-neighbour/");
+  const subscription=registration?await registration.pushManager.getSubscription():null;
+  if(subscription)await subscription.unsubscribe();
+  if(!memberNotificationPreferences)memberNotificationPreferences={};
+  memberNotificationPreferences.push_enabled=false;updateMemberPushControls();
+  status.textContent="Push alerts have been turned off for your account.";
+ }catch(error){
+  console.error("Could not disable member push alerts",error);
+  status.textContent=error&&error.message?error.message:"Could not turn off push alerts. Please try again.";
+ }finally{button.disabled=false;}
+}
 let memberNotificationRows=[];
 function updateMemberNotificationBadge(count){
  const unread=Math.max(0,Number(count)||0);
@@ -1323,6 +1385,7 @@ async function loadMemberNotificationPreferences(){
  document.getElementById("notificationPrefMarketplace").checked=!!memberNotificationPreferences.push_marketplace;
  document.getElementById("notificationPrefJobs").checked=!!memberNotificationPreferences.push_jobs;
  document.getElementById("notificationPrefAccount").checked=!!memberNotificationPreferences.push_account;
+ updateMemberPushControls();
 }
 async function saveMemberNotificationPreferences(){
  const button=document.getElementById("saveMemberNotificationPreferences");
@@ -1346,6 +1409,8 @@ function initMemberNotifications(userId){
  document.getElementById("refreshMemberNotifications").addEventListener("click",loadMemberNotifications);
  document.getElementById("markAllMemberNotificationsRead").addEventListener("click",markAllMemberNotificationsRead);
  document.getElementById("saveMemberNotificationPreferences").addEventListener("click",saveMemberNotificationPreferences);
+ document.getElementById("enableMemberPush").addEventListener("click",enableMemberPush);
+ document.getElementById("disableMemberPush").addEventListener("click",disableMemberPush);
  loadMemberNotifications();
  loadMemberNotificationPreferences();
 }
