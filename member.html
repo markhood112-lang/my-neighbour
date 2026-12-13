@@ -1636,7 +1636,7 @@ async function loadHomeFeed(options={}){
     if(!commentsByPost.has(comment.post_id))commentsByPost.set(comment.post_id,[]);
     commentsByPost.get(comment.post_id).push(comment);
   }
-  list.replaceChildren();
+  const feedFragment=document.createDocumentFragment();
   for(const post of posts){
     const author=profileById.get(post.author_id)||{};
     const isOwn=post.author_id===homeFeedUserId;
@@ -1764,8 +1764,9 @@ async function loadHomeFeed(options={}){
       commentNode.append(commentStrong,commentText);commentList.append(commentNode);
       commentInput.value="";commentSubmit.disabled=false;commentSubmit.textContent="Comment";
     });
-    commentSection.append(commentList,commentForm);card.append(commentSection);list.append(card);
+    commentSection.append(commentList,commentForm);card.append(commentSection);feedFragment.append(card);
   }
+  list.replaceChildren(feedFragment);
 }
 
 function initHomeFeed(userId,profile,meta){
