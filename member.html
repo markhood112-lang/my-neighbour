@@ -623,6 +623,10 @@ body{background:#080808;color:#f2f2f2}
 <div class="privacy-settings">
   <h3>Profile privacy</h3>
   <p>Your date of birth remains private. Your membership number is public. Your own phone number is always visible to you.</p>
+  <label class="privacy-option" for="showOnlineStatusSetting">
+    <span><strong>Show Online Status</strong><small>When turned off, other members will not see you as online in public chat.</small></span>
+    <input type="checkbox" id="showOnlineStatusSetting" checked>
+  </label>
   <label class="privacy-option" for="lockProfileSetting">
     <span><strong>Lock my profile</strong><small>When enabled, your profile is locked. Other members will not see your full name, sex or phone number. Your username and neighbourhood remain visible.</small></span>
     <input type="checkbox" id="lockProfileSetting">
@@ -957,7 +961,7 @@ async function reviewCoinPurchase(id,approve){
 }
 
 
-let publicChatState={userId:null,role:"member",rooms:[],memberships:[],activeRoomId:null,activeRoom:null,roomChannel:null,onlineChannel:null,notificationChannel:null,onlineDrift:0,pendingReplyId:null,unreadCounts:{},ageConfirmed:false,autoOpeningRoom:false};
+let publicChatState={userId:null,hideOnlineStatus:false,role:"member",rooms:[],memberships:[],activeRoomId:null,activeRoom:null,roomChannel:null,onlineChannel:null,notificationChannel:null,onlineDrift:0,pendingReplyId:null,unreadCounts:{},ageConfirmed:false,autoOpeningRoom:false};
 const publicChatStickers=["👍","❤️","😂","🙏","🎉","👏","🤝","🔥"];
 function publicChatIsAdmin(){return publicChatState.role==="owner"||publicChatState.role==="admin";}
 function publicChatMembership(roomId){return publicChatState.memberships.find(m=>m.room_id===roomId&&!m.left_at)||null;}
@@ -983,7 +987,7 @@ async function openPublicChatRoom(roomId){
  if(!publicChatMembership(roomId)){const {error}=await supabaseClient.rpc("public_chat_join_room",{p_room_id:roomId});if(error){alert(error.message);return;}await loadPublicChatRooms();}
  publicChatState.activeRoomId=roomId;publicChatState.activeRoom=room;publicChatState.pendingReplyId=null;try{sessionStorage.setItem("myNeighbourSelectedPublicRoom",roomId);sessionStorage.removeItem("myNeighbourPublicChatNoAutoOpen");}catch(_){}await renderPublicChatRoom();
  if(publicChatState.roomChannel)await supabaseClient.removeChannel(publicChatState.roomChannel);
- publicChatState.roomChannel=supabaseClient.channel("public-chat-room-"+roomId,{config:{presence:{key:publicChatState.userId}}}).on("postgres_changes",{event:"*",schema:"public",table:"public_chat_messages",filter:"room_id=eq."+roomId},async()=>{await loadPublicChatMessages();await supabaseClient.rpc("public_chat_mark_room_read",{p_room_id:roomId});await loadPublicChatRooms();}).on("postgres_changes",{event:"*",schema:"public",table:"public_chat_message_reactions"},loadPublicChatMessages).on("presence",{event:"sync"},loadPublicChatRoomMembers).subscribe(async status=>{if(status==="SUBSCRIBED"){if(!publicChatMembership(roomId)?.hide_online)await publicChatState.roomChannel.track({user_id:publicChatState.userId,online_at:new Date().toISOString()});await loadPublicChatRoomMembers();}});
+ publicChatState.roomChannel=supabaseClient.channel("public-chat-room-"+roomId,{config:{presence:{key:publicChatState.userId}}}).on("postgres_changes",{event:"*",schema:"public",table:"public_chat_messages",filter:"room_id=eq."+roomId},async()=>{await loadPublicChatMessages();await supabaseClient.rpc("public_chat_mark_room_read",{p_room_id:roomId});await loadPublicChatRooms();}).on("postgres_changes",{event:"*",schema:"public",table:"public_chat_message_reactions"},loadPublicChatMessages).on("presence",{event:"sync"},loadPublicChatRoomMembers).subscribe(async status=>{if(status==="SUBSCRIBED"){if(!publicChatState.hideOnlineStatus&&!publicChatMembership(roomId)?.hide_online)await publicChatState.roomChannel.track({user_id:publicChatState.userId,online_at:new Date().toISOString()});await loadPublicChatRoomMembers();}});
 }
 async function renderPublicChatRoom(){
  const panel=document.getElementById("publicChatRoomPanel"),room=publicChatState.activeRoom;if(!panel||!room)return;const membership=publicChatMembership(room.id);panel.replaceChildren();
@@ -1101,7 +1105,7 @@ async function initPublicChat(userId,role){
  if(publicChatState.role==="owner"){document.getElementById("ownerCreatePublicRoom").addEventListener("click",async()=>{const name=document.getElementById("ownerPublicRoomName").value.trim(),description=document.getElementById("ownerPublicRoomDescription").value.trim(),msg=document.getElementById("ownerPublicRoomMessage");const {error}=await supabaseClient.rpc("public_chat_owner_create_room",{p_name:name,p_description:description});msg.textContent=error?error.message:"Public room created.";if(!error){document.getElementById("ownerPublicRoomName").value="";document.getElementById("ownerPublicRoomDescription").value="";await loadPublicChatRooms();}});}
  if(publicChatState.ageConfirmed)await Promise.all([loadPublicChatRooms(),loadPublicChatNotifications(),loadPublicChatAdmin(),loadPublicChatSuspension()]);
  if(publicChatState.ageConfirmed)publicChatState.notificationChannel=supabaseClient.channel("public-chat-notifications-"+userId).on("postgres_changes",{event:"INSERT",schema:"public",table:"public_chat_notifications",filter:"user_id=eq."+userId},loadPublicChatNotifications).subscribe();
- publicChatState.onlineChannel=supabaseClient.channel("public-chat-online",{config:{presence:{key:userId}}}).on("presence",{event:"sync"},()=>{const count=Object.keys(publicChatState.onlineChannel.presenceState()).length;document.querySelector("#publicChatOnlineCount strong").textContent=String(Math.max(1,87+count+publicChatState.onlineDrift));}).on("postgres_changes",{event:"INSERT",schema:"public",table:"public_chat_messages"},()=>{if(publicChatState.ageConfirmed)loadPublicChatRooms();}).subscribe(async status=>{if(status==="SUBSCRIBED")await publicChatState.onlineChannel.track({user_id:userId,online_at:new Date().toISOString()});});
+ publicChatState.onlineChannel=supabaseClient.channel("public-chat-online",{config:{presence:{key:userId}}}).on("presence",{event:"sync"},()=>{const count=Object.keys(publicChatState.onlineChannel.presenceState()).length;document.querySelector("#publicChatOnlineCount strong").textContent=String(Math.max(1,87+count+publicChatState.onlineDrift));}).on("postgres_changes",{event:"INSERT",schema:"public",table:"public_chat_messages"},()=>{if(publicChatState.ageConfirmed)loadPublicChatRooms();}).subscribe(async status=>{if(status==="SUBSCRIBED"&&!publicChatState.hideOnlineStatus)await publicChatState.onlineChannel.track({user_id:userId,online_at:new Date().toISOString()});});
  setInterval(()=>{publicChatState.onlineDrift=Math.floor(Math.random()*5)-2;const count=publicChatState.onlineChannel?Object.keys(publicChatState.onlineChannel.presenceState()).length:0;const target=document.querySelector("#publicChatOnlineCount strong");if(target)target.textContent=String(Math.max(1,87+count+publicChatState.onlineDrift));},5000);
 }
 
@@ -1244,7 +1248,7 @@ restoreMemberPageFromUrl();
   try {
     const result=await supabaseClient
       .from("member_profiles")
-      .select("membership_number,full_name,username,neighbourhood,phone_e164,membership_status,role,is_profile_locked,show_phone,avatar_path,avatar_changed_at,cover_path,cover_changed_at")
+      .select("membership_number,full_name,username,neighbourhood,phone_e164,membership_status,role,is_profile_locked,show_phone,hide_online_status,avatar_path,avatar_changed_at,cover_path,cover_changed_at")
       .eq("user_id",user.id)
       .maybeSingle();
     if(!result.error) profile=result.data;
@@ -1457,13 +1461,17 @@ restoreMemberPageFromUrl();
   document.getElementById("profileMembershipStatus").textContent=profileStatusLabel;
   const lockProfileSetting=document.getElementById("lockProfileSetting");
   const showPhoneSetting=document.getElementById("showPhoneSetting");
+  const showOnlineStatusSetting=document.getElementById("showOnlineStatusSetting");
   const privacySaveMessage=document.getElementById("privacySaveMessage");
+  publicChatState.hideOnlineStatus=Boolean(profile&&profile.hide_online_status);
   lockProfileSetting.checked=Boolean(profile&&profile.is_profile_locked);
   showPhoneSetting.checked=Boolean(profile&&profile.show_phone);
+  showOnlineStatusSetting.checked=!publicChatState.hideOnlineStatus;
 
   async function savePrivacySetting(field, value, control, previousValue){
     lockProfileSetting.disabled=true;
     showPhoneSetting.disabled=true;
+    showOnlineStatusSetting.disabled=true;
     privacySaveMessage.textContent="Saving your privacy setting...";
     const update={};
     update[field]=value;
@@ -1474,6 +1482,7 @@ restoreMemberPageFromUrl();
       .select("user_id");
     lockProfileSetting.disabled=false;
     showPhoneSetting.disabled=false;
+    showOnlineStatusSetting.disabled=false;
     if(updateError || !updatedRows || updatedRows.length!==1){
       control.checked=previousValue;
       privacySaveMessage.textContent="Could not confirm that your setting was saved. Please try again.";
@@ -1482,6 +1491,18 @@ restoreMemberPageFromUrl();
     privacySaveMessage.textContent="Privacy setting saved.";
     if(field==="is_profile_locked") profile.is_profile_locked=value;
     if(field==="show_phone") profile.show_phone=value;
+    if(field==="hide_online_status"){
+      profile.hide_online_status=value;
+      publicChatState.hideOnlineStatus=value;
+      if(publicChatState.onlineChannel){
+        if(value) await publicChatState.onlineChannel.untrack();
+        else await publicChatState.onlineChannel.track({user_id:user.id,online_at:new Date().toISOString()});
+      }
+      if(publicChatState.roomChannel){
+        if(value||publicChatMembership(publicChatState.activeRoomId)?.hide_online) await publicChatState.roomChannel.untrack();
+        else await publicChatState.roomChannel.track({user_id:user.id,online_at:new Date().toISOString()});
+      }
+    }
   }
 
   lockProfileSetting.addEventListener("change",()=>{
@@ -1491,6 +1512,10 @@ restoreMemberPageFromUrl();
   showPhoneSetting.addEventListener("change",()=>{
     const previousValue=!showPhoneSetting.checked;
     savePrivacySetting("show_phone",showPhoneSetting.checked,showPhoneSetting,previousValue);
+  });
+  showOnlineStatusSetting.addEventListener("change",()=>{
+    const previousValue=!showOnlineStatusSetting.checked;
+    savePrivacySetting("hide_online_status",!showOnlineStatusSetting.checked,showOnlineStatusSetting,previousValue);
   });
 
 })();
