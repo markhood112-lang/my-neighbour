@@ -66,7 +66,7 @@ h1{color:#fff}
 .photo-preview-close{position:absolute;top:14px;right:16px;width:44px;height:44px;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:#222;color:#fff;font-size:30px;line-height:1;cursor:pointer}
 .photo-preview-overlay:focus{outline:none}
 
-.member-follow-profile-actions{display:flex;justify-content:center;align-items:center;gap:9px;flex-wrap:wrap;margin-top:17px;position:relative;z-index:2}.member-follow-profile-actions[hidden],.member-follow-list-panel[hidden]{display:none!important}.member-follow-count{border:1px solid #555;background:#202020;color:#eee;border-radius:18px;padding:8px 11px;font-size:11px;font-weight:700}.member-follow-list-panel{margin-top:12px;background:#151515;border:1px solid #303030;border-radius:10px;padding:12px}.member-follow-list-head{display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:13px;margin-bottom:10px}.member-follow-list-head button{border:1px solid #555;background:#222;color:#eee;border-radius:7px;padding:6px 9px;font-size:11px}.member-follow-list{display:grid;gap:8px}.member-follow-list-row{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid #333;border-radius:8px}.member-follow-list-row a{color:#fff;text-decoration:none;flex:1;min-width:0;font-size:12px}.member-follow-list-row small{display:block;color:#aaa;font-size:10px;margin-top:3px}.member-follow-list-row .member-follow-button{padding:7px 9px;min-width:74px}
+.member-follow-button{border:1px solid #a93238;background:#d71920;color:#fff;border-radius:8px;padding:9px 12px;font-size:11px;font-weight:700;min-width:82px}.member-follow-button.is-following{background:#202020;border-color:#555;color:#eee}.member-follow-profile-actions{display:flex;justify-content:center;align-items:center;gap:9px;flex-wrap:wrap;margin-top:17px;position:relative;z-index:2}.member-follow-profile-actions[hidden],.member-follow-list-panel[hidden]{display:none!important}.member-follow-count{border:1px solid #555;background:#202020;color:#eee;border-radius:18px;padding:8px 11px;font-size:11px;font-weight:700}.member-follow-list-panel{margin-top:12px;background:#151515;border:1px solid #303030;border-radius:10px;padding:12px}.member-follow-list-head{display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:13px;margin-bottom:10px}.member-follow-list-head button{border:1px solid #555;background:#222;color:#eee;border-radius:7px;padding:6px 9px;font-size:11px}.member-follow-list{display:grid;gap:8px}.member-follow-list-row{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid #333;border-radius:8px}.member-follow-list-row a{color:#fff;text-decoration:none;flex:1;min-width:0;font-size:12px}.member-follow-list-row small{display:block;color:#aaa;font-size:10px;margin-top:3px}.member-follow-list-row .member-follow-button{padding:7px 9px;min-width:74px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -166,11 +166,14 @@ function initials(name){
   const followListPanel=document.getElementById("memberFollowListPanel");
   const followList=document.getElementById("memberFollowList");
   const followListTitle=document.getElementById("memberFollowListTitle");
-  const isOwnProfile=profile.user_id===sessionData.session.user.id;
+  const {data:ownProfile}=await supabaseClient.from("member_profiles").select("username").eq("user_id",sessionData.session.user.id).maybeSingle();
+  const isOwnProfile=Boolean(ownProfile&&String(ownProfile.username).toLowerCase()===String(profile.username).toLowerCase());
+  followActions.hidden=false;
   if(!isOwnProfile){
-    followActions.hidden=false;
     followButton.addEventListener("click",()=>toggleProfileFollow(profile.username,followButton));
     await refreshProfileFollowButton(profile.username,followButton);
+  }else{
+    followButton.hidden=true;
   }
   async function refreshCounts(){
     const {data,error}=await supabaseClient.rpc("get_member_follow_summary",{p_username:profile.username});
