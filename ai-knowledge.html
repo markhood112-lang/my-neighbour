@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080808">
+<title>MY Neighbour AI Knowledge Centre</title>
+<style>
+:root{color-scheme:dark;--bg:#080808;--panel:#151515;--line:#303030;--muted:#aaa;--red:#d71920;--white:#f4f4f4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:14px Arial,Helvetica,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#101010;border-bottom:1px solid var(--line);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:800;font-size:19px;color:#ff6268}.brand span{color:#fff}
+header small{display:block;color:var(--muted);font-size:10px;font-weight:400;margin-top:4px}
+button,input,select,textarea{font:inherit}button{border:1px solid #4a4a4a;background:#222;color:#fff;border-radius:8px;padding:10px 13px;font-weight:700;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--red);border-color:var(--red)}button.danger{border-color:#7c292d;color:#ff8b90;background:#241416}
+main{max-width:1180px;margin:22px auto;padding:0 14px}
+.notice{padding:12px 14px;border:1px solid #553035;background:#1d1214;border-radius:10px;color:#ffdfe0;line-height:1.5;margin-bottom:16px}
+#status{min-height:18px;color:#bbb;font-size:12px;margin:0 0 12px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:15px}
+.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat strong{display:block;font-size:24px}.stat span{color:var(--muted);font-size:11px}
+.workspace{display:grid;grid-template-columns:minmax(240px,330px) minmax(0,1fr);gap:14px;align-items:start}
+.panel h2{font-size:15px;margin:0 0 12px}.toolbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+#documentList{display:grid;gap:8px}.doc-item{width:100%;text-align:left;background:#1c1c1c;border:1px solid #333;padding:11px}.doc-item.selected{border-color:#d71920;background:#261416}.doc-item strong{display:block;font-size:12px}.doc-item small{display:block;color:#aaa;font-size:10px;margin-top:6px}
+.tag{display:inline-block;font-size:9px;border-radius:20px;padding:4px 7px;background:#303030;color:#ddd;margin-top:7px}.tag.published{background:#173522;color:#a8e6bd}.tag.archived{background:#382a16;color:#f0d09a}
+label{display:block;font-size:11px;color:#bbb;margin:12px 0 6px}input,select,textarea{width:100%;border:1px solid #3a3a3a;background:#0e0e0e;color:#fff;border-radius:8px;padding:11px;outline:none}input:focus,select:focus,textarea:focus{border-color:#a83a40}textarea{min-height:310px;resize:vertical;line-height:1.55}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.meta{font-size:10px;color:#999;line-height:1.6;margin-top:10px}
+#auditBox{margin-top:16px;border-top:1px solid #333;padding-top:13px}#auditList{display:grid;gap:7px}.audit-item{background:#101010;border:1px solid #303030;border-radius:8px;padding:9px;font-size:11px;color:#ddd}.audit-item small{display:block;color:#999;margin-top:4px}
+.hidden{display:none!important}.empty{padding:18px;border:1px dashed #444;border-radius:9px;color:#999;font-size:12px;line-height:1.5}
+@media(max-width:760px){.workspace{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat{padding:11px}.stat strong{font-size:20px}textarea{min-height:260px}}
+@media(max-width:420px){header{padding:12px}.brand{font-size:16px}.stats{gap:6px}.stat span{font-size:9px}.stat strong{font-size:18px}.form-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">MY <span>Neighbour</span><small>AI Knowledge Centre · Owner dashboard</small></div>
+  <button id="backButton" type="button">Back to website</button>
+</header>
+<main>
+  <div class="notice"><strong>Owner-only workspace.</strong> Only published documents are approved knowledge for the AI Assistant. Drafts and archived documents are not approved for member answers.</div>
+  <p id="status">Checking your secure Owner access…</p>
+  <section id="dashboard" class="hidden">
+    <div class="stats">
+      <div class="stat"><strong id="draftCount">0</strong><span>Draft documents</span></div>
+      <div class="stat"><strong id="publishedCount">0</strong><span>Published documents</span></div>
+      <div class="stat"><strong id="archivedCount">0</strong><span>Archived documents</span></div>
+    </div>
+    <div class="workspace">
+      <aside class="panel">
+        <h2>Knowledge documents</h2>
+        <div class="toolbar">
+          <button type="button" class="primary" id="newDocument">+ New document</button>
+          <button type="button" id="refreshDocuments">Refresh</button>
+        </div>
+        <div id="documentList"><div class="empty">Loading documents…</div></div>
+      </aside>
+      <section class="panel">
+        <h2 id="editorHeading">Document editor</h2>
+        <div id="editorEmpty" class="empty">Choose a document or create a new one.</div>
+        <div id="editor" class="hidden">
+          <div class="form-grid">
+            <div><label for="docTitle">Document title</label><input id="docTitle" maxlength="160" placeholder="Document title"></div>
+            <div><label for="docSlug">Document slug</label><input id="docSlug" maxlength="100" placeholder="lowercase-hyphenated-slug"></div>
+          </div>
+          <label for="docCategory">Category</label>
+          <select id="docCategory">
+            <option value="website_guide">Website guide</option>
+            <option value="official_policy">Official policy</option>
+            <option value="feature_status">Feature status</option>
+            <option value="support_procedure">Support procedure</option>
+            <option value="owner_instruction">Owner instruction</option>
+          </select>
+          <label for="docContent">Document content</label>
+          <textarea id="docContent" maxlength="50000" placeholder="Write the approved information clearly. Keep planned features separate from live features."></textarea>
+          <div class="meta" id="docMeta">Draft · Version 1</div>
+          <div class="actions">
+            <button type="button" class="primary" id="saveDocument">Save draft</button>
+            <button type="button" id="publishDocument">Publish</button>
+            <button type="button" class="danger" id="archiveDocument">Archive</button>
+            <button type="button" id="showAudit">View history</button>
+          </div>
+          <div class="meta">Publishing makes this document approved knowledge. Review it carefully before publishing. Published documents must be archived before they can be edited.</div>
+          <div id="auditBox" class="hidden">
+            <h2>Version and audit history</h2>
+            <div id="auditList"><div class="empty">No history loaded.</div></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  const SUPABASE_URL = "https://dckotrwpcxeckldklrbf.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_HCdGDhutLB4HSVr-lZ_cQw_iqA3daAj";
+  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const $ = id => document.getElementById(id);
+  let documents = [];
+  let selected = null;
+  let creating = false;
+  const categoryNames = {
+    website_guide:"Website guide", official_policy:"Official policy",
+    feature_status:"Feature status", support_procedure:"Support procedure",
+    owner_instruction:"Owner instruction"
+  };
+  const say = message => { $("status").textContent = message || ""; };
+  const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[ch]);
+  const dateText = value => value ? new Date(value).toLocaleString() : "Not recorded";
+
+  async function call(action, extra = {}) {
+    const { data, error } = await client.functions.invoke("ai-knowledge-admin", { body: { action, ...extra } });
+    if (error) throw new Error(error.message || "Secure request failed.");
+    if (data && data.error) throw new Error(data.error);
+    return data || {};
+  }
+
+  function renderList() {
+    $("documentList").replaceChildren();
+    if (!documents.length) {
+      const empty=document.createElement("div");empty.className="empty";empty.textContent="No knowledge documents found."; $("documentList").append(empty);
+    }
+    documents.forEach(doc => {
+      const button=document.createElement("button");
+      button.type="button";button.className="doc-item"+(selected&&selected.id===doc.id?" selected":"");
+      button.innerHTML="<strong>"+escapeHtml(doc.title)+"</strong><small>"+escapeHtml(categoryNames[doc.category]||doc.category)+" · Version "+Number(doc.version)+"</small><span class='tag "+escapeHtml(doc.status)+"'>"+escapeHtml(doc.status.toUpperCase())+"</span>";
+      button.addEventListener("click",()=>selectDocument(doc));
+      $("documentList").append(button);
+    });
+    $("draftCount").textContent=documents.filter(d=>d.status==="draft").length;
+    $("publishedCount").textContent=documents.filter(d=>d.status==="published").length;
+    $("archivedCount").textContent=documents.filter(d=>d.status==="archived").length;
+  }
+
+  function selectDocument(doc) {
+    selected=doc;creating=false;
+    $("editorEmpty").classList.add("hidden");$("editor").classList.remove("hidden");
+    $("editorHeading").textContent="Edit knowledge document";
+    $("docTitle").value=doc.title||"";$("docSlug").value=doc.slug||"";
+    $("docCategory").value=doc.category||"website_guide";$("docContent").value=doc.content||"";
+    $("docMeta").textContent=doc.status.toUpperCase()+" · Version "+doc.version+" · Last updated "+dateText(doc.updated_at);
+    const published=doc.status==="published";
+    $("saveDocument").disabled=published;
+    $("publishDocument").disabled=published;
+    $("archiveDocument").disabled=doc.status==="archived";
+    $("docTitle").disabled=published;$("docSlug").disabled=published;
+    $("docCategory").disabled=published;$("docContent").disabled=published;
+    $("auditBox").classList.add("hidden");
+    renderList();
+  }
+
+  function newDocument() {
+    selected=null;creating=true;
+    $("editorEmpty").classList.add("hidden");$("editor").classList.remove("hidden");
+    $("editorHeading").textContent="Create knowledge document";
+    $("docTitle").value="";$("docSlug").value="";$("docCategory").value="website_guide";$("docContent").value="";
+    $("docMeta").textContent="New draft · Version 1";
+    $("saveDocument").disabled=false;$("publishDocument").disabled=true;$("archiveDocument").disabled=true;
+    $("docTitle").disabled=false;$("docSlug").disabled=false;$("docCategory").disabled=false;$("docContent").disabled=false;
+    $("auditBox").classList.add("hidden");renderList();
+  }
+
+  async function loadDocuments(keepSelection=true) {
+    say("Loading knowledge documents…");
+    const result=await call("list");
+    documents=result.documents||[];
+    renderList();
+    if(keepSelection&&selected) {
+      const updated=documents.find(d=>d.id===selected.id);
+      if(updated) selectDocument(updated); else newDocument();
+    }
+    say("Secure Owner access verified. "+documents.length+" document(s) loaded.");
+  }
+
+  async function saveDocument() {
+    const title=$("docTitle").value.trim();
+    const slug=$("docSlug").value.trim().toLowerCase();
+    const content=$("docContent").value;
+    if(!title||!slug){say("Enter a title and document slug.");return;}
+    $("saveDocument").disabled=true;say("Saving draft…");
+    try {
+      const result=await call("save",{id:selected&&!creating?selected.id:null,slug,title,category:$("docCategory").value,content});
+      selected=result.document;creating=false;
+      await loadDocuments(false);selectDocument(selected);
+      say("Draft saved. Version "+selected.version+".");
+    } catch(error) { say(error.message); }
+    finally { $("saveDocument").disabled=!!(selected&&selected.status==="published"); }
+  }
+
+  async function changeStatus(action) {
+    if(!selected||creating)return;
+    const promptText=action==="publish"
+      ?"Publish this document? It will become approved AI knowledge."
+      :"Archive this document? The AI will no longer use it as approved knowledge.";
+    if(!window.confirm(promptText))return;
+    $("publishDocument").disabled=true;$("archiveDocument").disabled=true;say(action==="publish"?"Publishing document…":"Archiving document…");
+    try {
+      const result=await call(action,{id:selected.id});
+      selected=result.document;
+      await loadDocuments(false);selectDocument(selected);
+      say("Document "+(action==="publish"?"published":"archived")+".");
+    } catch(error) { say(error.message); }
+    finally {
+      $("publishDocument").disabled=selected&&selected.status==="published";
+      $("archiveDocument").disabled=selected&&selected.status==="archived";
+    }
+  }
+
+  async function loadAudit() {
+    if(!selected)return;
+    $("auditBox").classList.remove("hidden");$("auditList").innerHTML="<div class='empty'>Loading audit history…</div>";
+    try {
+      const result=await call("audit",{document_id:selected.id});
+      $("auditList").replaceChildren();
+      if(!result.entries||!result.entries.length) {
+        const empty=document.createElement("div");empty.className="empty";empty.textContent="No audit entries found."; $("auditList").append(empty);return;
+      }
+      result.entries.forEach(entry=>{
+        const item=document.createElement("div");item.className="audit-item";
+        item.textContent=entry.action.toUpperCase()+" · Version "+(entry.document_version??"—");
+        const small=document.createElement("small");small.textContent=dateText(entry.created_at)+" · Owner action";
+        item.append(small);$("auditList").append(item);
+      });
+    } catch(error) { $("auditList").textContent=error.message; }
+  }
+
+  $("newDocument").addEventListener("click",newDocument);
+  $("refreshDocuments").addEventListener("click",()=>loadDocuments(true).catch(e=>say(e.message)));
+  $("saveDocument").addEventListener("click",saveDocument);
+  $("publishDocument").addEventListener("click",()=>changeStatus("publish"));
+  $("archiveDocument").addEventListener("click",()=>changeStatus("archive"));
+  $("showAudit").addEventListener("click",loadAudit);
+  $("backButton").addEventListener("click",()=>window.location.href="member.html");
+
+  async function start() {
+    if(!window.supabase){say("The secure dashboard library did not load. Refresh the page.");return;}
+    const {data,error}=await client.auth.getSession();
+    if(error||!data.session) {
+      say("Please sign in to MY Neighbour first. Opening the sign-in page…");
+      setTimeout(()=>window.location.replace("index.html"),1200);
+      return;
+    }
+    try {
+      await call("list");
+      $("dashboard").classList.remove("hidden");
+      await loadDocuments(false);
+    } catch(error) {
+      say(error.message);
+      if(/sign in|session/i.test(error.message)) setTimeout(()=>window.location.replace("index.html"),1800);
+    }
+  }
+  start();
+})();
+</script>
+</body>
+</html>
