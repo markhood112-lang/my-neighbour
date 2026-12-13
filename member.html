@@ -1797,7 +1797,7 @@ function showPage(page, options = {}){
   if (options.scroll !== false) window.scrollTo({top:0,behavior:"smooth"});
 }
 
-function restoreMemberPageFromUrl(event){
+function restoreMemberPageFromUrl(event, options = {}){
   let page;
   if (event) {
     // Android/browser Back: the app stack is the source of truth.
@@ -1808,7 +1808,7 @@ function restoreMemberPageFromUrl(event){
     try { savedPage = sessionStorage.getItem(MEMBER_PAGE_STORAGE_KEY) || ""; } catch (_) {}
     page = MEMBER_PAGES.includes(requestedPage) ? requestedPage
       : MEMBER_PAGES.includes(savedPage) ? savedPage : "home";
-    memberPageStack.length = 0;
+    if (!options.preserveStack) memberPageStack.length = 0;
   }
   if (!MEMBER_PAGES.includes(page)) page = "home";
   previousMemberPage = memberPageStack.length ? memberPageStack[memberPageStack.length-1] : "home";
@@ -1986,8 +1986,9 @@ restoreMemberPageFromUrl();
   initCoinAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member");
   initMarketplace(profile&&profile.role?String(profile.role).toLowerCase():"member");
   initPublicChat(user.id,profile&&profile.role?String(profile.role).toLowerCase():"member");
-  // Restore the requested page only after the member role is known.
-  restoreMemberPageFromUrl();
+  // Re-check access after the member role is known without clearing
+  // navigation history created while the account request was loading.
+  restoreMemberPageFromUrl(null, {preserveStack:true});
   const name=(profile&&profile.full_name)||meta.full_name||"MY Neighbour Member";
   const username=(profile&&profile.username)||meta.username;
   const area=(profile&&profile.neighbourhood)||meta.neighbourhood||"Neighbourhood not added";
