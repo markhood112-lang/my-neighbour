@@ -506,7 +506,7 @@ body.profile-page-open .topbar{display:none!important}
 <header class="topbar">
   <div class="brand">MY <span>Neighbour</span></div>
   <div class="search-wrap"><span class="search-icon">⌕</span><input id="globalSearch" type="search" placeholder="Search categories or members..." aria-label="Search categories or members"></div>
-  <div class="top-actions"><button class="icon-btn" id="notificationButton" aria-label="Notifications">♧</button><div class="user-chip"><div class="avatar" id="topAvatar">M</div><span id="topName">Member</span></div></div>
+  <div class="top-actions"><button class="icon-btn" id="notificationButton" aria-label="Notifications">♧</button><div class="user-chip" id="topProfileButton" role="button" tabindex="0" aria-label="Open profile"><div class="avatar" id="topAvatar">M</div><span id="topName">Member</span></div></div>
 </header>
 <div class="layout">
   <aside class="sidebar">
@@ -1201,6 +1201,8 @@ function restoreMemberPageFromUrl(){
 window.addEventListener("popstate", restoreMemberPageFromUrl);
 document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
 document.getElementById("notificationButton").addEventListener("click",()=>showPage("notifications"));
+document.getElementById("topProfileButton").addEventListener("click",()=>showPage("profile"));
+document.getElementById("topProfileButton").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showPage("profile");}});
 document.querySelectorAll("#signOutButton, #profileSignOutButton").forEach(button=>button.addEventListener("click",async()=>{
   const {error}=await supabaseClient.auth.signOut();
   if(error){alert("Could not sign out. Please try again.");return}
