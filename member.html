@@ -23,6 +23,7 @@ button{cursor:pointer}
 .nav-btn .nav-emoji{width:20px;text-align:center;font-size:16px}
 .sidebar-note{margin:15px 4px 2px;padding:12px;background:#fafafa;border-radius:10px;color:#777;font-size:11px;line-height:1.5}
 .content{min-width:0}
+.home-ai-shortcut{display:flex;align-items:center;gap:13px;width:100%;margin:14px 0 0;padding:13px 16px;border:1px solid #333;border-radius:14px;background:linear-gradient(110deg,#171717,#242424);color:#fff;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.16)}.home-ai-shortcut .ai-mark{width:43px;height:43px;flex:0 0 43px;border-radius:50%;display:grid;place-items:center;background:#d71920;color:#fff;font-size:23px;font-weight:800}.home-ai-shortcut .ai-copy{min-width:0;flex:1}.home-ai-shortcut .ai-copy strong{display:block;font-size:13px}.home-ai-shortcut .ai-copy small{display:block;margin-top:4px;color:#c4c4c4;font-size:11px}.home-ai-shortcut .ai-arrow{font-size:22px;color:#ff656b}
 .welcome{background:linear-gradient(115deg,#b9141b,#e52b32);color:#fff;border-radius:16px;padding:24px 26px;display:flex;justify-content:space-between;align-items:center;gap:16px;overflow:hidden;position:relative}
 .welcome:after{content:"";position:absolute;width:230px;height:230px;border:35px solid rgba(255,255,255,.08);border-radius:50%;right:-60px;top:-100px}
 .welcome h1{font-size:25px;margin:0 0 7px}.welcome p{margin:0;color:#ffe7e7;font-size:13px;line-height:1.5}.welcome .welcome-tag{background:rgba(255,255,255,.16);padding:9px 12px;border-radius:20px;font-size:11px;white-space:nowrap;position:relative;z-index:1}
@@ -587,7 +588,6 @@ body.profile-page-open .topbar{display:none!important}
     <button class="nav-btn" data-page="coin-admin" id="coinAdminNav" hidden><span class="nav-emoji">🪙</span>Coin Administration</button>
     <button class="nav-btn" data-page="notifications"><span class="nav-emoji">♧</span>Notifications <span id="notificationNavUnreadBadge" hidden></span></button>
     <button class="nav-btn" data-page="profile"><span class="nav-emoji">◉</span>Profile</button>
-    <button class="nav-btn" type="button" onclick="window.location.href=\'ai-assistant.html\'"><span class="nav-emoji">✦</span>MY Neighbour AI Assistant</button>
     <div class="side-label">ACCOUNT</div>
     <button class="nav-btn" id="signOutButton"><span class="nav-emoji">⇥</span>Sign Out</button>
     <div class="sidebar-note">A community space for Sapele and surrounding communities.</div>
@@ -595,6 +595,7 @@ body.profile-page-open .topbar{display:none!important}
   <main class="content">
     <section class="page-panel active" id="page-home">
       <div class="welcome"><div><h1 id="welcomeTitle">Welcome to MY Neighbour</h1><p>Discover people, opportunities and useful services around your community.</p></div><div class="welcome-tag" id="welcomeArea">Your neighbourhood</div></div>
+      <button class="home-ai-shortcut" type="button" onclick="window.location.href='ai-assistant.html'" aria-label="Open MY Neighbour AI Assistant"><span class="ai-mark">✦</span><span class="ai-copy"><strong>MY Neighbour AI Assistant</strong><small>Ask a question and get help with your community</small></span><span class="ai-arrow">›</span></button>
       <div class="status-card"><div class="status-symbol">✓</div><div class="status-copy"><strong>Account status</strong><p id="membershipStatusDescription">Your account status will appear here when your member profile is available.</p></div><span class="status-badge" id="membershipStatusBadge">UNAVAILABLE</span></div>
       <section class="section" id="homeFeedSection" aria-label="Community feed">
         <div class="section-head"><div><h2>Community Feed</h2><p>Updates shared by members of your community.</p></div><button type="button" class="home-feed-refresh" id="refreshHomeFeed">Refresh</button></div>
@@ -765,7 +766,6 @@ body.profile-page-open .topbar{display:none!important}
   <button data-page="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>CHAT</button>
   <button data-page="coin-admin" id="coinAdminMobileNav" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v12M9 9h4a2 2 0 1 1 0 4H9"/></svg>COINS</button>
   <button data-page="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>PROFILE</button>
-  <button type="button" onclick="window.location.href=\'ai-assistant.html\'"><svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg>AI</button>
 </nav>
 <script>
 const SUPABASE_URL = "https://dckotrwpcxeckldklrbf.supabase.co";
