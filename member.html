@@ -1005,7 +1005,7 @@ async function loadMarketplace(){
     if(ad.price_text)card.append(mpNode("div","marketplace-ad-price",ad.price_text));
     card.append(mpNode("small","",ad.seller_name+" · @"+ad.seller_username));
     const btn=mpNode("button","","Enquire");btn.type="button";
-    btn.addEventListener("click",async()=>{const message=window.prompt("Write your enquiry. Admin Support will review it and forward it to the seller.");if(message===null)return;btn.disabled=true;btn.textContent="Sending...";const result=await supabaseClient.rpc("submit_marketplace_enquiry",{p_ad_id:ad.ad_id,p_message:message});if(result.error){alert(result.error.message||"Your enquiry could not be submitted.");btn.disabled=false;btn.textContent="Enquire through Admin Support";return;}alert("Your enquiry has been sent to Admin Support. It will be forwarded to the seller after review.");await loadMarketplace();});
+    btn.addEventListener("click",async()=>{const message=window.prompt("Write your enquiry. Admin Support will review it and forward it to the seller.");if(message===null)return;btn.disabled=true;btn.textContent="Sending...";const result=await supabaseClient.rpc("submit_marketplace_enquiry",{p_ad_id:ad.ad_id,p_message:message});if(result.error){alert(result.error.message||"Your enquiry could not be submitted.");btn.disabled=false;btn.textContent="Enquire";return;}alert("Your enquiry has been sent to Admin Support. It will be forwarded to the seller after review.");await loadMarketplace();});
     card.append(btn);adsHost.append(card);
    });
   }
