@@ -1232,6 +1232,13 @@ async function initPrivateChat(userId){
   });
   document.querySelectorAll('[data-page="chat"]').forEach(button=>button.addEventListener("click",()=>{loadPrivateChatOverview();loadPublicChatRooms();}));
   await loadPrivateChatOverview();
+  const requestedUsername=(new URLSearchParams(window.location.search).get("message")||"").trim().toLowerCase();
+  if(/^[a-z0-9_]{3,20}$/.test(requestedUsername)){
+    showPage("chat");
+    document.getElementById("privateChatTab").click();
+    document.getElementById("chatMemberSearch").value=requestedUsername;
+    await searchPrivateChatMembers();
+  }
 }
 
 function initials(name){return (name||"M").trim().split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase()||"M"}
