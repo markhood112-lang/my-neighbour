@@ -1235,7 +1235,10 @@ async function initPrivateChat(userId){
   const requestedUsername=(new URLSearchParams(window.location.search).get("message")||"").trim().toLowerCase();
   if(/^[a-z0-9_]{3,20}$/.test(requestedUsername)){
     showPage("chat");
-    document.getElementById("privateChatTab").click();
+    document.getElementById("publicChatSection").hidden=true;
+    document.getElementById("privateChatSection").hidden=false;
+    document.getElementById("privateChatTab").classList.add("active");
+    document.getElementById("publicChatTab").classList.remove("active");
     document.getElementById("chatMemberSearch").value=requestedUsername;
     await searchPrivateChatMembers();
   }
