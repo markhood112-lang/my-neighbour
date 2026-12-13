@@ -32,6 +32,7 @@ button{cursor:pointer}
 .category{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px 12px;min-height:104px;text-align:left;transition:.15s}.category:hover{border-color:#f0a0a3;transform:translateY(-2px)}.category .emoji{font-size:23px;display:block;margin-bottom:10px}.category strong{font-size:12px;display:block}.category small{font-size:10px;color:var(--muted);display:block;margin-top:5px}
 .quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.quick-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}.quick-card .q-icon{font-size:20px}.quick-card h3{font-size:13px;margin:10px 0 5px}.quick-card p{font-size:11px;color:var(--muted);line-height:1.5;margin:0}
 .empty-panel{background:#fff;border:1px dashed #d9dadd;border-radius:12px;padding:28px 18px;text-align:center;color:var(--muted)}.empty-panel .empty-icon{font-size:28px}.empty-panel h3{font-size:14px;color:var(--ink);margin:10px 0 5px}.empty-panel p{font-size:11px;line-height:1.5;margin:0}
+#page-notifications .notification-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}#page-notifications .notification-toolbar button,#page-notifications .notification-preferences button{border:1px solid #3b3b3b;border-radius:8px;background:#242424;color:#fff;padding:9px 12px;font-size:11px;font-weight:700}#page-notifications .notification-status{font-size:11px;color:var(--muted);min-height:16px;margin:8px 0}#page-notifications .notification-list{display:grid;gap:9px}#page-notifications .notification-item{display:flex;align-items:flex-start;gap:11px;background:#171717;border:1px solid #333;border-radius:11px;padding:13px;color:#fff;text-align:left;width:100%}#page-notifications .notification-item.unread{border-left:3px solid #d71920;background:#211719}#page-notifications .notification-symbol{width:34px;height:34px;flex:0 0 34px;border-radius:9px;background:#302124;display:grid;place-items:center;font-size:16px}#page-notifications .notification-copy{min-width:0;flex:1}#page-notifications .notification-copy strong{display:block;font-size:12px;line-height:1.4}#page-notifications .notification-copy p{font-size:11px;line-height:1.5;color:#c8c8c8;margin:5px 0}#page-notifications .notification-copy small{font-size:9px;color:#999}#page-notifications .notification-unread-dot{width:7px;height:7px;border-radius:50%;background:#e02b32;flex:0 0 7px;margin-top:5px}#page-notifications .notification-preferences{margin-top:18px;padding:15px;background:#171717;border:1px solid #333;border-radius:11px;color:#fff}#page-notifications .notification-preferences h3{font-size:13px;margin:0 0 5px}#page-notifications .notification-preferences>p{font-size:10px;line-height:1.5;color:#aaa;margin:0 0 10px}#page-notifications .notification-preference{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #303030;font-size:11px}#page-notifications .notification-preference input{width:18px;height:18px;accent-color:#d71920}
 .page-panel{display:none}.page-panel.active{display:block}
 .profile-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}.profile-top{display:flex;align-items:center;gap:14px;padding-bottom:18px;border-bottom:1px solid var(--line)}.profile-top .avatar{width:58px;height:58px;font-size:20px}.profile-top h2{margin:0;font-size:18px}.profile-top p{margin:5px 0 0;color:var(--muted);font-size:12px}.public-profile-link{display:inline-block;margin-top:8px;color:var(--red);font-size:11px;font-weight:700;text-decoration:none}.public-profile-link[hidden]{display:none}.profile-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-top:18px}
 .privacy-settings{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.privacy-settings h3{font-size:14px;margin:0 0 6px}.privacy-settings>p{font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 12px}.privacy-option{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid var(--line)}.privacy-option strong{display:block;font-size:12px}.privacy-option small{display:block;color:var(--muted);font-size:10px;line-height:1.45;margin-top:4px}.privacy-option input{width:20px;height:20px;accent-color:var(--red);flex:0 0 auto}.privacy-message{font-size:11px;color:var(--muted);min-height:16px;margin-top:8px}.detail label{display:block;font-size:10px;color:var(--muted);margin-bottom:5px}.detail strong{font-size:12px;overflow-wrap:anywhere}.member-search-panel{margin-top:24px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}.member-search-message{font-size:12px;color:var(--muted);margin:4px 0 12px}.member-search-results{display:grid;gap:9px}.member-result{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink)}.member-result:hover{border-color:#f0a0a3;background:#fffafa}.member-result-avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--red);font-weight:800;flex:0 0 auto}.member-result-copy{min-width:0;flex:1}.member-result-copy strong{display:block;font-size:13px;overflow-wrap:anywhere}.member-result-copy small{display:block;color:var(--muted);font-size:11px;margin-top:4px;line-height:1.4}.member-result-number{font-size:10px;color:var(--muted);text-align:right;overflow-wrap:anywhere}
@@ -533,7 +534,7 @@ body.profile-page-open .topbar{display:none!important}
 <header class="topbar">
   <div class="brand">MY <span>Neighbour</span></div>
   <div class="search-wrap"><span class="search-icon">⌕</span><input id="globalSearch" type="search" placeholder="Search categories or members..." aria-label="Search categories or members"></div>
-  <div class="top-actions"><button class="icon-btn" id="notificationButton" aria-label="Notifications">♧</button><div class="user-chip" id="topProfileButton" role="button" tabindex="0" aria-label="Open profile"><div class="avatar" id="topAvatar">M</div><span id="topName">Member</span></div></div>
+  <div class="top-actions"><button class="icon-btn" id="notificationButton" aria-label="Notifications">♧<span id="notificationUnreadBadge" hidden></span></button><div class="user-chip" id="topProfileButton" role="button" tabindex="0" aria-label="Open profile"><div class="avatar" id="topAvatar">M</div><span id="topName">Member</span></div></div>
 </header>
 <div class="layout">
   <aside class="sidebar">
@@ -543,7 +544,7 @@ body.profile-page-open .topbar{display:none!important}
     <button class="nav-btn" data-page="community"><span class="nav-emoji">◎</span>Community</button>
     <button class="nav-btn" data-page="chat"><span class="nav-emoji">▤</span>Chat</button>
     <button class="nav-btn" data-page="coin-admin" id="coinAdminNav" hidden><span class="nav-emoji">🪙</span>Coin Administration</button>
-    <button class="nav-btn" data-page="notifications"><span class="nav-emoji">♧</span>Notifications</button>
+    <button class="nav-btn" data-page="notifications"><span class="nav-emoji">♧</span>Notifications <span id="notificationNavUnreadBadge" hidden></span></button>
     <button class="nav-btn" data-page="profile"><span class="nav-emoji">◉</span>Profile</button>
     <div class="side-label">ACCOUNT</div>
     <button class="nav-btn" id="signOutButton"><span class="nav-emoji">⇥</span>Sign Out</button>
@@ -676,7 +677,7 @@ body.profile-page-open .topbar{display:none!important}
     <div id="adminCoinPurchaseQueue"><p class="chat-muted">Loading payment requests...</p></div>
   </section>
     </section>
-    <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="empty-panel"><div class="empty-icon">🔔</div><h3>No notifications to show</h3><p>New notifications will appear here when the notification service is connected.</p></div></section>
+    <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="notification-toolbar"><button type="button" id="refreshMemberNotifications">Refresh</button><button type="button" id="markAllMemberNotificationsRead">Mark all as read</button></div><p class="notification-status" id="memberNotificationStatus" role="status" aria-live="polite">Loading notifications...</p><div class="notification-list" id="memberNotificationList"></div><section class="notification-preferences"><h3>Notification preferences</h3><p>Choose which types of updates you want to receive in your notification centre. Device push alerts will be added after push delivery is configured.</p><label class="notification-preference"><span>Private chat updates</span><input type="checkbox" id="notificationPrefChat" checked></label><label class="notification-preference"><span>Announcements</span><input type="checkbox" id="notificationPrefAnnouncements" checked></label><label class="notification-preference"><span>Marketplace updates</span><input type="checkbox" id="notificationPrefMarketplace" checked></label><label class="notification-preference"><span>Job updates</span><input type="checkbox" id="notificationPrefJobs" checked></label><label class="notification-preference"><span>Account and system updates</span><input type="checkbox" id="notificationPrefAccount" checked></label><button type="button" id="saveMemberNotificationPreferences">Save preferences</button><p class="notification-status" id="memberNotificationPreferenceStatus" role="status"></p></section></section>
     <section class="page-panel" id="page-profile"><button type="button" id="closeProfilePage" class="profile-page-close" aria-label="Close profile">×</button><div class="profile-page-title">Profile</div><div class="profile-card"><div class="profile-top"><div class="avatar" id="profileAvatar">M</div><div class="photo-controls"><label class="photo-upload-label" id="profilePhotoLabel" for="profilePhotoInput">Change profile photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-help" id="profilePhotoHelp"></p></div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a></div></div><div class="profile-details"><div class="detail"><span class="profile-detail-icon" aria-hidden="true">☎</span><div class="profile-detail-copy"><label>Phone number</label><strong id="profilePhone">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">⌖</span><div class="profile-detail-copy"><label>Neighbourhood</label><strong id="profileArea">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">▣</span><div class="profile-detail-copy"><label>Membership number</label><strong id="profileMembershipNumber">Not assigned yet</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">✓</span><div class="profile-detail-copy"><label>Account status</label><strong id="profileMembershipStatus">Status unavailable</strong></div></div></div>
 <div class="privacy-settings">
   <h3>Profile privacy</h3>
@@ -1235,6 +1236,120 @@ async function initPrivateChat(userId){
 }
 
 function initials(name){return (name||"M").trim().split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase()||"M"}
+let memberNotificationUserId=null;
+let memberNotificationPreferences=null;
+let memberNotificationRows=[];
+function updateMemberNotificationBadge(count){
+ const unread=Math.max(0,Number(count)||0);
+ [["notificationUnreadBadge",unread],["notificationNavUnreadBadge",unread]].forEach(([id,value])=>{
+  const badge=document.getElementById(id);if(!badge)return;
+  badge.hidden=value===0;badge.textContent=value>99?"99+":String(value);
+  badge.style.cssText="display:"+(value===0?"none":"inline-grid")+";place-items:center;min-width:17px;height:17px;margin-left:5px;padding:0 4px;border-radius:9px;background:#d71920;color:#fff;font-size:9px;font-weight:800;vertical-align:middle";
+ });
+ const button=document.getElementById("notificationButton");
+ if(button)button.setAttribute("aria-label",unread?"Notifications, "+unread+" unread":"Notifications");
+}
+function memberNotificationIcon(type){
+ return ({like:"♥",comment:"💬",reply:"↩",announcement:"📢",marketplace:"🛍",job:"💼",chat:"✉",account:"✓",system:"ℹ"})[type]||"🔔";
+}
+function safeMemberNotificationPath(path){
+ return typeof path==="string"&&path.startsWith("/")&&!path.startsWith("//")&&!path.includes("\\")&&!/[\r\n]/.test(path);
+}
+function renderMemberNotifications(){
+ const host=document.getElementById("memberNotificationList");if(!host)return;
+ host.replaceChildren();
+ if(!memberNotificationRows.length){
+  const empty=document.createElement("div");empty.className="empty-panel";
+  const icon=document.createElement("div");icon.className="empty-icon";icon.textContent="🔔";
+  const title=document.createElement("h3");title.textContent="No notifications yet";
+  const copy=document.createElement("p");copy.textContent="Your important account and community updates will appear here.";
+  empty.append(icon,title,copy);host.append(empty);return;
+ }
+ memberNotificationRows.forEach(item=>{
+  const row=document.createElement(item.link_path&&safeMemberNotificationPath(item.link_path)?"button":"article");
+  if(row.tagName==="BUTTON"){row.type="button";row.addEventListener("click",()=>openMemberNotification(item));}
+  row.className="notification-item"+(item.read_at?"":" unread");
+  const symbol=document.createElement("span");symbol.className="notification-symbol";symbol.textContent=memberNotificationIcon(item.notification_type);
+  const copy=document.createElement("span");copy.className="notification-copy";
+  const title=document.createElement("strong");title.textContent=item.title||"Notification";
+  const body=document.createElement("p");body.textContent=item.body||"";
+  const date=document.createElement("small");date.textContent=item.created_at?new Date(item.created_at).toLocaleString():"";
+  copy.append(title);if(item.body)copy.append(body);copy.append(date);row.append(symbol,copy);
+  if(!item.read_at){const dot=document.createElement("span");dot.className="notification-unread-dot";dot.setAttribute("aria-label","Unread");row.append(dot);}
+  host.append(row);
+ });
+}
+async function loadMemberNotifications(){
+ if(!memberNotificationUserId)return;
+ const status=document.getElementById("memberNotificationStatus");
+ if(status)status.textContent="Loading notifications...";
+ const [listResult,countResult]=await Promise.all([
+  supabaseClient.rpc("get_my_notifications",{p_limit:50}),
+  supabaseClient.rpc("get_my_notification_unread_count")
+ ]);
+ if(listResult.error||countResult.error){
+  if(status)status.textContent="Notifications could not be loaded. Please refresh and try again.";
+  return;
+ }
+ memberNotificationRows=Array.isArray(listResult.data)?listResult.data:[];
+ updateMemberNotificationBadge(countResult.data||0);
+ renderMemberNotifications();
+ if(status)status.textContent=memberNotificationRows.length?memberNotificationRows.length+" notification"+(memberNotificationRows.length===1?"":"s")+" shown.":"You are all caught up.";
+}
+async function openMemberNotification(item){
+ if(!item.read_at){
+  const {error}=await supabaseClient.rpc("mark_my_notification_read",{p_notification_id:item.notification_id});
+  if(error){const status=document.getElementById("memberNotificationStatus");if(status)status.textContent="Could not mark this notification as read.";return;}
+ }
+ const path=item.link_path;
+ if(path&&safeMemberNotificationPath(path)){window.location.assign(path);return;}
+ await loadMemberNotifications();
+}
+async function markAllMemberNotificationsRead(){
+ const status=document.getElementById("memberNotificationStatus");
+ const {error}=await supabaseClient.rpc("mark_all_my_notifications_read");
+ if(error){if(status)status.textContent="Could not mark notifications as read. Please try again.";return;}
+ await loadMemberNotifications();
+}
+async function loadMemberNotificationPreferences(){
+ if(!memberNotificationUserId)return;
+ const {data,error}=await supabaseClient.rpc("get_my_notification_preferences");
+ const status=document.getElementById("memberNotificationPreferenceStatus");
+ if(error){if(status)status.textContent="Notification preferences could not be loaded.";return;}
+ memberNotificationPreferences=Array.isArray(data)?data[0]:data;
+ if(!memberNotificationPreferences)return;
+ document.getElementById("notificationPrefChat").checked=!!memberNotificationPreferences.push_chat;
+ document.getElementById("notificationPrefAnnouncements").checked=!!memberNotificationPreferences.push_announcements;
+ document.getElementById("notificationPrefMarketplace").checked=!!memberNotificationPreferences.push_marketplace;
+ document.getElementById("notificationPrefJobs").checked=!!memberNotificationPreferences.push_jobs;
+ document.getElementById("notificationPrefAccount").checked=!!memberNotificationPreferences.push_account;
+}
+async function saveMemberNotificationPreferences(){
+ const button=document.getElementById("saveMemberNotificationPreferences");
+ const status=document.getElementById("memberNotificationPreferenceStatus");
+ button.disabled=true;status.textContent="Saving preferences...";
+ const {error}=await supabaseClient.rpc("update_my_notification_preferences",{
+  p_push_enabled:!!(memberNotificationPreferences&&memberNotificationPreferences.push_enabled),
+  p_push_chat:document.getElementById("notificationPrefChat").checked,
+  p_push_announcements:document.getElementById("notificationPrefAnnouncements").checked,
+  p_push_marketplace:document.getElementById("notificationPrefMarketplace").checked,
+  p_push_jobs:document.getElementById("notificationPrefJobs").checked,
+  p_push_account:document.getElementById("notificationPrefAccount").checked
+ });
+ button.disabled=false;
+ if(error){status.textContent="Could not save preferences. Please try again.";return;}
+ await loadMemberNotificationPreferences();
+ status.textContent="Your notification preferences have been saved.";
+}
+function initMemberNotifications(userId){
+ memberNotificationUserId=userId;
+ document.getElementById("refreshMemberNotifications").addEventListener("click",loadMemberNotifications);
+ document.getElementById("markAllMemberNotificationsRead").addEventListener("click",markAllMemberNotificationsRead);
+ document.getElementById("saveMemberNotificationPreferences").addEventListener("click",saveMemberNotificationPreferences);
+ loadMemberNotifications();
+ loadMemberNotificationPreferences();
+}
+
 const MEMBER_PAGES = ["home","explore","community","chat","coin-admin","notifications","profile"];
 
 const MEMBER_PAGE_STORAGE_KEY = "myNeighbourLastMemberPage";
@@ -1260,6 +1375,7 @@ function showPage(page, options = {}){
       window.history.pushState({ memberPage: page }, "", nextHash);
     }
   }
+  if (page === "notifications") loadMemberNotifications();
   if (options.scroll !== false) window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -1359,6 +1475,7 @@ restoreMemberPageFromUrl();
   if(error||!data.session){window.location.replace("index.html");return}
   const user=data.session.user;
   initPrivateChat(user.id);
+  initMemberNotifications(user.id);
   const meta=user.user_metadata||{};
   let profile=null;
   try {
