@@ -502,6 +502,30 @@ body.profile-page-open .topbar{display:none!important}
 
 
 
+
+.marketplace-section{background:#101010;border:1px solid #292929;border-radius:16px;padding:16px;margin:14px 0;color:#fff}
+.marketplace-head,.marketplace-admin-head,.marketplace-form-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.marketplace-head h2{font-size:20px;margin:0}.marketplace-head p,.marketplace-form-panel>p{font-size:12px;color:#aaa;margin:5px 0 12px}
+.marketplace-head>button,.marketplace-form-panel>button,.marketplace-ad-card button,.marketplace-admin button{background:#d71920;color:#fff;border:0;border-radius:9px;padding:10px 13px;font-weight:700;cursor:pointer}
+.marketplace-seller-row{display:flex;gap:14px;overflow-x:auto;padding:10px 2px 16px;min-height:76px}
+.marketplace-seller{display:flex;flex:0 0 70px;flex-direction:column;align-items:center;gap:5px;background:none;border:0;color:#ddd;font-size:10px;text-align:center;cursor:pointer}
+.marketplace-seller-avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;border:2px solid #d71920;background:#242424;color:#fff;font-size:18px;font-weight:700}
+.marketplace-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.marketplace-ad-card,.marketplace-list-row,.marketplace-admin-row{background:#191919;border:1px solid #303030;border-radius:12px;padding:12px;min-width:0}
+.marketplace-ad-card small,.marketplace-list-row small,.marketplace-admin-row small{display:block;color:#aaa;font-size:11px;margin-top:5px}
+.marketplace-ad-card h3{font-size:15px;margin:8px 0 5px}.marketplace-ad-card p{font-size:12px;color:#ccc;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.marketplace-ad-meta{font-size:11px;color:#aaa}.marketplace-ad-price{font-weight:700;color:#fff;margin-top:8px}.marketplace-ad-card button{margin-top:10px;width:100%}
+.marketplace-form-panel{margin-top:14px;padding:14px;background:#191919;border:1px solid #383838;border-radius:12px}
+.marketplace-form-head strong{font-size:15px}.marketplace-form-head button{border:0;background:none;color:#fff;font-size:25px}
+.marketplace-form-panel label{display:block;font-size:12px;color:#ddd;margin:10px 0 5px}
+.marketplace-form-panel input,.marketplace-form-panel textarea,.marketplace-form-panel select{display:block;width:100%;box-sizing:border-box;background:#242424;border:1px solid #444;border-radius:8px;padding:11px;color:#fff;font:inherit;font-size:13px}
+.marketplace-member-area{margin-top:18px}.marketplace-member-area h3,.marketplace-admin h3{font-size:14px;margin:18px 0 8px}
+.marketplace-list-stack,.marketplace-admin-stack{display:grid;gap:8px}.marketplace-list-row strong,.marketplace-admin-row strong{font-size:13px}
+.marketplace-status{display:inline-block;margin-top:6px;border-radius:20px;background:#333;padding:4px 8px;font-size:10px;color:#eee}
+.marketplace-admin{margin-top:20px;border-top:1px solid #333;padding-top:14px}.marketplace-admin-row p{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;color:#ddd}
+.marketplace-admin-row button{margin:8px 6px 0 0;padding:8px 11px;font-size:11px}
+@media(max-width:520px){.marketplace-section{padding:12px}.marketplace-grid{grid-template-columns:1fr 1fr;gap:8px}.marketplace-ad-card{padding:10px}.marketplace-ad-card h3{font-size:13px}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -529,21 +553,23 @@ body.profile-page-open .topbar{display:none!important}
     <section class="page-panel active" id="page-home">
       <div class="welcome"><div><h1 id="welcomeTitle">Welcome to MY Neighbour</h1><p>Discover people, opportunities and useful services around your community.</p></div><div class="welcome-tag" id="welcomeArea">Your neighbourhood</div></div>
       <div class="status-card"><div class="status-symbol">✓</div><div class="status-copy"><strong>Account status</strong><p id="membershipStatusDescription">Your account status will appear here when your member profile is available.</p></div><span class="status-badge" id="membershipStatusBadge">UNAVAILABLE</span></div>
-     <section class="gold-dash">
-  <div class="logo">🛡️ MY Neighbour</div>
-  <button class="sell" type="button" onclick="showPage('explore')">+ Sell</button>
-  <h2>Marketplace</h2>
-  <div class="market">
-    <div class="mcard"><div class="pic">📱</div><p>iPhone 13 - 128GB</p><div class="price">₦450,000</div><div class="tag">Phones · Like new</div></div>
-    <div class="mcard"><div class="pic">🧥</div><p>Ankara Jacket</p><div class="price">₦12,500</div><div class="tag">Clothes · New</div></div>
-    <div class="mcard"><div class="pic">🍅</div><p>Fresh Tomatoes - 1kg</p><div class="price">₦3,000</div><div class="tag">Food · Fresh Produce</div></div>
-  </div>
-  <h2>Group Chat</h2>
-  <div class="gchat" onclick="showPage('chat')">
-    <div class="bubble">Who has yam available today? 🌾<br><small>10:42am</small></div>
-    <div class="bubble g">I can supply 5 tubers — ₦2,500 each 👋 — Emeka<br><small>10:43am</small></div>
-  </div>
+     <section class="marketplace-section" aria-label="Marketplace">
+       <div class="marketplace-head"><div><h2>Marketplace</h2><p>Approved adverts from members around your community.</p></div><button type="button" id="openMarketplaceForm">+ Sell</button></div>
+       <div class="marketplace-seller-row" id="marketplaceSellerRow"><p class="chat-muted">Loading approved sellers...</p></div>
+       <div class="marketplace-grid" id="marketplaceAdList"><p class="chat-muted">Loading approved adverts...</p></div>
+       <div class="marketplace-form-panel" id="marketplaceFormPanel" hidden>
+         <div class="marketplace-form-head"><strong>Submit an advert</strong><button type="button" id="closeMarketplaceForm" aria-label="Close">×</button></div>
+         <p>Your advert will be reviewed by MY Neighbour Admin Support before it appears publicly.</p>
+         <label for="marketplaceAdCategory">Advert type</label><select id="marketplaceAdCategory"><option value="product">Product</option><option value="service">Service</option><option value="job">Job</option><option value="property">Property</option></select>
+         <label for="marketplaceAdTitle">Title</label><input id="marketplaceAdTitle" maxlength="100" placeholder="What are you advertising?">
+         <label for="marketplaceAdDescription">Description</label><textarea id="marketplaceAdDescription" maxlength="2000" rows="4" placeholder="Give useful details about the product, service, job or property."></textarea>
+         <label for="marketplaceAdPrice">Price or payment details (optional)</label><input id="marketplaceAdPrice" maxlength="80" placeholder="e.g. ₦25,000 or Negotiable">
+         <button type="button" id="submitMarketplaceAd">Submit for approval</button><p id="marketplaceAdFormMessage" role="status"></p>
+       </div>
+       <div class="marketplace-member-area"><h3>My adverts</h3><div id="marketplaceMyAds"><p class="chat-muted">Loading your adverts...</p></div><h3>Enquiries through Admin Support</h3><div id="marketplaceMyEnquiries"><p class="chat-muted">Loading your enquiries...</p></div></div>
+       <section class="marketplace-admin" id="marketplaceAdminPanel" hidden><div class="marketplace-admin-head"><strong>Marketplace Admin Support</strong><button type="button" id="refreshMarketplaceAdmin">Refresh</button></div><h3>Adverts awaiting approval</h3><div id="marketplacePendingAds"><p class="chat-muted">Loading pending adverts...</p></div><h3>Buyer enquiries awaiting forwarding</h3><div id="marketplacePendingEnquiries"><p class="chat-muted">Loading enquiries...</p></div></section>
      </section>
+     <section class="section"><div class="section-head"><div><h2>Group Chat</h2><p>Join conversations with your community.</p></div></div><div class="gchat" onclick="showPage('chat')"><div class="bubble">Open the community chat room 🌾</div><div class="bubble g">Chat with members in public rooms.</div></div></section>
       <section class="section"><div class="section-head"><div><h2>Explore categories</h2><p>Find what you need around you.</p></div></div>
         <div class="category-grid" id="homeCategories">
           <button class="category" data-category="Agriculture & Farming"><span class="emoji">🌱</span><strong>Agriculture & Farming</strong><small>Farming and produce</small></button>
