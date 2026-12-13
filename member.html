@@ -572,6 +572,7 @@ body.profile-page-open .topbar{display:none!important}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="device-security.js"></script>
 </head>
 <body>
 <header class="topbar">
@@ -735,6 +736,10 @@ body.profile-page-open .topbar{display:none!important}
     </div>
     <h3>Payment verification queue</h3>
     <div id="adminCoinPurchaseQueue"><p class="chat-muted">Loading payment requests...</p></div>
+  </section>
+  <section class="coin-admin-panel" id="deviceSecurityAdminPanel" hidden>
+    <div class="coin-buy-head"><div><strong>Multiple-account security review</strong><p>Shared-browser patterns are review signals, not proof of wrongdoing.</p></div><button type="button" id="refreshDeviceSecurityIncidents">Refresh</button></div>
+    <div id="deviceSecurityIncidentList"><p class="chat-muted">Loading security incidents...</p></div>
   </section>
     </section>
     <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="notification-toolbar"><button type="button" id="refreshMemberNotifications">Refresh</button><button type="button" id="markAllMemberNotificationsRead">Mark all as read</button></div><p class="notification-status" id="memberNotificationStatus" role="status" aria-live="polite">Loading notifications...</p><div class="notification-list" id="memberNotificationList"></div><section class="notification-preferences"><h3>Notification preferences</h3><p>Choose which updates appear in your notification centre and whether MY Neighbour can send alerts to this phone or browser.</p><div class="notification-push-control"><button type="button" id="enableMemberPush">Enable phone/browser alerts</button><button type="button" id="disableMemberPush" hidden>Turn off push alerts</button><p class="notification-status" id="memberPushStatus" role="status" aria-live="polite">Push alerts are off.</p></div><label class="notification-preference"><span>Private chat updates</span><input type="checkbox" id="notificationPrefChat" checked></label><label class="notification-preference"><span>Announcements</span><input type="checkbox" id="notificationPrefAnnouncements" checked></label><label class="notification-preference"><span>Marketplace updates</span><input type="checkbox" id="notificationPrefMarketplace" checked></label><label class="notification-preference"><span>Job updates</span><input type="checkbox" id="notificationPrefJobs" checked></label><label class="notification-preference"><span>Account and system updates</span><input type="checkbox" id="notificationPrefAccount" checked></label><button type="button" id="saveMemberNotificationPreferences">Save preferences</button><p class="notification-status" id="memberNotificationPreferenceStatus" role="status"></p></section></section>
@@ -1111,6 +1116,44 @@ async function initCoinAdmin(role){
     document.getElementById("saveCoinBank").addEventListener("click",saveOwnerCoinBank);
   }
   await loadCoinAdminData();
+}
+async function loadDeviceSecurityIncidents(){
+  const host=document.getElementById("deviceSecurityIncidentList");
+  host.replaceChildren();
+  const {data,error}=await supabaseClient.functions.invoke("register-device",{body:{action:"list"}});
+  if(error){host.textContent="Security incidents could not be loaded: "+(error.message||"Please try again.");return;}
+  const incidents=data&&Array.isArray(data.incidents)?data.incidents:[];
+  if(!incidents.length){host.textContent="No multiple-account security incidents have been detected.";return;}
+  incidents.forEach(incident=>{
+    const row=document.createElement("div");row.className="coin-admin-purchase";
+    const title=document.createElement("strong");title.textContent="Shared browser used by "+incident.detected_account_count+" accounts";
+    const status=document.createElement("small");status.textContent="Status: "+incident.status+" · Detected: "+new Date(incident.detected_at).toLocaleString();
+    const accounts=document.createElement("small");
+    accounts.textContent="Accounts: "+(incident.related_accounts||[]).map(member=>(member.full_name||"Member")+" (@"+(member.username||"unknown")+") — "+(member.neighbourhood||"Neighbourhood unavailable")).join("; ");
+    row.append(title,status,accounts);
+    if(incident.review_note){const note=document.createElement("small");note.textContent="Administrator note: "+incident.review_note;row.append(note);}
+    if(incident.status==="open"||incident.status==="investigating"){
+      ["resolved","dismissed"].forEach(decision=>{
+        const button=document.createElement("button");button.type="button";button.textContent=decision==="resolved"?"Mark resolved":"Dismiss alert";
+        button.addEventListener("click",async()=>{
+          const note=window.prompt("Add a short review note (optional):");if(note===null)return;
+          button.disabled=true;
+          const result=await supabaseClient.functions.invoke("register-device",{body:{action:"review",incident_id:incident.id,status:decision,review_note:note}});
+          if(result.error){alert(result.error.message||"The review decision could not be saved.");button.disabled=false;return;}
+          await loadDeviceSecurityIncidents();
+        });
+        row.append(button);
+      });
+    }
+    host.append(row);
+  });
+}
+function initDeviceSecurityAdmin(role){
+  if(role!=="owner"&&role!=="admin")return;
+  const panel=document.getElementById("deviceSecurityAdminPanel");
+  panel.hidden=false;
+  document.getElementById("refreshDeviceSecurityIncidents").addEventListener("click",loadDeviceSecurityIncidents);
+  loadDeviceSecurityIncidents();
 }
 async function loadCoinAdminData(){
   if(coinAdminRole==="owner"){
@@ -2059,6 +2102,7 @@ restoreMemberPageFromUrl();
   const {data,error}=await supabaseClient.auth.getSession();
   if(error||!data.session){window.location.replace("index.html");return}
   const user=data.session.user;
+  registerCurrentDevice(supabaseClient);
   initPrivateChat(user.id);
   initMemberNotifications(user.id);
   const meta=user.user_metadata||{};
@@ -2093,6 +2137,7 @@ restoreMemberPageFromUrl();
       : "Your account status is unavailable because your member profile could not be loaded. This does not mean your account is pending.";
 
   initCoinAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member");
+  initDeviceSecurityAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member");
   initMarketplace(profile&&profile.role?String(profile.role).toLowerCase():"member",profileLoadStatus);
   initPublicChat(user.id,profile&&profile.role?String(profile.role).toLowerCase():"member");
   // Re-check access after the member role is known without clearing
