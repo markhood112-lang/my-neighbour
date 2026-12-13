@@ -1038,6 +1038,7 @@ document.addEventListener("click",async event=>{
  const button=event.target instanceof Element?event.target.closest("#submitMarketplaceAd"):null;
  if(!button||button.disabled)return;
  const message=document.getElementById("marketplaceAdFormMessage");
+ message.textContent="Submit button detected.";
  const category=document.getElementById("marketplaceAdCategory").value;
  const title=document.getElementById("marketplaceAdTitle").value.trim();
  const description=document.getElementById("marketplaceAdDescription").value.trim();
