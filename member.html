@@ -615,7 +615,7 @@ body.profile-page-open .topbar{display:none!important}
         <div class="home-feed-list" id="homeFeedList"><div class="home-feed-empty">Loading community posts...</div></div>
       </section>
      <section class="marketplace-section" aria-label="Marketplace">
-       <div class="marketplace-head"><div><h2>Marketplace</h2><p>Approved adverts from members around your community.</p></div><button type="button" id="openMarketplaceForm">+ Sell</button></div>
+       <div class="marketplace-head"><div><h2>Marketplace</h2><p>Approved adverts from members around your community.</p></div><button type="button" id="openMarketplaceForm">+ Sell</button></div><p id="marketplaceRoleDiagnostic" class="chat-muted" role="status" aria-live="polite"></p>
        <div class="marketplace-seller-row" id="marketplaceSellerRow"><p class="chat-muted">Loading approved sellers...</p></div>
        <div class="marketplace-grid" id="marketplaceAdList"><p class="chat-muted">Loading approved adverts...</p></div>
        <div class="marketplace-form-panel" id="marketplaceFormPanel" hidden>
@@ -1024,8 +1024,10 @@ async function loadMarketplaceAdmin(){
  if(adsR.error)adsHost.textContent="Pending adverts could not be loaded.";else if(!adsR.data||!adsR.data.length)adsHost.textContent="No adverts are waiting for approval.";else{const stack=mpNode("div","marketplace-admin-stack");adsR.data.forEach(ad=>{const row=mpNode("div","marketplace-admin-row");row.append(mpNode("strong","",ad.title),mpNode("small","",mpCategory(ad.category)+" · "+ad.seller_name+" · @"+ad.seller_username+" · "+ad.seller_neighbourhood),mpNode("p","",ad.description));if(ad.price_text)row.append(mpNode("small","",ad.price_text));const approve=mpNode("button","","Approve and publish");approve.type="button";approve.addEventListener("click",async()=>{approve.disabled=true;const x=await supabaseClient.rpc("admin_review_marketplace_ad",{p_ad_id:ad.ad_id,p_approve:true,p_note:null});if(x.error){alert(x.error.message||"Approval failed.");approve.disabled=false;return;}await loadMarketplace();});const reject=mpNode("button","","Reject");reject.type="button";reject.addEventListener("click",async()=>{const note=window.prompt("Optional reason for rejecting this advert:")||null;reject.disabled=true;const x=await supabaseClient.rpc("admin_review_marketplace_ad",{p_ad_id:ad.ad_id,p_approve:false,p_note:note});if(x.error){alert(x.error.message||"Rejection failed.");reject.disabled=false;return;}await loadMarketplace();});row.append(approve,reject);stack.append(row);});adsHost.append(stack);}
  if(enquiriesR.error)enquiriesHost.textContent="Pending enquiries could not be loaded.";else if(!enquiriesR.data||!enquiriesR.data.length)enquiriesHost.textContent="No buyer enquiries are waiting for forwarding.";else{const stack=mpNode("div","marketplace-admin-stack");enquiriesR.data.forEach(item=>{const row=mpNode("div","marketplace-admin-row");row.append(mpNode("strong","",item.ad_title),mpNode("small","","Buyer: "+item.buyer_name+" · @"+item.buyer_username+" · "+item.buyer_neighbourhood),mpNode("small","","Seller: "+item.seller_name+" · @"+item.seller_username),mpNode("p","",item.message));const forward=mpNode("button","","Forward enquiry to seller");forward.type="button";forward.addEventListener("click",async()=>{const note=window.prompt("Optional note from Admin Support to the seller:")||null;forward.disabled=true;const x=await supabaseClient.rpc("admin_forward_marketplace_enquiry",{p_enquiry_id:item.enquiry_id,p_admin_note:note});if(x.error){alert(x.error.message||"The enquiry could not be forwarded.");forward.disabled=false;return;}await loadMarketplace();});row.append(forward);stack.append(row);});enquiriesHost.append(stack);}
 }
-async function initMarketplace(role){
+async function initMarketplace(role,profileLoadStatus){
  marketplaceRole=String(role||"member").toLowerCase();if(marketplaceInitialized)return;marketplaceInitialized=true;
+ const roleDiagnostic=document.getElementById("marketplaceRoleDiagnostic");
+ roleDiagnostic.textContent="Diagnostic: profile lookup = "+profileLoadStatus+"; role received = "+marketplaceRole+".";
  if(marketplaceRole==="owner"||marketplaceRole==="admin"){document.getElementById("marketplaceAdminPanel").hidden=false;document.getElementById("refreshMarketplaceAdmin").addEventListener("click",loadMarketplace);}
  document.getElementById("openMarketplaceForm").addEventListener("click",()=>{document.getElementById("marketplaceFormPanel").hidden=false;});
  document.getElementById("closeMarketplaceForm").addEventListener("click",()=>{document.getElementById("marketplaceFormPanel").hidden=true;});
@@ -1998,14 +2000,17 @@ restoreMemberPageFromUrl();
   initMemberNotifications(user.id);
   const meta=user.user_metadata||{};
   let profile=null;
+  let profileLoadStatus="not completed";
   try {
     const result=await supabaseClient
       .from("member_profiles")
       .select("membership_number,full_name,username,neighbourhood,phone_e164,membership_status,role,is_profile_locked,show_phone,hide_online_status,avatar_path,avatar_changed_at")
       .eq("user_id",user.id)
       .maybeSingle();
-    if(!result.error) profile=result.data;
+    if(result.error) profileLoadStatus="error";
+    else {profile=result.data;profileLoadStatus=profile?"loaded":"no profile row";}
   } catch (_) {
+    profileLoadStatus="error";
     // Keep the homepage usable if the profile request fails.
   }
 
@@ -2025,7 +2030,7 @@ restoreMemberPageFromUrl();
       : "Your account status is unavailable because your member profile could not be loaded. This does not mean your account is pending.";
 
   initCoinAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member");
-  initMarketplace(profile&&profile.role?String(profile.role).toLowerCase():"member");
+  initMarketplace(profile&&profile.role?String(profile.role).toLowerCase():"member",profileLoadStatus);
   initPublicChat(user.id,profile&&profile.role?String(profile.role).toLowerCase():"member");
   // Re-check access after the member role is known without clearing
   // navigation history created while the account request was loading.
