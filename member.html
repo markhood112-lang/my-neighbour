@@ -1592,6 +1592,7 @@ async function loadHomeFeed(options={}){
     .order("created_at",{ascending:false})
     .limit(30);
   if(error){
+    if(options.silent)return;
     list.replaceChildren();
     const failed=document.createElement("div");
     failed.className="home-feed-empty";
@@ -1600,6 +1601,7 @@ async function loadHomeFeed(options={}){
     return;
   }
   if(!posts||!posts.length){
+    if(options.silent)return;
     list.replaceChildren();
     const empty=document.createElement("div");
     empty.className="home-feed-empty";
@@ -1643,7 +1645,7 @@ async function loadHomeFeed(options={}){
     const displayName=author.is_profile_locked&&!isOwn
       ? (author.username?"@"+author.username:"MY Neighbour Member")
       : (author.full_name||author.username||(isOwn&&homeFeedOwnProfile&&homeFeedOwnProfile.full_name)||"MY Neighbour Member");
-    const card=document.createElement("article");card.className="home-feed-post";
+    const card=document.createElement("article");card.className="home-feed-post";card.dataset.postId=post.id;
     const head=document.createElement("div");head.className="home-feed-post-head";
     const avatar=document.createElement("span");avatar.className="home-feed-post-avatar";avatar.textContent=homeFeedInitials(displayName);
     if(author.avatar_path){
@@ -1766,7 +1768,13 @@ async function loadHomeFeed(options={}){
     });
     commentSection.append(commentList,commentForm);card.append(commentSection);feedFragment.append(card);
   }
-  list.replaceChildren(feedFragment);
+  if(options.silent){
+    const existingCards=new Map(Array.from(list.querySelectorAll(".home-feed-post[data-post-id]")).map(card=>[card.dataset.postId,card]));
+    const orderedCards=Array.from(feedFragment.children).map(card=>existingCards.get(card.dataset.postId)||card);
+    list.replaceChildren(...orderedCards);
+  }else{
+    list.replaceChildren(feedFragment);
+  }
 }
 
 function initHomeFeed(userId,profile,meta){
