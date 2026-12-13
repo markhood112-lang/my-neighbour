@@ -1575,14 +1575,16 @@ function homeFeedMessage(target,message){
   if(node)node.textContent=message;
 }
 
-async function loadHomeFeed(){
+async function loadHomeFeed(options={}){
   const list=document.getElementById("homeFeedList");
   if(!list)return;
-  list.replaceChildren();
-  const loading=document.createElement("div");
-  loading.className="home-feed-empty";
-  loading.textContent="Loading community posts...";
-  list.append(loading);
+  if(!options.silent){
+    list.replaceChildren();
+    const loading=document.createElement("div");
+    loading.className="home-feed-empty";
+    loading.textContent="Loading community posts...";
+    list.append(loading);
+  }
   const {data:posts,error}=await supabaseClient
     .from("member_posts")
     .select("id,author_id,content,media_paths,created_at")
@@ -1675,10 +1677,11 @@ async function loadHomeFeed(){
     }
     const postLikes=likesByPost.get(post.id)||[];
     const likeButton=document.createElement("button");likeButton.type="button";
-    const alreadyLiked=postLikes.some(like=>like.user_id===homeFeedUserId);
+    let alreadyLiked=postLikes.some(like=>like.user_id===homeFeedUserId);
+    let currentLikeCount=postLikes.length;
     likeButton.className=alreadyLiked?"is-liked":"";
     likeButton.textContent=(alreadyLiked?"♥ Liked":"♡ Like");
-    const likeCount=document.createElement("span");likeCount.className="home-feed-count";likeCount.textContent=postLikes.length+" likes";
+    const likeCount=document.createElement("span");likeCount.className="home-feed-count";likeCount.textContent=currentLikeCount+" likes";
     const actions=document.createElement("div");actions.className="home-feed-post-actions";
     likeButton.addEventListener("click",async()=>{
       likeButton.disabled=true;
@@ -1689,7 +1692,12 @@ async function loadHomeFeed(){
         result=await supabaseClient.from("member_post_likes").insert({post_id:post.id,user_id:homeFeedUserId});
       }
       if(result.error){homeFeedMessage("homeFeedComposerMessage","Your like could not be updated. Please try again.");likeButton.disabled=false;return;}
-      await loadHomeFeed();
+      alreadyLiked=!alreadyLiked;
+      currentLikeCount=Math.max(0,currentLikeCount+(alreadyLiked?1:-1));
+      likeButton.classList.toggle("is-liked",alreadyLiked);
+      likeButton.textContent=alreadyLiked?"♥ Liked":"♡ Like";
+      likeCount.textContent=currentLikeCount+" likes";
+      likeButton.disabled=false;
     });
     actions.append(likeButton,likeCount);
     
@@ -1748,9 +1756,13 @@ async function loadHomeFeed(){
     commentForm.addEventListener("submit",async event=>{
       event.preventDefault();const value=commentInput.value.trim();if(!value)return;
       commentSubmit.disabled=true;commentSubmit.textContent="Sending...";
-      const {error:commentError}=await supabaseClient.from("member_post_comments").insert({post_id:post.id,author_id:homeFeedUserId,content:value});
+      const {data:createdComment,error:commentError}=await supabaseClient.from("member_post_comments").insert({post_id:post.id,author_id:homeFeedUserId,content:value}).select("id,post_id,author_id,content,created_at").single();
       if(commentError){homeFeedMessage("homeFeedComposerMessage","Your comment could not be published. Please try again.");commentSubmit.disabled=false;commentSubmit.textContent="Comment";return;}
-      await loadHomeFeed();
+      const commentNode=document.createElement("div");commentNode.className="home-feed-comment";
+      const commentStrong=document.createElement("strong");commentStrong.textContent=homeFeedOwnProfile.full_name||homeFeedOwnProfile.username||"You";
+      const commentText=document.createElement("span");commentText.textContent=createdComment.content;
+      commentNode.append(commentStrong,commentText);commentList.append(commentNode);
+      commentInput.value="";commentSubmit.disabled=false;commentSubmit.textContent="Comment";
     });
     commentSection.append(commentList,commentForm);card.append(commentSection);list.append(card);
   }
@@ -1833,7 +1845,7 @@ function initHomeFeed(userId,profile,meta){
     selectedPostPhotos=[];
     clearPostPhotoPreviews();
     homeFeedMessage("homeFeedComposerMessage","Your post has been published.");
-    await loadHomeFeed();
+    await loadHomeFeed({silent:true});
   });
   loadHomeFeed();
 }
