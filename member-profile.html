@@ -72,7 +72,7 @@ h1{color:#fff}
 </head>
 <body>
 <header class="topbar">
-  <a class="back" href="member.html" aria-label="Back to MY Neighbour">‹</a>
+  <a class="back" id="profileBackButton" href="member.html" aria-label="Back to MY Neighbour">‹</a>
   <div class="brand">MY <span>Neighbour</span></div>
 </header>
 <main>
@@ -335,5 +335,20 @@ function initials(name){
 })();
 </script>
 
+
+<script>
+(function(){
+  const backButton=document.getElementById("profileBackButton");
+  if(!backButton)return;
+  backButton.addEventListener("click",function(event){
+    let previousUrl;
+    try{previousUrl=document.referrer?new URL(document.referrer):null;}catch(_error){previousUrl=null;}
+    if(previousUrl&&previousUrl.origin===window.location.origin&&window.history.length>1){
+      event.preventDefault();
+      window.history.back();
+    }
+  });
+})();
+</script>
 </body>
 </html>
