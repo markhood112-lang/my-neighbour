@@ -3503,8 +3503,8 @@ async function loadCommunityInvitations(){
   if(error){countNode.textContent="Invitation history could not be loaded.";history.append(communityNode("p","community-feature-meta","Please refresh to try again."));return;}
   const rows=referrals||[];
   if(admin){
-    countNode.textContent="This account's own invitations: "+rows.filter(r=>r.inviter_user_id===communityFeatureState.userId).length;
-    const summary=document.getElementById("communityInviteAdminSummary");summary.textContent="Recent referral records shown: "+rows.length+" (maximum 200). No cash or coin rewards are issued.";
+    countNode.textContent="Recent referral records shown: "+rows.length;
+    const summary=document.getElementById("communityInviteAdminSummary");summary.textContent="Total referral registrations: "+(typeof queryResultCount==="number"?queryResultCount:rows.length)+". Most recent records shown below (maximum 200). No cash or coin rewards are issued.";
     const host=document.getElementById("communityInviteAdminList");host.replaceChildren();
     if(!rows.length)host.append(communityNode("p","community-feature-meta","No referral registrations have been recorded yet."));
     rows.forEach(r=>{const card=communityNode("article","community-feature-card");card.append(communityNode("p","community-feature-meta","Inviter account: "+r.inviter_user_id),communityNode("p","community-feature-meta","New account: "+r.referred_user_id),communityNode("p","community-feature-meta","Registered: "+communityFormatDate(r.created_at)));host.append(card);});
