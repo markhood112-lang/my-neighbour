@@ -4049,7 +4049,12 @@ async function runUniversalSearch(term){
  const panel=document.getElementById("universalSearchPanel");
  const host=document.getElementById("universalSearchResults");
  const message=document.getElementById("universalSearchMessage");
- if(query.length<2||safeTerm.length<2){panel.hidden=true;return;}
+ if(query.length<2||safeTerm.length<2){
+  panel.hidden=false;
+  message.textContent="Type at least 2 characters to search. Your recent searches are stored only on this device.";
+  host.replaceChildren();
+  return;
+ }
  panel.hidden=false;
  message.textContent="Searching members, posts, listings and local community content...";
  host.replaceChildren();
@@ -4128,6 +4133,7 @@ document.querySelectorAll("[data-sidebar-category]").forEach(button=>button.addE
  loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category});
  document.getElementById("allCategories")?.scrollIntoView({behavior:"smooth",block:"start"});
 }));
+document.getElementById("globalSearch").addEventListener("focus",()=>{document.getElementById("universalSearchPanel").hidden=false;document.getElementById("universalSearchMessage").textContent="Type at least 2 characters to search. Your recent searches are stored only on this device.";renderUniversalSearchHistory();});
 document.getElementById("globalSearch").addEventListener("input",event=>{
  if(currentMemberPage!=="explore")showPage("explore");
  document.body.classList.remove("member-section-open");
