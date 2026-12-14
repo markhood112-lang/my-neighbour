@@ -4065,7 +4065,7 @@ let universalSearchLocationFilter="all";
 let universalSearchMinPrice=null;
 let universalSearchMaxPrice=null;
 const universalSearchSources=[
- {table:"member_posts",category:"posts",label:"Community post",fields:"id,content,category,created_at",searchFields:["content","category"],dateField:"created_at",limit:8,prepare:q=>q.is("deleted_at",null)},
+ {table:"member_posts",category:"posts",label:"Community post",fields:"id,author_id,content,category,created_at",searchFields:["content","category"],dateField:"created_at",limit:8,prepare:q=>q.is("deleted_at",null)},
  {table:"neighbourhood_news",category:"community",label:"Local news",fields:"id,neighbourhood,title,content,category,published_at,created_at",searchFields:["title","content","category"],dateField:"published_at",limit:6,prepare:q=>q.eq("status","published").eq("neighbourhood",String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||""))},
  {table:"neighbourhood_safety_alerts",category:"community",label:"Safety alert",fields:"id,neighbourhood,title,description,location_description,alert_type,severity,published_at,created_at",searchFields:["title","description","location_description","alert_type"],dateField:"published_at",limit:5,prepare:q=>q.eq("status","active").eq("neighbourhood",String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||""))},
  {table:"community_events",category:"community",label:"Community event",fields:"id,neighbourhood,title,description,event_type,venue,starts_at,created_at,status",searchFields:["title","description","event_type","venue"],dateField:"created_at",limit:6,prepare:q=>q.eq("status","published").eq("neighbourhood",String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||""))},
@@ -4184,7 +4184,7 @@ async function runUniversalSearch(term){
    table:source.table,category:source.category,label:source.label,
    title:row.title||row.name||row.item_name||row.business_name||"Community result",
    description:row.description||row.content||row.body||row.recommendation||row.location_description||row.venue||row.price_text||"",
-   subtitle:row.neighbourhood||row.category||"",id:row.id
+   subtitle:row.neighbourhood||row.category||"",id:row.id,authorId:row.author_id
   }))};
  });
  const memberTask=universalSearchFilter==="all"||universalSearchFilter==="members"
@@ -4195,6 +4195,23 @@ async function runUniversalSearch(term){
   :Promise.resolve({data:[],error:null});
  const [results,members,marketplace]=await Promise.all([Promise.all(tasks),memberTask,marketplaceTask]);
  if(request!==universalSearchRequestNumber)return;
+ if(universalSearchLocationFilter==="neighbourhood"){
+  const postResult=results.find(result=>result.source.table==="member_posts");
+  if(postResult&&postResult.items.length){
+   const authorIds=[...new Set(postResult.items.map(item=>item.authorId).filter(Boolean))];
+   const ownArea=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim().toLowerCase();
+   if(!authorIds.length||!ownArea)postResult.items=[];
+   else{
+    const {data:authorProfiles,error:authorProfileError}=await supabaseClient.from("member_profiles").select("user_id,neighbourhood").in("user_id",authorIds);
+    if(request!==universalSearchRequestNumber)return;
+    if(authorProfileError){postResult.items=[];postResult.error=authorProfileError;}
+    else{
+     const localAuthors=new Set((authorProfiles||[]).filter(profile=>String(profile.neighbourhood||"").trim().toLowerCase()===ownArea).map(profile=>profile.user_id));
+     postResult.items=postResult.items.filter(item=>localAuthors.has(item.authorId));
+    }
+   }
+  }
+ }
  const groups=[
   {category:"members",heading:"Members",items:(members.data||[]).filter(member=>universalSearchLocationFilter!=="neighbourhood"||String(member.neighbourhood||"").trim().toLowerCase()===String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim().toLowerCase()).map(member=>({category:"members",label:"Member",title:member.full_name||("@"+member.username),description:"@"+(member.username||"")+" · "+(member.neighbourhood||"Neighbourhood not listed"),username:member.username}))},
   {category:"posts",heading:"Community posts",items:results.find(x=>x.source.table==="member_posts")?.items||[]},
