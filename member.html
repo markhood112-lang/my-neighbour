@@ -4080,7 +4080,7 @@ const universalSearchSources=[
  {table:"neighbourhood_questions",category:"community",label:"Community question",fields:"id,neighbourhood,title,body,status,created_at",searchFields:["title","body"],dateField:"created_at",limit:6,prepare:q=>universalSearchApplyArea(q.eq("status","open"))},
  {table:"neighbourhood_groups",category:"community",label:"Neighbourhood group",fields:"id,neighbourhood,name,description,category,status,created_at",searchFields:["name","description","category"],dateField:"created_at",limit:6,prepare:q=>universalSearchApplyArea(q.eq("status","active"))},
  {table:"public_chat_rooms",category:"community",label:"Public chat room",fields:"id,name,description,created_at",searchFields:["name","description"],dateField:"created_at",limit:6,prepare:q=>q.eq("is_active",true)},
- {table:"community_job_listings",category:"jobs",label:"Job listing",fields:"id,title,description,employment_type,salary_min_ngn,salary_max_ngn,neighbourhood,town,created_at,expires_at",searchFields:["title","description","employment_type"],dateField:"created_at",limit:8,prepare:q=>universalSearchApplyArea(q.eq("status","approved").or("expires_at.is.null,expires_at.gt."+new Date().toISOString()))},
+ {table:"community_job_listings",category:"jobs",label:"Job listing",priceField:"salary_min_ngn",fields:"id,title,description,employment_type,salary_min_ngn,salary_max_ngn,neighbourhood,town,created_at,expires_at",searchFields:["title","description","employment_type"],dateField:"created_at",limit:8,prepare:q=>universalSearchApplyArea(q.eq("status","approved").or("expires_at.is.null,expires_at.gt."+new Date().toISOString()))},
  {table:"community_property_listings",category:"property",label:"Property listing",fields:"id,title,description,property_type,listing_type,price_ngn,neighbourhood,town,created_at,expires_at",searchFields:["title","description","property_type","listing_type"],dateField:"created_at",priceField:"price_ngn",limit:8,prepare:q=>universalSearchApplyArea(q.eq("status","approved").or("expires_at.is.null,expires_at.gt."+new Date().toISOString()))},
  {table:"community_business_listings",category:"businesses",label:"Local business",fields:"id,business_name,title,description,business_category,neighbourhood,town,created_at,expires_at",searchFields:["business_name","title","description","business_category"],dateField:"created_at",limit:8,prepare:q=>universalSearchApplyArea(q.eq("status","approved").or("expires_at.is.null,expires_at.gt."+new Date().toISOString()))},
  {table:"community_education_listings",category:"education",label:"School or training",fields:"id,institution_name,title,description,education_type,neighbourhood,town,created_at,expires_at",searchFields:["institution_name","title","description","education_type"],dateField:"created_at",limit:8,prepare:q=>universalSearchApplyArea(q.eq("status","approved").or("expires_at.is.null,expires_at.gt."+new Date().toISOString()))},
@@ -4137,7 +4137,7 @@ async function showUniversalListingDetails(item){
  dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.remove();});
  dialog.append(panel);document.body.append(dialog);
 }
-function openUniversalSearchResult(item){
+async function openUniversalSearchResult(item){
  if(item.table==="marketplace_ads"){
   document.getElementById("marketplaceNavButton")?.click();
   await loadMarketplace();
