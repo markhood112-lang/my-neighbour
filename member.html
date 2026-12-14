@@ -1229,7 +1229,7 @@ async function reviewCoinPurchase(id,approve){
 }
 
 
-let publicChatState={userId:null,hideOnlineStatus:false,role:"member",rooms:[],memberships:[],activeRoomId:null,activeRoom:null,roomChannel:null,onlineChannel:null,notificationChannel:null,onlineDrift:0,pendingReplyId:null,unreadCounts:{},ageConfirmed:false,autoOpeningRoom:false};
+let publicChatState={userId:null,hideOnlineStatus:false,role:"member",rooms:[],memberships:[],activeRoomId:null,activeRoom:null,roomChannel:null,onlineChannel:null,onlineDrift:0,pendingReplyId:null,unreadCounts:{},ageConfirmed:false,autoOpeningRoom:false};
 const publicChatStickers=["👍","❤️","😂","🙏","🎉","👏","🤝","🔥"];
 function publicChatIsAdmin(){return publicChatState.role==="owner"||publicChatState.role==="admin";}
 function publicChatMembership(roomId){return publicChatState.memberships.find(m=>m.room_id===roomId&&!m.left_at)||null;}
@@ -1344,25 +1344,6 @@ function showPublicChatAnnouncementForm(){
 }
 async function submitPublicRoomRequest(){const name=document.getElementById("requestPublicRoomName").value.trim(),description=document.getElementById("requestPublicRoomDescription").value.trim(),msg=document.getElementById("publicRoomRequestMessage");const {error}=await supabaseClient.rpc("public_chat_request_room",{p_name:name,p_description:description});msg.textContent=error?error.message:"Your room request has been sent to the Owner.";if(!error){document.getElementById("requestPublicRoomName").value="";document.getElementById("requestPublicRoomDescription").value="";}}
 
-async function loadPublicChatSuspension(){
- const host=document.getElementById("publicChatSuspensionArea");if(!host)return;
- const {data,error}=await supabaseClient.rpc("public_chat_get_my_suspension");if(error){host.textContent="";return;}host.replaceChildren();
- if(!data||!data.length)return;
- const item=data[0],box=document.createElement("div");box.className="public-chat-notification";
- const ended=!!item.ends_at&&new Date(item.ends_at).getTime()<=Date.now();const title=document.createElement("strong");title.textContent=ended?"Suspension period ended — ":"Public chat suspended — ";const detail=document.createElement("span");detail.textContent="Duration: "+item.duration+". Reason: "+item.reason+(item.ends_at?" · "+(ended?"Ended ":"Until ")+new Date(item.ends_at).toLocaleString():" · No end date set.");box.append(title,detail);
- if(item.appeal_status==="pending"){const p=document.createElement("p");p.textContent="Your one appeal has been submitted and is waiting for the Owner's decision.";box.append(p);}
- else if(item.appeal_status==="rejected"){const p=document.createElement("p");p.textContent="The Owner rejected your appeal. No second appeal can be submitted for this suspension.";box.append(p);}
- else if(!item.appeal_id&&Date.now()<=new Date(item.appeal_deadline).getTime()){
-  const area=document.createElement("textarea");area.id="publicChatAppealText";area.maxLength=2000;area.rows=3;area.placeholder="Explain why you are appealing (10 to 2000 characters).";area.style.cssText="display:block;width:100%;margin-top:10px;background:#080808;color:#fff;border:1px solid #536a59;border-radius:8px;padding:10px;";
-  const button=document.createElement("button");button.type="button";button.textContent="Submit one appeal";button.style.cssText="margin-top:8px;border:0;border-radius:8px;background:#176b3a;color:#fff;padding:9px 12px;font-weight:700;";
-  button.addEventListener("click",async()=>{const appeal=area.value.trim();const {error}=await supabaseClient.rpc("public_chat_submit_appeal",{p_suspension_id:item.suspension_id,p_appeal_text:appeal});if(error){alert(error.message);return;}await loadMemberNotifications();});
-  box.append(area,button);
- }else if(!item.appeal_id){const p=document.createElement("p");p.textContent="The 7-day appeal period has ended.";box.append(p);}
- host.append(box);
-}
-async function loadPublicChatNotifications(){
- const host=document.getElementById("publicChatNotificationArea");if(!host)return;const {data,error}=await supabaseClient.from("public_chat_notifications").select("id,title,body,created_at,read_at").eq("user_id",publicChatState.userId).is("read_at",null).order("created_at",{ascending:false}).limit(5);if(error)return;host.replaceChildren();(data||[]).forEach(n=>{const box=document.createElement("div");box.className="public-chat-notification";const title=document.createElement("strong");title.textContent=n.title+" — ";const body=document.createElement("span");body.textContent=n.body;const read=document.createElement("button");read.textContent="Dismiss";read.addEventListener("click",async()=>{await supabaseClient.from("public_chat_notifications").update({read_at:new Date().toISOString()}).eq("id",n.id);await loadPublicChatNotifications();});box.append(title,body,read);host.append(box);});await loadPublicChatSuspension();
-}
 async function loadPublicChatAdmin(){if(!publicChatIsAdmin())return;document.getElementById("publicChatAdminTools").hidden=false;if(publicChatState.role==="owner"){document.getElementById("ownerPublicRoomControls").hidden=false;await loadPublicChatRoomRequests();}await Promise.all([loadPublicChatReports(),loadPublicChatAppeals()]);}
 async function loadPublicChatRoomRequests(){
  const host=document.getElementById("publicChatRoomRequests"),{data,error}=await supabaseClient.rpc("public_chat_admin_list_room_requests");host.replaceChildren();if(error){host.textContent=error.message;return;}if(!data||!data.length){host.textContent="No room requests yet.";return;}
@@ -1422,6 +1403,7 @@ async function initPrivateChat(userId){
 function initials(name){return (name||"M").trim().split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase()||"M"}
 let memberNotificationUserId=null;
 let memberNotificationPreferences=null;
+let memberPublicChatSuspension=null;
 
 const MEMBER_PUSH_VAPID_PUBLIC_KEY="BLxcvQUKcExCl0OyDV3MnRa4Ree-10hsRCEnDZu5Og5TI_yfMxvGU1uMkvyvgecp4g-1a0zS-lBOIvnirVXfWT0";
 function memberPushKeyBytes(base64String){
@@ -1499,7 +1481,7 @@ function memberNotificationIcon(type){
  return ({like:"♥",comment:"💬",reply:"↩",announcement:"📢",marketplace:"🛍",job:"💼",chat:"✉",account:"✓",system:"ℹ",suspension:"⚠",appeal_decision:"⚖",appeal_submitted:"⚖",room_request:"▣"})[type]||"🔔";
 }
 function safeMemberNotificationPath(path){
- return typeof path==="string"&&path.startsWith("/")&&!path.startsWith("//")&&!path.includes("\\")&&!/[\\r\\n]/.test(path);
+ return typeof path==="string"&&path.startsWith("/")&&!path.startsWith("//")&&!path.includes("\\");
 }
 function renderMemberNotifications(){
  const host=document.getElementById("memberNotificationList");if(!host)return;
@@ -1526,19 +1508,28 @@ function renderMemberNotifications(){
   const meta=item.metadata||{};
   if(item.notification_type==="suspension"&&meta.related_id){
    const appeal=document.createElement("div");appeal.className="notification-appeal";
-   const area=document.createElement("textarea");area.rows=3;area.maxLength=2000;area.placeholder="Explain why you are appealing (10 to 2000 characters).";
-   const button=document.createElement("button");button.type="button";button.textContent="Submit one appeal";
-   const status=document.createElement("small");status.textContent="";
-   button.addEventListener("click",async()=>{
-    const value=area.value.trim();
-    if(value.length<10||value.length>2000){status.textContent="Your appeal must contain 10 to 2000 characters.";return;}
-    button.disabled=true;status.textContent="Submitting appeal...";
-    const {error}=await supabaseClient.rpc("public_chat_submit_appeal",{p_suspension_id:meta.related_id,p_appeal_text:value});
-    if(error){button.disabled=false;status.textContent=error.message;return;}
-    area.disabled=true;status.textContent="Your appeal has been submitted for Owner review.";
-    await loadMemberNotifications();
-   });
-   appeal.append(area,button,status);card.append(appeal);
+   const status=document.createElement("small");
+   const suspension=memberPublicChatSuspension;
+   if(suspension&&suspension.appeal_id){
+    status.textContent=suspension.appeal_status==="pending"?"Your one appeal has been submitted and is waiting for the Owner's decision.":suspension.appeal_status==="rejected"?"The Owner rejected your appeal. No second appeal can be submitted.":"Your appeal has been reviewed.";
+    appeal.append(status);
+   }else if(suspension&&suspension.appeal_deadline&&Date.now()>new Date(suspension.appeal_deadline).getTime()){
+    status.textContent="The 7-day appeal period has ended.";appeal.append(status);
+   }else{
+    const area=document.createElement("textarea");area.rows=3;area.maxLength=2000;area.placeholder="Explain why you are appealing (10 to 2000 characters).";
+    const button=document.createElement("button");button.type="button";button.textContent="Submit one appeal";
+    button.addEventListener("click",async()=>{
+     const value=area.value.trim();
+     if(value.length<10||value.length>2000){status.textContent="Your appeal must contain 10 to 2000 characters.";return;}
+     button.disabled=true;status.textContent="Submitting appeal...";
+     const {error}=await supabaseClient.rpc("public_chat_submit_appeal",{p_suspension_id:meta.related_id,p_appeal_text:value});
+     if(error){button.disabled=false;status.textContent=error.message;return;}
+     area.disabled=true;status.textContent="Your appeal has been submitted for Owner review.";
+     memberPublicChatSuspension={...(memberPublicChatSuspension||{}),appeal_id:"submitted",appeal_status:"pending"};
+    });
+    appeal.append(area,button,status);
+   }
+   card.append(appeal);
   }
   host.append(card);
  });
@@ -1556,6 +1547,7 @@ async function loadMemberNotifications(){
   return;
  }
  memberNotificationRows=Array.isArray(listResult.data)?listResult.data:[];
+  if(memberNotificationRows.some(row=>row.notification_type==="suspension")){const suspensionResult=await supabaseClient.rpc("public_chat_get_my_suspension");memberPublicChatSuspension=Array.isArray(suspensionResult.data)?suspensionResult.data[0]||null:null;}else{memberPublicChatSuspension=null;}
  updateMemberNotificationBadge(countResult.data||0);
  renderMemberNotifications();
  if(status)status.textContent=memberNotificationRows.length?memberNotificationRows.length+" notification"+(memberNotificationRows.length===1?"":"s")+" shown.":"You are all caught up.";
