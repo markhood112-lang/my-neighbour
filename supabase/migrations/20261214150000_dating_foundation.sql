@@ -207,6 +207,8 @@ begin
     and candidate.sex = any(v_preferred_sexes)
     and extract(year from age(current_date, candidate.date_of_birth))::integer
         between v_min_age and v_max_age
+    and extract(year from age(current_date, candidate.date_of_birth))::integer
+        between coalesce(candidate_pref.min_age, 18) and coalesce(candidate_pref.max_age, 99)
     and (
       candidate_pref.user_id is null
       or v_my_sex = any(candidate_pref.preferred_sexes)
@@ -366,6 +368,8 @@ begin
 end;
 $$;
 
+revoke all on function public.touch_dating_updated_at() from public, anon, authenticated;
+revoke all on function public.create_dating_match_after_like() from public, anon, authenticated;
 revoke all on function public.discover_dating_profiles(integer, integer) from public, anon;
 revoke all on function public.send_dating_like(uuid) from public, anon;
 revoke all on function public.remove_dating_like(uuid) from public, anon;
