@@ -1093,7 +1093,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
         </div>
       </section>
     </section>
-    <section class="page-panel" id="page-explore"><div class="explore-hero"><span class="explore-eyebrow">YOUR COMMUNITY, CLOSER</span><h1>Discover your neighbourhood</h1><p>Meet members, find useful local services and explore what is happening around you.</p><div class="explore-hero-tags"><span>People nearby</span><span>Local opportunities</span><span>Community services</span></div></div><div class="member-search-panel" id="memberSearchPanel" aria-live="polite"><div class="explore-panel-heading"><div><span class="explore-eyebrow">MEET YOUR NEIGHBOURS</span><h2>Discover members</h2><p>Find people by name, username or neighbourhood.</p></div><span class="explore-people-mark" aria-hidden="true">◎</span></div><p class="member-search-message" id="memberSearchMessage">Type at least 2 characters in the search box to find members.</p><div class="member-search-results" id="memberSearchResults"></div></div><section class="section explore-community-feed"><div class="section-head"><div><h2>Latest neighbourhood updates</h2><p>Recent posts shared by MY Neighbour members.</p></div><div class="explore-feed-tools"><button type="button" id="toggleNeighbourhoodFeed" aria-pressed="false">My neighbourhood</button><button type="button" id="refreshExploreFeed">Refresh</button></div></div><div class="explore-category-filter" id="exploreCategoryFilter" hidden><span id="exploreCategoryFilterLabel"></span><button type="button" id="clearExploreCategoryFilter">Show all posts</button></div><div class="home-feed-list" id="exploreFeedList" aria-live="polite"><div class="home-feed-empty">Loading community posts...</div></div></section><div class="category-grid" id="allCategories">
+    <section class="page-panel" id="page-explore"><div class="explore-hero"><span class="explore-eyebrow">YOUR COMMUNITY, CLOSER</span><h1>Discover your neighbourhood</h1><p>Meet members, find useful local services and explore what is happening around you.</p><div class="explore-hero-tags"><span>People nearby</span><span>Local opportunities</span><span>Community services</span></div></div><section class="universal-search-panel" id="universalSearchPanel" aria-live="polite" hidden><div class="universal-search-heading"><div><span class="explore-eyebrow">MY NEIGHBOUR SEARCH</span><h2>Search your community</h2><p id="universalSearchMessage">Type at least 2 characters to search across MY Neighbour.</p></div><label class="universal-search-filter" for="universalSearchFilter">Filter results<select id="universalSearchFilter"><option value="all">All categories</option><option value="members">Members</option><option value="posts">Posts</option><option value="marketplace">Marketplace</option><option value="community">Community</option></select></label></div><div id="universalSearchResults" class="universal-search-results"></div></section><div class="member-search-panel" id="memberSearchPanel" aria-live="polite"><div class="explore-panel-heading"><div><span class="explore-eyebrow">MEET YOUR NEIGHBOURS</span><h2>Discover members</h2><p>Find people by name, username or neighbourhood.</p></div><span class="explore-people-mark" aria-hidden="true">◎</span></div><p class="member-search-message" id="memberSearchMessage">Type at least 2 characters in the search box to find members.</p><div class="member-search-results" id="memberSearchResults"></div></div><section class="section explore-community-feed"><div class="section-head"><div><h2>Latest neighbourhood updates</h2><p>Recent posts shared by MY Neighbour members.</p></div><div class="explore-feed-tools"><button type="button" id="toggleNeighbourhoodFeed" aria-pressed="false">My neighbourhood</button><button type="button" id="refreshExploreFeed">Refresh</button></div></div><div class="explore-category-filter" id="exploreCategoryFilter" hidden><span id="exploreCategoryFilterLabel"></span><button type="button" id="clearExploreCategoryFilter">Show all posts</button></div><div class="home-feed-list" id="exploreFeedList" aria-live="polite"><div class="home-feed-empty">Loading community posts...</div></div></section><div class="category-grid" id="allCategories">
       <button class="category" data-category="Agriculture & Farming"><span class="emoji">🌱</span><strong>Agriculture & Farming</strong><small>Farming and produce</small></button>
       <button class="category" data-category="Women & Family"><span class="emoji">👩‍👧</span><strong>Women & Family</strong><small>Family support</small></button>
       <button class="category" data-category="Children & Development"><span class="emoji">🧒</span><strong>Children & Development</strong><small>Child development</small></button>
@@ -3930,11 +3930,117 @@ async function searchMembers(term){
     refreshMemberFollowButton(member.username,followButton);
   });
 }
-document.getElementById("globalSearch").addEventListener("input",event=>{
+let universalSearchRequestNumber=0;
+let universalSearchFilter="all";
+const universalSearchSources=[
+  {table:"member_posts",category:"posts",label:"Community post",fields:"id,content,category,created_at",text:"content",limit:8,prepare:q=>q.is("deleted_at",null)},
+  {table:"marketplace_ads",category:"marketplace",label:"Marketplace listing",fields:"id,title,description,category,price_text,created_at",text:"title",limit:8,prepare:q=>q.eq("status","approved")},
+  {table:"neighbourhood_news",category:"community",label:"Local news",fields:"id,neighbourhood,title,content,category,published_at",text:"title",limit:6,prepare:q=>q.eq("status","published").eq("neighbourhood",String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||""))},
+  {table:"neighbourhood_safety_alerts",category:"community",label:"Safety alert",fields:"id,neighbourhood,title,description,location_description,severity,published_at",text:"title",limit:5,prepare:q=>q.eq("status","active").eq("neighbourhood",String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||""))},
+  {table:"community_events",category:"community",label:"Community event",fields:"id,neighbourhood,title,description,event_type,venue,starts_at,status",text:"title",limit:6,prepare:q=>q.eq("status","approved").eq("neighbourhood",String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||""))},
+  {table:"neighbourhood_help_posts",category:"community",label:"Neighbourhood help",fields:"id,neighbourhood,title,description,category,location_description,post_type,created_at",text:"title",limit:6,prepare:q=>q.eq("status","open").eq("neighbourhood",String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||""))},
+  {table:"neighbourhood_lost_found_items",category:"community",label:"Lost & found",fields:"id,neighbourhood,item_name,description,category,location_description,item_type,created_at",text:"item_name",limit:6,prepare:q=>q.eq("status","open").eq("neighbourhood",String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||""))},
+  {table:"neighbourhood_recommendations",category:"community",label:"Local recommendation",fields:"id,neighbourhood,business_name,description,category,location_description,published_at",text:"business_name",limit:6,prepare:q=>q.eq("status","published").eq("neighbourhood",String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||""))},
+  {table:"neighbourhood_questions",category:"community",label:"Community question",fields:"id,neighbourhood,title,body,created_at",text:"title",limit:6,prepare:q=>q.eq("status","published").eq("neighbourhood",String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||""))},
+  {table:"neighbourhood_groups",category:"community",label:"Neighbourhood group",fields:"id,neighbourhood,name,description,category,created_at",text:"name",limit:6,prepare:q=>q.eq("status","approved").eq("neighbourhood",String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||""))}
+];
+function universalSearchNode(tag,className,text){
+ const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;
+}
+function openUniversalSearchResult(item){
+ if(item.category==="members"){return;}
+ if(item.table==="marketplace_ads"){const button=document.getElementById("marketplaceNavButton");if(button)button.click();return;}
+ if(item.table==="member_posts"){showPage("home");document.getElementById("homeFeedList")?.scrollIntoView({behavior:"smooth",block:"start"});return;}
+ if(item.table==="public_chat_rooms"){showPage("chat");return;}
+ showPage("community");
+ const tab=item.table==="community_events"?"events":item.table==="neighbourhood_news"?"news":item.table==="neighbourhood_safety_alerts"?"safety":item.table==="neighbourhood_help_posts"?"help":item.table==="neighbourhood_lost_found_items"?"lostfound":item.table==="neighbourhood_questions"?"qa":item.table==="neighbourhood_groups"?"groups":"recommendations";
+ const button=document.querySelector('[data-community-tab="'+tab+'"]');if(button)button.click();
+}
+function renderUniversalSearchResults(groups,query){
+ const host=document.getElementById("universalSearchResults");host.replaceChildren();
+ const filter=universalSearchFilter;
+ let count=0;
+ groups.forEach(group=>{
+  if(filter!=="all"&&filter!==group.category)return;
+  if(!group.items.length)return;
+  count+=group.items.length;
+  const section=universalSearchNode("section","universal-search-group");
+  section.append(universalSearchNode("h3","",group.heading+" ("+group.items.length+")"));
+  group.items.forEach(item=>{
+   const button=universalSearchNode("button","universal-search-result");
+   button.type="button";
+   const copy=universalSearchNode("span","universal-search-result-copy");
+   copy.append(universalSearchNode("strong","",item.title||"Untitled"));
+   const description=String(item.description||item.subtitle||"").trim();
+   if(description)copy.append(universalSearchNode("small","",description.slice(0,180)));
+   button.append(copy,universalSearchNode("span","universal-search-result-type",item.label));
+   button.addEventListener("click",()=>openUniversalSearchResult(item));
+   section.append(button);
+  });
+  host.append(section);
+ });
+ document.getElementById("universalSearchMessage").textContent=count?("Found "+count+" result"+(count===1?"":"s")+" for “"+query+"”. Results are limited to content available to your account and your neighbourhood."):("No visible results found for “"+query+"”. Try another word.");
+}
+async function runUniversalSearch(term){
+ const query=String(term||"").trim();
+ const request=++universalSearchRequestNumber;
+ const panel=document.getElementById("universalSearchPanel");
+ const host=document.getElementById("universalSearchResults");
+ const message=document.getElementById("universalSearchMessage");
+ if(query.length<2){panel.hidden=true;return;}
+ panel.hidden=false;message.textContent="Searching members, posts, listings and local community content...";host.replaceChildren();
+ const tasks=universalSearchSources.map(async source=>{
+  if(universalSearchFilter!=="all"&&universalSearchFilter!==source.category)return {source,items:[]};
+  let q=supabaseClient.from(source.table).select(source.fields).ilike(source.text,"%"+query.replace(/[%_\\]/g,"\\document.getElementById("globalSearch").addEventListener("input",event=>{
   if(currentMemberPage!=="explore") showPage("explore");
   document.body.classList.remove("member-section-open");
   filterCategories(event.target.value);
   searchMembers(event.target.value);
+});")+"%").order(source.fields.includes("created_at")?"created_at":"id",{ascending:false}).limit(source.limit);
+  q=source.prepare(q);
+  const {data,error}=await q;
+  return {source,items:error?[]:(data||[]).map(row=>({
+   table:source.table,category:source.category,label:source.label,
+   title:row.title||row.name||row.item_name||row.business_name||"Community result",
+   description:row.description||row.content||row.body||row.location_description||row.venue||row.price_text||"",
+   subtitle:row.neighbourhood||row.category||"",id:row.id
+  }))};
+ });
+ const memberTask=universalSearchFilter==="all"||universalSearchFilter==="members"?supabaseClient.rpc("search_member_profiles",{p_query:query}):Promise.resolve({data:[],error:null});
+ const [results,members]=await Promise.all([Promise.all(tasks),memberTask]);
+ if(request!==universalSearchRequestNumber)return;
+ const groups=[
+  {category:"members",heading:"Members",items:(members.data||[]).map(member=>({category:"members",label:"Member",title:member.full_name||("@"+member.username),description:"@"+(member.username||"")+" · "+(member.neighbourhood||"Neighbourhood not listed"),username:member.username}))},
+  {category:"posts",heading:"Community posts",items:results.find(x=>x.source.table==="member_posts")?.items||[]},
+  {category:"marketplace",heading:"Marketplace",items:results.find(x=>x.source.table==="marketplace_ads")?.items||[]},
+  {category:"community",heading:"Local community",items:results.filter(x=>x.source.category==="community").flatMap(x=>x.items)}
+ ];
+ const host=document.getElementById("universalSearchResults");host.replaceChildren();
+ let count=0;
+ groups.forEach(group=>{
+  if(universalSearchFilter!=="all"&&universalSearchFilter!==group.category)return;
+  if(!group.items.length)return;count+=group.items.length;
+  const section=universalSearchNode("section","universal-search-group");section.append(universalSearchNode("h3","",group.heading+" ("+group.items.length+")"));
+  group.items.forEach(item=>{
+   const button=universalSearchNode("button","universal-search-result");button.type="button";
+   const copy=universalSearchNode("span","universal-search-result-copy");copy.append(universalSearchNode("strong","",item.title));
+   if(item.description)copy.append(universalSearchNode("small","",String(item.description).slice(0,180)));
+   button.append(copy,universalSearchNode("span","universal-search-result-type",item.label));
+   button.addEventListener("click",()=>{
+    if(item.category==="members"){window.location.href="member-profile.html?username="+encodeURIComponent(item.username||"");return;}
+    openUniversalSearchResult(item);
+   });section.append(button);
+  });host.append(section);
+ });
+ message.textContent=count?"Found "+count+" result"+(count===1?"":"s")+" for “"+query+"”. Results are restricted to approved or active listings and neighbourhood content.":(members.error?"No results found. Some categories may be temporarily unavailable.":"No visible results found for “"+query+"”. Try another word.");
+}
+document.getElementById("universalSearchFilter").addEventListener("change",event=>{universalSearchFilter=event.target.value;runUniversalSearch(document.getElementById("globalSearch").value);});
+document.getElementById("globalSearch").addEventListener("input",event=>{
+ if(currentMemberPage!=="explore")showPage("explore");
+ document.body.classList.remove("member-section-open");
+ filterCategories(event.target.value);
+ searchMembers(event.target.value);
+ runUniversalSearch(event.target.value);
 });
 // Restore the saved section immediately, before the account request finishes.
 restoreMemberPageFromUrl();
