@@ -2307,6 +2307,7 @@ async function loadHomeFeed(options={}){
     list.append(loading);
   }
   let postQuery=supabaseClient.from("member_posts").select("id,author_id,content,media_paths,created_at,category").is("deleted_at",null);
+  if(options.postId)postQuery=postQuery.eq("id",options.postId);
   if(options.category)postQuery=postQuery.eq("category",options.category);
   if(options.neighbourhoodOnly){
     const neighbourhood=String(homeFeedOwnProfile&&homeFeedOwnProfile.neighbourhood||"").trim();
@@ -4119,7 +4120,7 @@ async function openUniversalSearchResult(item){
  }
  if(item.table==="member_posts"){
   showPage("home");
-  await loadHomeFeed();
+  await loadHomeFeed({postId:item.id});
   const card=Array.from(document.querySelectorAll("#homeFeedList .home-feed-post[data-post-id]")).find(node=>node.dataset.postId===String(item.id||""));
   if(card)highlightUniversalSearchTarget(card);
   else document.getElementById("homeFeedList")?.scrollIntoView({behavior:"smooth",block:"start"});
