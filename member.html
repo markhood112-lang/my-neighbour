@@ -1177,6 +1177,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
     <button type="button" data-community-tab="groups" role="tab" aria-selected="false">Groups</button>
     <button type="button" data-community-tab="events" role="tab" aria-selected="false">Events</button>
     <button type="button" data-community-tab="news" role="tab" aria-selected="false">Local News</button>
+    <button type="button" data-community-tab="traffic" role="tab" aria-selected="false">Traffic Alerts</button>
     <button type="button" data-community-tab="safety" role="tab" aria-selected="false">Safety Alerts</button>
     <button type="button" data-community-tab="weather" role="tab" aria-selected="false">Weather Alerts</button>
     <button type="button" data-community-tab="recommendations" role="tab" aria-selected="false">Recommendations</button>
@@ -1222,6 +1223,20 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
       <button type="submit" id="submitCommunityNews">Submit for approval</button><p id="communityNewsMessage" role="status" aria-live="polite"></p>
     </form>
     <div class="community-card-list" id="communityNewsList" aria-live="polite"><div class="home-feed-empty">Local news will appear here.</div></div>
+  </section>
+  <section class="community-panel" id="communityTrafficPanel" data-community-panel="traffic" hidden>
+    <div class="community-panel-head"><div><h3>Traffic Alerts</h3><p>Report road accidents, closures, flooding, hazards and delays in your neighbourhood. Submissions are reviewed before publication.</p></div><button type="button" id="refreshCommunityTraffic">Refresh</button></div>
+    <form class="community-create-form" id="communityTrafficForm">
+      <h4>Report a traffic incident</h4>
+      <label for="communityTrafficType">Incident type</label><select id="communityTrafficType"><option value="accident">Road accident</option><option value="road_closure">Road closure</option><option value="flooding">Road flooding</option><option value="traffic_delay">Traffic delay or congestion</option><option value="road_hazard">Road hazard or obstruction</option><option value="other">Other</option></select>
+      <label for="communityTrafficTitle">Headline</label><input id="communityTrafficTitle" maxlength="140" required placeholder="e.g. Heavy traffic near Sapele roundabout">
+      <label for="communityTrafficLocation">Affected road or location</label><input id="communityTrafficLocation" maxlength="180" required placeholder="Street, road, junction or landmark">
+      <label for="communityTrafficDescription">What is happening?</label><textarea id="communityTrafficDescription" rows="4" maxlength="4000" required placeholder="Describe the direction affected, delays, diversions or road conditions. Avoid private phone numbers."></textarea>
+      <label for="communityTrafficStarted">When did it start? (optional)</label><input id="communityTrafficStarted" type="datetime-local">
+      <label for="communityTrafficExpectedEnd">Expected reopening or end time (optional)</label><input id="communityTrafficExpectedEnd" type="datetime-local">
+      <button type="submit" id="submitCommunityTraffic">Submit traffic alert for review</button><p id="communityTrafficMessage" role="status" aria-live="polite"></p>
+    </form>
+    <div class="community-card-list" id="communityTrafficList" aria-live="polite"><div class="home-feed-empty">Traffic alerts will appear here.</div></div>
   </section>
   <section class="community-panel" id="communitySafetyPanel" data-community-panel="safety" hidden>
     <div class="community-panel-head"><div><h3>Safety Alerts</h3><p>Report urgent local hazards and safety incidents. Alerts are checked by administrators before they are shown to members.</p></div><button type="button" id="refreshCommunitySafety">Refresh</button></div>
@@ -2860,7 +2875,7 @@ function communityIsAdmin(){
   return ["owner","admin"].includes(String(communityFeatureState.role||"").toLowerCase());
 }
 function communitySetTab(tab){
-  if(!["feed","groups","events","news","safety","weather","recommendations","faves","freeitems","help","lostfound","polls","qa"].includes(tab))return;
+  if(!["feed","groups","events","news","traffic","safety","weather","recommendations","faves","freeitems","help","lostfound","polls","qa"].includes(tab))return;
   communityFeatureState.tab=tab;
   document.querySelectorAll("[data-community-tab]").forEach(button=>{
     const selected=button.dataset.communityTab===tab;
@@ -2876,6 +2891,7 @@ function communitySetTab(tab){
   if(tab==="groups"){const list=document.getElementById("communityGroupList");const discussion=document.getElementById("communityDiscussionSection");if(list)list.hidden=false;if(discussion)discussion.hidden=true;loadCommunityGroups();}
   if(tab==="events")loadCommunityEvents();
   if(tab==="news")loadCommunityNews();
+  if(tab==="traffic")loadCommunityTrafficAlerts();
   if(tab==="safety")loadCommunitySafetyAlerts();
   if(tab==="weather")loadCommunityWeather();
   if(tab==="recommendations")loadCommunityRecommendations();
@@ -3260,6 +3276,26 @@ async function submitCommunityNews(event){
   communityMessage("communityNewsMessage","Your news has been submitted and is waiting for administrator approval.");
   button.disabled=false;button.textContent="Submit for approval";await loadCommunityNews();
 }
+async function submitCommunityTrafficAlert(event){
+  event.preventDefault();
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area){communityMessage("communityTrafficMessage","Add your neighbourhood to your profile before reporting traffic.");return;}
+  const title=document.getElementById("communityTrafficTitle").value.trim();
+  const location=document.getElementById("communityTrafficLocation").value.trim();
+  const description=document.getElementById("communityTrafficDescription").value.trim();
+  const startedValue=document.getElementById("communityTrafficStarted").value;
+  const expectedValue=document.getElementById("communityTrafficExpectedEnd").value;
+  const startedAt=startedValue?new Date(startedValue).toISOString():new Date().toISOString();
+  const expectedEndAt=expectedValue?new Date(expectedValue).toISOString():null;
+  if(title.length<5||location.length<3||description.length<10){communityMessage("communityTrafficMessage","Complete the headline, affected location and incident details.");return;}
+  if(expectedEndAt&&new Date(expectedEndAt)<new Date(startedAt)){communityMessage("communityTrafficMessage","The expected end time cannot be earlier than the start time.");return;}
+  const button=document.getElementById("submitCommunityTraffic");button.disabled=true;button.textContent="Submitting...";
+  const result=await supabaseClient.from("neighbourhood_traffic_alerts").insert({neighbourhood:area,incident_type:document.getElementById("communityTrafficType").value,title,location_description:location,description,started_at:startedAt,expected_end_at:expectedEndAt,created_by:communityFeatureState.userId,status:"pending"});
+  if(result.error){communityMessage("communityTrafficMessage",result.error.message||"Your traffic report could not be submitted.");button.disabled=false;button.textContent="Submit traffic alert for review";return;}
+  document.getElementById("communityTrafficForm").reset();
+  communityMessage("communityTrafficMessage","Your traffic report has been submitted and is waiting for Owner/Admin review.");
+  button.disabled=false;button.textContent="Submit traffic alert for review";await loadCommunityTrafficAlerts();
+}
 async function submitCommunitySafetyAlert(event){
   event.preventDefault();
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
@@ -3284,6 +3320,45 @@ async function communityModerateNews(item,status){
   const result=await supabaseClient.from("neighbourhood_news").update(update).eq("id",item.id).eq("status","pending").select("id");
   if(result.error||!result.data||!result.data.length){communityMessage("communityNewsMessage","Could not update this submission. Refresh and try again.");return;}
   communityMessage("communityNewsMessage",status==="published"?"News published.":"News rejected.");await loadCommunityNews();
+}
+async function communityModerateTraffic(item,status){
+  const note=window.prompt("Optional moderator note:","")||null;
+  const now=new Date().toISOString();
+  const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
+  if(status==="active")update.published_at=now;
+  if(status==="resolved")update.resolved_at=now;
+  const result=await supabaseClient.from("neighbourhood_traffic_alerts").update(update).eq("id",item.id).in("status",["pending","active"]).select("id");
+  if(result.error||!result.data||!result.data.length){communityMessage("communityTrafficMessage","Could not update this traffic alert. Refresh and try again.");return;}
+  communityMessage("communityTrafficMessage",status==="active"?"Traffic alert published.":status==="resolved"?"Traffic alert marked resolved.":"Traffic alert rejected.");await loadCommunityTrafficAlerts();
+}
+async function loadCommunityTrafficAlerts(){
+  const host=document.getElementById("communityTrafficList");if(!host||!communityFeatureState.userId)return;
+  host.replaceChildren(communityNode("div","home-feed-empty","Loading traffic alerts..."));
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area&&!communityIsAdmin()){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to view traffic alerts."));return;}
+  let query=supabaseClient.from("neighbourhood_traffic_alerts").select("id,neighbourhood,incident_type,title,description,location_description,started_at,expected_end_at,status,created_by,review_note,created_at,published_at,resolved_at").order("started_at",{ascending:false}).limit(100);
+  if(!communityIsAdmin())query=query.eq("neighbourhood",area);
+  const {data,error}=await query;
+  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Traffic alerts could not be loaded. Please refresh."));return;}
+  host.replaceChildren();
+  if(!(data||[]).length){host.append(communityNode("div","home-feed-empty","There are no traffic alerts or pending reports for your neighbourhood."));return;}
+  data.forEach(item=>{
+    const card=communityNode("article","community-feature-card community-traffic-card");card.dataset.searchResultId=String(item.id);
+    const statusLabel=item.status==="active"?"Active traffic alert":item.status==="pending"?"Pending review":item.status==="rejected"?"Rejected":"Resolved";
+    const head=communityNode("div","community-feature-card-head");head.append(communityNode("h4","",item.title),communityNode("span","community-status",statusLabel));card.append(head);
+    card.append(communityNode("p","community-feature-meta",item.incident_type.replace(/_/g," ")+" · "+item.neighbourhood+" · Reported "+communityFormatDate(item.created_at)));
+    card.append(communityNode("p","community-feature-meta","Affected location: "+item.location_description));
+    card.append(communityNode("p","community-feature-meta","Started: "+communityFormatDate(item.started_at)+(item.expected_end_at?" · Expected end: "+communityFormatDate(item.expected_end_at):"")));
+    card.append(communityNode("p","community-feature-description",item.description));
+    if(item.review_note&&item.created_by===communityFeatureState.userId)card.append(communityNode("p","community-feature-meta","Moderator note: "+item.review_note));
+    if(communityIsAdmin()){
+      const actions=communityNode("div","community-moderation-actions");
+      const choices=item.status==="pending"?[["active","Publish"],["rejected","Reject"]]:item.status==="active"?[["resolved","Mark resolved"]]:[];
+      choices.forEach(([status,label])=>{const button=communityNode("button","community-action-button"+(status==="active"?" primary":""),label);button.type="button";button.addEventListener("click",()=>communityModerateTraffic(item,status));actions.append(button);});
+      if(actions.childNodes.length)card.append(actions);
+    }
+    host.append(card);
+  });
 }
 async function communityModerateSafety(item,status){
   const note=window.prompt("Optional moderator note:","")||null;
@@ -4353,6 +4428,8 @@ function initCommunityFeatures(userId,profile){
   document.getElementById("refreshCommunityGroups").addEventListener("click",loadCommunityGroups);
   document.getElementById("refreshCommunityEvents").addEventListener("click",loadCommunityEvents);
   document.getElementById("refreshCommunityNews").addEventListener("click",loadCommunityNews);
+  document.getElementById("refreshCommunityTraffic").addEventListener("click",loadCommunityTrafficAlerts);
+  document.getElementById("communityTrafficForm").addEventListener("submit",submitCommunityTrafficAlert);
   document.getElementById("refreshCommunitySafety").addEventListener("click",loadCommunitySafetyAlerts);
   document.getElementById("refreshCommunityWeather").addEventListener("click",loadCommunityWeather);
   document.getElementById("communityWeatherLocation").addEventListener("change",loadCommunityWeather);
