@@ -4195,6 +4195,12 @@ async function runUniversalSearch(term){
   :Promise.resolve({data:[],error:null});
  const [results,members,marketplace]=await Promise.all([Promise.all(tasks),memberTask,marketplaceTask]);
  if(request!==universalSearchRequestNumber)return;
+ const ownSearchArea=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim().toLowerCase();
+ if(universalSearchLocationFilter==="neighbourhood"&&!ownSearchArea){
+  host.replaceChildren();
+  message.textContent="Add your neighbourhood to your profile before searching within your neighbourhood.";
+  return;
+ }
  if(universalSearchLocationFilter==="neighbourhood"){
   const postResult=results.find(result=>result.source.table==="member_posts");
   if(postResult&&postResult.items.length){
