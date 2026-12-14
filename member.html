@@ -1118,6 +1118,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
   <div class="community-tabs" role="tablist" aria-label="Community sections">
     <button type="button" class="active" data-community-tab="feed" role="tab" aria-selected="true">Neighbourhood Feed</button>
     <button type="button" data-community-tab="help" role="tab" aria-selected="false">Help & Requests</button>
+    <button type="button" data-community-tab="lostfound" role="tab" aria-selected="false">Lost & Found</button>
     <button type="button" data-community-tab="groups" role="tab" aria-selected="false">Groups</button>
     <button type="button" data-community-tab="events" role="tab" aria-selected="false">Events</button>
     <button type="button" data-community-tab="news" role="tab" aria-selected="false">Local News</button>
@@ -1190,6 +1191,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
     </form>
     <div class="community-card-list" id="communityRecommendationList" aria-live="polite"><div class="home-feed-empty">Local recommendations will appear here.</div></div>
 
+  </section>
   <section class="community-panel" id="communityHelpPanel" data-community-panel="help" hidden>
     <div class="community-panel-head"><div><h3>Neighbourhood Help & Requests</h3><p>Ask neighbours for help or offer your skills and support within your neighbourhood.</p></div><button type="button" id="refreshCommunityHelp">Refresh</button></div>
     <form class="community-create-form" id="communityHelpForm">
@@ -1203,7 +1205,23 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
     </form>
     <div class="community-card-list" id="communityHelpList" aria-live="polite"><div class="home-feed-empty">Loading neighbourhood help posts...</div></div>
   </section>
+
+  <section class="community-panel" id="communityLostFoundPanel" data-community-panel="lostfound" hidden>
+    <div class="community-panel-head"><div><h3>Neighbourhood Lost & Found</h3><p>Post about an item you lost or found. Keep personal details and document numbers private.</p></div><button type="button" id="refreshCommunityLostFound">Refresh</button></div>
+    <form class="community-create-form" id="communityLostFoundForm">
+      <h4>Create a lost or found notice</h4>
+      <label for="communityLostFoundType">Notice type</label><select id="communityLostFoundType"><option value="lost">I lost an item</option><option value="found">I found an item</option></select>
+      <label for="communityLostFoundCategory">Item category</label><select id="communityLostFoundCategory"><option value="phones_and_electronics">Phones and electronics</option><option value="bags_and_wallets">Bags and wallets</option><option value="keys">Keys</option><option value="documents">Documents</option><option value="clothing">Clothing</option><option value="jewellery">Jewellery</option><option value="pets">Pets</option><option value="other">Other</option></select>
+      <label for="communityLostFoundName">Item name</label><input id="communityLostFoundName" maxlength="120" required placeholder="Example: black backpack">
+      <label for="communityLostFoundDate">Date lost or found</label><input id="communityLostFoundDate" type="date" required>
+      <label for="communityLostFoundLocation">Where was it lost or found?</label><input id="communityLostFoundLocation" maxlength="180" required placeholder="Area, street or nearby landmark">
+      <label for="communityLostFoundDescription">Description</label><textarea id="communityLostFoundDescription" rows="4" maxlength="2500" required placeholder="Describe the item without posting serial numbers, account details or private document information."></textarea>
+      <button type="submit" id="submitCommunityLostFound">Publish notice</button><p id="communityLostFoundMessage" role="status" aria-live="polite"></p>
+    </form>
+    <div id="communityLostFoundReports" class="community-card-list" hidden><h4>Lost & Found reports for review</h4><div id="communityLostFoundReportList"></div></div>
+    <div class="community-card-list" id="communityLostFoundList" aria-live="polite"><div class="home-feed-empty">Loading lost and found notices...</div></div>
   </section>
+ 
 </section>
     <section class="page-panel" id="page-chat">
 <div class="section-head"><button type="button" id="closeChatPage" class="chat-page-close" aria-label="Go back">←</button><div></div><div class="chat-screen-title">Chat room</div><div class="public-chat-online" id="publicChatOnlineCount">● Online <strong>87</strong></div></div>
@@ -2523,7 +2541,7 @@ function communityIsAdmin(){
   return ["owner","admin"].includes(String(communityFeatureState.role||"").toLowerCase());
 }
 function communitySetTab(tab){
-  if(!["feed","groups","events","news","safety","recommendations","help"].includes(tab))return;
+  if(!["feed","groups","events","news","safety","recommendations","help","lostfound"].includes(tab))return;
   communityFeatureState.tab=tab;
   document.querySelectorAll("[data-community-tab]").forEach(button=>{
     const selected=button.dataset.communityTab===tab;
@@ -2542,6 +2560,7 @@ function communitySetTab(tab){
   if(tab==="safety")loadCommunitySafetyAlerts();
   if(tab==="recommendations")loadCommunityRecommendations();
   if(tab==="help")loadCommunityHelpPosts();
+  if(tab==="lostfound")loadCommunityLostFound();
 }
 function communityFormatDate(value){
   const date=new Date(value);
@@ -3080,6 +3099,154 @@ async function loadCommunityHelpPosts(){
   });
 }
 
+
+async function submitCommunityLostFound(event){
+  event.preventDefault();
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area){communityMessage("communityLostFoundMessage","Add your neighbourhood to your profile before posting.");return;}
+  const itemName=document.getElementById("communityLostFoundName").value.trim();
+  const description=document.getElementById("communityLostFoundDescription").value.trim();
+  const location=document.getElementById("communityLostFoundLocation").value.trim();
+  const incidentDate=document.getElementById("communityLostFoundDate").value;
+  if(itemName.length<3||description.length<20||location.length<2||!incidentDate){
+    communityMessage("communityLostFoundMessage","Complete the item name, date, location and description.");return;
+  }
+  const button=document.getElementById("submitCommunityLostFound");
+  button.disabled=true;button.textContent="Publishing...";
+  const result=await supabaseClient.from("neighbourhood_lost_found_items").insert({
+    neighbourhood:area,
+    item_type:document.getElementById("communityLostFoundType").value,
+    category:document.getElementById("communityLostFoundCategory").value,
+    item_name:itemName,description,location_description:location,
+    incident_date:incidentDate,created_by:communityFeatureState.userId
+  });
+  if(result.error){
+    communityMessage("communityLostFoundMessage",result.error.message||"Your notice could not be published.");
+    button.disabled=false;button.textContent="Publish notice";return;
+  }
+  document.getElementById("communityLostFoundForm").reset();
+  communityMessage("communityLostFoundMessage","Your notice has been published for your neighbourhood.");
+  button.disabled=false;button.textContent="Publish notice";
+  await loadCommunityLostFound();
+}
+async function updateCommunityLostFound(item,status){
+  const update={status,updated_at:new Date().toISOString()};
+  if(status==="reunited"||status==="closed")update.resolved_at=new Date().toISOString();
+  if(communityIsAdmin()){
+    update.moderated_by=communityFeatureState.userId;
+    update.moderated_at=new Date().toISOString();
+    update.moderation_note=window.prompt("Optional moderation note:","")||null;
+  }
+  const result=await supabaseClient.from("neighbourhood_lost_found_items").update(update)
+    .eq("id",item.id).eq("status","open").select("id");
+  if(result.error||!result.data||!result.data.length){
+    communityMessage("communityLostFoundMessage","Could not update this notice. Refresh and try again.");return;
+  }
+  communityMessage("communityLostFoundMessage",status==="hidden"?"Notice hidden by moderation.":"Notice status updated.");
+  await loadCommunityLostFound();
+}
+async function submitCommunityLostFoundReport(item,reason,details,button,message){
+  button.disabled=true;
+  const result=await supabaseClient.from("neighbourhood_lost_found_reports").insert({
+    listing_id:item.id,reported_by:communityFeatureState.userId,reason,details:details||null
+  });
+  if(result.error){
+    message.textContent=result.code==="23505"?"You have already reported this notice.":"Report could not be submitted. Please try again.";
+    button.disabled=false;return;
+  }
+  message.textContent="Report submitted for administrator review.";
+  button.textContent="Reported";
+}
+async function reviewCommunityLostFoundReport(report,status){
+  const note=window.prompt("Optional review note:","")||null;
+  const result=await supabaseClient.from("neighbourhood_lost_found_reports").update({
+    status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note
+  }).eq("id",report.id).eq("status","pending").select("id");
+  if(result.error||!result.data||!result.data.length){
+    communityMessage("communityLostFoundMessage","Could not update this report. Refresh and try again.");return;
+  }
+  await loadCommunityLostFound();
+}
+async function loadCommunityLostFound(){
+  const host=document.getElementById("communityLostFoundList");
+  if(!host||!communityFeatureState.userId)return;
+  host.replaceChildren(communityNode("div","home-feed-empty","Loading lost and found notices..."));
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area&&!communityIsAdmin()){
+    host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to browse notices."));return;
+  }
+  let query=supabaseClient.from("neighbourhood_lost_found_items")
+    .select("id,neighbourhood,item_type,category,item_name,description,location_description,incident_date,status,created_by,moderation_note,created_at")
+    .order("created_at",{ascending:false}).limit(100);
+  if(!communityIsAdmin())query=query.eq("neighbourhood",area);
+  const {data,error}=await query;
+  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Lost and found notices could not be loaded. Please refresh."));return;}
+  host.replaceChildren();
+  if(!(data||[]).length)host.append(communityNode("div","home-feed-empty","There are no open lost and found notices in your neighbourhood yet."));
+  (data||[]).forEach(item=>{
+    const card=communityNode("article","community-feature-card community-lost-found-card");
+    const head=communityNode("div","community-feature-card-head");
+    head.append(communityNode("h4","",item.item_name),communityNode("span","community-status",
+      item.status==="open"?(item.item_type==="lost"?"Item lost":"Item found"):item.status==="reunited"?"Reunited":item.status==="closed"?"Closed":"Hidden"));
+    card.append(head);
+    card.append(communityNode("p","community-feature-meta",(item.item_type==="lost"?"Lost item":"Found item")+" · "+item.category.replace(/_/g," ")+" · "+item.neighbourhood));
+    card.append(communityNode("p","community-feature-meta","Date: "+item.incident_date+" · Location: "+item.location_description));
+    card.append(communityNode("p","community-feature-description",item.description));
+    card.append(communityNode("p","community-feature-meta","Posted: "+communityFormatDate(item.created_at)));
+    if(item.moderation_note&&communityIsAdmin())card.append(communityNode("p","community-feature-meta","Moderator note: "+item.moderation_note));
+    if(item.status==="open"&&item.created_by===communityFeatureState.userId){
+      const actions=communityNode("div","community-card-actions");
+      ["reunited","closed"].forEach(status=>{
+        const button=communityNode("button","community-action-button",status==="reunited"?"Mark as reunited":"Close notice");
+        button.type="button";button.addEventListener("click",()=>updateCommunityLostFound(item,status));actions.append(button);
+      });card.append(actions);
+    }else if(item.status==="open"&&communityFeatureState.profile&&communityFeatureState.profile.membership_status==="active"){
+      const form=communityNode("form","community-lost-found-report-form");
+      const reason=communityNode("select","");reason.setAttribute("aria-label","Report reason");
+      [["misleading","Misleading information"],["scam_or_fraud","Scam or fraud"],["personal_information","Personal information exposed"],["spam","Spam"],["other","Other"]].forEach(([v,l])=>{const o=communityNode("option","",l);o.value=v;reason.append(o);});
+      const detail=communityNode("textarea","");detail.rows=2;detail.maxLength=1500;detail.placeholder="Optional details for the administrator";
+      const button=communityNode("button","community-action-button","Report notice");button.type="submit";
+      const message=communityNode("p","community-feature-meta");message.setAttribute("role","status");
+      form.append(reason,detail,button,message);
+      form.addEventListener("submit",event=>{event.preventDefault();submitCommunityLostFoundReport(item,reason.value,detail.value.trim(),button,message);});
+      card.append(form);
+    }
+    if(item.status==="open"&&communityIsAdmin()){
+      const actions=card.querySelector(".community-card-actions")||communityNode("div","community-card-actions");
+      ["hidden","reunited","closed"].forEach(status=>{
+        const button=communityNode("button","community-action-button",status==="hidden"?"Hide notice":status==="reunited"?"Mark reunited":"Close notice");
+        button.type="button";button.addEventListener("click",()=>updateCommunityLostFound(item,status));actions.append(button);
+      });if(!actions.parentNode)card.append(actions);
+    }
+    host.append(card);
+  });
+  const reportSection=document.getElementById("communityLostFoundReports");
+  const reportHost=document.getElementById("communityLostFoundReportList");
+  if(reportSection&&reportHost&&communityIsAdmin()){
+    reportSection.hidden=false;reportHost.replaceChildren(communityNode("div","home-feed-empty","Loading reports..."));
+    const reports=await supabaseClient.from("neighbourhood_lost_found_reports")
+      .select("id,listing_id,reported_by,reason,details,status,created_at,review_note")
+      .order("created_at",{ascending:false}).limit(100);
+    if(reports.error){reportHost.replaceChildren(communityNode("div","home-feed-empty","Reports could not be loaded."));return;}
+    reportHost.replaceChildren();
+    if(!(reports.data||[]).length)reportHost.append(communityNode("div","home-feed-empty","No lost and found reports have been submitted."));
+    (reports.data||[]).forEach(report=>{
+      const card=communityNode("article","community-feature-card");
+      card.append(communityNode("strong","",report.reason.replace(/_/g," ")+" · "+report.status));
+      card.append(communityNode("p","community-feature-description",report.details||"No extra details supplied."));
+      card.append(communityNode("p","community-feature-meta","Submitted: "+communityFormatDate(report.created_at)));
+      if(report.status==="pending"){
+        const actions=communityNode("div","community-card-actions");
+        [["reviewed","Mark reviewed"],["action_taken","Action taken"],["dismissed","Dismiss"]].forEach(([status,label])=>{
+          const button=communityNode("button","community-action-button",label);button.type="button";
+          button.addEventListener("click",()=>reviewCommunityLostFoundReport(report,status));actions.append(button);
+        });card.append(actions);
+      }
+      reportHost.append(card);
+    });
+  }else if(reportSection){reportSection.hidden=true;}
+}
+
 function initCommunityFeatures(userId,profile){
   communityFeatureState={userId,profile:profile||null,role:String(profile&&profile.role||"member").toLowerCase(),tab:"feed",groups:[],events:[],groupMemberships:new Set(),eventRsvps:new Set(),selectedGroup:null};
   ensureCommunityModerationDashboard();
@@ -3092,8 +3259,12 @@ function initCommunityFeatures(userId,profile){
   document.getElementById("refreshCommunityRecommendations").addEventListener("click",loadCommunityRecommendations);
   document.getElementById("refreshCommunityHelp").addEventListener("click",loadCommunityHelpPosts);
   document.getElementById("communityHelpForm").addEventListener("submit",submitCommunityHelpPost);
+  document.getElementById("refreshCommunityLostFound").addEventListener("click",loadCommunityLostFound);
+  document.getElementById("communityLostFoundForm").addEventListener("submit",submitCommunityLostFound);
   document.getElementById("communityRecommendationForm").addEventListener("submit",submitCommunityRecommendation);
   document.getElementById("communityNewsForm").addEventListener("submit",submitCommunityNews);
+  document.getElementById("refreshCommunityLostFound").addEventListener("click",loadCommunityLostFound);
+  document.getElementById("communityLostFoundForm").addEventListener("submit",submitCommunityLostFound);
   document.getElementById("communitySafetyForm").addEventListener("submit",submitCommunitySafetyAlert);
   document.getElementById("communityGroupForm").addEventListener("submit",async event=>{
     event.preventDefault();
