@@ -1053,7 +1053,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
      <section class="marketplace-section" aria-label="Marketplace">
        <div class="marketplace-head"><div><h2>Marketplace</h2><p>Approved adverts from members around your community.</p></div><button type="button" id="openMarketplaceForm">+ Sell</button></div><p id="marketplaceRoleDiagnostic" class="chat-muted" role="status" aria-live="polite"></p>
        <div class="marketplace-seller-row" id="marketplaceSellerRow"><p class="chat-muted">Loading approved sellers...</p></div>
-       <div class="marketplace-filter"><label for="marketplaceTypeFilter">Show</label><select id="marketplaceTypeFilter"><option value="all">All adverts</option><option value="product">Products</option><option value="service">Services</option><option value="job">Jobs</option><option value="property">Properties</option></select></div>
+       <div class="marketplace-filter"><label for="marketplaceTypeFilter">Advert type</label><select id="marketplaceTypeFilter"><option value="all">All adverts</option><option value="product">Products</option><option value="service">Services</option><option value="job">Jobs</option><option value="property">Properties</option></select><label for="marketplaceAreaFilter">Seller location</label><select id="marketplaceAreaFilter"><option value="all">All neighbourhoods</option><option value="nearby">My neighbourhood</option></select></div><p id="marketplaceFilterMessage" class="chat-muted" role="status" aria-live="polite"></p>
        <div class="marketplace-grid" id="marketplaceAdList"><p class="chat-muted">Loading approved adverts...</p></div>
        <div class="marketplace-form-panel" id="marketplaceFormPanel" hidden>
          <div class="marketplace-form-head"><strong>Submit an advert</strong><button type="button" id="closeMarketplaceForm" aria-label="Close">×</button></div>
@@ -1459,7 +1459,7 @@ async function loadMarketplace(){
    const sellers=new Map();ads.forEach(ad=>{if(!sellers.has(ad.seller_id))sellers.set(ad.seller_id,ad);});
    sellers.forEach(ad=>{const item=mpNode("button","marketplace-seller");item.type="button";item.append(mpNode("span","marketplace-seller-avatar",initials(ad.seller_name||ad.seller_username)),mpNode("span","",ad.seller_name||("@"+ad.seller_username)));item.addEventListener("click",()=>document.getElementById("marketplaceAdList").scrollIntoView({behavior:"smooth",block:"start"}));sellersHost.append(item);});
    ads.forEach(ad=>{
-    const card=mpNode("article","marketplace-ad-card");card.dataset.category=String(ad.category||"").toLowerCase();card.append(mpNode("div","marketplace-ad-meta",mpCategory(ad.category)+" · "+(ad.seller_neighbourhood||"Neighbourhood not listed")),mpNode("h3","",ad.title),mpNode("p","",ad.description));
+    const card=mpNode("article","marketplace-ad-card");card.dataset.category=String(ad.category||"").toLowerCase();card.dataset.neighbourhood=String(ad.seller_neighbourhood||"").trim().toLowerCase();card.append(mpNode("div","marketplace-ad-meta",mpCategory(ad.category)+" · "+(ad.seller_neighbourhood||"Neighbourhood not listed")),mpNode("h3","",ad.title),mpNode("p","",ad.description));
     if(ad.price_text)card.append(mpNode("div","marketplace-ad-price",ad.price_text));
     card.append(mpNode("small","",ad.seller_name+" · @"+ad.seller_username));
     const btn=mpNode("button","","Enquire");btn.type="button";
@@ -1490,7 +1490,10 @@ async function initMarketplace(role,profileLoadStatus){
  document.getElementById("openMarketplaceForm").addEventListener("click",()=>{document.getElementById("marketplaceFormPanel").hidden=false;});
  document.getElementById("closeMarketplaceForm").addEventListener("click",()=>{document.getElementById("marketplaceFormPanel").hidden=true;});
  const typeFilter=document.getElementById("marketplaceTypeFilter");
- if(typeFilter)typeFilter.addEventListener("change",()=>{const selected=typeFilter.value;document.querySelectorAll("#marketplaceAdList .marketplace-ad-card").forEach(card=>{card.hidden=selected!=="all"&&card.dataset.category!==selected;});});
+ const areaFilter=document.getElementById("marketplaceAreaFilter");
+ const applyMarketplaceFilters=()=>{const selectedType=typeFilter?typeFilter.value:"all";const selectedArea=areaFilter?areaFilter.value:"all";const ownArea=String(homeFeedOwnProfile&&homeFeedOwnProfile.neighbourhood||"").trim().toLowerCase();const message=document.getElementById("marketplaceFilterMessage");if(message)message.textContent=selectedArea==="nearby"&&!ownArea?"Add your neighbourhood to your profile to filter sellers by your area.":"";document.querySelectorAll("#marketplaceAdList .marketplace-ad-card").forEach(card=>{const typeMatches=selectedType==="all"||card.dataset.category===selectedType;const areaMatches=selectedArea==="all"||(!!ownArea&&card.dataset.neighbourhood===ownArea);card.hidden=!(typeMatches&&areaMatches);});};
+ if(typeFilter)typeFilter.addEventListener("change",applyMarketplaceFilters);
+ if(areaFilter)areaFilter.addEventListener("change",applyMarketplaceFilters);
  await loadMarketplace();
 }
 
