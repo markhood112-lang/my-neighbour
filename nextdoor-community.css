@@ -1309,3 +1309,51 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 #privateChatSection .chat-presence-status{display:block;margin-top:4px;color:#a8a8b2;font-size:10px;line-height:1.4}
 #privateChatSection .chat-contact-presence.online,
 #privateChatSection .chat-presence-status.online{color:#b9d9bd}
+
+/* Homepage layout: keep the community feed primary and stack discovery panels in the right rail. */
+@media(min-width:761px){
+  #page-home{
+    grid-template-columns:minmax(0,1fr) minmax(280px,320px);
+    grid-auto-flow:row;
+  }
+  #page-home>.welcome,
+  #page-home>.status-card{grid-column:1/-1}
+  #page-home>#homeFeedSection{
+    grid-column:1!important;
+    grid-row:3 / span 8!important;
+    min-width:0;
+  }
+  #page-home>.marketplace-section{
+    grid-column:2!important;
+    grid-row:3 / span 2!important;
+    align-self:start;
+    position:sticky;
+    top:88px;
+  }
+  #page-home>.section:not(:has(.gchat)){
+    grid-column:2!important;
+    grid-row:auto;
+    min-width:0;
+  }
+}
+@media(max-width:760px){
+  #page-home{
+    display:flex!important;
+    flex-direction:column;
+    gap:12px;
+  }
+  #page-home>.welcome{order:0}
+  #page-home>.status-card{order:1}
+  #page-home>#homeFeedSection{order:2}
+  #page-home>.marketplace-section{order:3}
+  #page-home>.section:not(:has(.gchat)){order:4}
+  #page-home>.welcome,
+  #page-home>.status-card,
+  #page-home>#homeFeedSection,
+  #page-home>.marketplace-section,
+  #page-home>.section:not(:has(.gchat)){
+    width:100%!important;
+    position:static;
+  }
+}
+
