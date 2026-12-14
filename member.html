@@ -1665,7 +1665,7 @@ async function openPrivateConversation(conversationId){
   privateChatState.messages=messages||[];
   let html='<div class="chat-conversation-head"><strong>'+chatEscape(chatDisplayName(item))+'</strong><small>@'+chatEscape(item.other_username)+' · '+chatEscape(item.other_neighbourhood||"Neighbourhood not listed")+'</small>';
   const presenceLabel=chatPresenceLabel(item);
-  if(presenceLabel)html+='<small class="chat-presence-status">'+chatEscape(presenceLabel)+'</small>';
+  if(presenceLabel)html+='<small class="chat-presence-status'+(item.other_is_online?' online':'')+'">'+chatEscape(presenceLabel)+'</small>';
   html+='</div>';
   if(item.conversation_status==="pending"&&!item.requested_by_me){
     html+='<div class="chat-request-actions"><button class="chat-accept" id="chatAcceptRequest">Accept request</button><button class="chat-reject" id="chatRejectRequest">Reject</button></div>';
