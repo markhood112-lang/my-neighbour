@@ -4232,13 +4232,13 @@ function renderUniversalSearchViewed(){
 }
 function saveUniversalSearchItem(item){
  const saved=getUniversalSearchStoredList(UNIVERSAL_SEARCH_SAVED_KEY).filter(x=>universalSearchItemKey(x)!==universalSearchItemKey(item));
- saved.unshift({table:item.table,id:item.id,category:item.category,label:item.label,title:item.title,description:item.description});
+ saved.unshift({table:item.table,id:item.id,category:item.category,label:item.label,title:item.title,description:item.description,rawDescription:item.rawDescription,listingName:item.listingName,listingType:item.listingType,listingPurpose:item.listingPurpose,neighbourhood:item.neighbourhood,town:item.town,priceNgn:item.priceNgn,salaryMinNgn:item.salaryMinNgn,salaryMaxNgn:item.salaryMaxNgn,rewardNgn:item.rewardNgn});
  try{localStorage.setItem(UNIVERSAL_SEARCH_SAVED_KEY,JSON.stringify(saved.slice(0,20)));}catch(error){}
  renderUniversalSearchSaved();
 }
 function recordUniversalViewed(item){
  const viewed=getUniversalSearchStoredList(UNIVERSAL_SEARCH_VIEWED_KEY).filter(x=>universalSearchItemKey(x)!==universalSearchItemKey(item));
- viewed.unshift({table:item.table,id:item.id,category:item.category,label:item.label,title:item.title,description:item.description});
+ viewed.unshift({table:item.table,id:item.id,category:item.category,label:item.label,title:item.title,description:item.description,rawDescription:item.rawDescription,listingName:item.listingName,listingType:item.listingType,listingPurpose:item.listingPurpose,neighbourhood:item.neighbourhood,town:item.town,priceNgn:item.priceNgn,salaryMinNgn:item.salaryMinNgn,salaryMaxNgn:item.salaryMaxNgn,rewardNgn:item.rewardNgn});
  try{localStorage.setItem(UNIVERSAL_SEARCH_VIEWED_KEY,JSON.stringify(viewed.slice(0,10)));}catch(error){}
  renderUniversalSearchViewed();
 }
@@ -4348,7 +4348,38 @@ async function showUniversalListingDetails(item){
  const dialog=universalSearchNode("div","universal-listing-detail-dialog");dialog.id="universalListingDetailDialog";
  const panel=universalSearchNode("div","universal-listing-detail-panel");
  const close=universalSearchNode("button","universal-listing-detail-close","Close");close.type="button";close.addEventListener("click",()=>dialog.remove());
- panel.append(close,universalSearchNode("span","universal-search-result-type",item.label||"Community listing"),universalSearchNode("h2","",item.title||"Listing"),universalSearchNode("p","",item.description||"No additional description."));
+ panel.append(close,universalSearchNode("span","universal-search-result-type",item.label||"Community listing"),universalSearchNode("h2","",item.title||"Listing"));
+ const details=universalSearchNode("div","universal-listing-detail-meta");
+ const addDetail=(label,value)=>{
+  if(value===null||value===undefined||String(value).trim()==="")return;
+  const row=universalSearchNode("div","universal-listing-detail-meta-row");
+  row.append(universalSearchNode("span","universal-listing-detail-meta-label",label),universalSearchNode("strong","universal-listing-detail-meta-value",String(value)));
+  details.append(row);
+ };
+ const typeLabels={
+  full_time:"Full-time",part_time:"Part-time",contract:"Contract",temporary:"Temporary",
+  internship:"Internship",apprenticeship:"Apprenticeship",land:"Land",house:"House",flat:"Flat",
+  room:"Room",commercial:"Commercial",other:"Other",school:"School",training:"Training",
+  course:"Course",tutoring:"Tutoring",skills:"Skills",car:"Car",motorcycle:"Motorcycle",
+  commercial_vehicle:"Commercial vehicle",spare_part:"Spare part"
+ };
+ const displayType=value=>typeLabels[String(value)]||String(value||"").replace(/_/g," ").replace(/\b\w/g,char=>char.toUpperCase());
+ addDetail(item.table==="community_business_listings"?"Business category":item.table==="community_education_listings"?"Education type":item.table==="community_job_listings"?"Employment type":item.table==="community_property_listings"?"Property type":item.table==="community_vehicle_listings"?"Vehicle type":"Task type",item.listingType?displayType(item.listingType):"");
+ if(item.listingPurpose)addDetail("Listing purpose",displayType(item.listingPurpose));
+ if(item.listingName)addDetail(item.table==="community_business_listings"?"Business name":"Institution name",item.listingName);
+ addDetail("Neighbourhood",item.neighbourhood);
+ addDetail("Town / community",item.town);
+ const money=value=>value===null||value===undefined||value===""||!Number.isFinite(Number(value))?"":"₦"+Number(value).toLocaleString("en-NG");
+ if(item.table==="community_job_listings"){
+  const min=money(item.salaryMinNgn),max=money(item.salaryMaxNgn);
+  addDetail("Salary",min&&max?min+" – "+max:min?( "From "+min):max);
+ }else if(item.table==="community_task_listings"){
+  addDetail("Task reward",money(item.rewardNgn));
+ }else{
+  addDetail("Price",money(item.priceNgn));
+ }
+ if(details.childElementCount)panel.append(details);
+ panel.append(universalSearchNode("h3","universal-listing-detail-description-heading","Description"),universalSearchNode("p","universal-listing-detail-description",item.rawDescription||item.description||"No additional description."));
  dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.remove();});
  dialog.append(panel);document.body.append(dialog);
 }
@@ -4424,8 +4455,14 @@ async function runUniversalSearch(term){
   const rows=error?[]:(data||[]).filter(row=>universalSearchWithinDate(row,source)&&universalSearchPriceMatches(row,source)&&universalSearchWithinNearMe(row,source));
   return {source,error,items:rows.map(row=>({
    table:source.table,category:source.category,label:source.label,
-   title:row.title||row.name||row.item_name||row.business_name||"Community result",
+   title:row.title||row.name||row.item_name||row.business_name||row.institution_name||"Community result",
    description:[row.description||row.content||row.body||row.recommendation||row.location_description||row.venue||"",row.price_text||((row.price_ngn!==undefined&&row.price_ngn!==null)?"₦"+Number(row.price_ngn).toLocaleString("en-NG"):""),(row.salary_min_ngn!==undefined&&row.salary_min_ngn!==null?"From ₦"+Number(row.salary_min_ngn).toLocaleString("en-NG"):""),(row.reward_ngn!==undefined&&row.reward_ngn!==null?"Reward ₦"+Number(row.reward_ngn).toLocaleString("en-NG"):""),row.neighbourhood,row.town].filter(Boolean).join(" · "),
+   rawDescription:row.description||row.content||row.body||row.recommendation||row.location_description||row.venue||"",
+   listingName:row.business_name||row.institution_name||"",
+   listingType:row.employment_type||row.property_type||row.business_category||row.education_type||row.vehicle_type||row.task_type||"",
+   listingPurpose:row.listing_type||"",
+   neighbourhood:row.neighbourhood||"",town:row.town||"",
+   priceNgn:row.price_ngn??null,salaryMinNgn:row.salary_min_ngn??null,salaryMaxNgn:row.salary_max_ngn??null,rewardNgn:row.reward_ngn??null,
    subtitle:row.neighbourhood||row.town||row.category||"",id:row.id,authorId:row.author_id
   }))};
  });
