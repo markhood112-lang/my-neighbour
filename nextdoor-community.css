@@ -1020,3 +1020,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .universal-search-viewed-items{display:flex;flex-wrap:wrap;gap:6px}
 .universal-search-viewed-chip{max-width:100%;padding:6px 9px;background:#202026;border:1px solid #383840;border-radius:20px;color:#ddd;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 @media(max-width:560px){.universal-search-result-row{gap:5px}.universal-search-save-button{min-width:48px;padding:7px}}
+
+/* Highlight the exact item opened from Universal Search. */
+.universal-search-target{
+  outline:2px solid var(--mn-accent)!important;
+  outline-offset:3px;
+  box-shadow:0 0 0 5px rgba(215,25,32,.16)!important;
+  transition:outline-color .2s ease,box-shadow .2s ease;
+}
