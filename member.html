@@ -1623,7 +1623,7 @@ async function openPrivateConversation(conversationId){
     const bubble=document.createElement("div");bubble.className="chat-bubble"+(msg.sender_id===privateChatState.userId?" mine":"");
     const body=document.createElement("p");body.textContent=msg.body;
     const meta=document.createElement("small");
-    meta.textContent=(msg.is_free_message?"Free message":(msg.coin_cost+" coins"))+" · "+new Date(msg.created_at).toLocaleString();
+    meta.textContent=new Date(msg.created_at).toLocaleString();
     bubble.append(body,meta);messagesBox.append(bubble);
   });
   messagesBox.scrollTop=messagesBox.scrollHeight;
