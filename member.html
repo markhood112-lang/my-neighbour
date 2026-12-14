@@ -1113,7 +1113,43 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
       <button class="category" data-category="Auctions & Local Deals"><span class="emoji">🏷️</span><strong>Auctions & Local Deals</strong><small>Deals and auctions</small></button>
       <button class="category" data-category="Professional Services"><span class="emoji">🧰</span><strong>Professional Services</strong><small>Local service providers</small></button>
     </div></section>
-    <section class="page-panel" id="page-community"><div class="section-head"><div><h2>Community</h2><p>Updates and conversations shared by MY Neighbour members.</p></div><button type="button" id="refreshCommunityFeed">Refresh</button></div><div class="home-feed-list" id="communityFeedList" aria-live="polite"><div class="home-feed-empty">Loading community posts...</div></div></section>
+    <section class="page-panel" id="page-community">
+  <div class="section-head community-page-head"><div><h2>Community</h2><p>Local groups, neighbourhood events and updates from your area.</p></div></div>
+  <div class="community-tabs" role="tablist" aria-label="Community sections">
+    <button type="button" class="active" data-community-tab="feed" role="tab" aria-selected="true">Neighbourhood Feed</button>
+    <button type="button" data-community-tab="groups" role="tab" aria-selected="false">Groups</button>
+    <button type="button" data-community-tab="events" role="tab" aria-selected="false">Events</button>
+  </div>
+  <section class="community-panel active" id="communityFeedPanel" data-community-panel="feed">
+    <div class="community-panel-head"><div><h3>Neighbourhood updates</h3><p>Posts shared by members of MY Neighbour.</p></div><button type="button" id="refreshCommunityFeed">Refresh</button></div>
+    <div class="home-feed-list" id="communityFeedList" aria-live="polite"><div class="home-feed-empty">Loading community posts...</div></div>
+  </section>
+  <section class="community-panel" id="communityGroupsPanel" data-community-panel="groups" hidden>
+    <div class="community-panel-head"><div><h3>Neighbourhood Groups</h3><p>Find people with shared interests and activities in your area.</p></div><button type="button" id="refreshCommunityGroups">Refresh</button></div>
+    <form class="community-create-form" id="communityGroupForm">
+      <h4>Create a group</h4>
+      <label for="communityGroupName">Group name</label><input id="communityGroupName" maxlength="80" required placeholder="e.g. Sapele Gardeners">
+      <label for="communityGroupCategory">Category</label><select id="communityGroupCategory"><option>General</option><option>Agriculture</option><option>Business</option><option>Parents &amp; Family</option><option>Sports &amp; Fitness</option><option>Faith &amp; Fellowship</option><option>Skills &amp; Learning</option><option>Neighbourhood Safety</option><option>Social</option></select>
+      <label for="communityGroupDescription">Description</label><textarea id="communityGroupDescription" rows="3" maxlength="2000" placeholder="What is this group about?"></textarea>
+      <button type="submit" id="submitCommunityGroup">Submit group for approval</button><p id="communityGroupMessage" role="status" aria-live="polite"></p>
+    </form>
+    <div class="community-card-list" id="communityGroupList" aria-live="polite"><div class="home-feed-empty">Loading neighbourhood groups...</div></div>
+  </section>
+  <section class="community-panel" id="communityEventsPanel" data-community-panel="events" hidden>
+    <div class="community-panel-head"><div><h3>Community Events</h3><p>Discover meetings, training, clean-ups and activities near you.</p></div><button type="button" id="refreshCommunityEvents">Refresh</button></div>
+    <form class="community-create-form" id="communityEventForm">
+      <h4>Create an event</h4>
+      <label for="communityEventTitle">Event title</label><input id="communityEventTitle" maxlength="120" required placeholder="e.g. Community clean-up day">
+      <label for="communityEventType">Event type</label><select id="communityEventType"><option value="community">Community</option><option value="meeting">Meeting</option><option value="market">Market</option><option value="clean_up">Clean-up</option><option value="safety">Safety</option><option value="training">Training</option><option value="social">Social</option><option value="other">Other</option></select>
+      <label for="communityEventDescription">Description</label><textarea id="communityEventDescription" rows="3" maxlength="4000" placeholder="Share event details..."></textarea>
+      <label for="communityEventVenue">Venue</label><input id="communityEventVenue" maxlength="180" required placeholder="Where will it take place?">
+      <div class="community-event-dates"><div><label for="communityEventStart">Starts</label><input id="communityEventStart" type="datetime-local" required></div><div><label for="communityEventEnd">Ends (optional)</label><input id="communityEventEnd" type="datetime-local"></div></div>
+      <label for="communityEventCapacity">Attendance limit (optional)</label><input id="communityEventCapacity" type="number" min="1" step="1" placeholder="Leave blank for no limit">
+      <button type="submit" id="submitCommunityEvent">Submit event for approval</button><p id="communityEventMessage" role="status" aria-live="polite"></p>
+    </form>
+    <div class="community-card-list" id="communityEventList" aria-live="polite"><div class="home-feed-empty">Loading community events...</div></div>
+  </section>
+</section>
     <section class="page-panel" id="page-chat">
 <div class="section-head"><button type="button" id="closeChatPage" class="chat-page-close" aria-label="Go back">←</button><div></div><div class="chat-screen-title">Chat room</div><div class="public-chat-online" id="publicChatOnlineCount">● Online <strong>87</strong></div></div>
 <div class="chat-mode-tabs"><button type="button" class="active" id="publicChatTab">Public Rooms</button><button type="button" id="privateChatTab">Private Chat</button></div>
@@ -2416,6 +2452,213 @@ function initHomeFeed(userId,profile,meta){
   loadHomeFeed();
 }
 
+
+let communityFeatureState={userId:null,profile:null,role:"member",tab:"feed",groups:[],events:[],groupMemberships:new Set(),eventRsvps:new Set()};
+function communityNode(tag,className,text){
+  const node=document.createElement(tag);
+  if(className)node.className=className;
+  if(text!==undefined)node.textContent=text;
+  return node;
+}
+function communityMessage(id,message){
+  const node=document.getElementById(id);
+  if(node)node.textContent=message;
+}
+function communityIsAdmin(){
+  return ["owner","admin"].includes(String(communityFeatureState.role||"").toLowerCase());
+}
+function communitySetTab(tab){
+  if(!["feed","groups","events"].includes(tab))return;
+  communityFeatureState.tab=tab;
+  document.querySelectorAll("[data-community-tab]").forEach(button=>{
+    const selected=button.dataset.communityTab===tab;
+    button.classList.toggle("active",selected);
+    button.setAttribute("aria-selected",String(selected));
+  });
+  document.querySelectorAll("[data-community-panel]").forEach(panel=>{
+    const selected=panel.dataset.communityPanel===tab;
+    panel.hidden=!selected;
+    panel.classList.toggle("active",selected);
+  });
+  if(tab==="feed")loadHomeFeed({listId:"communityFeedList"});
+  if(tab==="groups")loadCommunityGroups();
+  if(tab==="events")loadCommunityEvents();
+}
+function communityFormatDate(value){
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?"Date to be confirmed":date.toLocaleString([], {dateStyle:"medium",timeStyle:"short"});
+}
+async function loadCommunityGroups(){
+  const host=document.getElementById("communityGroupList");
+  if(!host||!communityFeatureState.userId)return;
+  host.replaceChildren(communityNode("div","home-feed-empty","Loading neighbourhood groups..."));
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile before browsing local groups."));return;}
+  let query=supabaseClient.from("neighbourhood_groups").select("id,name,description,category,neighbourhood,created_by,status,created_at").eq("neighbourhood",area).order("created_at",{ascending:false}).limit(50);
+  const {data,error}=await query;
+  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Groups could not be loaded. Please refresh and try again."));return;}
+  communityFeatureState.groups=data||[];
+  const ids=communityFeatureState.groups.map(group=>group.id);
+  communityFeatureState.groupMemberships=new Set();
+  if(ids.length){
+    const memberships=await supabaseClient.from("neighbourhood_group_members").select("group_id").eq("user_id",communityFeatureState.userId).in("group_id",ids);
+    if(!memberships.error)(memberships.data||[]).forEach(row=>communityFeatureState.groupMemberships.add(row.group_id));
+  }
+  host.replaceChildren();
+  if(!communityFeatureState.groups.length){host.append(communityNode("div","home-feed-empty","No groups have been approved in your neighbourhood yet. You can submit the first one for review."));return;}
+  communityFeatureState.groups.forEach(group=>{
+    const card=communityNode("article","community-feature-card");
+    const head=communityNode("div","community-feature-card-head");
+    const title=communityNode("h4","",group.name);
+    const status=communityNode("span","community-status",group.status==="active"?"Active":"Awaiting approval");
+    head.append(title,status);card.append(head);
+    card.append(communityNode("p","community-feature-meta",group.category+" · "+group.neighbourhood));
+    if(group.description)card.append(communityNode("p","community-feature-description",group.description));
+    const actions=communityNode("div","community-card-actions");
+    if(group.status==="active"){
+      const joined=communityFeatureState.groupMemberships.has(group.id);
+      const button=communityNode("button","community-action-button",joined?"Leave group":"Join group");
+      button.type="button";
+      button.addEventListener("click",async()=>{
+        button.disabled=true;
+        if(joined){
+          const result=await supabaseClient.from("neighbourhood_group_members").delete().eq("group_id",group.id).eq("user_id",communityFeatureState.userId);
+          if(result.error){communityMessage("communityGroupMessage","Could not leave this group. Please try again.");button.disabled=false;return;}
+        }else{
+          const result=await supabaseClient.from("neighbourhood_group_members").insert({group_id:group.id,user_id:communityFeatureState.userId,member_role:"member"});
+          if(result.error){communityMessage("communityGroupMessage",result.error.message||"Could not join this group.");button.disabled=false;return;}
+        }
+        communityMessage("communityGroupMessage",joined?"You have left the group.":"You have joined the group.");
+        await loadCommunityGroups();
+      });
+      actions.append(button);
+    }
+    if(communityIsAdmin()&&group.status==="pending"){
+      const approve=communityNode("button","community-action-button primary","Approve group");approve.type="button";
+      approve.addEventListener("click",async()=>{
+        approve.disabled=true;
+        const result=await supabaseClient.from("neighbourhood_groups").update({status:"active"}).eq("id",group.id).select("id");
+        if(result.error||!result.data||!result.data.length){communityMessage("communityGroupMessage","Could not approve this group.");approve.disabled=false;return;}
+        communityMessage("communityGroupMessage","Group approved.");await loadCommunityGroups();
+      });
+      actions.append(approve);
+    }
+    if(actions.childNodes.length)card.append(actions);
+    host.append(card);
+  });
+}
+async function loadCommunityEvents(){
+  const host=document.getElementById("communityEventList");
+  if(!host||!communityFeatureState.userId)return;
+  host.replaceChildren(communityNode("div","home-feed-empty","Loading community events..."));
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile before browsing local events."));return;}
+  const {data,error}=await supabaseClient.from("community_events").select("id,title,description,event_type,neighbourhood,venue,starts_at,ends_at,capacity,created_by,status").eq("neighbourhood",area).order("starts_at",{ascending:true}).limit(50);
+  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Events could not be loaded. Please refresh and try again."));return;}
+  communityFeatureState.events=data||[];
+  const ids=communityFeatureState.events.map(event=>event.id);
+  communityFeatureState.eventRsvps=new Set();
+  if(ids.length){
+    const rsvps=await supabaseClient.from("community_event_rsvps").select("event_id").eq("user_id",communityFeatureState.userId).in("event_id",ids);
+    if(!rsvps.error)(rsvps.data||[]).forEach(row=>communityFeatureState.eventRsvps.add(row.event_id));
+  }
+  host.replaceChildren();
+  if(!communityFeatureState.events.length){host.append(communityNode("div","home-feed-empty","No approved events are listed for your neighbourhood yet."));return;}
+  communityFeatureState.events.forEach(event=>{
+    const card=communityNode("article","community-feature-card");
+    const head=communityNode("div","community-feature-card-head");
+    head.append(communityNode("h4","",event.title),communityNode("span","community-status",event.status==="published"?"Published":"Awaiting approval"));
+    card.append(head);
+    card.append(communityNode("p","community-feature-meta",event.event_type.replace(/_/g," ")+" · "+event.neighbourhood));
+    card.append(communityNode("p","community-feature-meta","When: "+communityFormatDate(event.starts_at)+(event.ends_at?" – "+communityFormatDate(event.ends_at):"")));
+    card.append(communityNode("p","community-feature-meta","Where: "+event.venue));
+    if(event.description)card.append(communityNode("p","community-feature-description",event.description));
+    if(event.capacity)card.append(communityNode("p","community-feature-meta","Attendance limit: "+event.capacity));
+    const actions=communityNode("div","community-card-actions");
+    if(event.status==="published"){
+      if(communityFeatureState.eventRsvps.has(event.id)){
+        const cancel=communityNode("button","community-action-button","Cancel RSVP");cancel.type="button";
+        cancel.addEventListener("click",async()=>{
+          cancel.disabled=true;
+          const result=await supabaseClient.from("community_event_rsvps").delete().eq("event_id",event.id).eq("user_id",communityFeatureState.userId);
+          if(result.error){communityMessage("communityEventMessage","Could not cancel your RSVP.");cancel.disabled=false;return;}
+          communityMessage("communityEventMessage","Your RSVP has been cancelled.");await loadCommunityEvents();
+        });
+        actions.append(cancel);
+      }else{
+        ["going","interested"].forEach(response=>{
+          const button=communityNode("button","community-action-button",response==="going"?"I'm going":"Interested");button.type="button";
+          button.addEventListener("click",async()=>{
+            button.disabled=true;
+            const result=await supabaseClient.from("community_event_rsvps").insert({event_id:event.id,user_id:communityFeatureState.userId,response});
+            if(result.error){communityMessage("communityEventMessage",result.error.message||"Could not save your RSVP.");button.disabled=false;return;}
+            communityMessage("communityEventMessage",response==="going"?"Your attendance is confirmed.":"You are marked as interested.");await loadCommunityEvents();
+          });
+          actions.append(button);
+        });
+      }
+    }
+    if(communityIsAdmin()&&event.status==="pending"){
+      const approve=communityNode("button","community-action-button primary","Approve event");approve.type="button";
+      approve.addEventListener("click",async()=>{
+        approve.disabled=true;
+        const result=await supabaseClient.from("community_events").update({status:"published"}).eq("id",event.id).select("id");
+        if(result.error||!result.data||!result.data.length){communityMessage("communityEventMessage","Could not approve this event.");approve.disabled=false;return;}
+        communityMessage("communityEventMessage","Event published.");await loadCommunityEvents();
+      });
+      actions.append(approve);
+    }
+    if(actions.childNodes.length)card.append(actions);
+    host.append(card);
+  });
+}
+function initCommunityFeatures(userId,profile){
+  communityFeatureState={userId,profile:profile||null,role:String(profile&&profile.role||"member").toLowerCase(),tab:"feed",groups:[],events:[],groupMemberships:new Set(),eventRsvps:new Set()};
+  document.querySelectorAll("[data-community-tab]").forEach(button=>button.addEventListener("click",()=>communitySetTab(button.dataset.communityTab)));
+  document.getElementById("refreshCommunityFeed").addEventListener("click",()=>loadHomeFeed({listId:"communityFeedList"}));
+  document.getElementById("refreshCommunityGroups").addEventListener("click",loadCommunityGroups);
+  document.getElementById("refreshCommunityEvents").addEventListener("click",loadCommunityEvents);
+  document.getElementById("communityGroupForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button=document.getElementById("submitCommunityGroup");
+    const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+    const name=document.getElementById("communityGroupName").value.trim();
+    if(!area){communityMessage("communityGroupMessage","Add your neighbourhood to your profile before creating a group.");return;}
+    if(name.length<3){communityMessage("communityGroupMessage","Group name must be at least 3 characters.");return;}
+    button.disabled=true;button.textContent="Submitting...";
+    const result=await supabaseClient.from("neighbourhood_groups").insert({name,category:document.getElementById("communityGroupCategory").value,description:document.getElementById("communityGroupDescription").value.trim(),neighbourhood:area,created_by:communityFeatureState.userId,status:"pending"}).select("id").single();
+    if(result.error){communityMessage("communityGroupMessage",result.error.message||"Could not submit the group.");button.disabled=false;button.textContent="Submit group for approval";return;}
+    const membership=await supabaseClient.from("neighbourhood_group_members").insert({group_id:result.data.id,user_id:communityFeatureState.userId,member_role:"owner"});
+    document.getElementById("communityGroupForm").reset();
+    communityMessage("communityGroupMessage",membership.error?"Your group was submitted. Your owner membership could not be added; please contact support.":"Your group has been submitted and is waiting for administrator approval.");
+    button.disabled=false;button.textContent="Submit group for approval";await loadCommunityGroups();
+  });
+  document.getElementById("communityEventForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button=document.getElementById("submitCommunityEvent");
+    const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+    const title=document.getElementById("communityEventTitle").value.trim();
+    const venue=document.getElementById("communityEventVenue").value.trim();
+    const startValue=document.getElementById("communityEventStart").value;
+    const endValue=document.getElementById("communityEventEnd").value;
+    const startsAt=new Date(startValue);
+    const endsAt=endValue?new Date(endValue):null;
+    const capacityValue=document.getElementById("communityEventCapacity").value.trim();
+    const capacity=capacityValue?Number(capacityValue):null;
+    if(!area){communityMessage("communityEventMessage","Add your neighbourhood to your profile before creating an event.");return;}
+    if(!startValue||Number.isNaN(startsAt.getTime())||startsAt.getTime()<=Date.now()){communityMessage("communityEventMessage","Choose a future start date and time.");return;}
+    if(endsAt&&(!Number.isFinite(endsAt.getTime())||endsAt<=startsAt)){communityMessage("communityEventMessage","The end time must be later than the start time.");return;}
+    if(capacity!==null&&(!Number.isInteger(capacity)||capacity<1)){communityMessage("communityEventMessage","Attendance limit must be a whole number greater than zero.");return;}
+    button.disabled=true;button.textContent="Submitting...";
+    const payload={title,description:document.getElementById("communityEventDescription").value.trim(),event_type:document.getElementById("communityEventType").value,neighbourhood:area,venue,starts_at:startsAt.toISOString(),ends_at:endsAt?endsAt.toISOString():null,capacity,created_by:communityFeatureState.userId,status:"pending"};
+    const result=await supabaseClient.from("community_events").insert(payload);
+    if(result.error){communityMessage("communityEventMessage",result.error.message||"Could not submit the event.");button.disabled=false;button.textContent="Submit event for approval";return;}
+    document.getElementById("communityEventForm").reset();
+    communityMessage("communityEventMessage","Your event has been submitted and is waiting for administrator approval.");
+    button.disabled=false;button.textContent="Submit event for approval";await loadCommunityEvents();
+  });
+}
+
 const MEMBER_PAGES = ["home","explore","community","chat","coin-admin","notifications","profile"];
 
 const MEMBER_PAGE_STORAGE_KEY = "myNeighbourLastMemberPage";
@@ -2649,6 +2892,7 @@ restoreMemberPageFromUrl();
   }
 
   initHomeFeed(user.id,profile,meta);
+  initCommunityFeatures(user.id,profile);
 
   // Show the account status as soon as the profile request finishes.
   // Later profile, photo, or chat setup must not prevent this badge from updating.
