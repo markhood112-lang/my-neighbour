@@ -903,3 +903,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 #page-community .community-lost-found-report-form select,#page-community .community-lost-found-report-form textarea{width:100%;background:#101014;color:#f4f4f5;border:1px solid #42424b;border-radius:9px;padding:10px}
 #page-community #communityLostFoundForm button[type="submit"]{min-height:41px}
 @media(max-width:560px){#page-community .community-lost-found-card{padding:13px;border-radius:12px}}
+
+
+/* Neighbourhood polls */
+#page-community .community-poll-card{display:grid;gap:12px}
+#page-community .community-poll-question{font-size:15px;line-height:1.45;margin:0;color:#fff}
+#page-community .community-poll-vote-form{display:grid;gap:12px}
+#page-community .community-poll-options{display:grid;gap:8px}
+#page-community .community-poll-choice{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid #383838;border-radius:9px;background:#191919;color:#eee;font-size:12px;cursor:pointer}
+#page-community .community-poll-choice input{width:17px;height:17px;accent-color:#d71920;flex:0 0 auto}
+#page-community .community-poll-result{display:grid;gap:6px;margin:9px 0}
+#page-community .community-poll-result-heading{display:flex;justify-content:space-between;gap:12px;color:#eee;font-size:11px}
+#page-community .community-poll-result-heading strong{white-space:nowrap;color:#fff}
+#page-community .community-poll-result-track{height:9px;background:#343434;border-radius:20px;overflow:hidden}
+#page-community .community-poll-result-bar{display:block;height:100%;background:#d71920;border-radius:20px;min-width:0}
+#page-community .community-poll-create-form input[type="datetime-local"]{width:100%;min-height:42px;background:#101010;color:#fff;border:1px solid #444;border-radius:8px;padding:10px}
+#page-community .community-poll-create-form input:focus{outline:2px solid rgba(215,25,32,.45);border-color:#d71920}
+
