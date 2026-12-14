@@ -2099,7 +2099,7 @@ let homeFeedOwnProfile=null;
 let homeFeedMeta={};
 let exploreNeighbourhoodOnly=false;
 let exploreSelectedCategory=null;
-function updateExploreCategoryFilter(){const wrap=document.getElementById("exploreCategoryFilter");const label=document.getElementById("exploreCategoryFilterLabel");if(!wrap||!label)return;wrap.hidden=!exploreSelectedCategory;label.textContent=exploreSelectedCategory?"Showing posts in: "+exploreSelectedCategory:"";}
+function updateExploreCategoryFilter(){const wrap=document.getElementById("exploreCategoryFilter");const label=document.getElementById("exploreCategoryFilterLabel");if(wrap&&label){wrap.hidden=!exploreSelectedCategory;label.textContent=exploreSelectedCategory?"Showing posts in: "+exploreSelectedCategory:"";}document.querySelectorAll("#allCategories .category").forEach(button=>{const selected=button.dataset.category===exploreSelectedCategory;button.setAttribute("aria-pressed",String(selected));button.classList.toggle("is-selected",selected);});}
 function homeFeedInitials(value){
   return String(value||"M").trim().split(/\s+/).slice(0,2).map(part=>part.charAt(0)).join("").toUpperCase()||"M";
 }
@@ -2360,7 +2360,7 @@ function initHomeFeed(userId,profile,meta){
   const neighbourhoodToggle=document.getElementById("toggleNeighbourhoodFeed");
   if(neighbourhoodToggle)neighbourhoodToggle.addEventListener("click",()=>{exploreNeighbourhoodOnly=!exploreNeighbourhoodOnly;neighbourhoodToggle.setAttribute("aria-pressed",String(exploreNeighbourhoodOnly));loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory});});
    const clearExploreCategory=document.getElementById("clearExploreCategoryFilter");
-   if(clearExploreCategory)clearExploreCategory.addEventListener("click",()=>{exploreSelectedCategory=null;const search=document.getElementById("globalSearch");if(search)search.value="";filterCategories("");searchMembers("");updateExploreCategoryFilter();loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly});});
+   if(clearExploreCategory)clearExploreCategory.addEventListener("click",()=>{exploreSelectedCategory=null;updateExploreCategoryFilter();const search=document.getElementById("globalSearch");if(search)search.value="";filterCategories("");searchMembers("");updateExploreCategoryFilter();loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly});});
   const communityRefresh=document.getElementById("refreshCommunityFeed");
   if(communityRefresh)communityRefresh.addEventListener("click",()=>loadHomeFeed({listId:"communityFeedList"}));
   photoInput.addEventListener("change",()=>{
@@ -2530,10 +2530,12 @@ document.querySelectorAll(".category").forEach(button=>button.addEventListener("
   if(isExploreCategory)exploreSelectedCategory=term;
   document.getElementById("globalSearch").value=term;
   showPage("explore");
-  filterCategories(term);
   if(isExploreCategory){
+    filterCategories("");
     updateExploreCategoryFilter();
     loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory});
+  }else{
+    filterCategories(term);
   }
 }));
 function filterCategories(term){
