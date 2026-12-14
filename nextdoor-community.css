@@ -163,3 +163,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  #page-home>.section:has(.gchat){display:none!important}
  #page-home>.section:not(:has(.gchat)){display:block!important}
 }
+
+/* Explore category feed filters and post labels */
+.explore-category-filter{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:10px 12px;border:1px solid #493234;border-radius:10px;background:#211719;color:#f4eeee;font-size:13px}
+.explore-category-filter[hidden]{display:none}
+.explore-category-filter button{flex:0 0 auto;border:1px solid #754247;border-radius:8px;padding:7px 10px;background:#321d20;color:#fff;font:inherit;cursor:pointer}
+.home-feed-post-category{display:inline-flex;align-self:flex-start;margin:9px 0 2px;padding:5px 9px;border:1px solid #704044;border-radius:999px;background:#2a191b;color:#f2c7ca;font-size:11px;font-weight:700}
+#homeFeedPostCategory{width:100%;margin:8px 0 12px;padding:10px;border:1px solid #393939;border-radius:8px;background:#181818;color:#fff;font:inherit}
+@media(max-width:520px){.explore-category-filter{align-items:flex-start;flex-direction:column}.explore-category-filter button{width:100%}}
