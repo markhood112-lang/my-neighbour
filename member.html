@@ -1010,9 +1010,13 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
 </head>
 <body>
 <header class="topbar">
-  <div class="brand">MY <span>Neighbour</span></div>
-  <div class="search-wrap"><span class="search-icon">⌕</span><input id="globalSearch" type="search" placeholder="Search members, posts, marketplace and community..." aria-label="Search MY Neighbour"></div>
-  <div class="top-actions"><button class="icon-btn" id="notificationButton" aria-label="Notifications">♧<span id="notificationUnreadBadge" hidden></span></button><div class="user-chip" id="topProfileButton" role="button" tabindex="0" aria-label="Open profile"><div class="avatar" id="topAvatar">M</div><span id="topName">Member</span></div></div>
+  <div class="brand"><svg class="brand-shield" viewBox="0 0 40 46" aria-hidden="true"><path d="M20 2 37 9v13c0 10-7 17-17 22C10 39 3 32 3 22V9z" fill="#d71920" stroke="#f4f4f4" stroke-width="2.5"/><path d="M20 7 32 12v10c0 7-4.5 12.5-12 17-7.5-4.5-12-10-12-17V12z" fill="#ed343b" stroke="#8d1118" stroke-width="1"/></svg><span>MY Neighbour</span></div>
+  <div class="search-wrap" aria-hidden="true"><span class="search-icon">⌕</span><input id="globalSearch" type="search" placeholder="Search members, posts, marketplace and community..." aria-label="Search MY Neighbour" tabindex="-1"></div>
+  <div class="top-actions">
+    <div class="user-chip" id="topProfileButton" role="button" tabindex="0" aria-label="Open profile"><div class="avatar" id="topAvatar">M</div><span id="topName">Member</span></div>
+    <button class="icon-btn" id="notificationButton" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="notificationUnreadBadge" hidden></span></button>
+    <button class="icon-btn" id="headerChatButton" aria-label="Open chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><circle cx="9" cy="10" r=".8" fill="currentColor"/><circle cx="12" cy="10" r=".8" fill="currentColor"/><circle cx="15" cy="10" r=".8" fill="currentColor"/></svg></button>
+  </div>
 </header>
 <div class="layout">
   <aside class="sidebar">
@@ -4892,6 +4896,7 @@ document.getElementById("marketplaceNavButton").addEventListener("click",openMar
 document.getElementById("marketplaceMobileNavButton").addEventListener("click",openMarketplaceSection);
 document.getElementById("homeOpenMarketplace").addEventListener("click",openMarketplaceSection);
 document.getElementById("notificationButton").addEventListener("click",()=>showPage("notifications"));
+document.getElementById("headerChatButton").addEventListener("click",()=>showPage("chat"));
 document.getElementById("topProfileButton").addEventListener("click",()=>showPage("profile"));
 document.getElementById("topProfileButton").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showPage("profile");}});
 document.getElementById("closeProfilePage").addEventListener("click",goBackMemberPage);
