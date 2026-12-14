@@ -1310,63 +1310,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 #privateChatSection .chat-contact-presence.online,
 #privateChatSection .chat-presence-status.online{color:#b9d9bd}
 
-/* Homepage layout: keep the community feed primary and stack discovery panels in the right rail. */
-@media(min-width:761px){
-  #page-home{
-    grid-template-columns:minmax(0,1fr) minmax(280px,320px);
-    grid-auto-flow:row;
-  }
-  #page-home>.welcome,
-  #page-home>.status-card{grid-column:1/-1}
-  #page-home>#homeFeedSection{
-    grid-column:1!important;
-    grid-row:3 / span 8!important;
-    min-width:0;
-  }
-  #page-home>.marketplace-section{
-    grid-column:2!important;
-    grid-row:3 / span 2!important;
-    align-self:start;
-    position:sticky;
-    top:88px;
-  }
-  #page-home>.section:not(:has(.gchat)){
-    grid-column:2!important;
-    grid-row:auto;
-    min-width:0;
-  }
-}
-@media(max-width:760px){
-  #page-home{
-    display:flex!important;
-    flex-direction:column;
-    gap:12px;
-  }
-  #page-home>.welcome{order:0}
-  #page-home>.status-card{order:1}
-  #page-home>#homeFeedSection{order:2}
-  #page-home>.marketplace-section{order:3}
-  #page-home>.section:not(:has(.gchat)){order:4}
-  #page-home>.welcome,
-  #page-home>.status-card,
-  #page-home>#homeFeedSection,
-  #page-home>.marketplace-section,
-  #page-home>.section:not(:has(.gchat)){
-    width:100%!important;
-    position:static;
-  }
-}
-
-
-
 /* Home cleanup: compact marketplace entry and dedicated Marketplace page. */
-.home-marketplace-preview{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:16px 0;padding:17px 19px;border:1px solid #303036;border-radius:16px;background:linear-gradient(145deg,#19191d,#111114);color:#fff}
-.home-marketplace-preview h2{margin:4px 0;font-size:17px;color:#fff}
-.home-marketplace-preview p{margin:4px 0 0;color:#aaa;font-size:12px;line-height:1.5}
-.home-preview-eyebrow{font-size:9px;letter-spacing:1.2px;font-weight:800;color:#ef777c}
-.home-marketplace-preview button{flex:0 0 auto;border:0;border-radius:9px;background:#d71920;color:#fff;padding:11px 15px;font-size:11px;font-weight:800}
 #page-marketplace{min-width:0}
 #page-marketplace .marketplace-section{margin:0;width:100%;box-sizing:border-box}
 #page-marketplace .marketplace-grid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
-@media(max-width:560px){.home-marketplace-preview{align-items:flex-start;flex-direction:column;padding:14px}.home-marketplace-preview button{width:100%}#page-marketplace .marketplace-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){#page-marketplace .marketplace-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:370px){#page-marketplace .marketplace-grid{grid-template-columns:1fr}}
+
+
+/* Home page: a single-column social feed, with no discovery or account panels. */
+#page-home{display:block!important;width:100%;max-width:900px;margin:0 auto}
+#page-home #homeFeedSection{display:block!important;width:100%;margin:0;padding:0 0 8px}
