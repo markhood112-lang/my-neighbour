@@ -1011,7 +1011,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
 <body>
 <header class="topbar">
   <div class="brand">MY <span>Neighbour</span></div>
-  <div class="search-wrap"><span class="search-icon">⌕</span><input id="globalSearch" type="search" placeholder="Search categories or members..." aria-label="Search categories or members"></div>
+  <div class="search-wrap"><span class="search-icon">⌕</span><input id="globalSearch" type="search" placeholder="Search members, posts, marketplace and community..." aria-label="Search MY Neighbour"></div>
   <div class="top-actions"><button class="icon-btn" id="notificationButton" aria-label="Notifications">♧<span id="notificationUnreadBadge" hidden></span></button><div class="user-chip" id="topProfileButton" role="button" tabindex="0" aria-label="Open profile"><div class="avatar" id="topAvatar">M</div><span id="topName">Member</span></div></div>
 </header>
 <div class="layout">
@@ -2548,7 +2548,7 @@ function initHomeFeed(userId,profile,meta){
   const neighbourhoodToggle=document.getElementById("toggleNeighbourhoodFeed");
   if(neighbourhoodToggle)neighbourhoodToggle.addEventListener("click",()=>{exploreNeighbourhoodOnly=!exploreNeighbourhoodOnly;neighbourhoodToggle.setAttribute("aria-pressed",String(exploreNeighbourhoodOnly));loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory});});
    const clearExploreCategory=document.getElementById("clearExploreCategoryFilter");
-   if(clearExploreCategory)clearExploreCategory.addEventListener("click",()=>{exploreSelectedCategory=null;updateExploreCategoryFilter();const search=document.getElementById("globalSearch");if(search)search.value="";filterCategories("");searchMembers("");updateExploreCategoryFilter();loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly});});
+   if(clearExploreCategory)clearExploreCategory.addEventListener("click",()=>{exploreSelectedCategory=null;updateExploreCategoryFilter();const search=document.getElementById("globalSearch");if(search)search.value="";filterCategories("");runUniversalSearch("");updateExploreCategoryFilter();loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly});});
   const communityRefresh=document.getElementById("refreshCommunityFeed");
   if(communityRefresh)communityRefresh.addEventListener("click",()=>loadHomeFeed({listId:"communityFeedList"}));
   photoInput.addEventListener("change",()=>{
@@ -3971,7 +3971,7 @@ function renderUniversalSearchHistory(){
   button.type="button";
   button.addEventListener("click",()=>{
    const input=document.getElementById("globalSearch");
-   input.value=term;showPage("explore");filterCategories(term);searchMembers(term);runUniversalSearch(term);
+   input.value=term;showPage("explore");filterCategories(term);runUniversalSearch(term);
   });
   host.append(button);
  });
@@ -4132,7 +4132,7 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
  if(currentMemberPage!=="explore")showPage("explore");
  document.body.classList.remove("member-section-open");
  filterCategories(event.target.value);
- searchMembers(event.target.value);
+ document.getElementById("memberSearchPanel").hidden=true;
  runUniversalSearch(event.target.value);
 });
 // Restore the saved section immediately, before the account request finishes.
