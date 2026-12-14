@@ -1630,6 +1630,7 @@ async function subscribePrivateConversationMessages(conversationId){
 
 async function openPrivateConversation(conversationId){
   privateChatState.activeConversationId=conversationId;
+  try{sessionStorage.setItem("myNeighbourSelectedPrivateConversation",conversationId);}catch(_){}
   await loadPrivateChatOverview();
   const item=privateChatState.conversations.find(row=>row.conversation_id===conversationId);
   const panel=document.getElementById("privateChatWindow");
@@ -2240,8 +2241,8 @@ async function initPublicChat(userId,role){
  const gate=document.getElementById("publicChatAgeGate"),content=document.getElementById("publicChatGateContent"),ageStatus=await supabaseClient.rpc("public_chat_has_age_confirmation");publicChatState.ageConfirmed=!!ageStatus.data;gate.hidden=publicChatState.ageConfirmed;content.hidden=!publicChatState.ageConfirmed;
  document.getElementById("publicChatAgeYes").addEventListener("click",async()=>{const msg=document.getElementById("publicChatAgeMessage");msg.textContent="Checking your date of birth...";const {error}=await supabaseClient.rpc("public_chat_confirm_age");if(error){msg.textContent=error.message;return;}publicChatState.ageConfirmed=true;gate.hidden=true;content.hidden=false;await Promise.all([loadPublicChatRooms(),loadPublicChatAdmin()]);});
  document.getElementById("publicChatAgeNo").addEventListener("click",()=>{document.getElementById("publicChatAgeMessage").textContent="You cannot enter this adults-only public chat room.";});
- document.getElementById("publicChatTab").addEventListener("click",()=>{document.getElementById("publicChatSection").hidden=false;document.getElementById("privateChatSection").hidden=true;document.getElementById("publicChatTab").classList.add("active");document.getElementById("privateChatTab").classList.remove("active");});
- document.getElementById("privateChatTab").addEventListener("click",()=>{document.getElementById("publicChatSection").hidden=true;document.getElementById("privateChatSection").hidden=false;document.getElementById("privateChatTab").classList.add("active");document.getElementById("publicChatTab").classList.remove("active");loadPrivateChatOverview();});
+ document.getElementById("publicChatTab").addEventListener("click",()=>{try{sessionStorage.setItem("myNeighbourSelectedChatTab","public");}catch(_){}document.getElementById("publicChatSection").hidden=false;document.getElementById("privateChatSection").hidden=true;document.getElementById("publicChatTab").classList.add("active");document.getElementById("privateChatTab").classList.remove("active");});
+ document.getElementById("privateChatTab").addEventListener("click",()=>{try{sessionStorage.setItem("myNeighbourSelectedChatTab","private");}catch(_){}document.getElementById("publicChatSection").hidden=true;document.getElementById("privateChatSection").hidden=false;document.getElementById("privateChatTab").classList.add("active");document.getElementById("publicChatTab").classList.remove("active");loadPrivateChatOverview();});
  document.getElementById("refreshPublicChatAdmin").addEventListener("click",loadPublicChatAdmin);
  if(publicChatState.role==="owner"){document.getElementById("ownerCreatePublicRoom").addEventListener("click",async()=>{const name=document.getElementById("ownerPublicRoomName").value.trim(),description=document.getElementById("ownerPublicRoomDescription").value.trim(),msg=document.getElementById("ownerPublicRoomMessage");const {error}=await supabaseClient.rpc("public_chat_owner_create_room",{p_name:name,p_description:description});msg.textContent=error?error.message:"Public room created.";if(!error){document.getElementById("ownerPublicRoomName").value="";document.getElementById("ownerPublicRoomDescription").value="";await loadPublicChatRooms();}});}
  if(publicChatState.ageConfirmed)await Promise.all([loadPublicChatRooms(),loadPublicChatAdmin()]);
@@ -2261,13 +2262,28 @@ async function initPrivateChat(userId){
   document.querySelectorAll('[data-page="chat"]').forEach(button=>button.addEventListener("click",()=>{loadPrivateChatOverview();loadPublicChatRooms();}));
   await touchPrivateChatLastSeen();
   await loadPrivateChatOverview();
+  const requestedUsername=(new URLSearchParams(window.location.search).get("message")||"").trim().toLowerCase();
+  let savedChatTab="public",savedConversationId="";
+  try{
+    savedChatTab=sessionStorage.getItem("myNeighbourSelectedChatTab")||"public";
+    savedConversationId=sessionStorage.getItem("myNeighbourSelectedPrivateConversation")||"";
+  }catch(_){}
+  if(savedChatTab==="private"||/^[a-z0-9_]{3,20}$/.test(requestedUsername)){
+    document.getElementById("publicChatSection").hidden=true;
+    document.getElementById("privateChatSection").hidden=false;
+    document.getElementById("privateChatTab").classList.add("active");
+    document.getElementById("publicChatTab").classList.remove("active");
+    try{sessionStorage.setItem("myNeighbourSelectedChatTab","private");}catch(_){}
+    if(savedConversationId&&privateChatState.conversations.some(item=>item.conversation_id===savedConversationId)){
+      await openPrivateConversation(savedConversationId);
+    }
+  }
   if(!privateChatState.presenceTimer){
     privateChatState.presenceTimer=setInterval(refreshPrivateChatPresence,30000);
     document.addEventListener("visibilitychange",()=>{
       if(document.visibilityState==="visible")refreshPrivateChatPresence();
     });
   }
-  const requestedUsername=(new URLSearchParams(window.location.search).get("message")||"").trim().toLowerCase();
   if(/^[a-z0-9_]{3,20}$/.test(requestedUsername)){
     showPage("chat");
     document.getElementById("publicChatSection").hidden=true;
