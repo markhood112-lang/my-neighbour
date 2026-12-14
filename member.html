@@ -1549,7 +1549,8 @@ async function loadMemberNotifications(){
  memberNotificationRows=Array.isArray(listResult.data)?listResult.data:[];
   if(memberNotificationRows.some(row=>row.notification_type==="suspension")){const suspensionResult=await supabaseClient.rpc("public_chat_get_my_suspension");memberPublicChatSuspension=Array.isArray(suspensionResult.data)?suspensionResult.data[0]||null:null;}else{memberPublicChatSuspension=null;}
  updateMemberNotificationBadge(countResult.data||0);
- renderMemberNotifications();
+ const editingAppeal=document.activeElement&&document.activeElement.tagName==="TEXTAREA"&&document.activeElement.closest("#memberNotificationList");
+ if(!editingAppeal)renderMemberNotifications();
  if(status)status.textContent=memberNotificationRows.length?memberNotificationRows.length+" notification"+(memberNotificationRows.length===1?"":"s")+" shown.":"You are all caught up.";
 }
 async function openMemberNotification(item){
