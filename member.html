@@ -2629,17 +2629,65 @@ function communityReportForm(postId,container){
  });container.append(toggle);
 }
 async function loadCommunityGroupReportQueue(){
- if(!communityIsAdmin())return;const host=document.getElementById("communityDiscussionReports");if(!host)return;
- host.replaceChildren(communityNode("p","community-feature-meta","Loading reports..."));
- const {data,error}=await supabaseClient.from("neighbourhood_group_post_reports").select("id,reason,details,status,created_at").eq("status","pending").order("created_at",{ascending:true}).limit(100);
- if(error){host.replaceChildren(communityNode("p","community-feature-meta","Could not load reports."));return;}
- host.replaceChildren();if(!data||!data.length){host.append(communityNode("p","community-feature-meta","There are no pending group-post reports."));return;}
- data.forEach(report=>{const card=communityNode("article","community-report-card");card.append(communityNode("strong","","Reason: "+report.reason.replaceAll("_"," ")),communityNode("p","","Details: "+(report.details||"None provided")),communityNode("small","community-feature-meta","Reported "+communityFormatDate(report.created_at)));
-  const status=communityNode("select","");[["reviewed","Mark reviewed"],["action_taken","Action taken"],["dismissed","Dismiss report"]].forEach(([v,l])=>{const o=communityNode("option","",l);o.value=v;status.append(o);});
-  const note=communityNode("textarea","");note.maxLength=2000;note.rows=2;note.placeholder="Moderator note (optional)";
-  const save=communityNode("button","community-action-button primary","Save decision");save.type="button";save.addEventListener("click",async()=>{save.disabled=true;const r=await supabaseClient.from("neighbourhood_group_post_reports").update({status:status.value,reviewed_by:communityFeatureState.userId,review_note:note.value.trim()||null,reviewed_at:new Date().toISOString()}).eq("id",report.id).select("id");if(r.error||!r.data||!r.data.length){save.disabled=false;return;}await loadCommunityGroupReportQueue();});
-  card.append(status,note,save);host.append(card);
- });
+ if(!communityIsAdmin())return;
+ const host=document.getElementById("communityDiscussionReports");if(!host)return;
+ host.replaceChildren(communityNode("p","community-feature-meta","Loading moderation dashboard..."));
+ const {data:reports,error}=await supabaseClient.from("neighbourhood_group_post_reports").select("id,group_id,post_id,reported_by,reason,details,status,reviewed_by,review_note,reviewed_at,created_at").order("created_at",{ascending:false}).limit(500);
+ if(error){host.replaceChildren(communityNode("p","community-feature-meta","Could not load moderation reports."));return;}
+ const rows=reports||[];
+ const postIds=[...new Set(rows.map(x=>x.post_id))],groupIds=[...new Set(rows.map(x=>x.group_id))],memberIds=[...new Set(rows.map(x=>x.reported_by))];
+ const [postResult,groupResult]=await Promise.all([
+  postIds.length?supabaseClient.from("neighbourhood_group_posts").select("id,author_id,content").in("id",postIds):Promise.resolve({data:[],error:null}),
+  groupIds.length?supabaseClient.from("neighbourhood_groups").select("id,name,neighbourhood").in("id",groupIds):Promise.resolve({data:[],error:null})
+ ]);
+ const posts={},groups={},offenderIds=[...new Set((postResult.data||[]).map(x=>x.author_id))];
+ (postResult.data||[]).forEach(x=>posts[x.id]=x);
+ (groupResult.data||[]).forEach(x=>groups[x.id]=x);
+ const allMemberIds=[...new Set([...memberIds,...offenderIds,...rows.map(x=>x.reviewed_by).filter(Boolean)])];
+ const profileResult=allMemberIds.length?await supabaseClient.from("member_profiles").select("user_id,full_name,username").in("user_id",allMemberIds):{data:[],error:null};
+ const names={};(profileResult.data||[]).forEach(p=>names[p.user_id]=p.full_name||("@"+(p.username||"member")));
+ const counts={};rows.forEach(r=>{const author=posts[r.post_id]&&posts[r.post_id].author_id;if(author)counts[author]=(counts[author]||0)+1;});
+ host.replaceChildren();
+ const heading=communityNode("h3","","Group moderation dashboard");host.append(heading);
+ const stats=communityNode("div","community-report-stats","");
+ const pending=rows.filter(x=>x.status==="pending").length;
+ const acted=rows.filter(x=>x.status==="action_taken").length;
+ const repeated=Object.values(counts).filter(n=>n>1).length;
+ stats.append(communityNode("div","","Reports in history: "+rows.length),communityNode("div","","Pending: "+pending),communityNode("div","","Actions taken: "+acted),communityNode("div","","Members with repeated reports: "+repeated));host.append(stats);
+ const repeatBox=communityNode("section","community-report-repeats","");
+ repeatBox.append(communityNode("strong","","Repeatedly reported members"));
+ const repeatList=Object.entries(counts).filter(([,n])=>n>1).sort((a,b)=>b[1]-a[1]);
+ if(!repeatList.length)repeatBox.append(communityNode("p","community-feature-meta","No repeated reports in the latest 500 records."));
+ repeatList.forEach(([id,count])=>repeatBox.append(communityNode("p","",""+(names[id]||"MY Neighbour member")+" · "+count+" reports")));
+ host.append(repeatBox);
+ const filter=communityNode("select","community-report-filter","");
+ [["all","All statuses"],["pending","Pending"],["reviewed","Reviewed"],["action_taken","Action taken"],["dismissed","Dismissed"]].forEach(([v,l])=>{const o=communityNode("option","",l);o.value=v;filter.append(o);});
+ const list=communityNode("div","community-report-queue-list","");host.append(filter,list);
+ const render=()=>{
+  list.replaceChildren();
+  const visible=rows.filter(r=>filter.value==="all"||r.status===filter.value);
+  if(!visible.length){list.append(communityNode("p","community-feature-meta","No reports match this filter."));return;}
+  visible.forEach(report=>{
+   const post=posts[report.post_id]||{},group=groups[report.group_id]||{};
+   const card=communityNode("article","community-report-card");
+   card.append(communityNode("strong","",""+(names[post.author_id]||"Member")+(counts[post.author_id]>1?" · "+counts[post.author_id]+" reports":"")));
+   card.append(communityNode("small","community-feature-meta","Group: "+(group.name||"Unavailable")+(group.neighbourhood?" · "+group.neighbourhood:"")));
+   card.append(communityNode("p","","Post: "+(post.content||"Post unavailable or deleted")));
+   card.append(communityNode("p","","Reason: "+report.reason.replaceAll("_"," ")+" · Status: "+report.status.replaceAll("_"," ")));
+   card.append(communityNode("p","","Details: "+(report.details||"None provided")));
+   card.append(communityNode("small","community-feature-meta","Submitted "+communityFormatDate(report.created_at)+" · Reported by "+(names[report.reported_by]||"Member")));
+   if(report.reviewed_at)card.append(communityNode("small","community-feature-meta","Reviewed "+communityFormatDate(report.reviewed_at)+" by "+(names[report.reviewed_by]||"Moderator")+(report.review_note?" · Note: "+report.review_note:"")));
+   if(report.status==="pending"){
+    const status=communityNode("select","");[["reviewed","Mark reviewed"],["action_taken","Action taken"],["dismissed","Dismiss report"]].forEach(([v,l])=>{const o=communityNode("option","",l);o.value=v;status.append(o);});
+    const note=communityNode("textarea","");note.maxLength=2000;note.rows=2;note.placeholder="Moderator note (optional)";
+    const save=communityNode("button","community-action-button primary","Save decision");save.type="button";
+    save.addEventListener("click",async()=>{save.disabled=true;const result=await supabaseClient.from("neighbourhood_group_post_reports").update({status:status.value,reviewed_by:communityFeatureState.userId,review_note:note.value.trim()||null,reviewed_at:new Date().toISOString()}).eq("id",report.id).select("id");if(result.error||!result.data||!result.data.length){save.disabled=false;return;}await loadCommunityGroupReportQueue();});
+    card.append(status,note,save);
+   }
+   list.append(card);
+  });
+ };
+ filter.addEventListener("change",render);render();
 }
 function ensureGroupDiscussionUI(){
   if(document.getElementById("communityDiscussionSection"))return;
