@@ -567,3 +567,65 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  #page-home .marketplace-ad-card{min-height:0}
  #page-home .marketplace-ad-card p{-webkit-line-clamp:4}
 }
+
+
+/* Home community feed refinement: presentation only.
+   Existing post publishing, photo handling, comments, likes and category filters remain unchanged. */
+#page-home #homeFeedSection{min-width:0;overflow:hidden}
+#page-home #homeFeedSection>.section-head{align-items:center;padding-bottom:13px;border-bottom:1px solid #303036}
+#page-home #homeFeedSection>.section-head h2{color:#fff;font-size:19px;letter-spacing:-.35px}
+#page-home #homeFeedSection>.section-head p{color:#a1a1aa;font-size:11px;line-height:1.5}
+#page-home #refreshHomeFeed{min-height:38px;padding:8px 14px;border:1px solid #6e292f;border-radius:22px;background:#d71920;color:#fff;font-size:11px;font-weight:750}
+#page-home .home-feed-composer{padding:15px;border:1px solid #393940;border-radius:14px;background:linear-gradient(150deg,#1d1d22,#151519)}
+#page-home .home-feed-composer>label:first-child strong{color:#fff;font-size:13px}
+#page-home #homeFeedPostText{min-height:100px;margin:10px 0 13px;border:1px solid #414149;border-radius:11px;background:#101014;color:#f5f5f7;font:inherit;font-size:12px;line-height:1.6}
+#page-home #homeFeedPostText:focus{border-color:#8e3b42}
+#page-home #homeFeedPostCategory{min-height:42px;margin:7px 0 10px;border:1px solid #414149;border-radius:9px;background:#101014;color:#f5f5f7;font-size:11px}
+#page-home .home-feed-photo-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:3px}
+#page-home .home-feed-photo-picker{min-height:36px;border:1px solid #45454d;border-radius:20px;background:#25252b;color:#eee;font-size:11px;font-weight:700}
+#page-home .home-feed-photo-tools>span{color:#9999a2;font-size:10px}
+#page-home .home-feed-photo-previews{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:10px}
+#page-home .home-feed-photo-previews:empty{display:none}
+#page-home .home-feed-photo-previews>*{min-width:0;max-width:100%;border:1px solid #414149;border-radius:9px;overflow:hidden}
+#page-home .home-feed-composer-actions{align-items:center;margin-top:13px;padding-top:12px;border-top:1px solid #303036}
+#page-home .home-feed-composer-actions .chat-muted{color:#a1a1aa;font-size:10px;line-height:1.45}
+#page-home #publishHomePost{min-width:82px;min-height:39px;border:1px solid #8e3038;border-radius:22px;background:#d71920;color:#fff;font-size:11px;font-weight:800}
+#page-home #homeFeedComposerMessage{min-height:15px;margin:8px 0 0;color:#ffb4b8;font-size:11px;line-height:1.5}
+#page-home .home-feed-list{gap:13px;margin-top:14px}
+#page-home .home-feed-post{min-width:0;margin:0;padding:15px;border:1px solid #303036;border-radius:15px;background:linear-gradient(155deg,#1a1a1e,#131316);box-shadow:0 8px 22px rgba(0,0,0,.12);color:#f2f2f4}
+#page-home .home-feed-post-head{gap:11px}
+#page-home .home-feed-post-avatar{width:42px;height:42px;border:2px solid #633037;background-color:#2b1216;color:#fff;font-size:12px}
+#page-home .home-feed-post-author strong{color:#fafafa;font-size:12px;font-weight:750}
+#page-home .home-feed-post-author small{color:#9999a2;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+#page-home .home-feed-post-category{display:inline-flex;max-width:100%;margin-top:11px;padding:5px 9px;border:1px solid #633037;border-radius:20px;background:#291619;color:#ff9a9f;font-size:10px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+#page-home .home-feed-post-content{margin:12px 0 3px;color:#e9e9ed;font-size:13px;line-height:1.65;overflow-wrap:anywhere;white-space:pre-wrap}
+#page-home .home-feed-post-photos{gap:7px;margin-top:12px}
+#page-home .home-feed-post-photo{max-width:100%;border:1px solid #33333a;border-radius:11px;background:#202025;object-fit:cover}
+#page-home .home-feed-post-actions{flex-wrap:wrap;align-items:center;gap:8px;margin-top:13px;padding-top:11px;border-color:#303036}
+#page-home .home-feed-post-actions button{min-height:36px;border:1px solid #393940;border-radius:20px;background:#232329;color:#dedee3;padding:8px 12px;font-size:10px}
+#page-home .home-feed-post-actions button.is-liked{border-color:#84333a;background:#2b1519;color:#ff777d}
+#page-home .home-feed-count{color:#9999a2;font-size:10px}
+#page-home .home-feed-comments{display:grid;gap:8px;margin-top:12px}
+#page-home .home-feed-comment{border:1px solid #303036;border-radius:10px;background:#202025;color:#ddd;padding:9px 11px;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+#page-home .home-feed-comment-form{display:flex;gap:7px;margin-top:10px}
+#page-home .home-feed-comment-form input{min-width:0;min-height:39px;border:1px solid #383840;border-radius:20px;background:#202025;color:#fff;padding:9px 12px;font-size:11px}
+#page-home .home-feed-comment-form button{flex:0 0 auto;border:1px solid #b91d25;border-radius:20px;background:#c91e27;color:#fff;padding:8px 13px;font-size:10px}
+#page-home .home-feed-empty{margin-top:0;padding:27px 17px;border:1px dashed #45454d!important;border-radius:15px!important;background:#151518!important;color:#aaa!important;line-height:1.55}
+@media(max-width:760px){
+ #page-home #homeFeedSection{padding:12px}
+ #page-home #homeFeedSection>.section-head{align-items:flex-start;gap:10px}
+ #page-home #homeFeedSection>.section-head h2{font-size:17px}
+ #page-home #refreshHomeFeed{flex:0 0 auto;min-height:36px;padding:8px 11px}
+ #page-home .home-feed-composer{padding:12px}
+ #page-home .home-feed-post{padding:13px;border-radius:14px}
+ #page-home .home-feed-post-avatar{width:39px;height:39px}
+ #page-home .home-feed-post-content{font-size:12px;line-height:1.6}
+ #page-home .home-feed-post-actions{gap:7px}
+ #page-home .home-feed-post-actions button{min-height:36px;padding:8px 11px}
+ #page-home .home-feed-photo-previews{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:360px){
+ #page-home .home-feed-composer-actions{align-items:stretch;flex-direction:column}
+ #page-home #publishHomePost{width:100%}
+ #page-home .home-feed-post-actions button{padding:7px 9px;font-size:9px}
+}
