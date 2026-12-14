@@ -991,3 +991,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .sidebar-category-list{display:grid;gap:3px;padding:5px 0 8px 30px;max-height:310px;overflow:auto}
 .sidebar-category-list button{width:100%;padding:8px 9px;text-align:left;background:transparent;border:0;border-left:2px solid #393939;color:#bbb;font-size:11px;cursor:pointer}
 .sidebar-category-list button:hover{border-left-color:#d71920;background:#211719;color:#fff}
+
+.universal-search-controls{display:flex;align-items:flex-end;gap:9px;flex-wrap:wrap}
+.universal-search-controls .universal-search-filter{min-width:132px}
+@media(max-width:560px){
+ .universal-search-controls{display:grid;grid-template-columns:1fr 1fr;width:100%}
+ .universal-search-controls .universal-search-filter{min-width:0}
+}
