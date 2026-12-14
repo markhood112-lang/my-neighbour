@@ -1303,9 +1303,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 #page-community .community-invite-count{font-weight:700}
 #page-community #communityInviteAdminArea[hidden]{display:none!important}
 #page-community #communityInvitesPanel .community-feature-card{margin-bottom:14px}
-\n
+
 /* Private-chat availability and last-seen labels. */
 #privateChatSection .chat-contact-presence,
 #privateChatSection .chat-presence-status{display:block;margin-top:4px;color:#a8a8b2;font-size:10px;line-height:1.4}
 #privateChatSection .chat-contact-presence.online,
-#privateChatSection .chat-presence-status:where(:not(:empty)){color:#b9d9bd}
+#privateChatSection .chat-presence-status.online{color:#b9d9bd}
