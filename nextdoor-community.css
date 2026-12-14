@@ -856,3 +856,25 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 #page-community .community-report-queue-list{display:grid;gap:10px}
 #page-community .community-report-card{min-width:0}
 @media(min-width:640px){#page-community .community-report-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+
+/* Local news and safety alerts */
+#page-community .community-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+#page-community .community-tabs button{border:1px solid #393939;border-radius:22px;background:#171717;color:#ddd;padding:9px 15px;font-size:12px;font-weight:700}
+#page-community .community-tabs button.active{border-color:#a52b32;background:#35191c;color:#fff}
+#page-community .community-panel[hidden]{display:none!important}
+#page-community .community-news-card,#page-community .community-safety-card{padding:16px;margin:12px 0;background:#151515;border:1px solid #333;border-radius:14px;color:#eee}
+#page-community .community-news-card .community-feature-description,#page-community .community-safety-card .community-feature-description{white-space:pre-wrap;line-height:1.65;overflow-wrap:anywhere}
+#page-community .community-safety-card{border-left:4px solid #b68a32}
+#page-community .community-safety-card.severity-high{border-left-color:#d97732}
+#page-community .community-safety-card.severity-critical{border-left-color:#d71920;background:linear-gradient(110deg,#281719,#151515 58%)}
+#page-community .community-moderation-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px;padding-top:12px;border-top:1px solid #333}
+#page-community .community-moderation-actions .community-action-button{min-width:100px}
+#page-community #communityNewsForm,#page-community #communitySafetyForm{margin-bottom:18px}
+@media(max-width:560px){
+ #page-community .community-tabs{gap:6px}
+ #page-community .community-tabs button{padding:8px 11px;font-size:11px}
+ #page-community .community-news-card,#page-community .community-safety-card{padding:13px;border-radius:12px}
+ #page-community .community-moderation-actions{display:grid;grid-template-columns:1fr 1fr}
+ #page-community .community-moderation-actions button{width:100%}
+}
