@@ -3451,7 +3451,7 @@ async function loadCommunityQA(){
   const answersByQuestion=new Map();
   if(questions.length){
     const answerResult=await supabaseClient.from("neighbourhood_answers")
-      .select("id,question_id,content,status,accepted,created_by,created_at")
+      .select("id,question_id,parent_answer_id,content,status,accepted,created_by,created_at")
       .in("question_id",questions.map(q=>q.id)).order("created_at",{ascending:true});
     if(!answerResult.error)(answerResult.data||[]).forEach(answer=>{
       if(!answersByQuestion.has(answer.question_id))answersByQuestion.set(answer.question_id,[]);
@@ -3473,7 +3473,8 @@ async function loadCommunityQA(){
     const answers=answersByQuestion.get(question.id)||[];
     const answerSection=communityNode("div","community-qa-answers");
     answerSection.append(communityNode("h5","","Answers ("+answers.filter(a=>a.status==="active").length+")"));
-    answers.forEach(answer=>{
+    const topLevelAnswers=answers.filter(answer=>!answer.parent_answer_id);
+    topLevelAnswers.forEach(answer=>{
       const answerCard=communityNode("article","community-qa-answer-card"+(answer.accepted?" is-accepted":""));
       const answerTop=communityNode("div","community-qa-answer-top");
       answerTop.append(communityNode("p","community-qa-answer-content",answer.content));
@@ -3493,6 +3494,32 @@ async function loadCommunityQA(){
       }else if(communityIsAdmin()&&answer.status==="hidden"){
         const restore=communityNode("button","community-action-button","Restore answer");restore.type="button";
         restore.addEventListener("click",()=>moderateCommunityQAAnswer(answer.id,"active"));answerCard.append(restore);
+      }
+      const replies=answers.filter(reply=>reply.parent_answer_id===answer.id);
+      replies.forEach(reply=>{
+        const replyCard=communityNode("article","community-qa-reply-card");
+        replyCard.append(communityNode("p","community-qa-answer-content",reply.content));
+        replyCard.append(communityNode("p","community-feature-meta",communityFormatDate(reply.created_at)+(reply.status==="hidden"?" · Hidden":"")));
+        if(reply.status==="active"&&reply.created_by!==communityFeatureState.userId&&!communityIsAdmin()){
+          const report=communityNode("details","community-qa-report-details");
+          report.append(communityNode("summary","","Report reply"),communityQACreateReportForm("answer",reply.id));replyCard.append(report);
+        }
+        if(communityIsAdmin()&&reply.status==="active"){
+          const hideReply=communityNode("button","community-action-button","Hide reply");hideReply.type="button";
+          hideReply.addEventListener("click",()=>moderateCommunityQAAnswer(reply.id,"hidden"));replyCard.append(hideReply);
+        }else if(communityIsAdmin()&&reply.status==="hidden"){
+          const restoreReply=communityNode("button","community-action-button","Restore reply");restoreReply.type="button";
+          restoreReply.addEventListener("click",()=>moderateCommunityQAAnswer(reply.id,"active"));replyCard.append(restoreReply);
+        }
+        answerCard.append(replyCard);
+      });
+      if(question.status==="open"&&answer.status==="active"){
+        const replyForm=communityNode("form","community-qa-answer-form community-qa-reply-form");
+        const replyInput=communityNode("textarea");replyInput.rows=2;replyInput.maxLength=4000;replyInput.required=true;replyInput.placeholder="Reply to this answer...";
+        const replyButton=communityNode("button","community-action-button","Post reply");replyButton.type="submit";
+        replyForm.append(replyInput,replyButton);
+        replyForm.addEventListener("submit",event=>{event.preventDefault();submitCommunityQAAnswer(question.id,replyInput,replyButton,answer.id);});
+        answerCard.append(replyForm);
       }
       answerSection.append(answerCard);
     });
@@ -3539,11 +3566,13 @@ async function submitCommunityQAQuestion(event){
   await loadCommunityQA();
 }
 
-async function submitCommunityQAAnswer(questionId,textarea,button){
+async function submitCommunityQAAnswer(questionId,textarea,button,parentAnswerId=null){
   const content=textarea.value.trim();
   if(content.length<2){communityMessage("communityQAMessage","Please write a little more before posting your answer.");return;}
   button.disabled=true;button.textContent="Posting...";
-  const result=await supabaseClient.from("neighbourhood_answers").insert({question_id:questionId,content,status:"active",created_by:communityFeatureState.userId});
+  const payload={question_id:questionId,content,status:"active",created_by:communityFeatureState.userId};
+  if(parentAnswerId)payload.parent_answer_id=parentAnswerId;
+  const result=await supabaseClient.from("neighbourhood_answers").insert(payload);
   button.disabled=false;button.textContent="Post answer";
   if(result.error){communityMessage("communityQAMessage","Your answer could not be posted. The question may have closed.");return;}
   await loadCommunityQA();
