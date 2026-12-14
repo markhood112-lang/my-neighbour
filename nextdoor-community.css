@@ -133,3 +133,24 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .category-grid{gap:7px}
  .category{padding:10px 6px}
 }
+
+/* Final homepage visibility overrides: the legacy page hid these panels. */
+#page-home>.welcome,
+#page-home>.status-card{display:flex!important}
+#page-home>.section{display:block!important}
+#page-home>.section:has(.gchat){display:none!important}
+#page-home>#homeFeedSection{display:block!important;grid-column:1!important}
+#page-home>.marketplace-section{display:block!important;grid-column:2!important}
+#page-home>.welcome{grid-column:1/-1!important}
+#page-home>.status-card{grid-column:1/-1!important}
+#page-home>.section:not(:has(.gchat)){grid-column:2!important}
+#page-home>.section .category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#page-home>.section .quick-grid{grid-template-columns:1fr}
+#page-home>.section .category{min-height:0}
+@media(max-width:760px){
+ #page-home>.welcome,#page-home>.status-card,#page-home>#homeFeedSection,
+ #page-home>.marketplace-section,#page-home>.section{display:block!important;width:100%!important}
+ #page-home>.welcome,#page-home>.status-card{display:flex!important}
+ #page-home>.section:has(.gchat){display:none!important}
+ #page-home>.section:not(:has(.gchat)){display:block!important}
+}
