@@ -1113,7 +1113,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
         </div>
       </section>
     </section>
-    <section class="page-panel" id="page-explore"><div class="explore-hero"><span class="explore-eyebrow">YOUR COMMUNITY, CLOSER</span><h1>Discover your neighbourhood</h1><p>Meet members, find useful local services and explore what is happening around you.</p><div class="explore-hero-tags"><span>People nearby</span><span>Local opportunities</span><span>Community services</span></div></div><section class="universal-search-panel" id="universalSearchPanel" aria-live="polite" hidden><div class="universal-search-heading"><div><span class="explore-eyebrow">MY NEIGHBOUR SEARCH</span><h2>Search your community</h2><p id="universalSearchMessage">Type at least 2 characters to search across MY Neighbour.</p></div><div class="universal-search-controls"><label class="universal-search-filter" for="universalSearchFilter">Category<select id="universalSearchFilter"><option value="all">All categories</option><option value="members">Members</option><option value="posts">Posts</option><option value="marketplace">Marketplace</option><option value="community">Community</option></select></label><label class="universal-search-filter" for="universalSearchDateFilter">Date<select id="universalSearchDateFilter"><option value="any">Any time</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option></select></label></div></div><div id="universalSearchResults" class="universal-search-results"></div></section><div class="member-search-panel" id="memberSearchPanel" aria-live="polite"><div class="explore-panel-heading"><div><span class="explore-eyebrow">MEET YOUR NEIGHBOURS</span><h2>Discover members</h2><p>Find people by name, username or neighbourhood.</p></div><span class="explore-people-mark" aria-hidden="true">◎</span></div><p class="member-search-message" id="memberSearchMessage">Type at least 2 characters in the search box to find members.</p><div class="member-search-results" id="memberSearchResults"></div></div><section class="section explore-community-feed"><div class="section-head"><div><h2>Latest neighbourhood updates</h2><p>Recent posts shared by MY Neighbour members.</p></div><div class="explore-feed-tools"><button type="button" id="toggleNeighbourhoodFeed" aria-pressed="false">My neighbourhood</button><button type="button" id="refreshExploreFeed">Refresh</button></div></div><div class="explore-category-filter" id="exploreCategoryFilter" hidden><span id="exploreCategoryFilterLabel"></span><button type="button" id="clearExploreCategoryFilter">Show all posts</button></div><div class="home-feed-list" id="exploreFeedList" aria-live="polite"><div class="home-feed-empty">Loading community posts...</div></div></section><div class="category-grid" id="allCategories">
+    <section class="page-panel" id="page-explore"><div class="explore-hero"><span class="explore-eyebrow">YOUR COMMUNITY, CLOSER</span><h1>Discover your neighbourhood</h1><p>Meet members, find useful local services and explore what is happening around you.</p><div class="explore-hero-tags"><span>People nearby</span><span>Local opportunities</span><span>Community services</span></div></div><section class="universal-search-panel" id="universalSearchPanel" aria-live="polite" hidden><div class="universal-search-heading"><div><span class="explore-eyebrow">MY NEIGHBOUR SEARCH</span><h2>Search your community</h2><p id="universalSearchMessage">Type at least 2 characters to search across MY Neighbour.</p></div><div class="universal-search-controls"><label class="universal-search-filter" for="universalSearchFilter">Category<select id="universalSearchFilter"><option value="all">All categories</option><option value="members">Members</option><option value="posts">Posts</option><option value="marketplace">Marketplace</option><option value="community">Community</option></select></label><label class="universal-search-filter" for="universalSearchDateFilter">Date<select id="universalSearchDateFilter"><option value="any">Any time</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option></select></label></div></div><div class="universal-search-history" id="universalSearchHistory"><div class="universal-search-history-head"><strong>Recent searches</strong><div><button type="button" id="universalSearchHistoryToggle">Pause history</button><button type="button" id="universalSearchHistoryClear">Clear</button></div></div><div id="universalSearchHistoryItems" class="universal-search-history-items"></div></div><div id="universalSearchResults" class="universal-search-results"></div></section><div class="member-search-panel" id="memberSearchPanel" aria-live="polite"><div class="explore-panel-heading"><div><span class="explore-eyebrow">MEET YOUR NEIGHBOURS</span><h2>Discover members</h2><p>Find people by name, username or neighbourhood.</p></div><span class="explore-people-mark" aria-hidden="true">◎</span></div><p class="member-search-message" id="memberSearchMessage">Type at least 2 characters in the search box to find members.</p><div class="member-search-results" id="memberSearchResults"></div></div><section class="section explore-community-feed"><div class="section-head"><div><h2>Latest neighbourhood updates</h2><p>Recent posts shared by MY Neighbour members.</p></div><div class="explore-feed-tools"><button type="button" id="toggleNeighbourhoodFeed" aria-pressed="false">My neighbourhood</button><button type="button" id="refreshExploreFeed">Refresh</button></div></div><div class="explore-category-filter" id="exploreCategoryFilter" hidden><span id="exploreCategoryFilterLabel"></span><button type="button" id="clearExploreCategoryFilter">Show all posts</button></div><div class="home-feed-list" id="exploreFeedList" aria-live="polite"><div class="home-feed-empty">Loading community posts...</div></div></section><div class="category-grid" id="allCategories">
       <button class="category" data-category="Agriculture & Farming"><span class="emoji">🌱</span><strong>Agriculture & Farming</strong><small>Farming and produce</small></button>
       <button class="category" data-category="Women & Family"><span class="emoji">👩‍👧</span><strong>Women & Family</strong><small>Family support</small></button>
       <button class="category" data-category="Children & Development"><span class="emoji">🧒</span><strong>Children & Development</strong><small>Child development</small></button>
@@ -3950,6 +3950,58 @@ async function searchMembers(term){
     refreshMemberFollowButton(member.username,followButton);
   });
 }
+const UNIVERSAL_SEARCH_HISTORY_KEY="myNeighbourUniversalSearchHistory";
+const UNIVERSAL_SEARCH_HISTORY_ENABLED_KEY="myNeighbourUniversalSearchHistoryEnabled";
+let universalSearchHistoryEnabled=true;
+function getUniversalSearchHistory(){
+ try{const value=JSON.parse(localStorage.getItem(UNIVERSAL_SEARCH_HISTORY_KEY)||"[]");return Array.isArray(value)?value.filter(x=>typeof x==="string").slice(0,8):[];}catch(error){return [];}
+}
+function renderUniversalSearchHistory(){
+ const host=document.getElementById("universalSearchHistoryItems");
+ const toggle=document.getElementById("universalSearchHistoryToggle");
+ if(!host||!toggle)return;
+ host.replaceChildren();
+ universalSearchHistoryEnabled=localStorage.getItem(UNIVERSAL_SEARCH_HISTORY_ENABLED_KEY)!=="false";
+ toggle.textContent=universalSearchHistoryEnabled?"Pause history":"Resume history";
+ if(!universalSearchHistoryEnabled){host.textContent="Search history is paused on this device.";return;}
+ const history=getUniversalSearchHistory();
+ if(!history.length){host.textContent="Your recent searches will appear here on this device.";return;}
+ history.forEach(term=>{
+  const button=universalSearchNode("button","universal-search-history-chip",term);
+  button.type="button";
+  button.addEventListener("click",()=>{
+   const input=document.getElementById("globalSearch");
+   input.value=term;showPage("explore");filterCategories(term);searchMembers(term);runUniversalSearch(term);
+  });
+  host.append(button);
+ });
+}
+function recordUniversalSearch(term){
+ const query=String(term||"").trim();
+ if(query.length<2||!universalSearchHistoryEnabled)return;
+ try{
+  const history=getUniversalSearchHistory().filter(item=>item.toLowerCase()!==query.toLowerCase());
+  history.unshift(query);localStorage.setItem(UNIVERSAL_SEARCH_HISTORY_KEY,JSON.stringify(history.slice(0,8)));
+  renderUniversalSearchHistory();
+ }catch(error){}
+}
+function initUniversalSearchHistory(){
+ try{universalSearchHistoryEnabled=localStorage.getItem(UNIVERSAL_SEARCH_HISTORY_ENABLED_KEY)!=="false";}catch(error){universalSearchHistoryEnabled=false;}
+ renderUniversalSearchHistory();
+ document.getElementById("universalSearchHistoryToggle")?.addEventListener("click",()=>{
+  universalSearchHistoryEnabled=!universalSearchHistoryEnabled;
+  try{localStorage.setItem(UNIVERSAL_SEARCH_HISTORY_ENABLED_KEY,String(universalSearchHistoryEnabled));}catch(error){}
+  renderUniversalSearchHistory();
+ });
+ document.getElementById("universalSearchHistoryClear")?.addEventListener("click",()=>{
+  try{localStorage.removeItem(UNIVERSAL_SEARCH_HISTORY_KEY);}catch(error){}
+  renderUniversalSearchHistory();
+ });
+ document.getElementById("globalSearch")?.addEventListener("keydown",event=>{
+  if(event.key==="Enter"){event.preventDefault();recordUniversalSearch(event.currentTarget.value);}
+ });
+}
+initUniversalSearchHistory();
 let universalSearchRequestNumber=0;
 let universalSearchFilter="all";
 let universalSearchDateFilter="any";
