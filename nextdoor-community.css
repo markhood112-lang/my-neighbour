@@ -512,3 +512,58 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  #page-profile .profile-top .avatar{width:56px;height:56px}
  #page-profile #profilePhotoInput{width:100%}
 }
+
+
+/* Marketplace refinement: improve listing discovery, seller strip and advert submission.
+   Visual styling only; approval, enquiries, filters and coin/payment logic are untouched. */
+#page-home .marketplace-section{overflow:hidden}
+#page-home .marketplace-head{align-items:center;gap:12px}
+#page-home .marketplace-head>div{min-width:0}
+#page-home .marketplace-head>button{min-height:40px;padding:9px 16px;box-shadow:0 5px 14px rgba(215,25,32,.16)}
+#page-home .marketplace-filter{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px 10px;margin:5px 0 12px;padding:12px;border:1px solid #34343b;border-radius:12px;background:#151519}
+#page-home .marketplace-filter label{color:#aaaab3;font-size:10px;font-weight:700}
+#page-home .marketplace-filter select{width:100%;min-width:0;min-height:40px;padding:8px 10px;border:1px solid #414149;border-radius:9px;background:#222227;color:#f4f4f6;font:inherit;font-size:11px}
+#page-home #marketplaceFilterMessage{min-height:15px;margin:0 0 10px;color:#aaaab3;font-size:10px;line-height:1.45}
+#page-home .marketplace-seller-row{align-items:center;min-height:80px;scroll-behavior:smooth}
+#page-home .marketplace-seller{min-height:48px;padding:6px 11px;border-color:#383840;background:#1b1b20}
+#page-home .marketplace-seller[aria-pressed="true"]{border-color:#d71920;background:#321c20}
+#page-home .marketplace-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+#page-home .marketplace-ad-card{display:flex;flex-direction:column;min-width:0;min-height:190px;padding:13px;border-radius:14px;background:linear-gradient(155deg,#222227,#17171b)}
+#page-home .marketplace-ad-card h3{font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+#page-home .marketplace-ad-card p{flex:1;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+#page-home .marketplace-ad-price{margin-top:9px;color:#fff;font-size:13px;font-weight:800}
+#page-home .marketplace-ad-card button{min-height:38px;margin-top:12px;border:1px solid #8e3038;border-radius:20px;background:#d71920}
+#page-home .marketplace-member-area{padding:14px;border:1px solid #34343b;border-radius:13px;background:#151519}
+#page-home .marketplace-member-area h3,#page-home .marketplace-admin h3{margin:16px 0 9px;color:#f4f4f6;font-size:13px}
+#page-home .marketplace-list-stack,#page-home .marketplace-admin-stack{gap:9px}
+#page-home .marketplace-list-row,#page-home .marketplace-admin-row{padding:12px;border-color:#34343b;border-radius:11px;background:#1b1b20}
+#page-home .marketplace-list-row strong,#page-home .marketplace-admin-row strong{color:#f5f5f7;line-height:1.45;overflow-wrap:anywhere}
+#page-home .marketplace-list-row p,#page-home .marketplace-admin-row p{color:#d0d0d5;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+#page-home .marketplace-status{background:#30262a;color:#ffc2c6;line-height:1.4}
+#page-home .marketplace-form-panel{padding:15px;border-color:#3b3b43;border-radius:14px;background:linear-gradient(150deg,#1c1c21,#141418)}
+#page-home .marketplace-form-head{margin-bottom:12px}
+#page-home .marketplace-form-head strong{color:#fff;font-size:15px}
+#page-home .marketplace-form-head button{width:34px;height:34px;border:1px solid #45454c;border-radius:9px;background:#25252b;color:#fff;line-height:1}
+#page-home .marketplace-form-panel label{display:block;margin:10px 0 5px;color:#ddd;font-size:11px;font-weight:700}
+#page-home .marketplace-form-panel input,#page-home .marketplace-form-panel select,#page-home .marketplace-form-panel textarea{min-height:42px;margin:0 0 5px;border-color:#414149;border-radius:9px;background:#101014;color:#fff;font-size:12px}
+#page-home .marketplace-form-panel textarea{min-height:105px;resize:vertical}
+#page-home #submitMarketplaceAd{min-height:42px;width:100%;margin-top:10px;border-radius:10px}
+#page-home #marketplaceAdFormMessage{min-height:16px;margin-top:8px;color:#ffb4b8;font-size:11px;line-height:1.5}
+#page-home .marketplace-admin{padding:14px;border-color:#4b3337;border-radius:13px;background:#181519}
+#page-home .marketplace-admin-head{gap:10px;color:#fff}
+#page-home .marketplace-admin-head button{min-height:36px;border-radius:9px}
+#page-home .marketplace-admin-row button{min-height:36px;border-radius:9px}
+@media(max-width:600px){
+ #page-home .marketplace-section{padding:12px}
+ #page-home .marketplace-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #page-home .marketplace-ad-card{min-height:185px;padding:10px}
+ #page-home .marketplace-ad-card button{padding:8px 9px;font-size:10px}
+ #page-home .marketplace-filter{gap:7px;padding:10px}
+ #page-home .marketplace-filter select{font-size:10px;padding:8px 7px}
+ #page-home .marketplace-form-panel{padding:12px}
+}
+@media(max-width:360px){
+ #page-home .marketplace-grid{grid-template-columns:1fr}
+ #page-home .marketplace-ad-card{min-height:0}
+ #page-home .marketplace-ad-card p{-webkit-line-clamp:4}
+}
