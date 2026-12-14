@@ -2349,7 +2349,7 @@ function initHomeFeed(userId,profile,meta){
   const exploreRefresh=document.getElementById("refreshExploreFeed");
   if(exploreRefresh)exploreRefresh.addEventListener("click",()=>loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly}));
   const neighbourhoodToggle=document.getElementById("toggleNeighbourhoodFeed");
-  if(neighbourhoodToggle)neighbourhoodToggle.addEventListener("click",()=>{exploreNeighbourhoodOnly=!exploreNeighbourhoodOnly;neighbourhoodToggle.setAttribute("aria-pressed",String(exploreNeighbourhoodOnly));neighbourhoodToggle.textContent=exploreNeighbourhoodOnly?"All updates":"My neighbourhood";loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly});});
+  if(neighbourhoodToggle)neighbourhoodToggle.addEventListener("click",()=>{exploreNeighbourhoodOnly=!exploreNeighbourhoodOnly;neighbourhoodToggle.setAttribute("aria-pressed",String(exploreNeighbourhoodOnly));loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly});});
   const communityRefresh=document.getElementById("refreshCommunityFeed");
   if(communityRefresh)communityRefresh.addEventListener("click",()=>loadHomeFeed({listId:"communityFeedList"}));
   photoInput.addEventListener("change",()=>{
