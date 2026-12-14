@@ -2517,6 +2517,7 @@ async function loadCommunityGroups(){
     const actions=communityNode("div","community-card-actions");
     if(group.status==="active"){
       const joined=communityFeatureState.groupMemberships.has(group.id);
+      if(joined){const open=communityNode("button","community-action-button primary","Open discussions");open.type="button";open.addEventListener("click",()=>openCommunityGroupDiscussions(group));actions.append(open);}
       const button=communityNode("button","community-action-button",joined?"Leave group":"Join group");
       button.type="button";
       button.addEventListener("click",async()=>{
@@ -2612,8 +2613,48 @@ async function loadCommunityEvents(){
     host.append(card);
   });
 }
+function ensureGroupDiscussionUI(){
+  if(document.getElementById("communityDiscussionSection"))return;
+  const list=document.getElementById("communityGroupList");if(!list)return;
+  const section=communityNode("section","community-discussion-section");section.id="communityDiscussionSection";section.hidden=true;
+  const head=communityNode("div","community-discussion-heading");head.append(communityNode("h3","","Group discussions"));
+  const back=communityNode("button","community-action-button","Back to groups");back.type="button";back.addEventListener("click",()=>{section.hidden=true;list.hidden=false;});head.append(back);
+  const name=communityNode("p","community-feature-meta","");name.id="communityDiscussionGroupName";
+  const form=communityNode("form","community-discussion-composer");const input=communityNode("textarea","","");input.maxLength=5000;input.rows=3;input.required=true;input.placeholder="Share something with this group...";
+  const submit=communityNode("button","community-action-button primary","Publish post");submit.type="submit";
+  const message=communityNode("p","community-feature-meta","");message.id="communityDiscussionMessage";
+  const posts=communityNode("div","community-discussion-list","");posts.id="communityDiscussionPosts";
+  form.append(input,submit);section.append(head,name,form,message,posts);list.insertAdjacentElement("afterend",section);
+  form.addEventListener("submit",async event=>{event.preventDefault();const group=communityFeatureState.selectedGroup;const content=input.value.trim();if(!group||!content)return;submit.disabled=true;const r=await supabaseClient.from("neighbourhood_group_posts").insert({group_id:group.id,author_id:communityFeatureState.userId,content});submit.disabled=false;if(r.error){message.textContent="Your post could not be published.";return;}input.value="";message.textContent="Your post has been published.";await loadCommunityGroupPosts();});
+}
+async function openCommunityGroupDiscussions(group){
+  if(!communityFeatureState.groupMemberships.has(group.id))return;
+  communityFeatureState.selectedGroup=group;ensureGroupDiscussionUI();
+  document.getElementById("communityGroupList").hidden=true;document.getElementById("communityDiscussionSection").hidden=false;
+  document.getElementById("communityDiscussionGroupName").textContent=group.name+" · "+group.neighbourhood;await loadCommunityGroupPosts();
+}
+async function loadCommunityGroupPosts(){
+  const group=communityFeatureState.selectedGroup;const host=document.getElementById("communityDiscussionPosts");if(!group||!host)return;
+  host.replaceChildren(communityNode("div","home-feed-empty","Loading discussions..."));
+  const {data,error}=await supabaseClient.from("neighbourhood_group_posts").select("id,group_id,parent_post_id,author_id,content,created_at").eq("group_id",group.id).order("created_at",{ascending:true}).limit(200);
+  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Discussions could not be loaded. Please refresh."));return;}
+  const rows=data||[];const ids=[...new Set(rows.map(x=>x.author_id))];let names={};
+  if(ids.length){const r=await supabaseClient.from("member_profiles").select("user_id,full_name,username").in("user_id",ids);if(!r.error)(r.data||[]).forEach(p=>names[p.user_id]=p.full_name||("@"+p.username));}
+  host.replaceChildren();const roots=rows.filter(x=>!x.parent_post_id);
+  if(!roots.length){host.append(communityNode("div","home-feed-empty","No discussions yet. Start the conversation."));return;}
+  roots.forEach(post=>{
+    const card=communityNode("article","community-discussion-post");card.append(communityNode("strong","community-discussion-author",names[post.author_id]||"MY Neighbour member"),communityNode("small","community-discussion-date",communityFormatDate(post.created_at)),communityNode("p","community-discussion-content",post.content));
+    if(post.author_id===communityFeatureState.userId){
+      const edit=communityNode("button","community-action-button","Edit");edit.type="button";edit.addEventListener("click",()=>{const box=communityNode("textarea","","");box.value=post.content;box.maxLength=5000;const save=communityNode("button","community-action-button primary","Save");save.type="button";const wrap=communityNode("div","community-discussion-editor");wrap.append(box,save);card.append(wrap);edit.disabled=true;save.addEventListener("click",async()=>{const value=box.value.trim();if(!value)return;save.disabled=true;const r=await supabaseClient.from("neighbourhood_group_posts").update({content:value,updated_at:new Date().toISOString()}).eq("id",post.id).eq("author_id",communityFeatureState.userId);if(r.error){save.disabled=false;return;}await loadCommunityGroupPosts();});});card.append(edit);
+    }
+    if(post.author_id===communityFeatureState.userId||communityIsAdmin()){const del=communityNode("button","community-action-button","Delete");del.type="button";del.addEventListener("click",async()=>{if(!window.confirm("Delete this post and its replies?"))return;const r=await supabaseClient.from("neighbourhood_group_posts").delete().eq("id",post.id);if(!r.error)await loadCommunityGroupPosts();});card.append(del);}
+    rows.filter(x=>x.parent_post_id===post.id).forEach(reply=>{const item=communityNode("div","community-discussion-reply");item.append(communityNode("strong","community-discussion-author",names[reply.author_id]||"MY Neighbour member"),communityNode("small","community-discussion-date",communityFormatDate(reply.created_at)),communityNode("p","community-discussion-content",reply.content));if(reply.author_id===communityFeatureState.userId||communityIsAdmin()){const del=communityNode("button","community-action-button","Delete");del.type="button";del.addEventListener("click",async()=>{const r=await supabaseClient.from("neighbourhood_group_posts").delete().eq("id",reply.id);if(!r.error)await loadCommunityGroupPosts();});item.append(del);}card.append(item);});
+    const replyForm=communityNode("form","community-discussion-reply-form");const reply=communityNode("input","","");reply.type="text";reply.maxLength=5000;reply.required=true;reply.placeholder="Write a reply...";const send=communityNode("button","community-action-button","Reply");send.type="submit";replyForm.append(reply,send);replyForm.addEventListener("submit",async event=>{event.preventDefault();const content=reply.value.trim();if(!content)return;send.disabled=true;const r=await supabaseClient.from("neighbourhood_group_posts").insert({group_id:group.id,parent_post_id:post.id,author_id:communityFeatureState.userId,content});if(r.error){send.disabled=false;return;}await loadCommunityGroupPosts();});card.append(replyForm);host.append(card);
+  });
+}
+
 function initCommunityFeatures(userId,profile){
-  communityFeatureState={userId,profile:profile||null,role:String(profile&&profile.role||"member").toLowerCase(),tab:"feed",groups:[],events:[],groupMemberships:new Set(),eventRsvps:new Set()};
+  communityFeatureState={userId,profile:profile||null,role:String(profile&&profile.role||"member").toLowerCase(),tab:"feed",groups:[],events:[],groupMemberships:new Set(),eventRsvps:new Set(),selectedGroup:null};
   document.querySelectorAll("[data-community-tab]").forEach(button=>button.addEventListener("click",()=>communitySetTab(button.dataset.communityTab)));
   document.getElementById("refreshCommunityFeed").addEventListener("click",()=>loadHomeFeed({listId:"communityFeedList"}));
   document.getElementById("refreshCommunityGroups").addEventListener("click",loadCommunityGroups);
