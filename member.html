@@ -1120,6 +1120,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
     <button type="button" data-community-tab="help" role="tab" aria-selected="false">Help & Requests</button>
     <button type="button" data-community-tab="lostfound" role="tab" aria-selected="false">Lost & Found</button>
     <button type="button" data-community-tab="polls" role="tab" aria-selected="false">Neighbourhood Polls</button>
+    <button type="button" data-community-tab="qa" role="tab" aria-selected="false">Questions & Answers</button>
     <button type="button" data-community-tab="groups" role="tab" aria-selected="false">Groups</button>
     <button type="button" data-community-tab="events" role="tab" aria-selected="false">Events</button>
     <button type="button" data-community-tab="news" role="tab" aria-selected="false">Local News</button>
@@ -1239,6 +1240,21 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
       <button type="submit" id="submitCommunityPoll">Publish poll</button><p id="communityPollMessage" role="status" aria-live="polite"></p>
     </form>
     <div class="community-card-list" id="communityPollList" aria-live="polite"><div class="home-feed-empty">Loading neighbourhood polls...</div></div>
+  </section>
+
+
+  <section class="community-panel" id="communityQAPanel" data-community-panel="qa" hidden>
+    <div class="community-panel-head"><div><h3>Neighbourhood Questions & Answers</h3><p>Ask a local question, share helpful answers and recognise the answer that solves it.</p></div><button type="button" id="refreshCommunityQA">Refresh</button></div>
+    <form class="community-create-form community-qa-create-form" id="communityQAQuestionForm">
+      <h4>Ask your neighbours</h4>
+      <label for="communityQAQuestionTitle">Question</label><input id="communityQAQuestionTitle" maxlength="180" required placeholder="What would you like to know?">
+      <label for="communityQAQuestionBody">More details</label><textarea id="communityQAQuestionBody" rows="4" maxlength="5000" required placeholder="Give your neighbours enough detail to answer helpfully."></textarea>
+      <button type="submit" id="submitCommunityQAQuestion">Post question</button><p id="communityQAMessage" role="status" aria-live="polite"></p>
+    </form>
+    <label class="community-qa-search-label" for="communityQASearch">Search questions</label>
+    <input id="communityQASearch" class="community-qa-search" type="search" placeholder="Search local questions and answers...">
+    <div id="communityQAReports" class="community-card-list" hidden><h4>Questions & Answers reports for review</h4><div id="communityQAReportList"></div></div>
+    <div class="community-card-list" id="communityQAList" aria-live="polite"><div class="home-feed-empty">Loading neighbourhood questions...</div></div>
   </section>
 
 </section>
@@ -2560,7 +2576,7 @@ function communityIsAdmin(){
   return ["owner","admin"].includes(String(communityFeatureState.role||"").toLowerCase());
 }
 function communitySetTab(tab){
-  if(!["feed","groups","events","news","safety","recommendations","help","lostfound","polls"].includes(tab))return;
+  if(!["feed","groups","events","news","safety","recommendations","help","lostfound","polls","qa"].includes(tab))return;
   communityFeatureState.tab=tab;
   document.querySelectorAll("[data-community-tab]").forEach(button=>{
     const selected=button.dataset.communityTab===tab;
@@ -2581,6 +2597,7 @@ function communitySetTab(tab){
   if(tab==="help")loadCommunityHelpPosts();
   if(tab==="lostfound")loadCommunityLostFound();
   if(tab==="polls")loadCommunityPolls();
+  if(tab==="qa")loadCommunityQA();
 }
 function communityFormatDate(value){
   const date=new Date(value);
@@ -3398,6 +3415,202 @@ async function updateCommunityPollStatus(poll,status){
   await loadCommunityPolls();
 }
 
+
+function communityQACreateReportForm(targetType,targetId){
+  const form=communityNode("form","community-qa-report-form");
+  const select=communityNode("select");select.required=true;
+  [["spam","Spam"],["harassment","Harassment"],["hate_or_discrimination","Hate or discrimination"],["violence_or_threats","Violence or threats"],["sexual_content","Sexual content"],["scam_or_fraud","Scam or fraud"],["misinformation","Misinformation"],["other","Other"]].forEach(([value,label])=>{const option=communityNode("option","",label);option.value=value;select.append(option);});
+  const details=communityNode("textarea");details.rows=2;details.maxLength=1800;details.placeholder="Optional details";
+  const submit=communityNode("button","community-action-button","Send report");submit.type="submit";
+  form.append(select,details,submit);
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();submit.disabled=true;
+    const payload={target_type:targetType,reported_by:communityFeatureState.userId,reason:select.value,details:details.value.trim()||null,status:"pending"};
+    if(targetType==="question")payload.question_id=targetId;else payload.answer_id=targetId;
+    const result=await supabaseClient.from("neighbourhood_qa_reports").insert(payload);
+    submit.disabled=false;
+    if(result.error){communityMessage("communityQAMessage",result.error.code==="23505"?"You have already reported this item.":"The report could not be submitted.");return;}
+    form.replaceWith(communityNode("p","community-feature-meta","Report submitted for administrator review."));
+  });
+  return form;
+}
+
+async function loadCommunityQA(){
+  const host=document.getElementById("communityQAList");
+  if(!host||!communityFeatureState.userId)return;
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile before using Questions & Answers."));return;}
+  host.replaceChildren(communityNode("div","home-feed-empty","Loading neighbourhood questions..."));
+  let questionQuery=supabaseClient.from("neighbourhood_questions")
+    .select("id,neighbourhood,title,body,status,created_by,created_at")
+    .order("created_at",{ascending:false}).limit(100);
+  if(!communityIsAdmin())questionQuery=questionQuery.eq("neighbourhood",area);
+  const questionResult=await questionQuery;
+  if(questionResult.error){host.replaceChildren(communityNode("div","home-feed-empty","Questions could not be loaded. Please refresh and try again."));return;}
+  const questions=questionResult.data||[];
+  const answersByQuestion=new Map();
+  if(questions.length){
+    const answerResult=await supabaseClient.from("neighbourhood_answers")
+      .select("id,question_id,content,status,accepted,created_by,created_at")
+      .in("question_id",questions.map(q=>q.id)).order("created_at",{ascending:true});
+    if(!answerResult.error)(answerResult.data||[]).forEach(answer=>{
+      if(!answersByQuestion.has(answer.question_id))answersByQuestion.set(answer.question_id,[]);
+      answersByQuestion.get(answer.question_id).push(answer);
+    });
+  }
+  host.replaceChildren();
+  if(!questions.length)host.append(communityNode("div","home-feed-empty","There are no questions here yet. Ask the first question."));
+  questions.forEach(question=>{
+    const card=communityNode("article","community-card community-qa-question-card");
+    card.dataset.search=(question.title+" "+question.body+" "+(answersByQuestion.get(question.id)||[]).map(a=>a.content).join(" ")).toLowerCase();
+    const heading=communityNode("h4","community-qa-question-title",question.title);
+    const meta=communityNode("p","community-feature-meta",question.neighbourhood+" · "+(question.status==="open"?"Open":question.status==="closed"?"Closed":"Hidden")+" · "+communityFormatDate(question.created_at));
+    card.append(heading,meta,communityNode("p","community-qa-question-body",question.body));
+    if(question.created_by!==communityFeatureState.userId&&!communityIsAdmin()&&question.status!=="hidden"){
+      const reportLabel=communityNode("details","community-qa-report-details");
+      reportLabel.append(communityNode("summary","","Report question"),communityQACreateReportForm("question",question.id));card.append(reportLabel);
+    }
+    const answers=answersByQuestion.get(question.id)||[];
+    const answerSection=communityNode("div","community-qa-answers");
+    answerSection.append(communityNode("h5","","Answers ("+answers.filter(a=>a.status==="active").length+")"));
+    answers.forEach(answer=>{
+      const answerCard=communityNode("article","community-qa-answer-card"+(answer.accepted?" is-accepted":""));
+      const answerTop=communityNode("div","community-qa-answer-top");
+      answerTop.append(communityNode("p","community-qa-answer-content",answer.content));
+      if(answer.accepted)answerTop.append(communityNode("span","community-qa-accepted","Accepted answer"));
+      answerCard.append(answerTop,communityNode("p","community-feature-meta",communityFormatDate(answer.created_at)+(answer.status==="hidden"?" · Hidden":"")));
+      if(answer.status==="active"&&answer.created_by!==communityFeatureState.userId&&!communityIsAdmin()){
+        const report=communityNode("details","community-qa-report-details");
+        report.append(communityNode("summary","","Report answer"),communityQACreateReportForm("answer",answer.id));answerCard.append(report);
+      }
+      if(question.created_by===communityFeatureState.userId&&question.status!=="hidden"&&answer.status==="active"){
+        const accept=communityNode("button","community-action-button",answer.accepted?"Remove accepted mark":"Mark as accepted");
+        accept.type="button";accept.addEventListener("click",()=>setCommunityAcceptedAnswer(question.id,answer.id,answer.accepted,answers));answerCard.append(accept);
+      }
+      if(communityIsAdmin()&&answer.status==="active"){
+        const hide=communityNode("button","community-action-button","Hide answer");hide.type="button";
+        hide.addEventListener("click",()=>moderateCommunityQAAnswer(answer.id,"hidden"));answerCard.append(hide);
+      }else if(communityIsAdmin()&&answer.status==="hidden"){
+        const restore=communityNode("button","community-action-button","Restore answer");restore.type="button";
+        restore.addEventListener("click",()=>moderateCommunityQAAnswer(answer.id,"active"));answerCard.append(restore);
+      }
+      answerSection.append(answerCard);
+    });
+    if(question.status==="open"){
+      const form=communityNode("form","community-qa-answer-form");
+      const textarea=communityNode("textarea");textarea.rows=3;textarea.maxLength=4000;textarea.required=true;textarea.placeholder="Write a helpful answer...";
+      const button=communityNode("button","community-action-button","Post answer");button.type="submit";
+      form.append(textarea,button);
+      form.addEventListener("submit",event=>{event.preventDefault();submitCommunityQAAnswer(question.id,textarea,button);});
+      answerSection.append(form);
+    }
+    card.append(answerSection);
+    if(question.created_by===communityFeatureState.userId&&question.status==="open"){
+      const close=communityNode("button","community-action-button","Close question");close.type="button";
+      close.addEventListener("click",()=>updateCommunityQuestionStatus(question.id,"closed"));card.append(close);
+    }
+    if(communityIsAdmin()&&question.status!=="hidden"){
+      const hide=communityNode("button","community-action-button","Hide question");hide.type="button";
+      hide.addEventListener("click",()=>updateCommunityQuestionStatus(question.id,"hidden"));card.append(hide);
+    }
+    host.append(card);
+  });
+  const search=document.getElementById("communityQASearch");
+  if(search){
+    const term=search.value.trim().toLowerCase();
+    host.querySelectorAll(".community-qa-question-card").forEach(card=>{card.hidden=!!term&&!card.dataset.search.includes(term);});
+  }
+  if(communityIsAdmin())await loadCommunityQAReports();
+}
+
+async function submitCommunityQAQuestion(event){
+  event.preventDefault();
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area){communityMessage("communityQAMessage","Add your neighbourhood to your profile first.");return;}
+  const title=document.getElementById("communityQAQuestionTitle").value.trim();
+  const body=document.getElementById("communityQAQuestionBody").value.trim();
+  if(title.length<8||body.length<20){communityMessage("communityQAMessage","The question needs at least 8 characters and the details need at least 20.");return;}
+  const button=document.getElementById("submitCommunityQAQuestion");button.disabled=true;button.textContent="Posting...";
+  const result=await supabaseClient.from("neighbourhood_questions").insert({neighbourhood:area,title,body,status:"open",created_by:communityFeatureState.userId});
+  button.disabled=false;button.textContent="Post question";
+  if(result.error){communityMessage("communityQAMessage","Your question could not be posted.");return;}
+  document.getElementById("communityQAQuestionForm").reset();
+  communityMessage("communityQAMessage","Your question has been posted.");
+  await loadCommunityQA();
+}
+
+async function submitCommunityQAAnswer(questionId,textarea,button){
+  const content=textarea.value.trim();
+  if(content.length<2){communityMessage("communityQAMessage","Please write a little more before posting your answer.");return;}
+  button.disabled=true;button.textContent="Posting...";
+  const result=await supabaseClient.from("neighbourhood_answers").insert({question_id:questionId,content,status:"active",created_by:communityFeatureState.userId});
+  button.disabled=false;button.textContent="Post answer";
+  if(result.error){communityMessage("communityQAMessage","Your answer could not be posted. The question may have closed.");return;}
+  await loadCommunityQA();
+}
+
+async function setCommunityAcceptedAnswer(questionId,answerId,isAccepted,answers){
+  if(isAccepted){
+    const result=await supabaseClient.from("neighbourhood_answers").update({accepted:false,updated_at:new Date().toISOString()}).eq("id",answerId);
+    if(result.error){communityMessage("communityQAMessage","The accepted mark could not be removed.");return;}
+  }else{
+    const current=answers.find(answer=>answer.accepted);
+    if(current){
+      const clear=await supabaseClient.from("neighbourhood_answers").update({accepted:false,updated_at:new Date().toISOString()}).eq("id",current.id);
+      if(clear.error){communityMessage("communityQAMessage","The previous accepted mark could not be changed.");return;}
+    }
+    const result=await supabaseClient.from("neighbourhood_answers").update({accepted:true,updated_at:new Date().toISOString()}).eq("id",answerId);
+    if(result.error){communityMessage("communityQAMessage","The answer could not be marked as accepted.");return;}
+  }
+  await loadCommunityQA();
+}
+
+async function updateCommunityQuestionStatus(questionId,status){
+  const result=await supabaseClient.from("neighbourhood_questions").update({status,updated_at:new Date().toISOString()}).eq("id",questionId);
+  if(result.error){communityMessage("communityQAMessage","The question status could not be changed.");return;}
+  await loadCommunityQA();
+}
+
+async function moderateCommunityQAAnswer(answerId,status){
+  const result=await supabaseClient.from("neighbourhood_answers").update({status,updated_at:new Date().toISOString()}).eq("id",answerId);
+  if(result.error){communityMessage("communityQAMessage","The answer could not be moderated.");return;}
+  await loadCommunityQA();
+}
+
+async function loadCommunityQAReports(){
+  const section=document.getElementById("communityQAReports"),host=document.getElementById("communityQAReportList");
+  if(!section||!host||!communityIsAdmin())return;
+  section.hidden=false;host.replaceChildren(communityNode("div","home-feed-empty","Loading reports..."));
+  const result=await supabaseClient.from("neighbourhood_qa_reports")
+    .select("id,target_type,question_id,answer_id,reported_by,reason,details,status,review_note,created_at")
+    .order("created_at",{ascending:false}).limit(150);
+  if(result.error){host.replaceChildren(communityNode("div","home-feed-empty","Reports could not be loaded."));return;}
+  host.replaceChildren();
+  if(!(result.data||[]).length){host.append(communityNode("div","home-feed-empty","There are no reports yet."));return;}
+  result.data.forEach(report=>{
+    const card=communityNode("article","community-card community-qa-report-card");
+    card.append(communityNode("strong","","Reported "+report.target_type),communityNode("p","community-feature-meta",report.reason.replaceAll("_"," ")+" · "+report.status+" · "+communityFormatDate(report.created_at)));
+    if(report.details)card.append(communityNode("p","",report.details));
+    if(report.status==="pending"){
+      const form=communityNode("form","community-qa-report-review-form");
+      const select=communityNode("select");
+      [["reviewed","Mark reviewed"],["action_taken","Action taken"],["dismissed","Dismiss report"]].forEach(([value,label])=>{const opt=communityNode("option","",label);opt.value=value;select.append(opt);});
+      const note=communityNode("textarea");note.rows=2;note.maxLength=2000;note.placeholder="Moderator note (optional)";
+      const button=communityNode("button","community-action-button","Save decision");button.type="submit";
+      form.append(select,note,button);
+      form.addEventListener("submit",async event=>{
+        event.preventDefault();button.disabled=true;
+        const update=await supabaseClient.from("neighbourhood_qa_reports").update({status:select.value,reviewed_by:communityFeatureState.userId,review_note:note.value.trim()||null,reviewed_at:new Date().toISOString()}).eq("id",report.id);
+        button.disabled=false;
+        if(update.error){communityMessage("communityQAMessage","The report decision could not be saved.");return;}
+        await loadCommunityQAReports();
+      });
+      card.append(form);
+    }else if(report.review_note)card.append(communityNode("p","community-feature-meta","Moderator note: "+report.review_note));
+    host.append(card);
+  });
+}
+
 function initCommunityFeatures(userId,profile){
   communityFeatureState={userId,profile:profile||null,role:String(profile&&profile.role||"member").toLowerCase(),tab:"feed",groups:[],events:[],groupMemberships:new Set(),eventRsvps:new Set(),selectedGroup:null};
   ensureCommunityModerationDashboard();
@@ -3413,6 +3626,9 @@ function initCommunityFeatures(userId,profile){
   document.getElementById("refreshCommunityLostFound").addEventListener("click",loadCommunityLostFound);
   document.getElementById("refreshCommunityPolls").addEventListener("click",loadCommunityPolls);
   document.getElementById("communityPollForm").addEventListener("submit",submitCommunityPoll);
+  document.getElementById("refreshCommunityQA").addEventListener("click",loadCommunityQA);
+  document.getElementById("communityQAQuestionForm").addEventListener("submit",submitCommunityQAQuestion);
+  document.getElementById("communityQASearch").addEventListener("input",()=>{const term=document.getElementById("communityQASearch").value.trim().toLowerCase();document.querySelectorAll("#communityQAList .community-qa-question-card").forEach(card=>{card.hidden=!!term&&!card.dataset.search.includes(term);});});
   document.getElementById("communityLostFoundForm").addEventListener("submit",submitCommunityLostFound);
   document.getElementById("communityRecommendationForm").addEventListener("submit",submitCommunityRecommendation);
   document.getElementById("communityNewsForm").addEventListener("submit",submitCommunityNews);
