@@ -1281,3 +1281,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 #page-community .community-traffic-card .community-feature-meta{line-height:1.55}
 #page-community .community-traffic-card .community-status{white-space:nowrap}
 #page-community #communityTrafficForm input[type="datetime-local"]{width:100%;min-height:42px;padding:9px 11px;border:1px solid #45454e;border-radius:9px;background:#202025;color:#f4f4f6;color-scheme:dark}
+
+/* Power Outage Tracking */
+#page-community .community-power-card{border-left:3px solid #d71920}
+#page-community .community-power-card .community-feature-meta{line-height:1.55}
+#page-community .community-power-card .community-status{white-space:nowrap}
+#page-community #communityPowerForm input[type="datetime-local"]{width:100%;min-height:42px;padding:9px 11px;border:1px solid #45454e;border-radius:9px;background:#202025;color:#f4f4f6;color-scheme:dark}
