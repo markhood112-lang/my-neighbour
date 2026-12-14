@@ -1019,6 +1019,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
     <div class="side-label">YOUR SPACE</div>
     <button class="nav-btn active" data-page="home"><span class="nav-emoji">⌂</span>Home</button>
     <button class="nav-btn" data-page="explore"><span class="nav-emoji">⌕</span>Explore</button>
+    <button class="nav-btn" type="button" id="marketplaceNavButton"><span class="nav-emoji">🛍️</span>Marketplace</button>
     <button class="nav-btn" data-page="community"><span class="nav-emoji">◎</span>Community</button>
     <button class="nav-btn" data-page="chat"><span class="nav-emoji">▤</span>Chat</button>
     <button class="nav-btn" data-page="coin-admin" id="coinAdminNav" hidden><span class="nav-emoji">🪙</span>Coin Administration</button>
@@ -1200,6 +1201,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
 <nav class="mobile-nav" aria-label="Main navigation">
   <button class="active" data-page="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10H14v-6H10v6H3z"/></svg>HOME</button>
   <button data-page="explore"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15 9-2 6-4-2 2-4z"/></svg>EXPLORE</button>
+  <button type="button" id="marketplaceMobileNavButton"><svg viewBox="0 0 24 24"><path d="M3 9h18l-2 12H5L3 9zM8 9l4-6 4 6M9 13v4M15 13v4"/></svg>MARKET</button>
   <button data-page="community"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 15c3 0 5 2 5 5"/></svg>COMMUNITY</button>
   <button data-page="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>CHAT</button>
   <button data-page="notifications" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>ALERTS</button>
@@ -2469,6 +2471,15 @@ function goBackMemberPage(){
   }
 }
 document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
+function openMarketplaceSection(){
+  showPage("home");
+  window.setTimeout(()=>{
+    const section=document.querySelector("#page-home .marketplace-section");
+    if(section)section.scrollIntoView({behavior:"smooth",block:"start"});
+  },80);
+}
+document.getElementById("marketplaceNavButton").addEventListener("click",openMarketplaceSection);
+document.getElementById("marketplaceMobileNavButton").addEventListener("click",openMarketplaceSection);
 document.getElementById("notificationButton").addEventListener("click",()=>showPage("notifications"));
 document.getElementById("topProfileButton").addEventListener("click",()=>showPage("profile"));
 document.getElementById("topProfileButton").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showPage("profile");}});
