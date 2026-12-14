@@ -1179,6 +1179,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
     <button type="button" data-community-tab="news" role="tab" aria-selected="false">Local News</button>
     <button type="button" data-community-tab="traffic" role="tab" aria-selected="false">Traffic Alerts</button>
     <button type="button" data-community-tab="power" role="tab" aria-selected="false">Power Outages</button>
+    <button type="button" data-community-tab="agency" role="tab" aria-selected="false">Public Agency Updates</button>
     <button type="button" data-community-tab="safety" role="tab" aria-selected="false">Safety Alerts</button>
     <button type="button" data-community-tab="weather" role="tab" aria-selected="false">Weather Alerts</button>
     <button type="button" data-community-tab="recommendations" role="tab" aria-selected="false">Recommendations</button>
@@ -1253,6 +1254,42 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
       <button type="submit" id="submitCommunityPower">Submit outage report for review</button><p id="communityPowerMessage" role="status" aria-live="polite"></p>
     </form>
     <div class="community-card-list" id="communityPowerList" aria-live="polite"><div class="home-feed-empty">Power outage reports will appear here.</div></div>
+  </section>
+  <section class="community-panel" id="communityAgencyPanel" data-community-panel="agency" hidden>
+    <div class="community-panel-head"><div><h3>Public Agency Updates</h3><p>Official notices from public agencies whose identities and representatives have been verified by the MY Neighbour Owner. Ordinary member posts are not official agency statements.</p></div><button type="button" id="refreshCommunityAgency">Refresh</button></div>
+    <form class="community-create-form" id="communityAgencyRegisterForm" hidden>
+      <h4>Register a public agency for Owner verification</h4>
+      <label for="communityAgencyName">Agency name</label><input id="communityAgencyName" maxlength="160" required placeholder="Official public agency name">
+      <label for="communityAgencyCategory">Agency category</label><select id="communityAgencyCategory"><option value="government">Government</option><option value="health">Health</option><option value="education">Education</option><option value="public_safety">Public safety</option><option value="utilities">Utilities</option><option value="emergency_services">Emergency services</option><option value="other">Other</option></select>
+      <label for="communityAgencyJurisdiction">Area or jurisdiction</label><input id="communityAgencyJurisdiction" maxlength="180" required placeholder="e.g. Sapele, Delta State">
+      <label for="communityAgencyDescription">Agency description</label><textarea id="communityAgencyDescription" rows="3" maxlength="3000" required placeholder="Describe the agency's public responsibilities."></textarea>
+      <label for="communityAgencyWebsite">Official website (optional)</label><input id="communityAgencyWebsite" type="url" placeholder="https://">
+      <button type="submit" id="submitCommunityAgency">Submit agency for Owner verification</button><p id="communityAgencyRegisterMessage" role="status" aria-live="polite"></p>
+    </form>
+    <form class="community-create-form" id="communityAgencyRepForm">
+      <h4>Request verified agency representative status</h4>
+      <label for="communityAgencyRepSelect">Verified public agency</label><select id="communityAgencyRepSelect" required><option value="">Loading verified agencies...</option></select>
+      <label for="communityAgencyRepTitle">Your official position</label><input id="communityAgencyRepTitle" maxlength="120" required placeholder="Your position at the agency">
+      <label for="communityAgencyRepProof">Official proof reference (optional)</label><input id="communityAgencyRepProof" maxlength="1000" placeholder="Reference or verification details; do not enter passwords">
+      <button type="submit" id="submitCommunityAgencyRep">Request representative verification</button><p id="communityAgencyRepMessage" role="status" aria-live="polite"></p>
+    </form>
+    <form class="community-create-form" id="communityAgencyUpdateForm" hidden>
+      <h4>Submit an official agency announcement</h4>
+      <label for="communityAgencyUpdateAgency">Verified agency</label><select id="communityAgencyUpdateAgency" required><option value="">Choose your approved agency</option></select>
+      <label for="communityAgencyUpdateCategory">Announcement category</label><select id="communityAgencyUpdateCategory"><option value="government_notice">Government notice</option><option value="health">Health</option><option value="education">Education</option><option value="public_safety">Public safety</option><option value="public_service">Public service</option><option value="emergency">Emergency</option><option value="other">Other</option></select>
+      <label for="communityAgencyUpdateTitle">Headline</label><input id="communityAgencyUpdateTitle" maxlength="180" required placeholder="Official announcement headline">
+      <label for="communityAgencyUpdateContent">Announcement details</label><textarea id="communityAgencyUpdateContent" rows="5" maxlength="8000" required placeholder="Provide the full public information."></textarea>
+      <label for="communityAgencyUpdateSource">Official source link (optional)</label><input id="communityAgencyUpdateSource" type="url" placeholder="https://">
+      <label for="communityAgencyUpdateExpiry">Expiry date (optional)</label><input id="communityAgencyUpdateExpiry" type="datetime-local">
+      <button type="submit" id="submitCommunityAgencyUpdate">Submit announcement for review</button><p id="communityAgencyUpdateMessage" role="status" aria-live="polite"></p>
+    </form>
+    <div id="communityAgencyAdminArea" hidden>
+      <h4>Agency and representative verification</h4>
+      <div class="community-card-list" id="communityAgencyRegistryList"></div>
+      <div class="community-card-list" id="communityAgencyRepQueue"></div>
+    </div>
+    <h4>Verified public agency announcements</h4>
+    <div class="community-card-list" id="communityAgencyUpdatesList" aria-live="polite"><div class="home-feed-empty">Official agency announcements will appear here.</div></div>
   </section>
   <section class="community-panel" id="communitySafetyPanel" data-community-panel="safety" hidden>
     <div class="community-panel-head"><div><h3>Safety Alerts</h3><p>Report urgent local hazards and safety incidents. Alerts are checked by administrators before they are shown to members.</p></div><button type="button" id="refreshCommunitySafety">Refresh</button></div>
@@ -2891,7 +2928,7 @@ function communityIsAdmin(){
   return ["owner","admin"].includes(String(communityFeatureState.role||"").toLowerCase());
 }
 function communitySetTab(tab){
-  if(!["feed","groups","events","news","traffic","power","safety","weather","recommendations","faves","freeitems","help","lostfound","polls","qa"].includes(tab))return;
+  if(!["feed","groups","events","news","traffic","power","agency","safety","weather","recommendations","faves","freeitems","help","lostfound","polls","qa"].includes(tab))return;
   communityFeatureState.tab=tab;
   document.querySelectorAll("[data-community-tab]").forEach(button=>{
     const selected=button.dataset.communityTab===tab;
@@ -2909,6 +2946,7 @@ function communitySetTab(tab){
   if(tab==="news")loadCommunityNews();
   if(tab==="traffic")loadCommunityTrafficAlerts();
   if(tab==="power")loadCommunityPowerOutages();
+  if(tab==="agency")loadCommunityAgencyUpdates();
   if(tab==="safety")loadCommunitySafetyAlerts();
   if(tab==="weather")loadCommunityWeather();
   if(tab==="recommendations")loadCommunityRecommendations();
@@ -3330,6 +3368,79 @@ async function submitCommunityPowerOutage(event){
   const result=await supabaseClient.from("neighbourhood_power_outages").insert({neighbourhood:area,distribution_company:document.getElementById("communityPowerCompany").value,outage_type:document.getElementById("communityPowerType").value,title,affected_location:location,description,started_at:startedAt,estimated_restoration_at:estimatedRestorationAt,created_by:communityFeatureState.userId,status:"pending"});
   if(result.error){communityMessage("communityPowerMessage",result.error.message||"Your outage report could not be submitted.");button.disabled=false;button.textContent="Submit outage report for review";return;}
   document.getElementById("communityPowerForm").reset();communityMessage("communityPowerMessage","Your outage report has been submitted and is waiting for Owner/Admin review.");button.disabled=false;button.textContent="Submit outage report for review";await loadCommunityPowerOutages();
+}
+async function submitCommunityAgency(event){
+  event.preventDefault();const button=document.getElementById("submitCommunityAgency");
+  const agency_name=document.getElementById("communityAgencyName").value.trim();
+  const jurisdiction=document.getElementById("communityAgencyJurisdiction").value.trim();
+  const description=document.getElementById("communityAgencyDescription").value.trim();
+  const official_website=document.getElementById("communityAgencyWebsite").value.trim()||null;
+  if(agency_name.length<3||jurisdiction.length<2||description.length<10){communityMessage("communityAgencyRegisterMessage","Complete the agency name, jurisdiction and description.");return;}
+  button.disabled=true;const result=await supabaseClient.from("community_public_agencies").insert({agency_name,agency_category:document.getElementById("communityAgencyCategory").value,jurisdiction,description,official_website,created_by:communityFeatureState.userId,status:"pending"});
+  if(result.error){communityMessage("communityAgencyRegisterMessage","Agency submission failed. Please check the details and try again.");button.disabled=false;return;}
+  document.getElementById("communityAgencyRegisterForm").reset();communityMessage("communityAgencyRegisterMessage","Agency submitted. Only the MY Neighbour Owner can verify it.");button.disabled=false;await loadCommunityAgencyUpdates();
+}
+async function submitCommunityAgencyRep(event){
+  event.preventDefault();const agency_id=document.getElementById("communityAgencyRepSelect").value;const role_title=document.getElementById("communityAgencyRepTitle").value.trim();const proof_reference=document.getElementById("communityAgencyRepProof").value.trim()||null;
+  if(!agency_id||role_title.length<2){communityMessage("communityAgencyRepMessage","Choose an agency and enter your official position.");return;}
+  const button=document.getElementById("submitCommunityAgencyRep");button.disabled=true;
+  const result=await supabaseClient.from("community_public_agency_representatives").insert({agency_id,user_id:communityFeatureState.userId,role_title,proof_reference,created_by:communityFeatureState.userId,status:"pending"});
+  if(result.error){communityMessage("communityAgencyRepMessage",result.error.code==="23505"?"A representative request already exists for this agency and account.":"Your request could not be submitted. Check that the agency is verified.");button.disabled=false;return;}
+  document.getElementById("communityAgencyRepForm").reset();communityMessage("communityAgencyRepMessage","Your representative request is waiting for Owner verification.");button.disabled=false;await loadCommunityAgencyUpdates();
+}
+async function submitCommunityAgencyUpdate(event){
+  event.preventDefault();const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();if(!area){communityMessage("communityAgencyUpdateMessage","Add your neighbourhood to your member profile first.");return;}
+  const agency_id=document.getElementById("communityAgencyUpdateAgency").value;const title=document.getElementById("communityAgencyUpdateTitle").value.trim();const content=document.getElementById("communityAgencyUpdateContent").value.trim();const source_url=document.getElementById("communityAgencyUpdateSource").value.trim()||null;const expiry=document.getElementById("communityAgencyUpdateExpiry").value;
+  if(!agency_id||title.length<5||content.length<20){communityMessage("communityAgencyUpdateMessage","Choose your agency and complete the headline and announcement details.");return;}
+  const button=document.getElementById("submitCommunityAgencyUpdate");button.disabled=true;
+  const result=await supabaseClient.from("community_public_agency_updates").insert({agency_id,neighbourhood:area,category:document.getElementById("communityAgencyUpdateCategory").value,title,content,source_url,expires_at:expiry?new Date(expiry).toISOString():null,created_by:communityFeatureState.userId,status:"pending"});
+  if(result.error){communityMessage("communityAgencyUpdateMessage","Announcement could not be submitted. Confirm your representative status and try again.");button.disabled=false;return;}
+  document.getElementById("communityAgencyUpdateForm").reset();communityMessage("communityAgencyUpdateMessage","Official announcement submitted for Owner/Admin review.");button.disabled=false;await loadCommunityAgencyUpdates();
+}
+async function communityAgencyModerate(item,status){
+  const note=window.prompt("Optional verification note:","")||null;const now=new Date().toISOString();const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,verification_note:note,updated_at:now};if(status==="verified")update.verified_at=now;
+  const result=await supabaseClient.from("community_public_agencies").update(update).eq("id",item.id).select("id");
+  if(result.error||!result.data||!result.data.length){communityMessage("communityAgencyRegisterMessage","Only the active Owner can verify or change agency status.");return;}await loadCommunityAgencyUpdates();
+}
+async function communityAgencyRepModerate(item,status){
+  const note=window.prompt("Optional representative verification note:","")||null;const result=await supabaseClient.from("community_public_agency_representatives").update({status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note,updated_at:new Date().toISOString()}).eq("id",item.id).select("id");
+  if(result.error||!result.data||!result.data.length){communityMessage("communityAgencyRepMessage","Only the active Owner can approve or revoke representatives.");return;}await loadCommunityAgencyUpdates();
+}
+async function communityAgencyUpdateModerate(item,status){
+  const note=window.prompt("Optional moderator note:","")||null;const result=await supabaseClient.from("community_public_agency_updates").update({status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note,published_at:status==="published"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",item.id).eq("status","pending").select("id");
+  if(result.error||!result.data||!result.data.length){communityMessage("communityAgencyUpdateMessage","Could not moderate this announcement. Refresh and try again.");return;}await loadCommunityAgencyUpdates();
+}
+async function loadCommunityAgencyUpdates(){
+  const list=document.getElementById("communityAgencyUpdatesList");if(!list||!communityFeatureState.userId)return;
+  const isAdmin=communityIsAdmin();const isOwner=communityFeatureState.role==="owner";
+  document.getElementById("communityAgencyRegisterForm").hidden=!isAdmin;
+  document.getElementById("communityAgencyAdminArea").hidden=!isAdmin;
+  list.replaceChildren(communityNode("div","home-feed-empty","Loading official agency announcements..."));
+  const {data:agencies,error:agencyError}=await supabaseClient.from("community_public_agencies").select("id,agency_name,agency_category,jurisdiction,description,official_website,status,created_by,verification_note").order("agency_name").limit(200);
+  if(agencyError){list.replaceChildren(communityNode("div","home-feed-empty","Agency updates could not be loaded. Please refresh."));return;}
+  const verified=(agencies||[]).filter(a=>a.status==="verified");const repSelect=document.getElementById("communityAgencyRepSelect");repSelect.replaceChildren(new Option("Choose a verified agency",""));verified.forEach(a=>repSelect.add(new Option(a.agency_name+" — "+a.jurisdiction,a.id)));
+  const {data:myReps}=await supabaseClient.from("community_public_agency_representatives").select("id,agency_id,status,role_title").eq("user_id",communityFeatureState.userId);
+  const activeReps=(myReps||[]).filter(r=>r.status==="active");const updateForm=document.getElementById("communityAgencyUpdateForm");updateForm.hidden=activeReps.length===0;
+  const updateSelect=document.getElementById("communityAgencyUpdateAgency");updateSelect.replaceChildren();activeReps.forEach(r=>{const a=verified.find(x=>x.id===r.agency_id);if(a)updateSelect.add(new Option(a.agency_name,a.id));});
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  let query=supabaseClient.from("community_public_agency_updates").select("id,agency_id,neighbourhood,category,title,content,source_url,expires_at,status,created_by,review_note,created_at,published_at,community_public_agencies(agency_name,agency_category,status)").order("created_at",{ascending:false}).limit(100);
+  if(!isAdmin)query=query.eq("neighbourhood",area).eq("status","published");
+  const {data:updates,error}=await query;
+  list.replaceChildren();if(error){list.append(communityNode("div","home-feed-empty","Announcements could not be loaded."));}else if(!(updates||[]).length){list.append(communityNode("div","home-feed-empty","No verified public agency announcements are currently available for your neighbourhood."));}else (updates||[]).forEach(item=>{
+    const agency=item.community_public_agencies||{};const card=communityNode("article","community-feature-card community-agency-update-card");const head=communityNode("div","community-feature-card-head");head.append(communityNode("h4","",item.title),communityNode("span","community-status",item.status==="published"?"Published":item.status));card.append(head);
+    const verifiedLine=communityNode("p","community-agency-verified","✓ VERIFIED PUBLIC AGENCY");card.append(verifiedLine);
+    card.append(communityNode("p","community-feature-meta",(agency.agency_name||"Public agency")+" · "+item.neighbourhood+" · "+item.category.replace(/_/g," ")+" · "+communityFormatDate(item.created_at)));
+    card.append(communityNode("p","community-feature-description",item.content));
+    if(item.source_url){const link=communityNode("a","community-agency-source","Open official source");link.href=item.source_url;link.target="_blank";link.rel="noopener noreferrer";card.append(link);}
+    if(item.review_note&&item.created_by===communityFeatureState.userId)card.append(communityNode("p","community-feature-meta","Moderator note: "+item.review_note));
+    if(isAdmin&&item.status==="pending"){const actions=communityNode("div","community-moderation-actions");[["published","Publish"],["rejected","Reject"]].forEach(([status,label])=>{const b=communityNode("button","community-action-button",label);b.type="button";b.addEventListener("click",()=>communityAgencyUpdateModerate(item,status));actions.append(b);});card.append(actions);}
+    list.append(card);
+  });
+  if(isAdmin){
+    const registry=document.getElementById("communityAgencyRegistryList");registry.replaceChildren();(agencies||[]).forEach(a=>{const card=communityNode("article","community-feature-card");card.append(communityNode("h4","",a.agency_name),communityNode("p","community-feature-meta",a.agency_category.replace(/_/g," ")+" · "+a.jurisdiction+" · "+a.status));if(a.official_website){const link=communityNode("a","community-agency-source","Official website");link.href=a.official_website;link.target="_blank";link.rel="noopener noreferrer";card.append(link);}if(a.verification_note)card.append(communityNode("p","community-feature-meta",a.verification_note));if(isOwner){const actions=communityNode("div","community-moderation-actions");const choices=a.status==="pending"?[["verified","Verify agency"],["revoked","Reject"]]:a.status==="verified"?[["suspended","Suspend verification"],["revoked","Revoke verification"]]:a.status==="suspended"?[["verified","Restore verification"],["revoked","Revoke permanently"]]:[];choices.forEach(([status,label])=>{const b=communityNode("button","community-action-button",label);b.type="button";b.addEventListener("click",()=>communityAgencyModerate(a,status));actions.append(b);});if(actions.childNodes.length)card.append(actions);}registry.append(card);});
+    const repHost=document.getElementById("communityAgencyRepQueue");repHost.replaceChildren();const {data:reps}=await supabaseClient.from("community_public_agency_representatives").select("id,agency_id,user_id,role_title,proof_reference,status,created_at").order("created_at",{ascending:false}).limit(100);
+    (reps||[]).forEach(r=>{const agency=(agencies||[]).find(a=>a.id===r.agency_id);const card=communityNode("article","community-feature-card");card.append(communityNode("h4","",(agency?agency.agency_name:"Agency")+" — "+r.role_title),communityNode("p","community-feature-meta","Member ID: "+r.user_id+" · "+r.status));if(r.proof_reference)card.append(communityNode("p","community-feature-meta","Proof reference: "+r.proof_reference));if(isOwner&&r.status==="pending"){const actions=communityNode("div","community-moderation-actions");[["active","Approve representative"],["rejected","Reject request"]].forEach(([status,label])=>{const b=communityNode("button","community-action-button",label);b.type="button";b.addEventListener("click",()=>communityAgencyRepModerate(r,status));actions.append(b);});card.append(actions);}else if(isOwner&&r.status==="active"){const b=communityNode("button","community-action-button","Revoke representative access");b.type="button";b.addEventListener("click",()=>communityAgencyRepModerate(r,"revoked"));card.append(b);}repHost.append(card);});
+  }
 }
 async function submitCommunitySafetyAlert(event){
   event.preventDefault();
@@ -4498,6 +4609,10 @@ function initCommunityFeatures(userId,profile){
   document.getElementById("refreshCommunityTraffic").addEventListener("click",loadCommunityTrafficAlerts);
   document.getElementById("refreshCommunityPower").addEventListener("click",loadCommunityPowerOutages);
   document.getElementById("communityPowerForm").addEventListener("submit",submitCommunityPowerOutage);
+  document.getElementById("refreshCommunityAgency").addEventListener("click",loadCommunityAgencyUpdates);
+  document.getElementById("communityAgencyRegisterForm").addEventListener("submit",submitCommunityAgency);
+  document.getElementById("communityAgencyRepForm").addEventListener("submit",submitCommunityAgencyRep);
+  document.getElementById("communityAgencyUpdateForm").addEventListener("submit",submitCommunityAgencyUpdate);
   document.getElementById("communityTrafficForm").addEventListener("submit",submitCommunityTrafficAlert);
   document.getElementById("refreshCommunitySafety").addEventListener("click",loadCommunitySafetyAlerts);
   document.getElementById("refreshCommunityWeather").addEventListener("click",loadCommunityWeather);
