@@ -3274,9 +3274,10 @@ async function loadCommunityPolls(){
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
   if(!area){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile before viewing local polls."));return;}
   host.replaceChildren(communityNode("div","home-feed-empty","Loading neighbourhood polls..."));
-  const result=await supabaseClient.from("neighbourhood_polls")
-    .select("id,neighbourhood,question,options,option_counts,vote_count,status,closes_at,created_by,created_at")
-    .eq("neighbourhood",area).order("created_at",{ascending:false}).limit(60);
+  let pollQuery=supabaseClient.from("neighbourhood_polls")
+    .select("id,neighbourhood,question,options,option_counts,vote_count,status,closes_at,created_by,created_at");
+  if(!communityIsAdmin())pollQuery=pollQuery.eq("neighbourhood",area);
+  const result=await pollQuery.order("created_at",{ascending:false}).limit(100);
   if(result.error){host.replaceChildren(communityNode("div","home-feed-empty","Polls could not be loaded. Please refresh and try again."));return;}
   const polls=result.data||[];
   const myVotes=new Map();
