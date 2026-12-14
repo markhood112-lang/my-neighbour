@@ -1464,3 +1464,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 @media(min-width:761px){
   .brand-shield{width:29px;height:34px;vertical-align:middle}
 }
+
+/* Marketplace remains available from Explore while the mobile dock stays at five tabs. */
+.explore-marketplace-link{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin-top:13px;padding:9px 15px;border:1px solid #7b3036;border-radius:22px;background:#d71920;color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+.explore-marketplace-link:hover{background:#b9141b}
