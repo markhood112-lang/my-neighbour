@@ -878,3 +878,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  #page-community .community-moderation-actions{display:grid;grid-template-columns:1fr 1fr}
  #page-community .community-moderation-actions button{width:100%}
 }
+
+
+/* Neighbourhood recommendations */
+#page-community .community-recommendation-card{padding:16px;margin:12px 0;background:linear-gradient(155deg,#1b1b20,#141417);border:1px solid #383840;border-radius:14px;color:#eee}
+#page-community .community-recommendation-card .community-feature-description{white-space:pre-wrap;line-height:1.65;overflow-wrap:anywhere}
+#page-community #communityRecommendationForm{margin-bottom:18px}
+#page-community #communityRecommendationForm button[type="submit"]{min-height:41px}
+@media(max-width:560px){
+ #page-community .community-recommendation-card{padding:13px;border-radius:12px}
+}
