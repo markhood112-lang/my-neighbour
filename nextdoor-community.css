@@ -1243,3 +1243,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 #communityFreeItemPhotos{max-width:100%;color:#ddd}
 #communityFreeItemForm small{color:#aaa;line-height:1.5}
 @media(max-width:560px){.community-free-item-photos{grid-template-columns:repeat(2,minmax(0,1fr))}.community-free-item-photos img{height:125px}}
+
+/* Lost and Found pet details */
+.community-lost-found-filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}
+.community-lost-found-filters label{color:var(--muted,#aaa);font-size:.92rem}
+#communityLostFoundPetFields{border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px;margin:10px 0}
+#communityLostFoundPetFields[hidden]{display:none}
+#communityLostFoundPetFields h4{margin:0 0 10px}
