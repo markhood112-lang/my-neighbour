@@ -1468,3 +1468,35 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 /* Marketplace remains available from Explore while the mobile dock stays at five tabs. */
 .explore-marketplace-link{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin-top:13px;padding:9px 15px;border:1px solid #7b3036;border-radius:22px;background:#d71920;color:#fff;font-size:12px;font-weight:800;cursor:pointer}
 .explore-marketplace-link:hover{background:#b9141b}
+
+
+/* Fine detail pass for the approved dark reference layout. */
+@media(max-width:760px){
+  body{position:relative!important;isolation:isolate}
+  body:before{
+    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    opacity:.34;
+    background-image:
+      radial-gradient(ellipse at 17% 19%,transparent 0 18%,rgba(255,255,255,.035) 18.15%,transparent 18.5%),
+      radial-gradient(ellipse at 81% 62%,transparent 0 22%,rgba(255,255,255,.025) 22.12%,transparent 22.5%),
+      linear-gradient(118deg,transparent 0 47%,rgba(255,255,255,.07) 47.08%,transparent 47.2%),
+      linear-gradient(63deg,transparent 0 63%,rgba(255,255,255,.055) 63.08%,transparent 63.2%),
+      linear-gradient(154deg,transparent 0 31%,rgba(255,255,255,.045) 31.08%,transparent 31.2%),
+      linear-gradient(24deg,transparent 0 72%,rgba(255,255,255,.04) 72.08%,transparent 72.2%);
+    background-size:100% 100%;
+    mix-blend-mode:screen;
+  }
+  #topAvatar.has-photo{
+    background-position:center!important;background-size:cover!important;
+    background-repeat:no-repeat!important;
+    border:2px solid #f4f4f4!important;
+    box-shadow:0 0 0 2px #303030,0 2px 9px rgba(0,0,0,.5)!important;
+  }
+  .mobile-nav svg{
+    fill:none!important;stroke:#f4f4f4!important;
+    stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+  }
+  .mobile-nav button.active svg{fill:none!important;stroke:#fff!important}
+  .mobile-nav button:active{background:rgba(215,25,32,.2)!important}
+  #page-home .home-feed-post img{max-width:100%!important;height:auto!important;border-radius:11px!important}
+}
