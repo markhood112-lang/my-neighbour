@@ -1527,8 +1527,12 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
   <h3>Profile privacy</h3>
   <p>Your date of birth remains private. Your membership number is public. Your own phone number is always visible to you.</p>
   <label class="privacy-option" for="showOnlineStatusSetting">
-    <span><strong>Show Online Status</strong><small>When turned off, other members will not see you as online in public chat.</small></span>
+    <span><strong>Show Online Status</strong><small>When turned off, other members will not see you as online in public or private chat.</small></span>
     <input type="checkbox" id="showOnlineStatusSetting" checked>
+  </label>
+  <label class="privacy-option" for="showLastSeenSetting">
+    <span><strong>Show Last Seen</strong><small>When turned off, other members in your accepted private chats will not see when you were last active.</small></span>
+    <input type="checkbox" id="showLastSeenSetting" checked>
   </label>
   <label class="privacy-option" for="showPhoneSetting">
     <span><strong>Show my phone number</strong><small>Your phone number is always visible to you. This setting records whether you want it shown to other members; public phone display is not connected yet.</small></span>
@@ -1560,7 +1564,7 @@ const SUPABASE_KEY = "sb_publishable_HCdGDhutLB4HSVr-lZ_cQw_iqA3daAj";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 
-let privateChatState={userId:null,activeConversationId:null,conversations:[],messages:[],balance:0,settings:{coins_per_unit_block:15,units_per_block:30,emoji_units:2,sticker_units:3}};
+let privateChatState={userId:null,activeConversationId:null,conversations:[],messages:[],balance:0,lastSeenTouchedAt:0,presenceTimer:null,settings:{coins_per_unit_block:15,units_per_block:30,emoji_units:2,sticker_units:3}};
 function chatEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function chatDisplayName(person){return person.other_profile_locked?("@"+person.other_username):(person.other_full_name||("@"+person.other_username));}
 function chatEstimate(){
@@ -1572,11 +1576,28 @@ function chatStatusLabel(item){
   if(item.conversation_status==="rejected")return "Request declined";
   return item.conversation_status;
 }
+function chatPresenceLabel(item){
+  if(item.conversation_status!=="accepted")return "";
+  if(item.other_is_online)return "Online";
+  if(item.other_last_seen_at){
+    const date=new Date(item.other_last_seen_at);
+    if(!Number.isNaN(date.getTime()))return "Last seen "+date.toLocaleString();
+  }
+  return "Offline";
+}
 async function loadPrivateChatOverview(){
   const list=document.getElementById("privateConversationList");
-  const {data,error}=await supabaseClient.rpc("get_private_chat_overview");
+  const [overviewResult,presenceResult]=await Promise.all([
+    supabaseClient.rpc("get_private_chat_overview"),
+    supabaseClient.rpc("get_private_chat_status")
+  ]);
+  const {data,error}=overviewResult;
   if(error){list.innerHTML='<p class="chat-muted">Could not load conversations. Please refresh and try again.</p>';return;}
-  privateChatState.conversations=data||[];
+  const presenceByConversation=Object.fromEntries((presenceResult.data||[]).map(item=>[item.conversation_id,item]));
+  privateChatState.conversations=(data||[]).map(item=>{
+    const presence=presenceByConversation[item.conversation_id]||{};
+    return {...item,other_is_online:!!presence.other_is_online,other_last_seen_at:presence.other_last_seen_at||null};
+  });
   if(!privateChatState.conversations.length){list.innerHTML='<p class="chat-muted">No private conversations yet. Search for a member above to send a chat request.</p>';return;}
   list.replaceChildren();
   privateChatState.conversations.forEach(item=>{
@@ -1586,10 +1607,24 @@ async function loadPrivateChatOverview(){
     const title=document.createElement("strong");title.textContent=chatDisplayName(item);
     const detail=document.createElement("small");detail.textContent="@"+item.other_username+" · "+(item.other_neighbourhood||"Neighbourhood not listed");
     const status=document.createElement("div");status.className="chat-contact-status";status.textContent=chatStatusLabel(item);
-    copy.append(title,detail,status);row.append(copy);
+    copy.append(title,detail,status);
+    const presenceLabel=chatPresenceLabel(item);
+    if(presenceLabel){const presence=document.createElement("small");presence.className="chat-contact-presence"+(item.other_is_online?" online":"");presence.textContent=presenceLabel;copy.append(presence);}
+    row.append(copy);
     row.addEventListener("click",()=>openPrivateConversation(item.conversation_id));
     list.append(row);
   });
+}
+async function touchPrivateChatLastSeen(){
+  if(!privateChatState.userId||document.visibilityState!=="visible")return;
+  if(Date.now()-privateChatState.lastSeenTouchedAt<55000)return;
+  const {error}=await supabaseClient.rpc("touch_my_private_chat_presence");
+  if(!error)privateChatState.lastSeenTouchedAt=Date.now();
+}
+async function refreshPrivateChatPresence(){
+  if(document.visibilityState!=="visible")return;
+  await touchPrivateChatLastSeen();
+  await loadPrivateChatOverview();
 }
 async function searchPrivateChatMembers(){
   const query=document.getElementById("chatMemberSearch").value.trim();
@@ -1628,7 +1663,10 @@ async function openPrivateConversation(conversationId){
   const {data:messages,error}=await supabaseClient.from("private_messages").select("id,sender_id,message_type,body,coin_cost,is_free_message,created_at").eq("conversation_id",conversationId).order("created_at",{ascending:true}).limit(200);
   if(error){panel.innerHTML='<div class="chat-empty"><strong>Could not load messages</strong><p>Please refresh and try again.</p></div>';return;}
   privateChatState.messages=messages||[];
-  let html='<div class="chat-conversation-head"><strong>'+chatEscape(chatDisplayName(item))+'</strong><small>@'+chatEscape(item.other_username)+' · '+chatEscape(item.other_neighbourhood||"Neighbourhood not listed")+'</small></div>';
+  let html='<div class="chat-conversation-head"><strong>'+chatEscape(chatDisplayName(item))+'</strong><small>@'+chatEscape(item.other_username)+' · '+chatEscape(item.other_neighbourhood||"Neighbourhood not listed")+'</small>';
+  const presenceLabel=chatPresenceLabel(item);
+  if(presenceLabel)html+='<small class="chat-presence-status">'+chatEscape(presenceLabel)+'</small>';
+  html+='</div>';
   if(item.conversation_status==="pending"&&!item.requested_by_me){
     html+='<div class="chat-request-actions"><button class="chat-accept" id="chatAcceptRequest">Accept request</button><button class="chat-reject" id="chatRejectRequest">Reject</button></div>';
   }else if(item.conversation_status==="pending"){
@@ -2334,7 +2372,14 @@ async function initPrivateChat(userId){
     if(privateChatState.activeConversationId)await openPrivateConversation(privateChatState.activeConversationId);
   });
   document.querySelectorAll('[data-page="chat"]').forEach(button=>button.addEventListener("click",()=>{loadPrivateChatOverview();loadPublicChatRooms();}));
+  await touchPrivateChatLastSeen();
   await loadPrivateChatOverview();
+  if(!privateChatState.presenceTimer){
+    privateChatState.presenceTimer=setInterval(refreshPrivateChatPresence,30000);
+    document.addEventListener("visibilitychange",()=>{
+      if(document.visibilityState==="visible")refreshPrivateChatPresence();
+    });
+  }
   const requestedUsername=(new URLSearchParams(window.location.search).get("message")||"").trim().toLowerCase();
   if(/^[a-z0-9_]{3,20}$/.test(requestedUsername)){
     showPage("chat");
@@ -5459,7 +5504,7 @@ restoreMemberPageFromUrl();
   try {
     const result=await supabaseClient
       .from("member_profiles")
-      .select("membership_number,full_name,username,neighbourhood,phone_e164,membership_status,role,is_profile_locked,show_phone,hide_online_status,avatar_path,avatar_changed_at")
+      .select("membership_number,full_name,username,neighbourhood,phone_e164,membership_status,role,is_profile_locked,show_phone,hide_online_status,hide_last_seen,avatar_path,avatar_changed_at")
       .eq("user_id",user.id)
       .maybeSingle();
     if(result.error) profileLoadStatus="error";
@@ -5603,16 +5648,19 @@ restoreMemberPageFromUrl();
   const lockProfileSetting=document.getElementById("lockProfileSetting");
   const showPhoneSetting=document.getElementById("showPhoneSetting");
   const showOnlineStatusSetting=document.getElementById("showOnlineStatusSetting");
+  const showLastSeenSetting=document.getElementById("showLastSeenSetting");
   const privacySaveMessage=document.getElementById("privacySaveMessage");
   publicChatState.hideOnlineStatus=Boolean(profile&&profile.hide_online_status);
   lockProfileSetting.checked=Boolean(profile&&profile.is_profile_locked);
   showPhoneSetting.checked=Boolean(profile&&profile.show_phone);
   showOnlineStatusSetting.checked=!publicChatState.hideOnlineStatus;
+  showLastSeenSetting.checked=!(profile&&profile.hide_last_seen);
 
   async function savePrivacySetting(field, value, control, previousValue){
     lockProfileSetting.disabled=true;
     showPhoneSetting.disabled=true;
     showOnlineStatusSetting.disabled=true;
+    showLastSeenSetting.disabled=true;
     privacySaveMessage.textContent="Saving your privacy setting...";
     const update={};
     update[field]=value;
@@ -5624,6 +5672,7 @@ restoreMemberPageFromUrl();
     lockProfileSetting.disabled=false;
     showPhoneSetting.disabled=false;
     showOnlineStatusSetting.disabled=false;
+    showLastSeenSetting.disabled=false;
     if(updateError || !updatedRows || updatedRows.length!==1){
       control.checked=previousValue;
       privacySaveMessage.textContent="Could not confirm that your setting was saved. Please try again.";
@@ -5632,6 +5681,9 @@ restoreMemberPageFromUrl();
     privacySaveMessage.textContent="Privacy setting saved.";
     if(field==="is_profile_locked") profile.is_profile_locked=value;
     if(field==="show_phone") profile.show_phone=value;
+    if(field==="hide_last_seen"){
+      profile.hide_last_seen=value;
+    }
     if(field==="hide_online_status"){
       profile.hide_online_status=value;
       publicChatState.hideOnlineStatus=value;
@@ -5644,6 +5696,7 @@ restoreMemberPageFromUrl();
         else await publicChatState.roomChannel.track({user_id:user.id,online_at:new Date().toISOString()});
       }
     }
+    if(field==="hide_online_status"||field==="hide_last_seen")await loadPrivateChatOverview();
   }
 
   lockProfileSetting.addEventListener("change",()=>{
@@ -5657,6 +5710,10 @@ restoreMemberPageFromUrl();
   showOnlineStatusSetting.addEventListener("change",()=>{
     const previousValue=!showOnlineStatusSetting.checked;
     savePrivacySetting("hide_online_status",!showOnlineStatusSetting.checked,showOnlineStatusSetting,previousValue);
+  });
+  showLastSeenSetting.addEventListener("change",()=>{
+    const previousValue=!showLastSeenSetting.checked;
+    savePrivacySetting("hide_last_seen",!showLastSeenSetting.checked,showLastSeenSetting,previousValue);
   });
 
 })();
