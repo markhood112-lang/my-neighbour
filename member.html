@@ -1087,7 +1087,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
         </div>
       </section>
     </section>
-    <section class="page-panel" id="page-explore"><div class="explore-hero"><span class="explore-eyebrow">YOUR COMMUNITY, CLOSER</span><h1>Discover your neighbourhood</h1><p>Meet members, find useful local services and explore what is happening around you.</p><div class="explore-hero-tags"><span>People nearby</span><span>Local opportunities</span><span>Community services</span></div></div><div class="member-search-panel" id="memberSearchPanel" aria-live="polite"><div class="explore-panel-heading"><div><span class="explore-eyebrow">MEET YOUR NEIGHBOURS</span><h2>Discover members</h2><p>Find people by name, username or neighbourhood.</p></div><span class="explore-people-mark" aria-hidden="true">◎</span></div><p class="member-search-message" id="memberSearchMessage">Type at least 2 characters in the search box to find members.</p><div class="member-search-results" id="memberSearchResults"></div></div><section class="section explore-community-feed"><div class="section-head"><div><h2>Latest neighbourhood updates</h2><p>Recent posts shared by MY Neighbour members.</p></div><button type="button" id="refreshExploreFeed">Refresh</button></div><div class="home-feed-list" id="exploreFeedList" aria-live="polite"><div class="home-feed-empty">Loading community posts...</div></div></section><div class="category-grid" id="allCategories">
+    <section class="page-panel" id="page-explore"><div class="explore-hero"><span class="explore-eyebrow">YOUR COMMUNITY, CLOSER</span><h1>Discover your neighbourhood</h1><p>Meet members, find useful local services and explore what is happening around you.</p><div class="explore-hero-tags"><span>People nearby</span><span>Local opportunities</span><span>Community services</span></div></div><div class="member-search-panel" id="memberSearchPanel" aria-live="polite"><div class="explore-panel-heading"><div><span class="explore-eyebrow">MEET YOUR NEIGHBOURS</span><h2>Discover members</h2><p>Find people by name, username or neighbourhood.</p></div><span class="explore-people-mark" aria-hidden="true">◎</span></div><p class="member-search-message" id="memberSearchMessage">Type at least 2 characters in the search box to find members.</p><div class="member-search-results" id="memberSearchResults"></div></div><section class="section explore-community-feed"><div class="section-head"><div><h2>Latest neighbourhood updates</h2><p>Recent posts shared by MY Neighbour members.</p></div><div class="explore-feed-tools"><button type="button" id="toggleNeighbourhoodFeed" aria-pressed="false">My neighbourhood</button><button type="button" id="refreshExploreFeed">Refresh</button></div></div><div class="home-feed-list" id="exploreFeedList" aria-live="polite"><div class="home-feed-empty">Loading community posts...</div></div></section><div class="category-grid" id="allCategories">
       <button class="category" data-category="Agriculture & Farming"><span class="emoji">🌱</span><strong>Agriculture & Farming</strong><small>Farming and produce</small></button>
       <button class="category" data-category="Women & Family"><span class="emoji">👩‍👧</span><strong>Women & Family</strong><small>Family support</small></button>
       <button class="category" data-category="Children & Development"><span class="emoji">🧒</span><strong>Children & Development</strong><small>Child development</small></button>
@@ -2085,6 +2085,7 @@ function initMemberNotifications(userId){
 let homeFeedUserId=null;
 let homeFeedOwnProfile=null;
 let homeFeedMeta={};
+let exploreNeighbourhoodOnly=false;
 function homeFeedInitials(value){
   return String(value||"M").trim().split(/\s+/).slice(0,2).map(part=>part.charAt(0)).join("").toUpperCase()||"M";
 }
@@ -2103,12 +2104,17 @@ async function loadHomeFeed(options={}){
     loading.textContent="Loading community posts...";
     list.append(loading);
   }
-  const {data:posts,error}=await supabaseClient
-    .from("member_posts")
-    .select("id,author_id,content,media_paths,created_at")
-    .is("deleted_at",null)
-    .order("created_at",{ascending:false})
-    .limit(30);
+  let postQuery=supabaseClient.from("member_posts").select("id,author_id,content,media_paths,created_at").is("deleted_at",null);
+  if(options.neighbourhoodOnly){
+    const neighbourhood=String(homeFeedOwnProfile&&homeFeedOwnProfile.neighbourhood||"").trim();
+    if(!neighbourhood){list.replaceChildren();const empty=document.createElement("div");empty.className="home-feed-empty";empty.textContent="Add your neighbourhood to your profile to see updates from your area.";list.append(empty);return;}
+    const {data:nearbyProfiles,error:nearbyError}=await supabaseClient.from("member_profiles").select("user_id").eq("neighbourhood",neighbourhood);
+    if(nearbyError){if(!options.silent){list.replaceChildren();const failed=document.createElement("div");failed.className="home-feed-empty";failed.textContent="Could not load neighbourhood updates. Please refresh and try again.";list.append(failed);}return;}
+    const nearbyIds=(nearbyProfiles||[]).map(profile=>profile.user_id).filter(Boolean);
+    if(!nearbyIds.length){list.replaceChildren();const empty=document.createElement("div");empty.className="home-feed-empty";empty.textContent="No members have shared updates from your neighbourhood yet.";list.append(empty);return;}
+    postQuery=postQuery.in("author_id",nearbyIds);
+  }
+  const {data:posts,error}=await postQuery.order("created_at",{ascending:false}).limit(30);
   if(error){
     if(options.silent)return;
     list.replaceChildren();
@@ -2243,7 +2249,7 @@ async function loadHomeFeed(options={}){
             .update({content:updatedContent,updated_at:new Date().toISOString()})
             .eq("id",post.id).eq("author_id",homeFeedUserId);
           if(updateError){homeFeedMessage("homeFeedComposerMessage","Your post could not be updated. Please try again.");saveButton.disabled=false;saveButton.textContent="Save";return;}
-          await loadHomeFeed({listId:options.listId});
+          await loadHomeFeed({listId:options.listId,neighbourhoodOnly:options.neighbourhoodOnly});
         });
         card.insertBefore(editForm,actions);
         editInput.focus();
@@ -2253,7 +2259,7 @@ async function loadHomeFeed(options={}){
         deleteButton.disabled=true;deleteButton.textContent="Deleting...";
         const {error:deleteError}=await supabaseClient.from("member_posts").delete().eq("id",post.id).eq("author_id",homeFeedUserId);
         if(deleteError){homeFeedMessage("homeFeedComposerMessage","Your post could not be deleted. Please try again.");deleteButton.disabled=false;deleteButton.textContent="Delete";return;}
-        await loadHomeFeed({listId:options.listId});
+        await loadHomeFeed({listId:options.listId,neighbourhoodOnly:options.neighbourhoodOnly});
       });
     }
     card.append(actions);
@@ -2334,7 +2340,9 @@ function initHomeFeed(userId,profile,meta){
   composer.dataset.initialized="true";
   refresh.addEventListener("click",loadHomeFeed);
   const exploreRefresh=document.getElementById("refreshExploreFeed");
-  if(exploreRefresh)exploreRefresh.addEventListener("click",()=>loadHomeFeed({listId:"exploreFeedList"}));
+  if(exploreRefresh)exploreRefresh.addEventListener("click",()=>loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly}));
+  const neighbourhoodToggle=document.getElementById("toggleNeighbourhoodFeed");
+  if(neighbourhoodToggle)neighbourhoodToggle.addEventListener("click",()=>{exploreNeighbourhoodOnly=!exploreNeighbourhoodOnly;neighbourhoodToggle.setAttribute("aria-pressed",String(exploreNeighbourhoodOnly));neighbourhoodToggle.textContent=exploreNeighbourhoodOnly?"All updates":"My neighbourhood";loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly});});
   const communityRefresh=document.getElementById("refreshCommunityFeed");
   if(communityRefresh)communityRefresh.addEventListener("click",()=>loadHomeFeed({listId:"communityFeedList"}));
   photoInput.addEventListener("change",()=>{
@@ -2422,7 +2430,7 @@ function showPage(page, options = {}){
     if (window.location.hash !== nextHash) window.history.pushState({ memberPage: page }, "", nextHash);
   }
   if (page === "notifications") loadMemberNotifications();
-  if (page === "explore") loadHomeFeed({listId:"exploreFeedList"});
+  if (page === "explore") loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly});
   if (page === "community") loadHomeFeed({listId:"communityFeedList"});
   if (options.scroll !== false) window.scrollTo({top:0,behavior:"smooth"});
 }
