@@ -1510,10 +1510,12 @@ function renderMemberNotifications(){
    const appeal=document.createElement("div");appeal.className="notification-appeal";
    const status=document.createElement("small");
    const suspension=memberPublicChatSuspension;
-   if(suspension&&suspension.appeal_id){
+   if(!suspension||suspension.suspension_id!==meta.related_id){
+    status.textContent="This suspension appeal is no longer available.";appeal.append(status);
+   }else if(suspension.appeal_id){
     status.textContent=suspension.appeal_status==="pending"?"Your one appeal has been submitted and is waiting for the Owner's decision.":suspension.appeal_status==="rejected"?"The Owner rejected your appeal. No second appeal can be submitted.":"Your appeal has been reviewed.";
     appeal.append(status);
-   }else if(suspension&&suspension.appeal_deadline&&Date.now()>new Date(suspension.appeal_deadline).getTime()){
+   }else if(suspension.appeal_deadline&&Date.now()>new Date(suspension.appeal_deadline).getTime()){
     status.textContent="The 7-day appeal period has ended.";appeal.append(status);
    }else{
     const area=document.createElement("textarea");area.rows=3;area.maxLength=2000;area.placeholder="Explain why you are appealing (10 to 2000 characters).";
@@ -1636,6 +1638,7 @@ function initMemberNotifications(userId){
   .subscribe();
  if(memberNotificationRefreshTimer)clearInterval(memberNotificationRefreshTimer);
  memberNotificationRefreshTimer=setInterval(loadMemberNotifications,20000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadMemberNotifications();});
 }
 
 
