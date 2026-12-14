@@ -3737,6 +3737,8 @@ async function submitCommunityLostFound(event){
     button.disabled=false;button.textContent="Publish notice";return;
   }
   document.getElementById("communityLostFoundForm").reset();
+  document.getElementById("communityLostFoundPetFields").hidden=true;
+  document.getElementById("communityLostFoundPetType").required=false;
   communityMessage("communityLostFoundMessage","Your notice has been published for your neighbourhood.");
   button.disabled=false;button.textContent="Publish notice";
   await loadCommunityLostFound();
