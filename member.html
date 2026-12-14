@@ -1119,6 +1119,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
     <button type="button" class="active" data-community-tab="feed" role="tab" aria-selected="true">Neighbourhood Feed</button>
     <button type="button" data-community-tab="help" role="tab" aria-selected="false">Help & Requests</button>
     <button type="button" data-community-tab="lostfound" role="tab" aria-selected="false">Lost & Found</button>
+    <button type="button" data-community-tab="polls" role="tab" aria-selected="false">Neighbourhood Polls</button>
     <button type="button" data-community-tab="groups" role="tab" aria-selected="false">Groups</button>
     <button type="button" data-community-tab="events" role="tab" aria-selected="false">Events</button>
     <button type="button" data-community-tab="news" role="tab" aria-selected="false">Local News</button>
@@ -1222,6 +1223,24 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
     <div class="community-card-list" id="communityLostFoundList" aria-live="polite"><div class="home-feed-empty">Loading lost and found notices...</div></div>
   </section>
  
+
+  <section class="community-panel" id="communityPollsPanel" data-community-panel="polls" hidden>
+    <div class="community-panel-head"><div><h3>Neighbourhood Polls</h3><p>Ask your neighbours a question and see how your community votes. Each member can vote once per poll.</p></div><button type="button" id="refreshCommunityPolls">Refresh</button></div>
+    <form class="community-create-form community-poll-create-form" id="communityPollForm">
+      <h4>Create a neighbourhood poll</h4>
+      <label for="communityPollQuestion">Poll question</label><input id="communityPollQuestion" maxlength="240" required placeholder="What would you like your neighbours to decide?">
+      <label for="communityPollOption1">Option 1</label><input id="communityPollOption1" maxlength="120" required placeholder="First choice">
+      <label for="communityPollOption2">Option 2</label><input id="communityPollOption2" maxlength="120" required placeholder="Second choice">
+      <label for="communityPollOption3">Option 3 (optional)</label><input id="communityPollOption3" maxlength="120" placeholder="Third choice">
+      <label for="communityPollOption4">Option 4 (optional)</label><input id="communityPollOption4" maxlength="120" placeholder="Fourth choice">
+      <label for="communityPollOption5">Option 5 (optional)</label><input id="communityPollOption5" maxlength="120" placeholder="Fifth choice">
+      <label for="communityPollOption6">Option 6 (optional)</label><input id="communityPollOption6" maxlength="120" placeholder="Sixth choice">
+      <label for="communityPollClosesAt">Poll closing date and time (optional)</label><input id="communityPollClosesAt" type="datetime-local">
+      <button type="submit" id="submitCommunityPoll">Publish poll</button><p id="communityPollMessage" role="status" aria-live="polite"></p>
+    </form>
+    <div class="community-card-list" id="communityPollList" aria-live="polite"><div class="home-feed-empty">Loading neighbourhood polls...</div></div>
+  </section>
+
 </section>
     <section class="page-panel" id="page-chat">
 <div class="section-head"><button type="button" id="closeChatPage" class="chat-page-close" aria-label="Go back">←</button><div></div><div class="chat-screen-title">Chat room</div><div class="public-chat-online" id="publicChatOnlineCount">● Online <strong>87</strong></div></div>
@@ -2541,7 +2560,7 @@ function communityIsAdmin(){
   return ["owner","admin"].includes(String(communityFeatureState.role||"").toLowerCase());
 }
 function communitySetTab(tab){
-  if(!["feed","groups","events","news","safety","recommendations","help","lostfound"].includes(tab))return;
+  if(!["feed","groups","events","news","safety","recommendations","help","lostfound","polls"].includes(tab))return;
   communityFeatureState.tab=tab;
   document.querySelectorAll("[data-community-tab]").forEach(button=>{
     const selected=button.dataset.communityTab===tab;
@@ -2561,6 +2580,7 @@ function communitySetTab(tab){
   if(tab==="recommendations")loadCommunityRecommendations();
   if(tab==="help")loadCommunityHelpPosts();
   if(tab==="lostfound")loadCommunityLostFound();
+  if(tab==="polls")loadCommunityPolls();
 }
 function communityFormatDate(value){
   const date=new Date(value);
@@ -3247,6 +3267,136 @@ async function loadCommunityLostFound(){
   }else if(reportSection){reportSection.hidden=true;}
 }
 
+
+async function loadCommunityPolls(){
+  const host=document.getElementById("communityPollList");
+  if(!host||!communityFeatureState.userId)return;
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile before viewing local polls."));return;}
+  host.replaceChildren(communityNode("div","home-feed-empty","Loading neighbourhood polls..."));
+  const result=await supabaseClient.from("neighbourhood_polls")
+    .select("id,neighbourhood,question,options,option_counts,vote_count,status,closes_at,created_by,created_at")
+    .eq("neighbourhood",area).order("created_at",{ascending:false}).limit(60);
+  if(result.error){host.replaceChildren(communityNode("div","home-feed-empty","Polls could not be loaded. Please refresh and try again."));return;}
+  const polls=result.data||[];
+  const myVotes=new Map();
+  if(polls.length){
+    const votes=await supabaseClient.from("neighbourhood_poll_votes").select("poll_id,option_index")
+      .eq("voter_id",communityFeatureState.userId).in("poll_id",polls.map(p=>p.id));
+    if(!votes.error)(votes.data||[]).forEach(v=>myVotes.set(v.poll_id,v.option_index));
+  }
+  host.replaceChildren();
+  if(!polls.length){host.append(communityNode("div","home-feed-empty","There are no polls in your neighbourhood yet. You can create the first one."));return;}
+  polls.forEach(poll=>{
+    const card=communityNode("article","community-card community-poll-card");
+    card.append(communityNode("h4","community-poll-question",poll.question));
+    const expired=!!(poll.closes_at&&new Date(poll.closes_at).getTime()<=Date.now());
+    const closed=poll.status!=="open"||expired;
+    const voted=myVotes.has(poll.id);
+    const statusText=poll.status==="hidden"?"Hidden by an administrator":(closed?"Poll closed":"Voting is open");
+    const meta=communityNode("p","community-feature-meta",poll.neighbourhood+" · "+statusText+" · "+Number(poll.vote_count||0)+" votes");
+    if(poll.closes_at)meta.textContent+=" · Closes "+communityFormatDate(poll.closes_at);
+    card.append(meta);
+    if(!voted&&!closed){
+      const form=communityNode("form","community-poll-vote-form");
+      const group=communityNode("div","community-poll-options");
+      (poll.options||[]).forEach((option,index)=>{
+        const label=communityNode("label","community-poll-choice");
+        const radio=communityNode("input");radio.type="radio";radio.name="poll_"+poll.id;radio.value=String(index+1);radio.required=true;
+        label.append(radio,communityNode("span","",option));group.append(label);
+      });
+      const voteButton=communityNode("button","community-action-button","Submit vote");voteButton.type="submit";
+      form.addEventListener("submit",event=>{
+        event.preventDefault();
+        const selected=form.querySelector('input[name="poll_'+poll.id+'"]:checked');
+        if(selected)castCommunityPollVote(poll,Number(selected.value),voteButton);
+      });
+      form.append(group,voteButton);card.append(form);
+    }else{
+      const counts=Array.isArray(poll.option_counts)?poll.option_counts:[];
+      const total=Math.max(0,Number(poll.vote_count||0));
+      const results=communityNode("div","community-poll-results");
+      (poll.options||[]).forEach((option,index)=>{
+        const count=Math.max(0,Number(counts[index]||0));
+        const percent=total?Math.round(count/total*100):0;
+        const row=communityNode("div","community-poll-result");
+        const heading=communityNode("div","community-poll-result-heading");
+        heading.append(communityNode("span","",option),communityNode("strong","",percent+"% · "+count));
+        const track=communityNode("div","community-poll-result-track");
+        const bar=communityNode("span","community-poll-result-bar");bar.style.width=percent+"%";track.append(bar);
+        row.append(heading,track);results.append(row);
+      });
+      card.append(results);
+      if(voted)card.append(communityNode("p","community-feature-meta","Your vote has been recorded."));
+    }
+    if(communityIsAdmin()||poll.created_by===communityFeatureState.userId){
+      const actions=communityNode("div","community-card-actions");
+      if(poll.status==="open"&&!expired&&poll.created_by===communityFeatureState.userId){
+        const close=communityNode("button","community-action-button","Close poll");close.type="button";
+        close.addEventListener("click",()=>updateCommunityPollStatus(poll,"closed"));actions.append(close);
+      }
+      if(communityIsAdmin()&&poll.status!=="hidden"){
+        const hide=communityNode("button","community-action-button","Hide poll");hide.type="button";
+        hide.addEventListener("click",()=>updateCommunityPollStatus(poll,"hidden"));actions.append(hide);
+      }
+      if(actions.childElementCount)card.append(actions);
+    }
+    host.append(card);
+  });
+}
+
+async function submitCommunityPoll(event){
+  event.preventDefault();
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area){communityMessage("communityPollMessage","Add your neighbourhood to your profile before creating a poll.");return;}
+  const question=document.getElementById("communityPollQuestion").value.trim();
+  const options=[1,2,3,4,5,6].map(n=>document.getElementById("communityPollOption"+n).value.trim()).filter(Boolean);
+  if(question.length<8||options.length<2||options.some(option=>option.length>120)){
+    communityMessage("communityPollMessage","Enter a question and at least two options. Each option must be 120 characters or fewer.");return;
+  }
+  const unique=options.map(option=>option.toLowerCase());
+  if(new Set(unique).size!==unique.length){communityMessage("communityPollMessage","Each poll option must be different.");return;}
+  const closeValue=document.getElementById("communityPollClosesAt").value;
+  let closesAt=null;
+  if(closeValue){
+    const parsed=new Date(closeValue);
+    if(Number.isNaN(parsed.getTime())||parsed.getTime()<=Date.now()){
+      communityMessage("communityPollMessage","Choose a future closing date and time.");return;
+    }
+    closesAt=parsed.toISOString();
+  }
+  const button=document.getElementById("submitCommunityPoll");
+  button.disabled=true;button.textContent="Publishing...";
+  const result=await supabaseClient.from("neighbourhood_polls").insert({
+    neighbourhood:area,question,options,status:"open",closes_at:closesAt,created_by:communityFeatureState.userId
+  }).select("id").single();
+  button.disabled=false;button.textContent="Publish poll";
+  if(result.error){communityMessage("communityPollMessage",result.error.message||"The poll could not be published.");return;}
+  document.getElementById("communityPollForm").reset();
+  communityMessage("communityPollMessage","Your poll has been published.");
+  await loadCommunityPolls();
+}
+
+async function castCommunityPollVote(poll,optionIndex,button){
+  button.disabled=true;button.textContent="Submitting...";
+  const result=await supabaseClient.from("neighbourhood_poll_votes").insert({
+    poll_id:poll.id,voter_id:communityFeatureState.userId,option_index:optionIndex
+  });
+  if(result.error){
+    button.disabled=false;button.textContent="Submit vote";
+    communityMessage("communityPollMessage",result.error.code==="23505"?"You have already voted in this poll.":"Your vote could not be submitted. The poll may have closed.");
+    await loadCommunityPolls();return;
+  }
+  await loadCommunityPolls();
+}
+
+async function updateCommunityPollStatus(poll,status){
+  if(!["closed","hidden"].includes(status))return;
+  const result=await supabaseClient.from("neighbourhood_polls").update({status,updated_at:new Date().toISOString()}).eq("id",poll.id);
+  if(result.error){communityMessage("communityPollMessage","The poll status could not be updated.");return;}
+  await loadCommunityPolls();
+}
+
 function initCommunityFeatures(userId,profile){
   communityFeatureState={userId,profile:profile||null,role:String(profile&&profile.role||"member").toLowerCase(),tab:"feed",groups:[],events:[],groupMemberships:new Set(),eventRsvps:new Set(),selectedGroup:null};
   ensureCommunityModerationDashboard();
@@ -3260,6 +3410,8 @@ function initCommunityFeatures(userId,profile){
   document.getElementById("refreshCommunityHelp").addEventListener("click",loadCommunityHelpPosts);
   document.getElementById("communityHelpForm").addEventListener("submit",submitCommunityHelpPost);
   document.getElementById("refreshCommunityLostFound").addEventListener("click",loadCommunityLostFound);
+  document.getElementById("refreshCommunityPolls").addEventListener("click",loadCommunityPolls);
+  document.getElementById("communityPollForm").addEventListener("submit",submitCommunityPoll);
   document.getElementById("communityLostFoundForm").addEventListener("submit",submitCommunityLostFound);
   document.getElementById("communityRecommendationForm").addEventListener("submit",submitCommunityRecommendation);
   document.getElementById("communityNewsForm").addEventListener("submit",submitCommunityNews);
