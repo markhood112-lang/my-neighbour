@@ -181,7 +181,7 @@ body{background:#080808;color:#f2f2f2}
 .chat-compose button{border:0;border-radius:9px;background:#d71920;color:#fff;padding:11px 14px;font-weight:700}
 .chat-compose button:disabled{opacity:.45}
 .chat-cost-note{font-size:10px;color:#aaa;padding:0 13px 11px;line-height:1.5}
-@media(max-width:700px){.chat-layout{grid-template-columns:1fr;min-height:0}.chat-window{min-height:420px}.chat-contacts{max-height:460px;overflow:auto}.chat-messages{min-height:210px;max-height:330px}.chat-wallet{font-size:10px;padding:7px 9px}}
+@media(max-width:700px){.chat-layout{grid-template-columns:1fr;min-height:0}.chat-window{min-height:420px;scroll-margin-bottom:90px}.chat-contacts{max-height:460px;overflow:auto}.chat-messages{min-height:210px;max-height:330px}.chat-wallet{font-size:10px;padding:7px 9px}}
 
 
 .coin-buy-panel{background:#171717;border:1px solid #383838;border-radius:13px;padding:15px;margin:0 0 15px}
@@ -888,6 +888,7 @@ async function openPrivateConversation(conversationId){
     send.addEventListener("click",()=>sendPrivateChatMessage(conversationId));
     input.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();sendPrivateChatMessage(conversationId);}});
   }
+  if(window.matchMedia("(max-width:700px)").matches) panel.scrollIntoView({behavior:"smooth",block:"end"});
 }
 async function respondToPrivateRequest(conversationId,accept){
   const {error}=await supabaseClient.rpc("respond_private_conversation",{p_conversation_id:conversationId,p_accept:accept});
