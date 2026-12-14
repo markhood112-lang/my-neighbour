@@ -980,3 +980,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  .universal-search-result{align-items:flex-start;padding:10px}
  .universal-search-result-type{max-width:82px;text-align:right;white-space:normal}
 }
+
+
+/* Sidebar category drawer */
+.sidebar-category-drawer{margin:5px 0 9px;color:#eee}
+.sidebar-category-drawer summary{display:flex;align-items:center;gap:10px;min-height:42px;padding:9px 12px;border-radius:9px;color:#ddd;font-size:12px;font-weight:700;cursor:pointer;list-style:none}
+.sidebar-category-drawer summary::-webkit-details-marker{display:none}
+.sidebar-category-drawer summary::after{content:"⌄";margin-left:auto;color:#999}
+.sidebar-category-drawer[open] summary{background:#211719;color:#fff}
+.sidebar-category-list{display:grid;gap:3px;padding:5px 0 8px 30px;max-height:310px;overflow:auto}
+.sidebar-category-list button{width:100%;padding:8px 9px;text-align:left;background:transparent;border:0;border-left:2px solid #393939;color:#bbb;font-size:11px;cursor:pointer}
+.sidebar-category-list button:hover{border-left-color:#d71920;background:#211719;color:#fff}
