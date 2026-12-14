@@ -814,3 +814,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  #page-community .community-feature-card{padding:13px}
  #page-community .community-feature-card-head h4{font-size:13px}
 }
+
+
+/* Group discussions */
+#page-community .community-discussion-section{margin-top:16px;padding:16px;background:#151515;border:1px solid #333;border-radius:13px;color:#fff}
+#page-community .community-discussion-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#page-community .community-discussion-heading h3{font-size:16px;margin:0;color:#fff}
+#page-community .community-discussion-composer{display:grid;gap:9px;margin:14px 0}
+#page-community .community-discussion-composer textarea,#page-community .community-discussion-editor textarea,#page-community .community-discussion-reply-form input{width:100%;min-width:0;background:#090909;color:#fff;border:1px solid #414141;border-radius:9px;padding:11px;font:inherit;font-size:12px;outline:none}
+#page-community .community-discussion-composer textarea:focus,#page-community .community-discussion-editor textarea:focus,#page-community .community-discussion-reply-form input:focus{border-color:#d71920}
+#page-community .community-discussion-list{display:grid;gap:11px}
+#page-community .community-discussion-post{padding:14px;background:#1d1d1d;border:1px solid #383838;border-radius:11px;overflow-wrap:anywhere}
+#page-community .community-discussion-author{display:block;font-size:12px;color:#fff}
+#page-community .community-discussion-date{display:block;margin-top:4px;color:#999;font-size:10px}
+#page-community .community-discussion-content{font-size:13px;line-height:1.55;color:#eee;white-space:pre-wrap;margin:10px 0}
+#page-community .community-discussion-reply{margin:10px 0 0 12px;padding:11px;border-left:2px solid #7d292e;background:#171717;border-radius:0 8px 8px 0}
+#page-community .community-discussion-reply-form{display:flex;gap:8px;margin-top:12px}
+#page-community .community-discussion-reply-form input{flex:1}
+#page-community .community-discussion-editor{display:grid;gap:8px;margin-top:10px}
+#page-community .community-discussion-editor textarea{min-height:76px}
+@media(max-width:560px){#page-community .community-discussion-section{padding:12px}#page-community .community-discussion-reply{margin-left:5px}#page-community .community-discussion-reply-form{align-items:stretch}#page-community .community-discussion-reply-form input{font-size:11px}}
