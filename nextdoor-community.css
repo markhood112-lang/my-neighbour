@@ -943,4 +943,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 #page-community .community-qa-report-form,#page-community .community-qa-report-review-form{display:grid;gap:8px;margin-top:8px}
 #page-community .community-qa-report-form select,#page-community .community-qa-report-review-form select{min-height:38px;background:#101010;color:#fff;border:1px solid #444;border-radius:8px;padding:8px}
 #page-community .community-qa-report-card{display:grid;gap:10px}
-
+#page-community .community-qa-reply-card{display:grid;gap:7px;margin:8px 0 0 14px;padding:10px;border-left:2px solid #7c292d;background:#121212;border-radius:0 8px 8px 0}
+#page-community .community-qa-reply-form{margin:8px 0 0 14px;padding-top:8px;border-top:1px dashed #3c3c3c}
