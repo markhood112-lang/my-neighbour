@@ -1500,7 +1500,7 @@ const SUPABASE_KEY = "sb_publishable_HCdGDhutLB4HSVr-lZ_cQw_iqA3daAj";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 
-let privateChatState={userId:null,activeConversationId:null,conversations:[],messages:[],lastSeenTouchedAt:0,presenceTimer:null};
+let privateChatState={userId:null,activeConversationId:null,conversations:[],messages:[],lastSeenTouchedAt:0,presenceTimer:null,messageChannel:null};
 function chatEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function chatDisplayName(person){return person.other_profile_locked?("@"+person.other_username):(person.other_full_name||("@"+person.other_username));}
 function chatStatusLabel(item){
@@ -1593,6 +1593,41 @@ async function searchPrivateChatMembers(){
     copy.append(title,detail);row.append(copy,button);results.append(row);
   });
 }
+async function subscribePrivateConversationMessages(conversationId){
+  if(privateChatState.messageChannel){
+    await supabaseClient.removeChannel(privateChatState.messageChannel);
+    privateChatState.messageChannel=null;
+  }
+  privateChatState.messageChannel=supabaseClient.channel("private-chat-messages-"+conversationId)
+    .on("postgres_changes",{
+      event:"INSERT",
+      schema:"public",
+      table:"private_messages",
+      filter:"conversation_id=eq."+conversationId
+    },payload=>{
+      const message=payload&&payload.new;
+      if(!message||privateChatState.activeConversationId!==conversationId||message.sender_id===privateChatState.userId)return;
+      if(privateChatState.messages.some(existing=>existing.id===message.id))return;
+      privateChatState.messages.push(message);
+      const box=document.getElementById("privateChatMessages");
+      if(!box)return;
+      const bubble=document.createElement("div");
+      bubble.className="chat-bubble";
+      const body=document.createElement("p");
+      body.textContent=message.body||"";
+      const meta=document.createElement("small");
+      meta.textContent=new Date(message.created_at).toLocaleString();
+      bubble.append(body,meta);
+      box.append(bubble);
+      box.scrollTop=box.scrollHeight;
+    })
+    .subscribe(status=>{
+      if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
+        console.warn("Private chat live updates are temporarily unavailable:",status);
+      }
+    });
+}
+
 async function openPrivateConversation(conversationId){
   privateChatState.activeConversationId=conversationId;
   await loadPrivateChatOverview();
@@ -1601,6 +1636,7 @@ async function openPrivateConversation(conversationId){
   if(!item){panel.innerHTML='<div class="chat-empty"><strong>Conversation unavailable</strong></div>';return;}
   const {data:messages,error}=await supabaseClient.from("private_messages").select("id,sender_id,message_type,body,coin_cost,is_free_message,created_at").eq("conversation_id",conversationId).order("created_at",{ascending:true}).limit(200);
   if(error){panel.innerHTML='<div class="chat-empty"><strong>Could not load messages</strong><p>Please refresh and try again.</p></div>';return;}
+  if(privateChatState.activeConversationId!==conversationId)return;
   privateChatState.messages=messages||[];
   let html='<div class="chat-conversation-head"><strong>'+chatEscape(chatDisplayName(item))+'</strong><small>@'+chatEscape(item.other_username)+' · '+chatEscape(item.other_neighbourhood||"Neighbourhood not listed")+'</small>';
   const presenceLabel=chatPresenceLabel(item);
@@ -1627,6 +1663,8 @@ async function openPrivateConversation(conversationId){
     bubble.append(body,meta);messagesBox.append(bubble);
   });
   messagesBox.scrollTop=messagesBox.scrollHeight;
+  if(item.conversation_status==="accepted")await subscribePrivateConversationMessages(conversationId);
+  else if(privateChatState.messageChannel){await supabaseClient.removeChannel(privateChatState.messageChannel);privateChatState.messageChannel=null;}
   const accept=document.getElementById("chatAcceptRequest");
   const reject=document.getElementById("chatRejectRequest");
   if(accept)accept.addEventListener("click",()=>respondToPrivateRequest(conversationId,true));
