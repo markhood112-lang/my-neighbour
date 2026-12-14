@@ -1176,3 +1176,46 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   .universal-listing-admin-row button { width: 100%; }
   .universal-listing-admin-row button + button { margin: 7px 0 0; }
 }
+
+.universal-listing-detail-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0 20px;
+}
+.universal-listing-detail-meta-row {
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 10px;
+  background: #1a1a1a;
+}
+.universal-listing-detail-meta-label {
+  display: block;
+  margin-bottom: 5px;
+  color: #aaa;
+  font-size: .78rem;
+}
+.universal-listing-detail-meta-value {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #fff;
+  font-size: .95rem;
+}
+.universal-listing-detail-description-heading {
+  margin: 18px 0 7px;
+  color: #fff;
+  font-size: 1rem;
+}
+.universal-listing-detail-panel .universal-listing-detail-description {
+  margin: 0;
+  color: #d0d0d0;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .universal-listing-detail-meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
