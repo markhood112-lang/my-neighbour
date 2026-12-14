@@ -872,7 +872,46 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
 #page-chat .coin-history{border-color:#4a402f}
 #page-chat .coin-history-row{border-color:#3d372c;color:#eee;font-size:11px;line-height:1.65}
 #page-chat .coin-history-row small{color:#b7ad9d}
-#page-chat .public-chat-age-gate{border:1px solid #6e3037;border-radius:15px;background:#211417;padding:17px}
+
+ /* Buy Coins panel presentation only */
+ #page-chat #coinBuyPanel{position:relative;overflow:hidden;margin:0 0 16px;padding:18px;border:1px solid #583034;border-radius:16px;background:radial-gradient(circle at 100% 0,rgba(215,25,32,.13),transparent 34%),linear-gradient(145deg,#211719,#171719 68%);box-shadow:0 10px 28px rgba(0,0,0,.18)}
+ #page-chat #coinBuyPanel:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#d71920}
+ #page-chat #coinBuyPanel .coin-buy-head{align-items:center;padding-bottom:12px;border-bottom:1px solid #38282a}
+ #page-chat #coinBuyPanel .coin-buy-head strong{display:block;color:#fff;font-size:16px;letter-spacing:-.2px}
+ #page-chat #coinBuyPanel .coin-buy-head p{max-width:470px;margin:6px 0 0;color:#bdb2b3;font-size:11px;line-height:1.6}
+ #page-chat #coinBuyPanel .coin-buy-head button{flex:0 0 32px;width:32px;height:32px;border:1px solid #563438;border-radius:10px;background:#2b1b1e;color:#fff;font-size:21px;line-height:1}
+ #page-chat #coinBuyPanel .coin-buy-head button:hover{background:#452126;border-color:#a33a42}
+ #page-chat #coinBuyPanel .coin-package-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:14px 0}
+ #page-chat #coinBuyPanel .coin-package{min-height:76px;padding:13px;border:1px solid #3d3435;border-radius:12px;background:linear-gradient(145deg,#242124,#1a191b);transition:border-color .16s,background .16s,transform .16s}
+ #page-chat #coinBuyPanel .coin-package:hover{border-color:#8c3a40;transform:translateY(-1px)}
+ #page-chat #coinBuyPanel .coin-package.selected{border-color:#e12b34;background:linear-gradient(145deg,#351b1f,#251719);box-shadow:0 0 0 2px rgba(215,25,32,.15)}
+ #page-chat #coinBuyPanel .coin-package strong{color:#fff;font-size:13px;line-height:1.4}
+ #page-chat #coinBuyPanel .coin-package small{color:#c5babb;font-size:10px;line-height:1.5}
+ #page-chat #coinBuyPanel .coin-bank-details{margin:12px 0 14px;padding:14px;border:1px solid #453033;border-radius:12px;background:#111012;color:#e9dfe0;font-size:11px;line-height:1.8;overflow-wrap:anywhere}
+ #page-chat #coinBuyPanel .coin-field-label{margin:12px 0 6px;color:#f1e9e9;font-size:11px}
+ #page-chat #coinBuyPanel .coin-reference-input{min-height:42px;border:1px solid #494044;border-radius:10px;background:#111012;color:#fff;padding:11px 12px;font-size:12px;transition:border-color .15s,box-shadow .15s}
+ #page-chat #coinBuyPanel .coin-reference-input::placeholder{color:#82797a}
+ #page-chat #coinBuyPanel .coin-reference-input:focus{outline:none;border-color:#d71920;box-shadow:0 0 0 3px rgba(215,25,32,.14)}
+ #page-chat #coinBuyPanel #submitCoinPurchase{min-height:42px;margin-top:14px;padding:11px 17px;border:1px solid #d71920;border-radius:10px;background:#d71920;color:#fff;font-size:11px;font-weight:800;transition:background .15s,border-color .15s}
+ #page-chat #coinBuyPanel #submitCoinPurchase:not(:disabled):hover{background:#b9141b;border-color:#b9141b}
+ #page-chat #coinBuyPanel #submitCoinPurchase:disabled{opacity:.45;cursor:not-allowed}
+ #page-chat #coinBuyPanel #coinPurchaseMessage{min-height:16px;margin:9px 0 0;color:#c8bfc0;font-size:10px;line-height:1.5}
+ #page-chat #coinBuyPanel .coin-history{margin-top:18px;padding-top:15px;border-top:1px solid #3a2c2e}
+ #page-chat #coinBuyPanel .coin-history>strong{color:#fff;font-size:13px}
+ #page-chat #coinBuyPanel .coin-history-row{padding:12px 2px;border-bottom:1px solid #30282a;color:#eee;font-size:11px;line-height:1.65}
+ #page-chat #coinBuyPanel .coin-history-row small{margin-top:3px;color:#aaa;font-size:10px}
+ #page-chat #coinBuyPanel .coin-history-row button{border:1px solid #594044;border-radius:8px;background:#271b1d;color:#fff;padding:7px 10px;font-size:10px}
+ #page-chat #coinBuyPanel .coin-history-row button:hover{border-color:#a33a42;background:#351d21}
+ #page-chat #coinBuyPanel button:focus-visible{outline:2px solid #f06b70;outline-offset:3px}
+ @media(max-width:560px){
+  #page-chat #coinBuyPanel{padding:15px;border-radius:14px}
+  #page-chat #coinBuyPanel .coin-package-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #page-chat #coinBuyPanel .coin-package{min-height:72px;padding:11px}
+  #page-chat #coinBuyPanel .coin-bank-details{padding:11px;font-size:10px}
+  #page-chat #coinBuyPanel #submitCoinPurchase{width:100%}
+ }
+
+ #page-chat .public-chat-age-gate{border:1px solid #6e3037;border-radius:15px;background:#211417;padding:17px}
 #page-chat .public-chat-age-gate strong{color:#fff;font-size:14px}
 #page-chat .public-chat-age-gate p{color:#c9c0c2;font-size:11px;line-height:1.55}
 #page-chat .public-chat-age-gate button{border:1px solid #77323a;border-radius:20px;background:#2b191d;color:#fff;padding:9px 12px;font-size:10px}
