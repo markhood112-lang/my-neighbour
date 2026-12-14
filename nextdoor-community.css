@@ -460,3 +460,55 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  #page-notifications .notification-toolbar{grid-template-columns:1fr}
  #page-notifications .notification-preference{font-size:11px}
 }
+
+
+/* Profile page: clearer member identity, account details and privacy controls.
+   Styling only; existing profile/photo/privacy actions and IDs remain unchanged. */
+#page-profile{max-width:900px;margin:0 auto}
+#page-profile .profile-page-close{width:40px;height:40px;margin:0 0 12px;border:1px solid #3b3b43;border-radius:11px;background:#1d1d22;color:#fff;font-size:20px}
+#page-profile .profile-page-title{margin:0 0 14px;color:#fff;font-size:21px;font-weight:800;letter-spacing:-.35px}
+#page-profile .profile-card{display:block;overflow:hidden;padding:18px!important;border:1px solid #34343b!important;border-radius:17px;background:linear-gradient(155deg,#1b1b20,#121215)!important;box-shadow:0 12px 30px rgba(0,0,0,.16)!important}
+#page-profile .profile-top{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-areas:"avatar identity" "photo identity";align-items:center;column-gap:15px;row-gap:9px;padding:3px 0 18px;border-bottom:1px solid #34343b}
+#page-profile .profile-top .avatar{grid-area:avatar;width:76px;height:76px;border:2px solid #633035;border-radius:50%;background-color:#302025;color:#ffc2c6;font-size:23px;cursor:zoom-in}
+#page-profile .profile-top>div:last-child{grid-area:identity;min-width:0}
+#page-profile .profile-top h2{margin:0;color:#fff;font-size:18px;line-height:1.35;overflow-wrap:anywhere}
+#page-profile .profile-top p{margin:5px 0 0;color:#aaa;font-size:12px}
+#page-profile .public-profile-link{margin-top:9px;color:#ff858a;font-size:11px}
+#page-profile .photo-controls{grid-area:photo;display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-width:0}
+#page-profile .photo-upload-label{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:8px 11px;border:1px solid #633035;border-radius:9px;background:#2b191d;color:#ffc2c6;font-size:11px;font-weight:750;cursor:pointer}
+#page-profile #profilePhotoInput{max-width:100%;color:#bbb;font-size:10px}
+#page-profile .photo-help{flex-basis:100%;margin:0;color:#aaa;font-size:10px;line-height:1.45}
+#page-profile .profile-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:16px 0}
+#page-profile .profile-details .detail{display:flex;align-items:center;gap:10px;min-width:0;padding:12px;border:1px solid #34343b;border-radius:11px;background:#19191e}
+#page-profile .profile-detail-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border:1px solid #493137;border-radius:10px;background:#281a1e;color:#ff9da2;font-size:15px}
+#page-profile .profile-detail-copy{display:grid;gap:4px;min-width:0}
+#page-profile .profile-detail-copy label{color:#a8a8b1;font-size:10px}
+#page-profile .profile-detail-copy strong{color:#f5f5f7;font-size:12px;overflow-wrap:anywhere}
+#page-profile .privacy-settings{margin-top:2px;padding:15px;border:1px solid #34343b;border-radius:13px;background:#17171c}
+#page-profile .privacy-settings h3{margin:0 0 6px;color:#fff;font-size:15px}
+#page-profile .privacy-settings>p:not(.privacy-message){margin:0 0 10px;color:#aaa;font-size:11px;line-height:1.55}
+#page-profile .privacy-option{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:60px;padding:11px 2px;border-top:1px solid #303036;color:#eee;cursor:pointer}
+#page-profile .privacy-option>span{display:grid;gap:4px;min-width:0}
+#page-profile .privacy-option strong{color:#f4f4f6;font-size:12px}
+#page-profile .privacy-option small{color:#a5a5ae;font-size:10px;line-height:1.5}
+#page-profile .privacy-option input{flex:0 0 19px;width:19px;height:19px;accent-color:#d71920}
+#page-profile .privacy-message{min-height:16px;margin:8px 0 0;color:#ffb4b8;font-size:11px;line-height:1.45}
+#page-profile #profileSignOutButton{width:100%;justify-content:center;margin-top:13px;border:1px solid #633035;border-radius:10px;background:#28191d;color:#ffc2c6}
+#page-profile #profileSignOutButton:hover{background:#382025}
+@media(max-width:600px){
+ #page-profile .profile-card{padding:14px!important;border-radius:14px}
+ #page-profile .profile-top{grid-template-columns:62px minmax(0,1fr);column-gap:11px}
+ #page-profile .profile-top .avatar{width:62px;height:62px;font-size:19px}
+ #page-profile .profile-top h2{font-size:16px}
+ #page-profile .profile-details{gap:8px}
+ #page-profile .profile-details .detail{align-items:flex-start;gap:8px;padding:10px}
+ #page-profile .profile-detail-icon{flex-basis:30px;width:30px;height:30px}
+ #page-profile .privacy-settings{padding:12px}
+ #page-profile .privacy-option{gap:10px}
+}
+@media(max-width:380px){
+ #page-profile .profile-details{grid-template-columns:1fr}
+ #page-profile .profile-top{grid-template-columns:56px minmax(0,1fr)}
+ #page-profile .profile-top .avatar{width:56px;height:56px}
+ #page-profile #profilePhotoInput{width:100%}
+}
