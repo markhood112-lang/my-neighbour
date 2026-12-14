@@ -1625,6 +1625,12 @@ async function refreshPrivateChatPresence(){
   if(document.visibilityState!=="visible")return;
   await touchPrivateChatLastSeen();
   await loadPrivateChatOverview();
+  const activeItem=privateChatState.conversations.find(item=>item.conversation_id===privateChatState.activeConversationId);
+  const headerStatus=document.querySelector("#privateChatWindow .chat-presence-status");
+  if(activeItem&&headerStatus){
+    headerStatus.textContent=chatPresenceLabel(activeItem);
+    headerStatus.classList.toggle("online",activeItem.other_is_online);
+  }
 }
 async function searchPrivateChatMembers(){
   const query=document.getElementById("chatMemberSearch").value.trim();
