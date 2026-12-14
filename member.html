@@ -1119,6 +1119,8 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
     <button type="button" class="active" data-community-tab="feed" role="tab" aria-selected="true">Neighbourhood Feed</button>
     <button type="button" data-community-tab="groups" role="tab" aria-selected="false">Groups</button>
     <button type="button" data-community-tab="events" role="tab" aria-selected="false">Events</button>
+    <button type="button" data-community-tab="news" role="tab" aria-selected="false">Local News</button>
+    <button type="button" data-community-tab="safety" role="tab" aria-selected="false">Safety Alerts</button>
   </div>
   <section class="community-panel active" id="communityFeedPanel" data-community-panel="feed">
     <div class="community-panel-head"><div><h3>Neighbourhood updates</h3><p>Posts shared by members of MY Neighbour.</p></div><button type="button" id="refreshCommunityFeed">Refresh</button></div>
@@ -1148,6 +1150,30 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
       <button type="submit" id="submitCommunityEvent">Submit event for approval</button><p id="communityEventMessage" role="status" aria-live="polite"></p>
     </form>
     <div class="community-card-list" id="communityEventList" aria-live="polite"><div class="home-feed-empty">Loading community events...</div></div>
+  </section>
+  <section class="community-panel" id="communityNewsPanel" data-community-panel="news" hidden>
+    <div class="community-panel-head"><div><h3>Local News</h3><p>Neighbourhood news and community notices reviewed before publication.</p></div><button type="button" id="refreshCommunityNews">Refresh</button></div>
+    <form class="community-create-form" id="communityNewsForm">
+      <h4>Submit local news</h4>
+      <label for="communityNewsCategory">Category</label><select id="communityNewsCategory"><option value="local_news">Local news</option><option value="community_notice">Community notice</option><option value="traffic">Traffic</option><option value="education">Education</option><option value="health">Health</option><option value="business">Local business</option><option value="public_service">Public service</option><option value="other">Other</option></select>
+      <label for="communityNewsTitle">Headline</label><input id="communityNewsTitle" maxlength="140" required placeholder="Write a clear headline">
+      <label for="communityNewsContent">News details</label><textarea id="communityNewsContent" rows="5" maxlength="6000" required placeholder="Share accurate information about what happened..."></textarea>
+      <button type="submit" id="submitCommunityNews">Submit for approval</button><p id="communityNewsMessage" role="status" aria-live="polite"></p>
+    </form>
+    <div class="community-card-list" id="communityNewsList" aria-live="polite"><div class="home-feed-empty">Local news will appear here.</div></div>
+  </section>
+  <section class="community-panel" id="communitySafetyPanel" data-community-panel="safety" hidden>
+    <div class="community-panel-head"><div><h3>Safety Alerts</h3><p>Report urgent local hazards and safety incidents. Alerts are checked by administrators before they are shown to members.</p></div><button type="button" id="refreshCommunitySafety">Refresh</button></div>
+    <form class="community-create-form" id="communitySafetyForm">
+      <h4>Submit a safety alert</h4>
+      <label for="communitySafetyType">Incident type</label><select id="communitySafetyType"><option value="security">Security concern</option><option value="fire">Fire</option><option value="flooding">Flooding</option><option value="road_hazard">Road hazard</option><option value="missing_person">Missing person</option><option value="medical_emergency">Medical emergency</option><option value="utility_outage">Utility outage</option><option value="other">Other</option></select>
+      <label for="communitySafetySeverity">Severity</label><select id="communitySafetySeverity"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="critical">Critical</option></select>
+      <label for="communitySafetyTitle">Alert headline</label><input id="communitySafetyTitle" maxlength="140" required placeholder="Briefly describe the danger">
+      <label for="communitySafetyLocation">Location in your neighbourhood</label><input id="communitySafetyLocation" maxlength="180" required placeholder="Street, junction or nearby landmark">
+      <label for="communitySafetyDescription">Details</label><textarea id="communitySafetyDescription" rows="4" maxlength="4000" required placeholder="Describe what people need to know. Do not include private phone numbers or sensitive personal details."></textarea>
+      <button type="submit" id="submitCommunitySafety">Submit alert for review</button><p id="communitySafetyMessage" role="status" aria-live="polite"></p>
+    </form>
+    <div class="community-card-list" id="communitySafetyList" aria-live="polite"><div class="home-feed-empty">Safety alerts will appear here.</div></div>
   </section>
 </section>
     <section class="page-panel" id="page-chat">
@@ -2468,7 +2494,7 @@ function communityIsAdmin(){
   return ["owner","admin"].includes(String(communityFeatureState.role||"").toLowerCase());
 }
 function communitySetTab(tab){
-  if(!["feed","groups","events"].includes(tab))return;
+  if(!["feed","groups","events","news","safety"].includes(tab))return;
   communityFeatureState.tab=tab;
   document.querySelectorAll("[data-community-tab]").forEach(button=>{
     const selected=button.dataset.communityTab===tab;
@@ -2483,6 +2509,8 @@ function communitySetTab(tab){
   if(tab==="feed")loadHomeFeed({listId:"communityFeedList"});
   if(tab==="groups"){const list=document.getElementById("communityGroupList");const discussion=document.getElementById("communityDiscussionSection");if(list)list.hidden=false;if(discussion)discussion.hidden=true;loadCommunityGroups();}
   if(tab==="events")loadCommunityEvents();
+  if(tab==="news")loadCommunityNews();
+  if(tab==="safety")loadCommunitySafetyAlerts();
 }
 function communityFormatDate(value){
   const date=new Date(value);
@@ -2740,6 +2768,112 @@ async function loadCommunityGroupPosts(){
   });
 }
 
+
+async function submitCommunityNews(event){
+  event.preventDefault();
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area){communityMessage("communityNewsMessage","Add your neighbourhood to your profile before submitting news.");return;}
+  const button=document.getElementById("submitCommunityNews");
+  const title=document.getElementById("communityNewsTitle").value.trim();
+  const content=document.getElementById("communityNewsContent").value.trim();
+  if(title.length<5||content.length<20){communityMessage("communityNewsMessage","Enter a headline of at least 5 characters and details of at least 20 characters.");return;}
+  button.disabled=true;button.textContent="Submitting...";
+  const result=await supabaseClient.from("neighbourhood_news").insert({neighbourhood:area,category:document.getElementById("communityNewsCategory").value,title,content,created_by:communityFeatureState.userId,status:"pending"});
+  if(result.error){communityMessage("communityNewsMessage",result.error.message||"Your news could not be submitted.");button.disabled=false;button.textContent="Submit for approval";return;}
+  document.getElementById("communityNewsForm").reset();
+  communityMessage("communityNewsMessage","Your news has been submitted and is waiting for administrator approval.");
+  button.disabled=false;button.textContent="Submit for approval";await loadCommunityNews();
+}
+async function submitCommunitySafetyAlert(event){
+  event.preventDefault();
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area){communityMessage("communitySafetyMessage","Add your neighbourhood to your profile before submitting an alert.");return;}
+  const button=document.getElementById("submitCommunitySafety");
+  const title=document.getElementById("communitySafetyTitle").value.trim();
+  const description=document.getElementById("communitySafetyDescription").value.trim();
+  const location=document.getElementById("communitySafetyLocation").value.trim();
+  if(title.length<5||description.length<10||location.length<3){communityMessage("communitySafetyMessage","Complete the headline, details and location.");return;}
+  button.disabled=true;button.textContent="Submitting...";
+  const result=await supabaseClient.from("neighbourhood_safety_alerts").insert({neighbourhood:area,alert_type:document.getElementById("communitySafetyType").value,severity:document.getElementById("communitySafetySeverity").value,title,description,location_description:location,created_by:communityFeatureState.userId,status:"pending"});
+  if(result.error){communityMessage("communitySafetyMessage",result.error.message||"Your alert could not be submitted.");button.disabled=false;button.textContent="Submit alert for review";return;}
+  document.getElementById("communitySafetyForm").reset();
+  communityMessage("communitySafetyMessage","Your alert has been submitted for administrator review. If anyone is in immediate danger, contact local emergency services directly.");
+  button.disabled=false;button.textContent="Submit alert for review";await loadCommunitySafetyAlerts();
+}
+async function communityModerateNews(item,status){
+  const note=window.prompt("Optional moderator note:","")||null;
+  const now=new Date().toISOString();
+  const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
+  if(status==="published")update.published_at=now;
+  const result=await supabaseClient.from("neighbourhood_news").update(update).eq("id",item.id).eq("status","pending").select("id");
+  if(result.error||!result.data||!result.data.length){communityMessage("communityNewsMessage","Could not update this submission. Refresh and try again.");return;}
+  communityMessage("communityNewsMessage",status==="published"?"News published.":"News rejected.");await loadCommunityNews();
+}
+async function communityModerateSafety(item,status){
+  const note=window.prompt("Optional moderator note:","")||null;
+  const now=new Date().toISOString();
+  const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
+  if(status==="active")update.published_at=now;
+  if(status==="resolved")update.resolved_at=now;
+  const result=await supabaseClient.from("neighbourhood_safety_alerts").update(update).eq("id",item.id).select("id");
+  if(result.error||!result.data||!result.data.length){communityMessage("communitySafetyMessage","Could not update this alert. Refresh and try again.");return;}
+  communityMessage("communitySafetyMessage",status==="active"?"Safety alert published.":status==="resolved"?"Safety alert marked resolved.":"Safety alert rejected.");await loadCommunitySafetyAlerts();
+}
+function communityAddModerationButtons(card,kind,item){
+  if(!communityIsAdmin())return;
+  const actions=communityNode("div","community-moderation-actions","");
+  const choices=kind==="news"?(item.status==="pending"?[["published","Publish"],["rejected","Reject"]]:[]):(item.status==="pending"?[["active","Publish alert"],["rejected","Reject"]]:item.status==="active"?[["resolved","Mark resolved"]]:[]);
+  choices.forEach(([status,label])=>{
+    const button=communityNode("button","community-action-button"+(status==="published"||status==="active"?" primary":""),label);
+    button.type="button";button.addEventListener("click",()=>kind==="news"?communityModerateNews(item,status):communityModerateSafety(item,status));actions.append(button);
+  });
+  if(actions.childNodes.length)card.append(actions);
+}
+async function loadCommunityNews(){
+  const host=document.getElementById("communityNewsList");if(!host||!communityFeatureState.userId)return;
+  host.replaceChildren(communityNode("div","home-feed-empty","Loading local news..."));
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area&&!communityIsAdmin()){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to view local news."));return;}
+  let query=supabaseClient.from("neighbourhood_news").select("id,neighbourhood,category,title,content,status,created_by,review_note,created_at,published_at").order("created_at",{ascending:false}).limit(100);
+  if(!communityIsAdmin())query=query.eq("neighbourhood",area);
+  const {data,error}=await query;
+  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Local news could not be loaded. Please refresh."));return;}
+  host.replaceChildren();
+  if(!(data||[]).length){host.append(communityNode("div","home-feed-empty","No local news has been published or submitted yet."));return;}
+  data.forEach(item=>{
+    const card=communityNode("article","community-feature-card community-news-card");
+    const head=communityNode("div","community-feature-card-head");
+    head.append(communityNode("h4","",item.title),communityNode("span","community-status",item.status==="published"?"Published":item.status==="pending"?"Pending review":item.status==="rejected"?"Rejected":"Archived"));card.append(head);
+    card.append(communityNode("p","community-feature-meta",item.category.replace(/_/g," ")+" · "+item.neighbourhood+" · "+communityFormatDate(item.created_at)));
+    card.append(communityNode("p","community-feature-description",item.content));
+    if(item.review_note&&communityIsAdmin())card.append(communityNode("p","community-feature-meta","Moderator note: "+item.review_note));
+    communityAddModerationButtons(card,"news",item);host.append(card);
+  });
+}
+async function loadCommunitySafetyAlerts(){
+  const host=document.getElementById("communitySafetyList");if(!host||!communityFeatureState.userId)return;
+  host.replaceChildren(communityNode("div","home-feed-empty","Loading safety alerts..."));
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area&&!communityIsAdmin()){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to view safety alerts."));return;}
+  let query=supabaseClient.from("neighbourhood_safety_alerts").select("id,neighbourhood,alert_type,severity,title,description,location_description,status,created_by,review_note,created_at,published_at,resolved_at").order("created_at",{ascending:false}).limit(100);
+  if(!communityIsAdmin())query=query.eq("neighbourhood",area);
+  const {data,error}=await query;
+  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Safety alerts could not be loaded. Please refresh."));return;}
+  host.replaceChildren();
+  if(!(data||[]).length){host.append(communityNode("div","home-feed-empty","There are no active safety alerts or pending submissions for your neighbourhood."));return;}
+  data.forEach(item=>{
+    const card=communityNode("article","community-feature-card community-safety-card severity-"+item.severity);
+    const head=communityNode("div","community-feature-card-head");
+    head.append(communityNode("h4","",item.title),communityNode("span","community-status",item.status==="active"?"Active alert":item.status==="pending"?"Pending review":item.status==="rejected"?"Rejected":"Resolved"));card.append(head);
+    card.append(communityNode("p","community-feature-meta",item.severity.toUpperCase()+" · "+item.alert_type.replace(/_/g," ")+" · "+item.neighbourhood));
+    card.append(communityNode("p","community-feature-meta","Location: "+item.location_description));
+    card.append(communityNode("p","community-feature-description",item.description));
+    card.append(communityNode("p","community-feature-meta","Submitted: "+communityFormatDate(item.created_at)));
+    if(item.review_note&&communityIsAdmin())card.append(communityNode("p","community-feature-meta","Moderator note: "+item.review_note));
+    communityAddModerationButtons(card,"safety",item);host.append(card);
+  });
+}
+
 function initCommunityFeatures(userId,profile){
   communityFeatureState={userId,profile:profile||null,role:String(profile&&profile.role||"member").toLowerCase(),tab:"feed",groups:[],events:[],groupMemberships:new Set(),eventRsvps:new Set(),selectedGroup:null};
   ensureCommunityModerationDashboard();
@@ -2747,6 +2881,10 @@ function initCommunityFeatures(userId,profile){
   document.getElementById("refreshCommunityFeed").addEventListener("click",()=>loadHomeFeed({listId:"communityFeedList"}));
   document.getElementById("refreshCommunityGroups").addEventListener("click",loadCommunityGroups);
   document.getElementById("refreshCommunityEvents").addEventListener("click",loadCommunityEvents);
+  document.getElementById("refreshCommunityNews").addEventListener("click",loadCommunityNews);
+  document.getElementById("refreshCommunitySafety").addEventListener("click",loadCommunitySafetyAlerts);
+  document.getElementById("communityNewsForm").addEventListener("submit",submitCommunityNews);
+  document.getElementById("communitySafetyForm").addEventListener("submit",submitCommunitySafetyAlert);
   document.getElementById("communityGroupForm").addEventListener("submit",async event=>{
     event.preventDefault();
     const button=document.getElementById("submitCommunityGroup");
