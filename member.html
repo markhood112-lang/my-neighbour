@@ -2481,7 +2481,7 @@ function communitySetTab(tab){
     panel.classList.toggle("active",selected);
   });
   if(tab==="feed")loadHomeFeed({listId:"communityFeedList"});
-  if(tab==="groups")loadCommunityGroups();
+  if(tab==="groups"){const list=document.getElementById("communityGroupList");const discussion=document.getElementById("communityDiscussionSection");if(list)list.hidden=false;if(discussion)discussion.hidden=true;loadCommunityGroups();}
   if(tab==="events")loadCommunityEvents();
 }
 function communityFormatDate(value){
