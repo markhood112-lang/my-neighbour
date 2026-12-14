@@ -1614,6 +1614,7 @@ async function subscribePrivateConversationMessages(conversationId){
       const bubble=document.createElement("div");
       bubble.className="chat-bubble";
       const body=document.createElement("p");
+      body.className=message.message_type==="sticker"?"chat-private-sticker-message":"";
       body.textContent=message.body||"";
       const meta=document.createElement("small");
       meta.textContent=new Date(message.created_at).toLocaleString();
