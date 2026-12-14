@@ -4122,7 +4122,15 @@ async function openUniversalSearchResult(item){
   else document.getElementById("homeFeedList")?.scrollIntoView({behavior:"smooth",block:"start"});
   return;
  }
- if(item.table==="public_chat_rooms"){showPage("chat");return;}
+ if(item.table==="public_chat_rooms"){
+  showPage("chat");
+  document.getElementById("publicChatTab")?.click();
+  await loadPublicChatRooms();
+  if(publicChatState.rooms.some(room=>String(room.id)===String(item.id||""))){
+   await openPublicChatRoom(item.id);
+  }
+  return;
+ }
  const destinations={
   community_events:{tab:"events",load:loadCommunityEvents,host:"communityEventList"},
   neighbourhood_news:{tab:"news",load:loadCommunityNews,host:"communityNewsList"},
