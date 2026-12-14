@@ -1178,6 +1178,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
     <button type="button" data-community-tab="events" role="tab" aria-selected="false">Events</button>
     <button type="button" data-community-tab="news" role="tab" aria-selected="false">Local News</button>
     <button type="button" data-community-tab="safety" role="tab" aria-selected="false">Safety Alerts</button>
+    <button type="button" data-community-tab="weather" role="tab" aria-selected="false">Weather Alerts</button>
     <button type="button" data-community-tab="recommendations" role="tab" aria-selected="false">Recommendations</button>
     <button type="button" data-community-tab="faves" role="tab" aria-selected="false">Faves</button>
     <button type="button" data-community-tab="freeitems" role="tab" aria-selected="false">Free Items</button>
@@ -1234,6 +1235,15 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
       <button type="submit" id="submitCommunitySafety">Submit alert for review</button><p id="communitySafetyMessage" role="status" aria-live="polite"></p>
     </form>
     <div class="community-card-list" id="communitySafetyList" aria-live="polite"><div class="home-feed-empty">Safety alerts will appear here.</div></div>
+  </section>
+  <section class="community-panel" id="communityWeatherPanel" data-community-panel="weather" hidden>
+    <div class="community-panel-head"><div><h3>Weather Alerts & Forecast</h3><p>Current local conditions and a five-day forecast for nearby Delta State towns.</p></div><button type="button" id="refreshCommunityWeather">Refresh</button></div>
+    <div class="community-weather-toolbar"><label for="communityWeatherLocation">Choose location</label><select id="communityWeatherLocation"><option value="Sapele" selected>Sapele</option><option value="Warri">Warri</option><option value="Ughelli">Ughelli</option><option value="Abraka">Abraka</option><option value="Oghara">Oghara</option></select></div>
+    <p id="communityWeatherMessage" class="community-weather-message" role="status" aria-live="polite">Choose a location and refresh to load the latest weather.</p>
+    <div id="communityWeatherCurrent" class="community-weather-current" aria-live="polite"></div>
+    <div class="community-weather-section"><h4>Weather heads-ups</h4><p>Forecast-based notices to help you plan. These are not official emergency warnings.</p><div class="community-card-list" id="communityWeatherAlerts"><div class="home-feed-empty">Weather notices will appear here after the forecast loads.</div></div></div>
+    <div class="community-weather-section"><h4>Five-day outlook</h4><div class="community-card-list" id="communityWeatherForecast"><div class="home-feed-empty">The forecast will appear here.</div></div></div>
+    <p class="community-weather-attribution">Weather data provided by <a href="https://openweathermap.org/" target="_blank" rel="noopener noreferrer">OpenWeather</a>.</p>
   </section>
   <section class="community-panel" id="communityRecommendationsPanel" data-community-panel="recommendations" hidden>
     <div class="community-panel-head"><div><h3>Neighbourhood Recommendations</h3><p>Discover local businesses and services recommended by neighbours. Submissions are reviewed before publication.</p></div><button type="button" id="refreshCommunityRecommendations">Refresh</button></div>
@@ -2850,7 +2860,7 @@ function communityIsAdmin(){
   return ["owner","admin"].includes(String(communityFeatureState.role||"").toLowerCase());
 }
 function communitySetTab(tab){
-  if(!["feed","groups","events","news","safety","recommendations","faves","freeitems","help","lostfound","polls","qa"].includes(tab))return;
+  if(!["feed","groups","events","news","safety","weather","recommendations","faves","freeitems","help","lostfound","polls","qa"].includes(tab))return;
   communityFeatureState.tab=tab;
   document.querySelectorAll("[data-community-tab]").forEach(button=>{
     const selected=button.dataset.communityTab===tab;
@@ -2867,6 +2877,7 @@ function communitySetTab(tab){
   if(tab==="events")loadCommunityEvents();
   if(tab==="news")loadCommunityNews();
   if(tab==="safety")loadCommunitySafetyAlerts();
+  if(tab==="weather")loadCommunityWeather();
   if(tab==="recommendations")loadCommunityRecommendations();
   if(tab==="faves")loadCommunityFaves();
   if(tab==="freeitems")loadCommunityFreeItems();
@@ -2879,6 +2890,107 @@ function communityFormatDate(value){
   const date=new Date(value);
   return Number.isNaN(date.getTime())?"Date to be confirmed":date.toLocaleString([], {dateStyle:"medium",timeStyle:"short"});
 }
+
+function communityWeatherAlertCard(title,detail,level){
+  const card=communityNode("article","community-feature-card community-weather-alert "+(level||"info"));
+  const head=communityNode("div","community-feature-card-head");
+  head.append(communityNode("h4","",title),communityNode("span","community-status",level==="warning"?"Caution":"Notice"));
+  card.append(head,communityNode("p","community-feature-description",detail));
+  return card;
+}
+function communityRenderWeather(payload){
+  const currentHost=document.getElementById("communityWeatherCurrent");
+  const alertsHost=document.getElementById("communityWeatherAlerts");
+  const forecastHost=document.getElementById("communityWeatherForecast");
+  if(!currentHost||!alertsHost||!forecastHost)return;
+  const current=payload.current||{};
+  const main=current.main||{};
+  const condition=(current.weather&&current.weather[0])||{};
+  const icon=condition.icon?("https://openweathermap.org/img/wn/"+condition.icon+"@2x.png"):"";
+  currentHost.replaceChildren();
+  const currentCard=communityNode("article","community-weather-now");
+  const currentTop=communityNode("div","community-weather-now-top");
+  const currentCopy=communityNode("div","", "");
+  currentCopy.append(communityNode("h4","",payload.location||"Local weather"),communityNode("p","community-weather-condition",condition.description||"Conditions unavailable"));
+  currentTop.append(currentCopy);
+  if(icon){const image=communityNode("img","community-weather-icon");image.src=icon;image.alt=condition.description||"Weather icon";image.loading="lazy";currentTop.append(image);}
+  currentCard.append(currentTop);
+  currentCard.append(communityNode("div","community-weather-temperature",Number.isFinite(Number(main.temp))?Math.round(main.temp)+"°C":"--°C"));
+  currentCard.append(communityNode("p","community-weather-feels","Feels like "+(Number.isFinite(Number(main.feels_like))?Math.round(main.feels_like)+"°C":"--")));
+  const stats=communityNode("div","community-weather-stats");
+  stats.append(communityNode("span","", "Humidity "+(main.humidity??"--")+"%"));
+  stats.append(communityNode("span","", "Wind "+(Number.isFinite(Number(current.wind&&current.wind.speed))?Math.round(current.wind.speed*3.6)+" km/h":"--")));
+  stats.append(communityNode("span","", "Pressure "+(main.pressure??"--")+" hPa"));
+  currentCard.append(stats);
+  currentHost.append(currentCard);
+
+  const forecast=Array.isArray(payload.forecast)?payload.forecast:[];
+  const next24=forecast.slice(0,8);
+  const notices=[];
+  const addNotice=(key,title,detail)=>{if(!notices.some(item=>item.key===key))notices.push({key,title,detail});};
+  next24.forEach(item=>{
+    const weather=(item.weather&&item.weather[0])||{};
+    const rain=Number(item.rain&&item.rain["3h"]||0);
+    const pop=Number(item.pop||0);
+    const wind=Number(item.wind&&item.wind.speed||0)*3.6;
+    const temp=Number(item.main&&item.main.temp);
+    if(Number(weather.id)>=200&&Number(weather.id)<300)addNotice("storm","Thunderstorm possible","A thunderstorm is included in the forecast for "+new Date(item.dt*1000).toLocaleString("en-NG",{weekday:"short",hour:"numeric"})+". Follow local safety guidance.");
+    if(rain>=10)addNotice("heavy-rain","Heavy rainfall forecast","The forecast indicates about "+Math.round(rain)+" mm of rain in a three-hour period.");
+    else if(rain>=5&&pop>=0.7)addNotice("rain","Rain likely","Rain is likely in the next 24 hours. Consider carrying rain protection.");
+    if(wind>=40)addNotice("wind","Strong winds forecast","Forecast wind speed may reach about "+Math.round(wind)+" km/h.");
+    if(Number.isFinite(temp)&&temp>=36)addNotice("heat","High temperatures forecast","Temperatures may reach "+Math.round(temp)+"°C. Stay hydrated and limit prolonged exposure to the sun.");
+  });
+  alertsHost.replaceChildren();
+  if(!notices.length)alertsHost.append(communityNode("div","home-feed-empty","No notable weather heads-ups are indicated in the next 24 hours."));
+  else notices.forEach(item=>alertsHost.append(communityWeatherAlertCard(item.title,item.detail,"warning")));
+
+  const days=new Map();
+  forecast.forEach(item=>{
+    const date=new Date(item.dt*1000);
+    const key=date.getFullYear()+"-"+date.getMonth()+"-"+date.getDate();
+    if(!days.has(key))days.set(key,{date,temps:[],rain:0,pop:0,wind:0,weather:(item.weather&&item.weather[0])||{}});
+    const day=days.get(key);
+    if(Number.isFinite(Number(item.main&&item.main.temp)))day.temps.push(Number(item.main.temp));
+    day.rain+=Number(item.rain&&item.rain["3h"]||0);
+    day.pop=Math.max(day.pop,Number(item.pop||0));
+    day.wind=Math.max(day.wind,Number(item.wind&&item.wind.speed||0)*3.6);
+  });
+  forecastHost.replaceChildren();
+  Array.from(days.values()).slice(0,5).forEach(day=>{
+    const card=communityNode("article","community-feature-card community-weather-day");
+    card.append(communityNode("h4","",day.date.toLocaleDateString("en-NG",{weekday:"long",day:"numeric",month:"short"})));
+    card.append(communityNode("p","community-weather-condition",day.weather.description||"Forecast"));
+    const temps=day.temps.length?Math.round(Math.max(...day.temps))+"° / "+Math.round(Math.min(...day.temps))+"°C":"Temperature unavailable";
+    card.append(communityNode("p","community-feature-meta","High / low: "+temps));
+    card.append(communityNode("p","community-feature-meta","Rain chance: "+Math.round(day.pop*100)+"% · Rainfall: "+day.rain.toFixed(1)+" mm"));
+    card.append(communityNode("p","community-feature-meta","Peak wind: "+Math.round(day.wind)+" km/h"));
+    forecastHost.append(card);
+  });
+}
+async function loadCommunityWeather(){
+  const message=document.getElementById("communityWeatherMessage");
+  const button=document.getElementById("refreshCommunityWeather");
+  const location=document.getElementById("communityWeatherLocation");
+  if(!message||!location||!communityFeatureState.userId)return;
+  message.textContent="Loading weather for "+location.value+"...";
+  if(button){button.disabled=true;button.textContent="Loading...";}
+  try{
+    const {data,error}=await supabaseClient.functions.invoke("weather-alerts",{body:{location:location.value}});
+    if(error){
+      let detail="";
+      try{const response=error.context;if(response&&typeof response.json==="function"){const body=await response.json();detail=body&&body.error||"";}}catch(parseError){}
+      throw new Error(detail||error.message||"Weather data could not be loaded.");
+    }
+    if(!data||!data.current||!Array.isArray(data.forecast))throw new Error(data&&data.error||"Weather data is not available.");
+    communityRenderWeather(data);
+    message.textContent="Updated "+communityFormatDate(data.fetchedAt)+" · Forecasts are guidance, not official emergency alerts.";
+  }catch(error){
+    message.textContent=error.message||"Weather data could not be loaded. Please try again.";
+  }finally{
+    if(button){button.disabled=false;button.textContent="Refresh";}
+  }
+}
+
 async function loadCommunityGroups(){
   const host=document.getElementById("communityGroupList");
   if(!host||!communityFeatureState.userId)return;
@@ -4241,6 +4353,8 @@ function initCommunityFeatures(userId,profile){
   document.getElementById("refreshCommunityEvents").addEventListener("click",loadCommunityEvents);
   document.getElementById("refreshCommunityNews").addEventListener("click",loadCommunityNews);
   document.getElementById("refreshCommunitySafety").addEventListener("click",loadCommunitySafetyAlerts);
+  document.getElementById("refreshCommunityWeather").addEventListener("click",loadCommunityWeather);
+  document.getElementById("communityWeatherLocation").addEventListener("change",loadCommunityWeather);
   document.getElementById("refreshCommunityRecommendations").addEventListener("click",loadCommunityRecommendations);
   document.getElementById("refreshCommunityFaves").addEventListener("click",loadCommunityFaves);
   document.getElementById("communityFaveForm").addEventListener("submit",submitCommunityFave);
