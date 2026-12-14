@@ -880,7 +880,7 @@ async function openPrivateConversation(conversationId){
       const note=document.getElementById("privateChatCostNote");
       const free=!privateChatState.messages.some(message=>message.sender_id===privateChatState.userId);
       const cost=chatEstimate(input.value);
-      note.textContent=free?"Your first message in this conversation is free. After that, each of your messages costs 3 coins.":("This message costs 3 coins. 10 paid messages cost 30 coins. Your balance: "+privateChatState.balance+" coins.");
+      note.textContent=free?"Your first message in this conversation is free. After that, each of your messages costs 3 coins.":"";
       send.disabled=!input.value.trim()||(!free&&privateChatState.balance<cost);
     };
     input.addEventListener("input",updateCost);
