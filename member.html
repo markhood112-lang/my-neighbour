@@ -1180,6 +1180,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
     <button type="button" data-community-tab="safety" role="tab" aria-selected="false">Safety Alerts</button>
     <button type="button" data-community-tab="recommendations" role="tab" aria-selected="false">Recommendations</button>
     <button type="button" data-community-tab="faves" role="tab" aria-selected="false">Faves</button>
+    <button type="button" data-community-tab="freeitems" role="tab" aria-selected="false">Free Items</button>
   </div>
   <section class="community-panel active" id="communityFeedPanel" data-community-panel="feed">
     <div class="community-panel-head"><div><h3>Neighbourhood updates</h3><p>Posts shared by members of MY Neighbour.</p></div><button type="button" id="refreshCommunityFeed">Refresh</button></div>
@@ -1259,6 +1260,21 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
       <button type="submit" id="submitCommunityFave">Submit business for review</button><p id="communityFaveMessage" role="status" aria-live="polite"></p>
     </form>
     <div class="community-card-list" id="communityFaveList" aria-live="polite"><div class="home-feed-empty">Local Faves will appear here.</div></div>
+  </section>
+  <section class="community-panel" id="communityFreeItemsPanel" data-community-panel="freeitems" hidden>
+    <div class="community-panel-head"><div><h3>Free Items</h3><p>Give useful items to neighbours in your area. Items are reviewed before they appear. No payment is allowed in this section.</p></div><button type="button" id="refreshCommunityFreeItems">Refresh</button></div>
+    <form class="community-create-form" id="communityFreeItemForm">
+      <h4>Offer an item for free</h4>
+      <label for="communityFreeItemTitle">Item name</label><input id="communityFreeItemTitle" maxlength="140" required placeholder="Example: study table">
+      <label for="communityFreeItemCategory">Category</label><select id="communityFreeItemCategory"><option value="furniture">Furniture</option><option value="clothing">Clothing and shoes</option><option value="electronics">Electronics</option><option value="books">Books and learning</option><option value="home">Home items</option><option value="baby">Baby and children</option><option value="food">Food and supplies</option><option value="other">Other</option></select>
+      <label for="communityFreeItemCondition">Condition</label><select id="communityFreeItemCondition" required><option value="new">New</option><option value="like_new">Like new</option><option value="good" selected>Good</option><option value="fair">Fair</option></select>
+      <label for="communityFreeItemLocation">Pickup area or landmark</label><input id="communityFreeItemLocation" maxlength="240" required placeholder="Area or nearby landmark; do not enter your home address">
+      <label for="communityFreeItemDescription">Description</label><textarea id="communityFreeItemDescription" rows="3" maxlength="3000" required placeholder="Describe the item and any collection details..."></textarea>
+      <label for="communityFreeItemPhotos">Photos (optional, up to 3)</label><input id="communityFreeItemPhotos" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+      <small>Maximum 5 MB per photo. Avoid showing private documents or personal information.</small>
+      <button type="submit" id="submitCommunityFreeItem">Submit free item for review</button><p id="communityFreeItemMessage" role="status" aria-live="polite"></p>
+    </form>
+    <div class="community-card-list" id="communityFreeItemList" aria-live="polite"><div class="home-feed-empty">Free items from your neighbourhood will appear here.</div></div>
   </section>
   <section class="community-panel" id="communityHelpPanel" data-community-panel="help" hidden>
     <div class="community-panel-head"><div><h3>Neighbourhood Help & Requests</h3><p>Ask neighbours for help or offer your skills and support within your neighbourhood.</p></div><button type="button" id="refreshCommunityHelp">Refresh</button></div>
@@ -2825,7 +2841,7 @@ function communityIsAdmin(){
   return ["owner","admin"].includes(String(communityFeatureState.role||"").toLowerCase());
 }
 function communitySetTab(tab){
-  if(!["feed","groups","events","news","safety","recommendations","faves","help","lostfound","polls","qa"].includes(tab))return;
+  if(!["feed","groups","events","news","safety","recommendations","faves","freeitems","help","lostfound","polls","qa"].includes(tab))return;
   communityFeatureState.tab=tab;
   document.querySelectorAll("[data-community-tab]").forEach(button=>{
     const selected=button.dataset.communityTab===tab;
@@ -2844,6 +2860,7 @@ function communitySetTab(tab){
   if(tab==="safety")loadCommunitySafetyAlerts();
   if(tab==="recommendations")loadCommunityRecommendations();
   if(tab==="faves")loadCommunityFaves();
+  if(tab==="freeitems")loadCommunityFreeItems();
   if(tab==="help")loadCommunityHelpPosts();
   if(tab==="lostfound")loadCommunityLostFound();
   if(tab==="polls")loadCommunityPolls();
@@ -3461,6 +3478,130 @@ async function loadCommunityFaves(){
 }
 
 
+async function submitCommunityFreeItem(event){
+  event.preventDefault();
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area){communityMessage("communityFreeItemMessage","Add your neighbourhood to your profile before offering a free item.");return;}
+  const title=document.getElementById("communityFreeItemTitle").value.trim();
+  const location=document.getElementById("communityFreeItemLocation").value.trim();
+  const description=document.getElementById("communityFreeItemDescription").value.trim();
+  const files=Array.from(document.getElementById("communityFreeItemPhotos").files||[]);
+  if(title.length<3||location.length<2||description.length<10){communityMessage("communityFreeItemMessage","Enter an item name, pickup area and a description of at least 10 characters.");return;}
+  if(files.length>3){communityMessage("communityFreeItemMessage","Choose no more than 3 photos.");return;}
+  const allowedTypes=["image/jpeg","image/png","image/webp","image/gif"];
+  if(files.some(file=>!allowedTypes.includes(file.type)||file.size>5242880)){communityMessage("communityFreeItemMessage","Each photo must be JPG, PNG, WebP or GIF and no larger than 5 MB.");return;}
+  const button=document.getElementById("submitCommunityFreeItem");
+  button.disabled=true;button.textContent="Submitting...";
+  const uploaded=[];
+  try{
+    for(const file of files){
+      const extension=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"})[file.type];
+      const uniqueName=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2);
+      const path=communityFeatureState.userId+"/free-items/"+uniqueName+"."+extension;
+      communityMessage("communityFreeItemMessage","Uploading photo "+(uploaded.length+1)+" of "+files.length+"...");
+      const {error:uploadError}=await supabaseClient.storage.from("member-posts").upload(path,file,{contentType:file.type,upsert:false});
+      if(uploadError)throw uploadError;
+      uploaded.push(path);
+    }
+    const {error}=await supabaseClient.from("community_free_items").insert({
+      neighbourhood:area,title,
+      category:document.getElementById("communityFreeItemCategory").value,
+      item_condition:document.getElementById("communityFreeItemCondition").value,
+      description,location_description:location,photo_paths:uploaded,created_by:communityFeatureState.userId
+    });
+    if(error)throw error;
+    document.getElementById("communityFreeItemForm").reset();
+    communityMessage("communityFreeItemMessage","Your free item was submitted. It will appear after Owner/Admin approval.");
+  }catch(error){
+    if(uploaded.length)await supabaseClient.storage.from("member-posts").remove(uploaded);
+    communityMessage("communityFreeItemMessage",error.message||"The free item could not be submitted. Please try again.");
+  }
+  button.disabled=false;button.textContent="Submit free item for review";
+  await loadCommunityFreeItems();
+}
+async function loadCommunityFreeItems(){
+  const host=document.getElementById("communityFreeItemList");
+  if(!host||!communityFeatureState.userId)return;
+  host.replaceChildren(communityNode("div","home-feed-empty","Loading free items..."));
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area&&!communityIsAdmin()){
+    host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to browse free items."));return;
+  }
+  let query=supabaseClient.from("community_free_items")
+    .select("id,neighbourhood,title,category,item_condition,description,location_description,photo_paths,status,created_by,review_note,created_at")
+    .order("created_at",{ascending:false}).limit(100);
+  if(!communityIsAdmin())query=query.eq("neighbourhood",area);
+  const {data,error}=await query;
+  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Free items could not be loaded. Please refresh and try again."));return;}
+  const items=data||[];
+  host.replaceChildren();
+  if(!items.length){host.append(communityNode("div","home-feed-empty","There are no free items listed in your neighbourhood yet."));return;}
+  for(const item of items){
+    const card=communityNode("article","community-feature-card community-free-item-card");
+    card.dataset.searchResultId=String(item.id);
+    const head=communityNode("div","community-feature-card-head");
+    head.append(communityNode("h4","",item.title));
+    const labels={pending:"Pending review",approved:"Available",rejected:"Rejected",claimed:"Claimed",given_away:"Given away"};
+    head.append(communityNode("span","community-status",labels[item.status]||item.status));card.append(head);
+    card.append(communityNode("p","community-feature-meta",item.category.replace(/_/g," ")+" · "+item.neighbourhood+" · "+item.item_condition.replace(/_/g," ")));
+    card.append(communityNode("p","community-feature-meta","Pickup area: "+item.location_description));
+    card.append(communityNode("p","community-feature-description",item.description));
+    if(item.review_note&&(communityIsAdmin()||item.created_by===communityFeatureState.userId))
+      card.append(communityNode("p","community-feature-meta","Review note: "+item.review_note));
+    if(Array.isArray(item.photo_paths)&&item.photo_paths.length){
+      const gallery=communityNode("div","community-free-item-photos");
+      const signed=await Promise.all(item.photo_paths.map(path=>supabaseClient.storage.from("member-posts").createSignedUrl(path,3600)));
+      signed.forEach(result=>{
+        if(result.error||!result.data||!result.data.signedUrl)return;
+        const photo=communityNode("img","",undefined);photo.src=result.data.signedUrl;photo.alt="Photo of "+item.title;photo.loading="lazy";
+        photo.addEventListener("click",()=>{
+          const overlay=document.getElementById("photoPreviewOverlay");
+          const previewImage=document.getElementById("photoPreviewImage");
+          const closeButton=document.getElementById("photoPreviewClose");
+          if(!overlay||!previewImage||!closeButton)return;
+          previewImage.src=result.data.signedUrl;previewImage.alt="Expanded photo of "+item.title;overlay.hidden=false;closeButton.focus();
+        });
+        gallery.append(photo);
+      });
+      if(gallery.childElementCount)card.append(gallery);
+    }
+    if(communityIsAdmin()&&item.status==="pending"){
+      const actions=communityNode("div","community-moderation-actions");
+      [["approved","Approve and publish"],["rejected","Reject"]].forEach(([status,label])=>{
+        const action=communityNode("button","community-action-button"+(status==="approved"?" primary":""),label);
+        action.type="button";action.addEventListener("click",()=>communityModerateFreeItem(item,status));actions.append(action);
+      });
+      card.append(actions);
+    }
+    if(item.created_by===communityFeatureState.userId&&item.status==="approved"){
+      const actions=communityNode("div","community-moderation-actions");
+      [["claimed","Mark as claimed"],["given_away","Mark as given away"]].forEach(([status,label])=>{
+        const action=communityNode("button","community-action-button",label);
+        action.type="button";action.addEventListener("click",()=>communityUpdateFreeItemStatus(item,status));actions.append(action);
+      });
+      card.append(actions);
+    }
+    host.append(card);
+  }
+}
+async function communityModerateFreeItem(item,status){
+  const note=window.prompt("Optional moderator note:","")||null;
+  const now=new Date().toISOString();
+  const {data,error}=await supabaseClient.from("community_free_items")
+    .update({status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now})
+    .eq("id",item.id).eq("status","pending").select("id");
+  if(error||!data||!data.length){communityMessage("communityFreeItemMessage","Could not update this item. Refresh and try again.");return;}
+  communityMessage("communityFreeItemMessage",status==="approved"?"Free item approved and published.":"Free item rejected.");
+  await loadCommunityFreeItems();
+}
+async function communityUpdateFreeItemStatus(item,status){
+  const {data,error}=await supabaseClient.from("community_free_items")
+    .update({status}).eq("id",item.id).eq("status","approved").select("id");
+  if(error||!data||!data.length){communityMessage("communityFreeItemMessage","Could not update this item. Refresh and try again.");return;}
+  communityMessage("communityFreeItemMessage",status==="claimed"?"Item marked as claimed.":"Item marked as given away.");
+  await loadCommunityFreeItems();
+}
+
 async function submitCommunityHelpPost(event){
   event.preventDefault();
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
@@ -4068,6 +4209,8 @@ function initCommunityFeatures(userId,profile){
   document.getElementById("refreshCommunityRecommendations").addEventListener("click",loadCommunityRecommendations);
   document.getElementById("refreshCommunityFaves").addEventListener("click",loadCommunityFaves);
   document.getElementById("communityFaveForm").addEventListener("submit",submitCommunityFave);
+  document.getElementById("refreshCommunityFreeItems").addEventListener("click",loadCommunityFreeItems);
+  document.getElementById("communityFreeItemForm").addEventListener("submit",submitCommunityFreeItem);
   document.getElementById("refreshCommunityHelp").addEventListener("click",loadCommunityHelpPosts);
   document.getElementById("communityHelpForm").addEventListener("submit",submitCommunityHelpPost);
   document.getElementById("refreshCommunityLostFound").addEventListener("click",loadCommunityLostFound);
