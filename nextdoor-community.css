@@ -1029,3 +1029,45 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   box-shadow:0 0 0 5px rgba(215,25,32,.16)!important;
   transition:outline-color .2s ease,box-shadow .2s ease;
 }
+
+
+/* Universal Search listing detail panel */
+.universal-listing-detail-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(0, 0, 0, .78);
+}
+.universal-listing-detail-panel {
+  width: min(100%, 560px);
+  max-height: min(82vh, 720px);
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 16px;
+  background: #111;
+  color: #f5f5f5;
+  box-shadow: 0 18px 60px rgba(0,0,0,.5);
+}
+.universal-listing-detail-panel h2 {
+  margin: 14px 0 10px;
+  color: #fff;
+}
+.universal-listing-detail-panel p {
+  color: #d0d0d0;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.universal-listing-detail-close {
+  display: block;
+  margin-left: auto;
+  padding: 8px 14px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 8px;
+  background: #222;
+  color: #fff;
+}
