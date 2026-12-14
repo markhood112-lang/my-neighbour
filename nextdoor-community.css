@@ -1549,3 +1549,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 #page-home.page-panel:not(.active){display:none!important}
 .content > .page-panel.active{display:block!important}
 #page-home.page-panel.active{display:block!important}
+
+/* Compact cover banner on the member's own Profile page. */
+#page-profile .profile-top>.cover-photo-wrap{
+  display:block!important;position:absolute!important;z-index:0!important;
+  top:0!important;left:0!important;right:0!important;width:100%!important;
+  height:104px!important;margin:0!important;padding:0!important;
+  border-radius:12px!important;overflow:hidden!important;background:#171717!important;
+}
+#page-profile .profile-top>.cover-photo-wrap>.cover-photo-image{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  background:linear-gradient(120deg,#242424,#111)!important;
+  background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;
+  filter:brightness(.72)!important;
+}
+#page-profile .profile-top .avatar{margin:66px auto 5px!important}
+@media(max-width:560px){
+  #page-profile .profile-top>.cover-photo-wrap{height:96px!important}
+  #page-profile .profile-top .avatar{margin:58px auto 5px!important}
+}
