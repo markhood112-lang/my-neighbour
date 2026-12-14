@@ -1762,20 +1762,25 @@ function updateUniversalListingForm(){
  const headingInput=document.getElementById("universalListingTitle");
  headingInput.hidden=!config.nameField;
  headingInput.previousElementSibling.hidden=!config.nameField;
- const subtype=document.getElementById("universalListingSubtype");
- subtype.replaceChildren(new Option("Choose a type (optional)",""));
+ let subtype=document.getElementById("universalListingSubtype");
+ const label=subtype.previousElementSibling;
  if(config.subtypeOptions&&config.subtypeOptions.length){
-  config.subtypeOptions.forEach(([value,label])=>subtype.add(new Option(label,value)));
-  subtype.hidden=false;subtype.previousElementSibling.hidden=false;
+  if(subtype.tagName!=="SELECT"){
+   const select=document.createElement("select");select.id="universalListingSubtype";subtype.replaceWith(select);subtype=select;
+  }
+  subtype.replaceChildren(new Option("Choose a type (optional)",""));
+  config.subtypeOptions.forEach(([value,text])=>subtype.add(new Option(text,value)));
+  subtype.hidden=false;label.hidden=false;
  }else if(type==="businesses"||type==="tasks"){
-  subtype.hidden=false;subtype.previousElementSibling.hidden=false;
-  subtype.replaceChildren(new Option("Choose a category (optional)",""));
-  subtype.setAttribute("aria-label","Category or task type");
-  subtype.outerHTML=subtype.outerHTML.replace("<select","<input").replace("</select>","</input>");
-  const replacement=document.getElementById("universalListingSubtype");
-  replacement.value="";
-  replacement.placeholder=type==="businesses"?"e.g. Food, retail, repairs":"e.g. Delivery, errands, short task";
- }else{subtype.hidden=true;subtype.previousElementSibling.hidden=true;}
+  if(subtype.tagName!=="INPUT"){
+   const input=document.createElement("input");input.id="universalListingSubtype";input.maxLength=80;subtype.replaceWith(input);subtype=input;
+  }
+  subtype.value="";
+  subtype.placeholder=type==="businesses"?"e.g. Food, retail, repairs":"e.g. Delivery, errands, short task";
+  subtype.hidden=false;label.hidden=false;
+ }else{
+  subtype.hidden=true;label.hidden=true;
+ }
 }
 async function loadMyUniversalListings(){
  const host=document.getElementById("universalMyListings");
