@@ -652,7 +652,7 @@ body.profile-page-open .topbar{display:none!important}
         </div>
       </section>
     </section>
-    <section class="page-panel" id="page-explore"><div class="section-head"><div><h2>Explore all categories</h2><p>Choose a topic to explore. Search filters these categories.</p></div></div><div class="category-grid" id="allCategories">
+    <section class="page-panel" id="page-explore"><div class="section-head"><div><h2>Explore all categories</h2><p>Choose a topic to explore. Search filters these categories.</p></div></div><div class="member-search-panel" id="memberSearchPanel" aria-live="polite"><div class="section-head"><div><h2>Find members</h2><p>Search by name, username or neighbourhood.</p></div></div><p class="member-search-message" id="memberSearchMessage">Type at least 2 characters in the search box to find members.</p><div class="member-search-results" id="memberSearchResults"></div></div><div class="category-grid" id="allCategories">
       <button class="category" data-category="Agriculture & Farming"><span class="emoji">🌱</span><strong>Agriculture & Farming</strong><small>Farming and produce</small></button>
       <button class="category" data-category="Women & Family"><span class="emoji">👩‍👧</span><strong>Women & Family</strong><small>Family support</small></button>
       <button class="category" data-category="Children & Development"><span class="emoji">🧒</span><strong>Children & Development</strong><small>Child development</small></button>
@@ -671,7 +671,7 @@ body.profile-page-open .topbar{display:none!important}
       <button class="category" data-category="Charity & Support"><span class="emoji">❤️</span><strong>Charity & Support</strong><small>Community assistance</small></button>
       <button class="category" data-category="Auctions & Local Deals"><span class="emoji">🏷️</span><strong>Auctions & Local Deals</strong><small>Deals and auctions</small></button>
       <button class="category" data-category="Professional Services"><span class="emoji">🧰</span><strong>Professional Services</strong><small>Local service providers</small></button>
-    </div><div class="member-search-panel" id="memberSearchPanel" aria-live="polite"><div class="section-head"><div><h2>Find members</h2><p>Search by name, username or neighbourhood.</p></div></div><p class="member-search-message" id="memberSearchMessage">Type at least 2 characters in the search box to find members.</p><div class="member-search-results" id="memberSearchResults"></div></div></section>
+    </div></section>
     <section class="page-panel" id="page-community"><div class="section-head"><div><h2>Community</h2><p>Updates and conversations from your local area.</p></div></div><div class="empty-panel"><div class="empty-icon">🤝</div><h3>Community feed is being prepared</h3><p>There are no community posts connected yet. This area will show approved community updates when the posting system is built.</p></div></section>
     <section class="page-panel" id="page-chat">
 <div class="section-head"><button type="button" id="closeChatPage" class="chat-page-close" aria-label="Go back">←</button><div></div><div class="chat-screen-title">Chat room</div><div class="public-chat-online" id="publicChatOnlineCount">● Online <strong>87</strong></div></div>
@@ -2087,7 +2087,8 @@ async function searchMembers(term){
   });
 }
 document.getElementById("globalSearch").addEventListener("input",event=>{
-  showPage("explore");
+  if(currentMemberPage!=="explore") showPage("explore");
+  document.body.classList.remove("member-section-open");
   filterCategories(event.target.value);
   searchMembers(event.target.value);
 });
