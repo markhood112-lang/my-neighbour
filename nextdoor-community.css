@@ -728,3 +728,42 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  #page-coin-admin .coin-buy-head{flex-direction:column}
  #page-coin-admin .coin-buy-head>button{width:100%}
 }
+
+
+/* Home dashboard refinement: presentation only.
+   Feed, marketplace, navigation and all existing actions remain unchanged. */
+#page-home>.welcome{position:relative;overflow:hidden;gap:18px;padding:23px 24px;border-color:#3b3032;background:radial-gradient(ellipse at 100% 0%,rgba(215,25,32,.16),transparent 48%),linear-gradient(135deg,#1c1b1e,#111114)}
+#page-home>.welcome h1{max-width:680px;font-size:clamp(21px,3vw,27px);line-height:1.2}
+#page-home>.welcome p{max-width:560px;font-size:12px;line-height:1.65}
+#page-home>.welcome .welcome-tag{flex:0 0 auto;border-color:#63343a;background:#29191c;color:#ffc4c7;font-weight:700}
+#page-home>.status-card{gap:12px;border-color:#38383f;background:linear-gradient(110deg,#1c1c21,#141417)}
+#page-home>.status-card .status-symbol{display:grid;place-items:center;width:34px;height:34px;border:1px solid #355e48;border-radius:10px;background:#17271e;color:#9de0b5}
+#page-home>.status-card .status-copy strong{color:#fff;font-size:12px}
+#page-home>.status-card .status-copy p{color:#a9a9b2;font-size:11px;line-height:1.5}
+#page-home>.status-card .status-badge{border:1px solid #4a4a52;border-radius:20px;background:#222228;color:#ddd;padding:5px 9px;font-size:9px;font-weight:800;letter-spacing:.06em}
+#page-home>.section{min-width:0;padding:17px;border:1px solid #34343b;border-radius:16px;background:linear-gradient(155deg,#19191e,#121215);box-shadow:0 8px 24px rgba(0,0,0,.12)}
+#page-home>.section>.section-head{margin-bottom:13px}
+#page-home>.section>.section-head h2,#page-home>.section>h2{color:#fff;font-size:16px;letter-spacing:-.2px}
+#page-home>.section>.section-head p{margin-top:5px;color:#a4a4ad;font-size:11px;line-height:1.5}
+#page-home #homeCategories{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#page-home #homeCategories .category{min-width:0;min-height:112px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;padding:13px;border:1px solid #37373f;border-radius:13px;background:linear-gradient(145deg,#222228,#17171b);color:#f1f1f4;text-align:left;transition:border-color .16s ease,background .16s ease}
+#page-home #homeCategories .category:hover{border-color:#804047;background:linear-gradient(145deg,#2b1b1f,#1b171a)}
+#page-home #homeCategories .category .emoji{font-size:21px}
+#page-home #homeCategories .category strong{font-size:11px;line-height:1.35}
+#page-home #homeCategories .category small{color:#a4a4ad;font-size:9px;line-height:1.4}
+#page-home>.section .quick-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#page-home>.section .quick-card{min-width:0;min-height:130px;padding:14px;border:1px solid #383840;border-radius:13px;background:linear-gradient(145deg,#222228,#17171b)}
+#page-home>.section .quick-card .q-icon{display:inline-grid;place-items:center;width:34px;height:34px;margin-bottom:9px;border:1px solid #63343a;border-radius:10px;background:#2a191d;font-size:17px}
+#page-home>.section .quick-card h3{margin:0 0 6px;color:#f4f4f6;font-size:11px}
+#page-home>.section .quick-card p{color:#a5a5ae;font-size:10px;line-height:1.55}
+@media(max-width:760px){
+ #page-home>.welcome{align-items:flex-start;flex-direction:column;padding:18px}
+ #page-home>.welcome .welcome-tag{align-self:flex-start}
+ #page-home #homeCategories{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #page-home>.section .quick-grid{grid-template-columns:1fr}
+ #page-home>.section .quick-card{min-height:0}
+}
+@media(min-width:761px) and (max-width:1050px){
+ #page-home #homeCategories{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #page-home>.section .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
