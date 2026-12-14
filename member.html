@@ -3961,7 +3961,7 @@ function renderUniversalSearchHistory(){
  const toggle=document.getElementById("universalSearchHistoryToggle");
  if(!host||!toggle)return;
  host.replaceChildren();
- universalSearchHistoryEnabled=localStorage.getItem(UNIVERSAL_SEARCH_HISTORY_ENABLED_KEY)!=="false";
+ try{universalSearchHistoryEnabled=localStorage.getItem(UNIVERSAL_SEARCH_HISTORY_ENABLED_KEY)!=="false";}catch(error){universalSearchHistoryEnabled=false;}
  toggle.textContent=universalSearchHistoryEnabled?"Pause history":"Resume history";
  if(!universalSearchHistoryEnabled){host.textContent="Search history is paused on this device.";return;}
  const history=getUniversalSearchHistory();
