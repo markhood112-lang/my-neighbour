@@ -183,6 +183,11 @@ footer{padding:16px;background:#101012;border-top:1px solid #29292f;color:#88889
             </div>
 
             <div class="field">
+                <label for="invitationCode">Invitation Code (Optional)</label>
+                <input type="text" id="invitationCode" maxlength="12" pattern="[A-Fa-f0-9]{12}" placeholder="Enter a neighbour's invitation code" autocomplete="off">
+            </div>
+
+            <div class="field">
                 <label for="signupEmail">Email Address</label>
                 <input type="email" id="signupEmail" placeholder="Enter your email" autocomplete="email" required>
             </div>
@@ -422,6 +427,13 @@ function isAtLeast18(dateString) {
     return age >= 18;
 }
 
+// Prefill an optional invitation code from a neighbour's shared link.
+const invitationParams = new URLSearchParams(window.location.search);
+const linkedInvitationCode = (invitationParams.get("ref") || "").trim().toUpperCase();
+if (/^[A-F0-9]{12}$/.test(linkedInvitationCode)) {
+    document.getElementById("invitationCode").value = linkedInvitationCode;
+}
+
 // CREATE ACCOUNT
 document.getElementById("signupForm").addEventListener("submit",async function(event){
     event.preventDefault();
@@ -433,6 +445,7 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
     const neighbourhood = document.getElementById("neighbourhood").value.trim();
     const rawPhone = document.getElementById("phone").value.trim();
     const email = document.getElementById("signupEmail").value.trim().toLowerCase();
+    const invitationCode = document.getElementById("invitationCode").value.trim().toUpperCase();
     const password = signupPassword.value;
     const confirm = confirmPassword.value;
 
@@ -455,6 +468,11 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
     const phone = normalizeNigerianPhone(rawPhone);
     if (!phone) {
         showStatus("signupStatus","Enter a valid Nigerian phone number, for example 08012345678 or +2348012345678.");
+        return;
+    }
+
+    if (invitationCode && !/^[A-F0-9]{12}$/.test(invitationCode)) {
+        showStatus("signupStatus","Invitation codes must contain 12 letters or numbers. Check the code and try again.");
         return;
     }
 
@@ -484,7 +502,8 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
                     neighbourhood: neighbourhood,
                     phone: phone,
                     phone_verified: false,
-                    membership_status: "active"
+                    membership_status: "active",
+                    invitation_code: invitationCode
                 }
             }
         });
