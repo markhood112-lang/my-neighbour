@@ -940,6 +940,50 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
 
 
 
+
+/* Profile page visual refresh — presentation only */
+#page-profile{color:#f4f4f5}
+#page-profile .profile-page-title{margin:0 0 16px;color:#fff;font-size:22px;font-weight:800;letter-spacing:-.45px}
+#page-profile .profile-page-close{width:38px;height:38px;margin:0 0 12px;border:1px solid #393940;border-radius:50%;background:#1d1d22;color:#fff;font-size:20px;cursor:pointer;transition:background .15s,border-color .15s}
+#page-profile .profile-page-close:hover{background:#32191c;border-color:#8d3037}
+#page-profile .profile-card{overflow:hidden;border:1px solid #303036;border-radius:18px;background:#141417;box-shadow:0 16px 38px rgba(0,0,0,.2)}
+#page-profile .profile-top{border:0!important;border-bottom:1px solid #303036!important;border-radius:17px 17px 0 0!important;background:#17171b!important}
+#page-profile .profile-top .avatar{border:4px solid #17171b!important;box-shadow:0 0 0 3px #d71920,0 8px 24px rgba(0,0,0,.4)!important}
+#page-profile .profile-top h2{font-size:23px;font-weight:800;letter-spacing:-.35px}
+#page-profile .profile-top p{color:#c8c8ce!important;font-size:13px}
+#page-profile .photo-upload-label{border:1px solid #773238!important;border-radius:20px!important;background:#29191c!important;color:#ff858a!important;padding:9px 14px!important;transition:background .15s,border-color .15s}
+#page-profile .photo-upload-label:hover{background:#3a1c20!important;border-color:#d71920!important}
+#page-profile .photo-help{max-width:min(300px,90vw);border-color:#633238!important;background:#211619!important;color:#f5dfe0!important}
+#page-profile .public-profile-link{border:1px solid #d71920!important;border-radius:20px!important;background:#d71920!important;color:#fff!important;padding:9px 15px!important;font-size:11px!important}
+#page-profile .profile-details{overflow:hidden;border:1px solid #303036!important;border-top:0!important;border-radius:0 0 17px 17px!important;background:#141417!important}
+#page-profile .profile-details .detail{min-height:76px!important;padding:14px 18px!important;border-color:#2c2c32!important;background:transparent!important}
+#page-profile .profile-detail-icon{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border:1px solid #493034;border-radius:12px;background:#241719;color:#ff777d!important;font-size:17px}
+#page-profile .profile-detail-copy label{color:#9f9fa8!important;font-size:10px!important;text-transform:uppercase;letter-spacing:.65px}
+#page-profile .profile-detail-copy strong{color:#f4f4f5!important;font-size:13px!important;font-weight:700!important}
+#page-profile .privacy-settings{margin-top:16px!important;padding:19px!important;border:1px solid #303036!important;border-radius:16px!important;background:#141417!important}
+#page-profile .privacy-settings h3{margin:0 0 7px!important;color:#fff!important;font-size:15px!important;font-weight:800}
+#page-profile .privacy-settings>p{color:#aaa!important;font-size:11px!important;line-height:1.65!important}
+#page-profile .privacy-option{min-height:67px;padding:14px 0!important;border-color:#303036!important}
+#page-profile .privacy-option strong{color:#f3f3f5!important;font-size:12px!important}
+#page-profile .privacy-option small{max-width:470px;color:#a7a7af!important;font-size:10px!important;line-height:1.55!important}
+#page-profile .privacy-option input{width:21px!important;height:21px!important;accent-color:#d71920!important}
+#page-profile .privacy-message{color:#ff858a!important;font-size:11px!important}
+#page-profile #profileSignOutButton{min-height:43px;margin-top:15px;border:1px solid #693137;border-radius:12px;background:#251619;color:#ff858a;font-weight:700;transition:background .15s,border-color .15s}
+#page-profile #profileSignOutButton:hover{background:#35191e;border-color:#d71920}
+#page-profile button:focus-visible,#page-profile a:focus-visible,#page-profile input:focus-visible{outline:2px solid #ff777d;outline-offset:3px}
+@media(max-width:560px){
+ #page-profile .profile-page-title{font-size:20px;margin-bottom:13px}
+ #page-profile .profile-card{border-radius:14px}
+ #page-profile .profile-top{border-radius:13px 13px 0 0!important}
+ #page-profile .profile-top h2{font-size:21px}
+ #page-profile .profile-details{border-radius:0 0 13px 13px!important}
+ #page-profile .profile-details .detail{min-height:70px!important;padding:12px 14px!important}
+ #page-profile .profile-detail-icon{width:35px;height:35px;flex-basis:35px}
+ #page-profile .privacy-settings{padding:15px!important;border-radius:14px!important}
+ #page-profile .privacy-option{align-items:center;gap:10px}
+ #page-profile #profileSignOutButton{width:100%;justify-content:center}
+}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="device-security.js"></script>
