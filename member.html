@@ -3424,7 +3424,7 @@ async function loadCommunityAgencyUpdates(){
   const updateSelect=document.getElementById("communityAgencyUpdateAgency");updateSelect.replaceChildren();activeReps.forEach(r=>{const a=verified.find(x=>x.id===r.agency_id);if(a)updateSelect.add(new Option(a.agency_name,a.id));});
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
   let query=supabaseClient.from("community_public_agency_updates").select("id,agency_id,neighbourhood,category,title,content,source_url,expires_at,status,created_by,review_note,created_at,published_at,community_public_agencies(agency_name,agency_category,status)").order("created_at",{ascending:false}).limit(100);
-  if(!isAdmin)query=query.eq("neighbourhood",area).eq("status","published");
+  if(!isAdmin)query=query.eq("neighbourhood",area).or("status.eq.published,created_by.eq."+communityFeatureState.userId);
   const {data:updates,error}=await query;
   list.replaceChildren();if(error){list.append(communityNode("div","home-feed-empty","Announcements could not be loaded."));}else if(!(updates||[]).length){list.append(communityNode("div","home-feed-empty","No verified public agency announcements are currently available for your neighbourhood."));}else (updates||[]).forEach(item=>{
     const agency=item.community_public_agencies||{};const card=communityNode("article","community-feature-card community-agency-update-card");const head=communityNode("div","community-feature-card-head");head.append(communityNode("h4","",item.title),communityNode("span","community-status",item.status==="published"?"Published":item.status));card.append(head);
