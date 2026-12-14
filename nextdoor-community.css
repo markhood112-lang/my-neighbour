@@ -212,3 +212,32 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  #page-explore .explore-community-feed .explore-feed-tools button{padding:8px 9px;font-size:10px}
 }
 
+
+
+/* Explore member search: clearer dark result cards without changing search behaviour. */
+#page-explore .member-search-panel{min-width:0;padding:17px;border-color:#303036;background:linear-gradient(155deg,#19191d,#121215)!important}
+#page-explore .member-search-panel .member-search-message{color:#aaa;line-height:1.5}
+#page-explore .member-search-panel .member-search-results{gap:10px;min-width:0}
+#page-explore .member-search-panel .member-result-row{min-width:0;gap:9px}
+#page-explore .member-search-panel .member-result{min-width:0;gap:12px;padding:12px;border-color:#38383f;border-radius:12px;background:#202025;color:#f4f4f4;transition:border-color .15s ease,background .15s ease}
+#page-explore .member-search-panel .member-result:hover{border-color:#87333a;background:#292023}
+#page-explore .member-search-panel .member-result-avatar{width:42px;height:42px;background:#382326;color:#ffb4b8}
+#page-explore .member-search-panel .member-result-copy strong{color:#fff;font-size:13px;line-height:1.4}
+#page-explore .member-search-panel .member-result-copy small{color:#aaa;line-height:1.45}
+#page-explore .member-search-panel .member-result-number{color:#aaa;line-height:1.4}
+#page-explore .member-search-panel .member-follow-button{min-height:40px;padding:9px 13px;border-radius:10px;white-space:nowrap}
+@media(max-width:560px){
+ #page-explore .member-search-panel{padding:14px}
+ #page-explore .member-search-panel .member-result-row{align-items:stretch;gap:7px}
+ #page-explore .member-search-panel .member-result{gap:9px;padding:10px}
+ #page-explore .member-search-panel .member-result-avatar{width:38px;height:38px}
+ #page-explore .member-search-panel .member-result-copy strong{font-size:12px}
+ #page-explore .member-search-panel .member-result-copy small{font-size:10px}
+ #page-explore .member-search-panel .member-follow-button{min-width:76px;min-height:40px;padding:8px 9px;font-size:10px}
+}
+@media(max-width:360px){
+ #page-explore .member-search-panel .member-result-row{gap:6px}
+ #page-explore .member-search-panel .member-result{gap:7px;padding:9px}
+ #page-explore .member-search-panel .member-result-avatar{width:34px;height:34px}
+ #page-explore .member-search-panel .member-follow-button{min-width:70px;padding:7px 6px}
+}
