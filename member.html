@@ -1121,6 +1121,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
     <button type="button" data-community-tab="events" role="tab" aria-selected="false">Events</button>
     <button type="button" data-community-tab="news" role="tab" aria-selected="false">Local News</button>
     <button type="button" data-community-tab="safety" role="tab" aria-selected="false">Safety Alerts</button>
+    <button type="button" data-community-tab="recommendations" role="tab" aria-selected="false">Recommendations</button>
   </div>
   <section class="community-panel active" id="communityFeedPanel" data-community-panel="feed">
     <div class="community-panel-head"><div><h3>Neighbourhood updates</h3><p>Posts shared by members of MY Neighbour.</p></div><button type="button" id="refreshCommunityFeed">Refresh</button></div>
@@ -1174,6 +1175,19 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
       <button type="submit" id="submitCommunitySafety">Submit alert for review</button><p id="communitySafetyMessage" role="status" aria-live="polite"></p>
     </form>
     <div class="community-card-list" id="communitySafetyList" aria-live="polite"><div class="home-feed-empty">Safety alerts will appear here.</div></div>
+  </section>
+  <section class="community-panel" id="communityRecommendationsPanel" data-community-panel="recommendations" hidden>
+    <div class="community-panel-head"><div><h3>Neighbourhood Recommendations</h3><p>Discover local businesses and services recommended by neighbours. Submissions are reviewed before publication.</p></div><button type="button" id="refreshCommunityRecommendations">Refresh</button></div>
+    <form class="community-create-form" id="communityRecommendationForm">
+      <h4>Recommend a local business or service</h4>
+      <label for="communityRecommendationName">Business or service name</label><input id="communityRecommendationName" maxlength="140" required placeholder="e.g. A trusted local mechanic">
+      <label for="communityRecommendationCategory">Category</label><select id="communityRecommendationCategory"><option value="shops_and_retail">Shops and retail</option><option value="food_and_drink">Food and drink</option><option value="home_services">Home services and repairs</option><option value="automotive">Automotive</option><option value="health_and_wellness">Health and wellness</option><option value="education">Education</option><option value="agriculture">Agriculture</option><option value="professional_services">Professional services</option><option value="other">Other</option></select>
+      <label for="communityRecommendationLocation">Location in your neighbourhood</label><input id="communityRecommendationLocation" maxlength="240" required placeholder="Street, area or nearby landmark">
+      <label for="communityRecommendationDescription">What does the business or service offer?</label><textarea id="communityRecommendationDescription" rows="3" maxlength="3000" required placeholder="Describe the products or services available..."></textarea>
+      <label for="communityRecommendationExperience">Why do you recommend it?</label><textarea id="communityRecommendationExperience" rows="3" maxlength="2000" required placeholder="Share your own experience. Avoid claims you cannot verify."></textarea>
+      <button type="submit" id="submitCommunityRecommendation">Submit recommendation for review</button><p id="communityRecommendationMessage" role="status" aria-live="polite"></p>
+    </form>
+    <div class="community-card-list" id="communityRecommendationList" aria-live="polite"><div class="home-feed-empty">Local recommendations will appear here.</div></div>
   </section>
 </section>
     <section class="page-panel" id="page-chat">
@@ -2494,7 +2508,7 @@ function communityIsAdmin(){
   return ["owner","admin"].includes(String(communityFeatureState.role||"").toLowerCase());
 }
 function communitySetTab(tab){
-  if(!["feed","groups","events","news","safety"].includes(tab))return;
+  if(!["feed","groups","events","news","safety","recommendations"].includes(tab))return;
   communityFeatureState.tab=tab;
   document.querySelectorAll("[data-community-tab]").forEach(button=>{
     const selected=button.dataset.communityTab===tab;
@@ -2511,6 +2525,7 @@ function communitySetTab(tab){
   if(tab==="events")loadCommunityEvents();
   if(tab==="news")loadCommunityNews();
   if(tab==="safety")loadCommunitySafetyAlerts();
+  if(tab==="recommendations")loadCommunityRecommendations();
 }
 function communityFormatDate(value){
   const date=new Date(value);
@@ -2874,6 +2889,89 @@ async function loadCommunitySafetyAlerts(){
   });
 }
 
+
+async function submitCommunityRecommendation(event){
+  event.preventDefault();
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area){communityMessage("communityRecommendationMessage","Add your neighbourhood to your profile before submitting a recommendation.");return;}
+  const button=document.getElementById("submitCommunityRecommendation");
+  const businessName=document.getElementById("communityRecommendationName").value.trim();
+  const location=document.getElementById("communityRecommendationLocation").value.trim();
+  const description=document.getElementById("communityRecommendationDescription").value.trim();
+  const recommendation=document.getElementById("communityRecommendationExperience").value.trim();
+  if(businessName.length<2||location.length<2||description.length<20||recommendation.length<20){
+    communityMessage("communityRecommendationMessage","Enter a name and location, plus at least 20 characters for the service details and your experience.");return;
+  }
+  button.disabled=true;button.textContent="Submitting...";
+  const result=await supabaseClient.from("neighbourhood_recommendations").insert({
+    neighbourhood:area,business_name:businessName,
+    category:document.getElementById("communityRecommendationCategory").value,
+    location_description:location,description,recommendation,
+    created_by:communityFeatureState.userId
+  });
+  if(result.error){
+    communityMessage("communityRecommendationMessage",result.error.message||"Your recommendation could not be submitted.");
+    button.disabled=false;button.textContent="Submit recommendation for review";return;
+  }
+  document.getElementById("communityRecommendationForm").reset();
+  communityMessage("communityRecommendationMessage","Your recommendation has been submitted and is waiting for administrator review.");
+  button.disabled=false;button.textContent="Submit recommendation for review";
+  await loadCommunityRecommendations();
+}
+async function communityModerateRecommendation(item,status){
+  const note=window.prompt("Optional moderator note:","")||null;
+  const now=new Date().toISOString();
+  const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
+  if(status==="published")update.published_at=now;
+  const result=await supabaseClient.from("neighbourhood_recommendations").update(update).eq("id",item.id).eq("status","pending").select("id");
+  if(result.error||!result.data||!result.data.length){
+    communityMessage("communityRecommendationMessage","Could not update this recommendation. Refresh and try again.");return;
+  }
+  communityMessage("communityRecommendationMessage",status==="published"?"Recommendation published.":"Recommendation rejected.");
+  await loadCommunityRecommendations();
+}
+async function loadCommunityRecommendations(){
+  const host=document.getElementById("communityRecommendationList");
+  if(!host||!communityFeatureState.userId)return;
+  host.replaceChildren(communityNode("div","home-feed-empty","Loading neighbourhood recommendations..."));
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area&&!communityIsAdmin()){
+    host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to view local recommendations."));return;
+  }
+  let query=supabaseClient.from("neighbourhood_recommendations")
+    .select("id,neighbourhood,business_name,category,location_description,description,recommendation,status,created_by,review_note,created_at,published_at")
+    .order("created_at",{ascending:false}).limit(100);
+  if(!communityIsAdmin())query=query.eq("neighbourhood",area);
+  const {data,error}=await query;
+  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Recommendations could not be loaded. Please refresh."));return;}
+  host.replaceChildren();
+  if(!(data||[]).length){
+    host.append(communityNode("div","home-feed-empty","No approved recommendations are listed for your neighbourhood yet. You can submit the first one for review."));return;
+  }
+  data.forEach(item=>{
+    const card=communityNode("article","community-feature-card community-recommendation-card");
+    const head=communityNode("div","community-feature-card-head");
+    head.append(communityNode("h4","",item.business_name),communityNode("span","community-status",
+      item.status==="published"?"Recommended":item.status==="pending"?"Pending review":item.status==="rejected"?"Rejected":"Archived"));
+    card.append(head);
+    card.append(communityNode("p","community-feature-meta",item.category.replace(/_/g," ")+" · "+item.neighbourhood));
+    card.append(communityNode("p","community-feature-meta","Location: "+item.location_description));
+    card.append(communityNode("p","community-feature-description",item.description));
+    card.append(communityNode("p","community-feature-description","Neighbour's experience: "+item.recommendation));
+    card.append(communityNode("p","community-feature-meta","Submitted: "+communityFormatDate(item.created_at)));
+    if(item.review_note&&communityIsAdmin())card.append(communityNode("p","community-feature-meta","Moderator note: "+item.review_note));
+    if(communityIsAdmin()&&item.status==="pending"){
+      const actions=communityNode("div","community-moderation-actions","");
+      [["published","Approve and publish"],["rejected","Reject"]].forEach(([status,label])=>{
+        const action=communityNode("button","community-action-button"+(status==="published"?" primary":""),label);
+        action.type="button";action.addEventListener("click",()=>communityModerateRecommendation(item,status));actions.append(action);
+      });
+      card.append(actions);
+    }
+    host.append(card);
+  });
+}
+
 function initCommunityFeatures(userId,profile){
   communityFeatureState={userId,profile:profile||null,role:String(profile&&profile.role||"member").toLowerCase(),tab:"feed",groups:[],events:[],groupMemberships:new Set(),eventRsvps:new Set(),selectedGroup:null};
   ensureCommunityModerationDashboard();
@@ -2883,6 +2981,8 @@ function initCommunityFeatures(userId,profile){
   document.getElementById("refreshCommunityEvents").addEventListener("click",loadCommunityEvents);
   document.getElementById("refreshCommunityNews").addEventListener("click",loadCommunityNews);
   document.getElementById("refreshCommunitySafety").addEventListener("click",loadCommunitySafetyAlerts);
+  document.getElementById("refreshCommunityRecommendations").addEventListener("click",loadCommunityRecommendations);
+  document.getElementById("communityRecommendationForm").addEventListener("submit",submitCommunityRecommendation);
   document.getElementById("communityNewsForm").addEventListener("submit",submitCommunityNews);
   document.getElementById("communitySafetyForm").addEventListener("submit",submitCommunitySafetyAlert);
   document.getElementById("communityGroupForm").addEventListener("submit",async event=>{
