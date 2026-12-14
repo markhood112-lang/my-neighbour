@@ -844,3 +844,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 #page-community .community-report-card{display:grid;gap:8px;padding:12px;background:#191919;border:1px solid #4a3434;border-radius:10px;overflow-wrap:anywhere}
 #page-community .community-report-card strong{font-size:12px;color:#fff;text-transform:capitalize}
 #page-community .community-report-card p{font-size:12px;color:#ddd;margin:0}
+
+
+/* Group moderation dashboard */
+#page-community .community-report-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+#page-community .community-report-stats>div{padding:10px;background:#1b1b1b;border:1px solid #393939;border-radius:9px;color:#eee;font-size:12px}
+#page-community .community-report-repeats{margin:10px 0;padding:12px;background:#171717;border:1px solid #493333;border-radius:10px}
+#page-community .community-report-repeats strong{display:block;margin-bottom:8px;color:#fff;font-size:13px}
+#page-community .community-report-repeats p{margin:5px 0;color:#ddd;font-size:12px}
+#page-community .community-report-filter{width:100%;margin:8px 0;padding:10px;background:#090909;color:#fff;border:1px solid #414141;border-radius:8px}
+#page-community .community-report-queue-list{display:grid;gap:10px}
+#page-community .community-report-card{min-width:0}
+@media(min-width:640px){#page-community .community-report-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
