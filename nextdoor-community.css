@@ -1543,3 +1543,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   .layout{padding-bottom:110px!important}
   .mobile-nav{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(100%,760px)!important;border:1px solid #292929!important;border-bottom:0!important;border-radius:16px 16px 0 0!important}
 }
+
+/* Navigation visibility guard: only the selected member page may be visible. */
+.content > .page-panel:not(.active):not(#page-home){display:none!important}
+#page-home.page-panel:not(.active){display:none!important}
+.content > .page-panel.active{display:block!important}
+#page-home.page-panel.active{display:block!important}
