@@ -1632,3 +1632,6 @@ body.private-chat-conversation-open #page-chat.active #privateChatSection .chat-
   #page-chat.active #privateChatSection .chat-messages{padding:14px 10px!important}
   #page-chat.active #privateChatSection .chat-bubble{max-width:88%!important}
 }
+
+/* In the one-to-one view, the contact header replaces the general Chat heading. */
+body.private-chat-conversation-open #page-chat.active>.section-head{display:none!important}
