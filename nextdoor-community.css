@@ -895,3 +895,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 #page-community #communityHelpForm{margin-bottom:18px}
 #page-community #communityHelpForm button[type="submit"]{min-height:41px}
 @media(max-width:560px){#page-community .community-help-card{padding:13px;border-radius:12px}}
+
+/* Neighbourhood Lost & Found */
+#page-community .community-lost-found-card{padding:16px;margin:12px 0;background:linear-gradient(155deg,#1b1b20,#141417);border:1px solid #383840;border-radius:14px;color:#eee}
+#page-community .community-lost-found-card .community-feature-description{white-space:pre-wrap;line-height:1.65;overflow-wrap:anywhere}
+#page-community .community-lost-found-report-form{display:grid;gap:9px;margin-top:14px;padding-top:12px;border-top:1px solid #393941}
+#page-community .community-lost-found-report-form select,#page-community .community-lost-found-report-form textarea{width:100%;background:#101014;color:#f4f4f5;border:1px solid #42424b;border-radius:9px;padding:10px}
+#page-community #communityLostFoundForm button[type="submit"]{min-height:41px}
+@media(max-width:560px){#page-community .community-lost-found-card{padding:13px;border-radius:12px}}
