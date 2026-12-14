@@ -783,7 +783,7 @@ let privateChatState={userId:null,activeConversationId:null,conversations:[],mes
 function chatEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function chatDisplayName(person){return person.other_profile_locked?("@"+person.other_username):(person.other_full_name||("@"+person.other_username));}
 function chatEstimate(){
-  return privateChatState.messages.length===0?0:3;
+  return privateChatState.messages.some(message=>message.sender_id===privateChatState.userId)?3:0;
 }
 function chatStatusLabel(item){
   if(item.conversation_status==="accepted")return "Accepted";
@@ -878,9 +878,9 @@ async function openPrivateConversation(conversationId){
   if(input&&send){
     const updateCost=()=>{
       const note=document.getElementById("privateChatCostNote");
-      const free=privateChatState.messages.length===0;
+      const free=!privateChatState.messages.some(message=>message.sender_id===privateChatState.userId);
       const cost=chatEstimate(input.value);
-      note.textContent=free?"The first message in this conversation is free. Every message after that costs 3 coins.":("This message costs 3 coins. 10 paid messages cost 30 coins. Your balance: "+privateChatState.balance+" coins.");
+      note.textContent=free?"Your first message in this conversation is free. After that, each of your messages costs 3 coins.":("This message costs 3 coins. 10 paid messages cost 30 coins. Your balance: "+privateChatState.balance+" coins.");
       send.disabled=!input.value.trim()||(!free&&privateChatState.balance<cost);
     };
     input.addEventListener("input",updateCost);
@@ -901,7 +901,7 @@ async function sendPrivateChatMessage(conversationId){
   const button=document.getElementById("privateChatSendButton");
   const body=input&&input.value.trim();
   if(!body||!button||button.dataset.sending==="1")return;
-  const free=privateChatState.messages.length===0;
+  const free=!privateChatState.messages.some(message=>message.sender_id===privateChatState.userId);
   const estimated=chatEstimate(body);
   if(!free&&privateChatState.balance<estimated){alert("You do not have enough coins. Please add coins to continue.");return;}
   const messagesBox=document.getElementById("privateChatMessages");
