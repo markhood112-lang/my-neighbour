@@ -1250,3 +1250,28 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 #communityLostFoundPetFields{border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px;margin:10px 0}
 #communityLostFoundPetFields[hidden]{display:none}
 #communityLostFoundPetFields h4{margin:0 0 10px}
+
+
+/* Community Weather Alerts */
+#page-community .community-weather-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+#page-community .community-weather-toolbar label{color:#ddd;font-size:12px;font-weight:750}
+#page-community .community-weather-toolbar select{min-width:170px;min-height:40px;padding:8px 12px;border:1px solid #44444d;border-radius:9px;background:#202025;color:#fff}
+#page-community .community-weather-message{min-height:20px;margin:8px 0 14px;color:#b8b8c0;font-size:11px;line-height:1.5}
+#page-community .community-weather-now{padding:18px;border:1px solid #45414a;border-radius:16px;background:radial-gradient(circle at 90% 10%,#35252b,#19191e 65%);color:#fff}
+#page-community .community-weather-now-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#page-community .community-weather-now h4{margin:0;color:#fff;font-size:16px}
+#page-community .community-weather-condition{margin:5px 0 0;color:#c9c9d0;font-size:11px;text-transform:capitalize}
+#page-community .community-weather-icon{width:76px;height:76px;object-fit:contain}
+#page-community .community-weather-temperature{margin-top:3px;color:#fff;font-size:42px;font-weight:800;letter-spacing:-2px}
+#page-community .community-weather-feels{margin:0;color:#c5c5ce;font-size:11px}
+#page-community .community-weather-stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#page-community .community-weather-stats span{padding:7px 10px;border:1px solid #44414a;border-radius:20px;background:#222127;color:#e7e7eb;font-size:10px}
+#page-community .community-weather-section{margin-top:20px}
+#page-community .community-weather-section>h4{margin:0 0 5px;color:#fff;font-size:14px}
+#page-community .community-weather-section>p{margin:0 0 12px;color:#a6a6af;font-size:10px;line-height:1.5}
+#page-community .community-weather-alert.warning{border-color:#72533a}
+#page-community .community-weather-alert.warning .community-status{border-color:#72533a;background:#39291c;color:#ffd39c}
+#page-community .community-weather-day h4{margin:0;color:#fff;font-size:13px}
+#page-community .community-weather-attribution{margin:16px 0 0;color:#9b9ba4;font-size:10px}
+#page-community .community-weather-attribution a{color:#ff9297;text-decoration:underline}
+@media(max-width:600px){#page-community .community-weather-now{padding:15px}#page-community .community-weather-temperature{font-size:36px}}
