@@ -2531,7 +2531,10 @@ document.querySelectorAll(".category").forEach(button=>button.addEventListener("
   document.getElementById("globalSearch").value=term;
   showPage("explore");
   filterCategories(term);
-  if(isExploreCategory)updateExploreCategoryFilter();
+  if(isExploreCategory){
+    updateExploreCategoryFilter();
+    loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory});
+  }
 }));
 function filterCategories(term){
   const query=(term||"").trim().toLowerCase();
