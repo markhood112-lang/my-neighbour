@@ -1629,7 +1629,7 @@ async function loadMarketplace(){
    const sellers=new Map();ads.forEach(ad=>{if(!sellers.has(ad.seller_id))sellers.set(ad.seller_id,ad);});
    sellers.forEach(ad=>{const item=mpNode("button","marketplace-seller");item.type="button";item.dataset.sellerId=String(ad.seller_id||"");item.setAttribute("aria-pressed","false");item.append(mpNode("span","marketplace-seller-avatar",initials(ad.seller_name||ad.seller_username)),mpNode("span","",ad.seller_name||("@"+ad.seller_username)));item.addEventListener("click",()=>{marketplaceSelectedSellerId=marketplaceSelectedSellerId===item.dataset.sellerId?"":item.dataset.sellerId;applyMarketplaceFilters();document.getElementById("marketplaceAdList").scrollIntoView({behavior:"smooth",block:"start"});});sellersHost.append(item);});
    ads.forEach(ad=>{
-    const card=mpNode("article","marketplace-ad-card");card.dataset.category=String(ad.category||"").toLowerCase();card.dataset.neighbourhood=String(ad.seller_neighbourhood||"").trim().toLowerCase();card.dataset.sellerId=String(ad.seller_id||"");card.append(mpNode("div","marketplace-ad-meta",mpCategory(ad.category)+" · "+(ad.seller_neighbourhood||"Neighbourhood not listed")),mpNode("h3","",ad.title),mpNode("p","",ad.description));
+    const card=mpNode("article","marketplace-ad-card");card.dataset.adId=String(ad.ad_id||"");card.dataset.category=String(ad.category||"").toLowerCase();card.dataset.neighbourhood=String(ad.seller_neighbourhood||"").trim().toLowerCase();card.dataset.sellerId=String(ad.seller_id||"");card.append(mpNode("div","marketplace-ad-meta",mpCategory(ad.category)+" · "+(ad.seller_neighbourhood||"Neighbourhood not listed")),mpNode("h3","",ad.title),mpNode("p","",ad.description));
     if(ad.price_text)card.append(mpNode("div","marketplace-ad-price",ad.price_text));
     card.append(mpNode("small","",ad.seller_name+" · @"+ad.seller_username));
     const btn=mpNode("button","","Enquire");btn.type="button";
@@ -4089,9 +4089,31 @@ function universalSearchWithinDate(row,source){
  const days=universalSearchDateFilter==="7d"?7:30;
  return Number.isFinite(age)&&age>=0&&age<=days*86400000;
 }
-function openUniversalSearchResult(item){
- if(item.table==="marketplace_ads"){document.getElementById("marketplaceNavButton")?.click();return;}
- if(item.table==="member_posts"){showPage("home");document.getElementById("homeFeedList")?.scrollIntoView({behavior:"smooth",block:"start"});return;}
+function highlightUniversalSearchTarget(node){
+ if(!node)return false;
+ document.querySelectorAll(".universal-search-target").forEach(item=>item.classList.remove("universal-search-target"));
+ node.classList.add("universal-search-target");
+ node.scrollIntoView({behavior:"smooth",block:"center"});
+ window.setTimeout(()=>node.classList.remove("universal-search-target"),3500);
+ return true;
+}
+async function openUniversalSearchResult(item){
+ if(item.table==="marketplace_ads"){
+  showPage("home");
+  await loadMarketplace();
+  const card=Array.from(document.querySelectorAll("#marketplaceAdList .marketplace-ad-card")).find(node=>node.dataset.adId===String(item.id||""));
+  if(card){card.hidden=false;highlightUniversalSearchTarget(card);}
+  else document.getElementById("marketplaceAdList")?.scrollIntoView({behavior:"smooth",block:"start"});
+  return;
+ }
+ if(item.table==="member_posts"){
+  showPage("home");
+  await loadHomeFeed();
+  const card=Array.from(document.querySelectorAll("#homeFeedList .home-feed-post[data-post-id]")).find(node=>node.dataset.postId===String(item.id||""));
+  if(card)highlightUniversalSearchTarget(card);
+  else document.getElementById("homeFeedList")?.scrollIntoView({behavior:"smooth",block:"start"});
+  return;
+ }
  if(item.table==="public_chat_rooms"){showPage("chat");return;}
  showPage("community");
  const tab=item.table==="community_events"?"events":item.table==="neighbourhood_news"?"news":item.table==="neighbourhood_safety_alerts"?"safety":item.table==="neighbourhood_help_posts"?"help":item.table==="neighbourhood_lost_found_items"?"lostfound":item.table==="neighbourhood_questions"?"qa":item.table==="neighbourhood_groups"?"groups":"recommendations";
