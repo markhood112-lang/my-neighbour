@@ -1053,6 +1053,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
      <section class="marketplace-section" aria-label="Marketplace">
        <div class="marketplace-head"><div><h2>Marketplace</h2><p>Approved adverts from members around your community.</p></div><button type="button" id="openMarketplaceForm">+ Sell</button></div><p id="marketplaceRoleDiagnostic" class="chat-muted" role="status" aria-live="polite"></p>
        <div class="marketplace-seller-row" id="marketplaceSellerRow"><p class="chat-muted">Loading approved sellers...</p></div>
+       <div class="marketplace-filter"><label for="marketplaceTypeFilter">Show</label><select id="marketplaceTypeFilter"><option value="all">All adverts</option><option value="product">Products</option><option value="service">Services</option><option value="job">Jobs</option><option value="property">Properties</option></select></div>
        <div class="marketplace-grid" id="marketplaceAdList"><p class="chat-muted">Loading approved adverts...</p></div>
        <div class="marketplace-form-panel" id="marketplaceFormPanel" hidden>
          <div class="marketplace-form-head"><strong>Submit an advert</strong><button type="button" id="closeMarketplaceForm" aria-label="Close">×</button></div>
@@ -1458,7 +1459,7 @@ async function loadMarketplace(){
    const sellers=new Map();ads.forEach(ad=>{if(!sellers.has(ad.seller_id))sellers.set(ad.seller_id,ad);});
    sellers.forEach(ad=>{const item=mpNode("button","marketplace-seller");item.type="button";item.append(mpNode("span","marketplace-seller-avatar",initials(ad.seller_name||ad.seller_username)),mpNode("span","",ad.seller_name||("@"+ad.seller_username)));item.addEventListener("click",()=>document.getElementById("marketplaceAdList").scrollIntoView({behavior:"smooth",block:"start"}));sellersHost.append(item);});
    ads.forEach(ad=>{
-    const card=mpNode("article","marketplace-ad-card");card.append(mpNode("div","marketplace-ad-meta",mpCategory(ad.category)+" · "+(ad.seller_neighbourhood||"Neighbourhood not listed")),mpNode("h3","",ad.title),mpNode("p","",ad.description));
+    const card=mpNode("article","marketplace-ad-card");card.dataset.category=String(ad.category||"").toLowerCase();card.append(mpNode("div","marketplace-ad-meta",mpCategory(ad.category)+" · "+(ad.seller_neighbourhood||"Neighbourhood not listed")),mpNode("h3","",ad.title),mpNode("p","",ad.description));
     if(ad.price_text)card.append(mpNode("div","marketplace-ad-price",ad.price_text));
     card.append(mpNode("small","",ad.seller_name+" · @"+ad.seller_username));
     const btn=mpNode("button","","Enquire");btn.type="button";
@@ -1488,6 +1489,8 @@ async function initMarketplace(role,profileLoadStatus){
  if(marketplaceRole==="owner"||marketplaceRole==="admin"){document.getElementById("marketplaceAdminPanel").hidden=false;document.getElementById("refreshMarketplaceAdmin").addEventListener("click",loadMarketplace);}
  document.getElementById("openMarketplaceForm").addEventListener("click",()=>{document.getElementById("marketplaceFormPanel").hidden=false;});
  document.getElementById("closeMarketplaceForm").addEventListener("click",()=>{document.getElementById("marketplaceFormPanel").hidden=true;});
+ const typeFilter=document.getElementById("marketplaceTypeFilter");
+ if(typeFilter)typeFilter.addEventListener("change",()=>{const selected=typeFilter.value;document.querySelectorAll("#marketplaceAdList .marketplace-ad-card").forEach(card=>{card.hidden=selected!=="all"&&card.dataset.category!==selected;});});
  await loadMarketplace();
 }
 
