@@ -279,3 +279,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  #page-explore .explore-hero-tags{gap:6px}
  #page-explore .explore-hero-tags span{padding:7px 9px;font-size:9px}
 }
+
+
+/* Member discovery panel: strengthen the search status and result spacing only. */
+#page-explore .member-search-panel .explore-panel-heading{padding-bottom:13px;border-bottom:1px solid #303036}
+#page-explore .member-search-panel .explore-panel-heading .explore-eyebrow{margin-bottom:7px}
+#page-explore .member-search-panel .explore-panel-heading h2{font-size:20px;line-height:1.25}
+#page-explore .member-search-panel .member-search-message{display:block;min-height:38px;margin:12px 0;padding:10px 12px;border:1px solid #35353c;border-radius:10px;background:#17171b;color:#c4c4ca;font-size:11px;line-height:1.5}
+#page-explore .member-search-panel .member-search-results{align-items:stretch}
+#page-explore .member-search-panel .member-result-row{height:100%;padding:9px;border:1px solid #34343b;border-radius:13px;background:#1b1b20}
+#page-explore .member-search-panel .member-result-row:focus-within{border-color:#87333a;box-shadow:0 0 0 2px rgba(215,25,32,.12)}
+#page-explore .member-search-panel .member-follow-button{flex:0 0 auto}
+@media(max-width:700px){
+ #page-explore .member-search-panel .explore-panel-heading h2{font-size:18px}
+ #page-explore .member-search-panel .member-search-message{min-height:42px;margin:10px 0;padding:10px}
+ #page-explore .member-search-panel .member-result-row{padding:8px}
+}
