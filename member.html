@@ -2930,15 +2930,16 @@ function communityRenderWeather(payload){
   const addNotice=(key,title,detail)=>{if(!notices.some(item=>item.key===key))notices.push({key,title,detail});};
   next24.forEach(item=>{
     const weather=(item.weather&&item.weather[0])||{};
+    const forecastTime=new Date(item.dt*1000).toLocaleString("en-NG",{weekday:"short",day:"numeric",month:"short",hour:"numeric"});
     const rain=Number(item.rain&&item.rain["3h"]||0);
     const pop=Number(item.pop||0);
     const wind=Number(item.wind&&item.wind.speed||0)*3.6;
     const temp=Number(item.main&&item.main.temp);
-    if(Number(weather.id)>=200&&Number(weather.id)<300)addNotice("storm","Thunderstorm possible","A thunderstorm is included in the forecast for "+new Date(item.dt*1000).toLocaleString("en-NG",{weekday:"short",hour:"numeric"})+". Follow local safety guidance.");
-    if(rain>=10)addNotice("heavy-rain","Heavy rainfall forecast","The forecast indicates about "+Math.round(rain)+" mm of rain in a three-hour period.");
-    else if(rain>=5&&pop>=0.7)addNotice("rain","Rain likely","Rain is likely in the next 24 hours. Consider carrying rain protection.");
-    if(wind>=40)addNotice("wind","Strong winds forecast","Forecast wind speed may reach about "+Math.round(wind)+" km/h.");
-    if(Number.isFinite(temp)&&temp>=36)addNotice("heat","High temperatures forecast","Temperatures may reach "+Math.round(temp)+"°C. Stay hydrated and limit prolonged exposure to the sun.");
+    if(Number(weather.id)>=200&&Number(weather.id)<300)addNotice("storm","Thunderstorm possible","Forecast period: "+forecastTime+". A thunderstorm is included in the forecast. Follow local safety guidance.");
+    if(rain>=10)addNotice("heavy-rain","Heavy rainfall forecast","Forecast period: "+forecastTime+". About "+Math.round(rain)+" mm of rain may fall in a three-hour period.");
+    else if(rain>=5&&pop>=0.7)addNotice("rain","Rain likely","Forecast period: "+forecastTime+". Rain is likely; consider carrying rain protection.");
+    if(wind>=40)addNotice("wind","Strong winds forecast","Forecast period: "+forecastTime+". Wind speed may reach about "+Math.round(wind)+" km/h.");
+    if(Number.isFinite(temp)&&temp>=36)addNotice("heat","High temperatures forecast","Forecast period: "+forecastTime+". Temperatures may reach "+Math.round(temp)+"°C. Stay hydrated and limit prolonged exposure to the sun.");
   });
   alertsHost.replaceChildren();
   if(!notices.length)alertsHost.append(communityNode("div","home-feed-empty","No notable weather heads-ups are indicated in the next 24 hours."));
