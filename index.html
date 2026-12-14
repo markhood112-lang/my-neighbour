@@ -73,6 +73,59 @@ main::before{background-image:linear-gradient(rgba(0,0,0,.68),rgba(0,0,0,.68)),u
 .eye-btn{color:#eee}
 footer{border-top-color:#292929}
 
+
+/* Welcome and authentication page refinement: styling only.
+   Signup, signin, password reset and validation behavior remain unchanged. */
+body{background:#080809;color:#f4f4f6}
+header{height:70px;padding-inline:clamp(16px,6vw,76px);background:rgba(12,12,14,.96);border-bottom:1px solid #29292f;backdrop-filter:blur(12px)}
+.logo{font-size:23px;letter-spacing:-.8px;color:#f5f5f6}
+.logo span{color:#fff}
+.header-link{padding:9px 15px;border:1px solid #63343a;border-radius:22px;background:#251619;color:#ffb7bb;font-size:12px;transition:background .15s ease,border-color .15s ease}
+.header-link:hover{border-color:#a4474f;background:#351c21}
+main{min-height:calc(100vh - 125px);padding:34px 16px}
+main::before{background-image:linear-gradient(115deg,rgba(5,5,7,.88),rgba(12,8,10,.72)),url("20261205_233757.gif");background-position:center;background-size:cover}
+.auth-card{max-width:490px;padding:30px;border:1px solid #383238;border-radius:18px;background:rgba(17,17,20,.97);box-shadow:0 24px 70px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.035);backdrop-filter:blur(14px)}
+.auth-card h2{color:#fff;font-size:26px;font-weight:800;letter-spacing:-.65px}
+.subtitle{max-width:360px;margin:0 auto 23px;color:#aaaab3;font-size:12px;line-height:1.65}
+.field{margin-bottom:14px}
+.field label{margin-bottom:7px;color:#e9e9ed;font-size:11px;font-weight:750;letter-spacing:.01em}
+.field input,.field select{height:45px;padding:0 13px;border:1px solid #414149;border-radius:9px;background:#1c1c21;color:#f5f5f6;font-size:12px;color-scheme:dark;transition:border-color .15s ease,box-shadow .15s ease,background .15s ease}
+.field input::placeholder{color:#85858f}
+.field input:focus,.field select:focus{border-color:#c84a52;background:#202025;box-shadow:0 0 0 3px rgba(215,25,32,.13)}
+.sex-options{min-height:45px;gap:26px;padding:0 13px;border:1px solid #414149;border-radius:9px;background:#1c1c21;color:#eee}
+.sex-option{gap:8px;color:#e6e6ea;font-size:12px}
+.sex-option input{width:16px;height:16px;accent-color:#d71920}
+.sex-options:focus-within{border-color:#c84a52;box-shadow:0 0 0 3px rgba(215,25,32,.13)}
+.password-box input{padding-right:48px}
+.eye-btn{right:8px;border-radius:7px;color:#ddd;opacity:.85}
+.eye-btn:hover{background:#303036;opacity:1}
+.password-message{color:#ff9da2;line-height:1.45}
+.submit-btn{height:47px;margin-top:8px;border:1px solid #e33b44;border-radius:9px;background:linear-gradient(135deg,#e02029,#b9111a);box-shadow:0 7px 18px rgba(190,20,29,.2);font-size:12px;font-weight:800;letter-spacing:.01em;transition:filter .15s ease,transform .15s ease}
+.submit-btn:hover{background:linear-gradient(135deg,#ef3039,#c31620);filter:brightness(1.04);transform:translateY(-1px)}
+.submit-btn:focus-visible,.header-link:focus-visible,.switch-auth button:focus-visible,.forgot:focus-visible{outline:2px solid #ff858a;outline-offset:3px}
+.forgot{margin:2px 0 14px;color:#ff858a}
+.forgot:hover,.switch-auth button:hover{color:#ffb4b8;text-decoration:underline}
+.switch-auth{margin-top:19px;color:#aaaab3;font-size:12px}
+.switch-auth button{color:#ff858a;font-size:12px}
+.status-message{padding:0 4px;color:#ffb4b8;font-size:11px}
+footer{padding:16px;background:#101012;border-top:1px solid #29292f;color:#888891}
+@media(max-width:600px){
+ header{height:60px;padding-inline:15px}
+ .logo{font-size:20px}
+ main{min-height:calc(100vh - 110px);padding:16px 11px;align-items:flex-start}
+ .auth-card{max-width:440px;margin:0 auto;padding:21px 17px;border-radius:14px}
+ .auth-card h2{font-size:23px}
+ .subtitle{margin-bottom:17px;font-size:11px}
+ .field{margin-bottom:11px}
+ .field input,.field select{height:42px}
+ .sex-options{min-height:42px}
+ .submit-btn{height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+ .header-link,.field input,.field select,.submit-btn{transition:none}
+ .submit-btn:hover{transform:none}
+}
+
 </style>
 
 <!-- Supabase library -->
