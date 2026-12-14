@@ -1319,7 +1319,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 
 
 /* Home page: a single-column social feed, with no discovery or account panels. */
-#page-home{display:block!important;width:100%;max-width:900px;margin:0 auto}
+#page-home.active{display:block!important;width:100%;max-width:900px;margin:0 auto}
+#page-home:not(.active){display:none!important}
 #page-home #homeFeedSection{display:block!important;width:100%;margin:0;padding:0 0 8px}
 
 
