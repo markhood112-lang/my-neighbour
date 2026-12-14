@@ -1178,6 +1178,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
     <button type="button" data-community-tab="events" role="tab" aria-selected="false">Events</button>
     <button type="button" data-community-tab="news" role="tab" aria-selected="false">Local News</button>
     <button type="button" data-community-tab="traffic" role="tab" aria-selected="false">Traffic Alerts</button>
+    <button type="button" data-community-tab="power" role="tab" aria-selected="false">Power Outages</button>
     <button type="button" data-community-tab="safety" role="tab" aria-selected="false">Safety Alerts</button>
     <button type="button" data-community-tab="weather" role="tab" aria-selected="false">Weather Alerts</button>
     <button type="button" data-community-tab="recommendations" role="tab" aria-selected="false">Recommendations</button>
@@ -1237,6 +1238,21 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
       <button type="submit" id="submitCommunityTraffic">Submit traffic alert for review</button><p id="communityTrafficMessage" role="status" aria-live="polite"></p>
     </form>
     <div class="community-card-list" id="communityTrafficList" aria-live="polite"><div class="home-feed-empty">Traffic alerts will appear here.</div></div>
+  </section>
+  <section class="community-panel" id="communityPowerPanel" data-community-panel="power" hidden>
+    <div class="community-panel-head"><div><h3>Power Outage Tracking</h3><p>Report electricity outages and supply problems in your neighbourhood. Reports are reviewed by Owner/Admin before members see them.</p></div><button type="button" id="refreshCommunityPower">Refresh</button></div>
+    <form class="community-create-form" id="communityPowerForm">
+      <h4>Report a power problem</h4>
+      <label for="communityPowerCompany">Electricity distribution company</label><select id="communityPowerCompany" required><option value="BEDC">BEDC – Benin Electricity Distribution</option><option value="EEDC">EEDC – Enugu Electricity Distribution</option><option value="IKEDC">IKEDC – Ikeja Electric</option><option value="IBEDC">IBEDC – Ibadan Electricity Distribution</option><option value="AEDC">AEDC – Abuja Electricity Distribution</option><option value="JEDC">JEDC – Jos Electricity Distribution</option><option value="KEDCO">KEDCO – Kano Electricity Distribution</option><option value="PHED">PHED – Port Harcourt Electricity Distribution</option><option value="YEDC">YEDC – Yola Electricity Distribution</option><option value="other">Other / not sure</option></select>
+      <label for="communityPowerType">Problem type</label><select id="communityPowerType"><option value="power_outage">No electricity / blackout</option><option value="low_voltage">Low voltage</option><option value="intermittent_supply">Unstable electricity supply</option><option value="damaged_infrastructure">Damaged electricity infrastructure</option><option value="other">Other</option></select>
+      <label for="communityPowerTitle">Headline</label><input id="communityPowerTitle" maxlength="140" required placeholder="e.g. No power in part of Sapele">
+      <label for="communityPowerLocation">Affected street or area</label><input id="communityPowerLocation" maxlength="180" required placeholder="Street, junction or affected area">
+      <label for="communityPowerDescription">Details</label><textarea id="communityPowerDescription" rows="4" maxlength="4000" required placeholder="Describe the outage or supply problem and how much of the area is affected."></textarea>
+      <label for="communityPowerStarted">When did it start? (optional)</label><input id="communityPowerStarted" type="datetime-local">
+      <label for="communityPowerRestoration">Estimated restoration time (optional)</label><input id="communityPowerRestoration" type="datetime-local">
+      <button type="submit" id="submitCommunityPower">Submit outage report for review</button><p id="communityPowerMessage" role="status" aria-live="polite"></p>
+    </form>
+    <div class="community-card-list" id="communityPowerList" aria-live="polite"><div class="home-feed-empty">Power outage reports will appear here.</div></div>
   </section>
   <section class="community-panel" id="communitySafetyPanel" data-community-panel="safety" hidden>
     <div class="community-panel-head"><div><h3>Safety Alerts</h3><p>Report urgent local hazards and safety incidents. Alerts are checked by administrators before they are shown to members.</p></div><button type="button" id="refreshCommunitySafety">Refresh</button></div>
@@ -2875,7 +2891,7 @@ function communityIsAdmin(){
   return ["owner","admin"].includes(String(communityFeatureState.role||"").toLowerCase());
 }
 function communitySetTab(tab){
-  if(!["feed","groups","events","news","traffic","safety","weather","recommendations","faves","freeitems","help","lostfound","polls","qa"].includes(tab))return;
+  if(!["feed","groups","events","news","traffic","power","safety","weather","recommendations","faves","freeitems","help","lostfound","polls","qa"].includes(tab))return;
   communityFeatureState.tab=tab;
   document.querySelectorAll("[data-community-tab]").forEach(button=>{
     const selected=button.dataset.communityTab===tab;
@@ -2892,6 +2908,7 @@ function communitySetTab(tab){
   if(tab==="events")loadCommunityEvents();
   if(tab==="news")loadCommunityNews();
   if(tab==="traffic")loadCommunityTrafficAlerts();
+  if(tab==="power")loadCommunityPowerOutages();
   if(tab==="safety")loadCommunitySafetyAlerts();
   if(tab==="weather")loadCommunityWeather();
   if(tab==="recommendations")loadCommunityRecommendations();
@@ -3296,6 +3313,24 @@ async function submitCommunityTrafficAlert(event){
   communityMessage("communityTrafficMessage","Your traffic report has been submitted and is waiting for Owner/Admin review.");
   button.disabled=false;button.textContent="Submit traffic alert for review";await loadCommunityTrafficAlerts();
 }
+async function submitCommunityPowerOutage(event){
+  event.preventDefault();
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area){communityMessage("communityPowerMessage","Add your neighbourhood to your profile before reporting an outage.");return;}
+  const title=document.getElementById("communityPowerTitle").value.trim();
+  const location=document.getElementById("communityPowerLocation").value.trim();
+  const description=document.getElementById("communityPowerDescription").value.trim();
+  const startedValue=document.getElementById("communityPowerStarted").value;
+  const estimateValue=document.getElementById("communityPowerRestoration").value;
+  const startedAt=startedValue?new Date(startedValue).toISOString():new Date().toISOString();
+  const estimatedRestorationAt=estimateValue?new Date(estimateValue).toISOString():null;
+  if(title.length<5||location.length<3||description.length<10){communityMessage("communityPowerMessage","Complete the headline, affected area and outage details.");return;}
+  if(estimatedRestorationAt&&new Date(estimatedRestorationAt)<new Date(startedAt)){communityMessage("communityPowerMessage","The estimated restoration time cannot be earlier than the outage start time.");return;}
+  const button=document.getElementById("submitCommunityPower");button.disabled=true;button.textContent="Submitting...";
+  const result=await supabaseClient.from("neighbourhood_power_outages").insert({neighbourhood:area,distribution_company:document.getElementById("communityPowerCompany").value,outage_type:document.getElementById("communityPowerType").value,title,affected_location:location,description,started_at:startedAt,estimated_restoration_at:estimatedRestorationAt,created_by:communityFeatureState.userId,status:"pending"});
+  if(result.error){communityMessage("communityPowerMessage",result.error.message||"Your outage report could not be submitted.");button.disabled=false;button.textContent="Submit outage report for review";return;}
+  document.getElementById("communityPowerForm").reset();communityMessage("communityPowerMessage","Your outage report has been submitted and is waiting for Owner/Admin review.");button.disabled=false;button.textContent="Submit outage report for review";await loadCommunityPowerOutages();
+}
 async function submitCommunitySafetyAlert(event){
   event.preventDefault();
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
@@ -3357,6 +3392,38 @@ async function loadCommunityTrafficAlerts(){
       choices.forEach(([status,label])=>{const button=communityNode("button","community-action-button"+(status==="active"?" primary":""),label);button.type="button";button.addEventListener("click",()=>communityModerateTraffic(item,status));actions.append(button);});
       if(actions.childNodes.length)card.append(actions);
     }
+    host.append(card);
+  });
+}
+async function communityModeratePowerOutage(item,status){
+  const note=window.prompt("Optional moderator note:","")||null;const now=new Date().toISOString();
+  const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
+  if(status==="active")update.published_at=now;if(status==="restored")update.restored_at=now;
+  const result=await supabaseClient.from("neighbourhood_power_outages").update(update).eq("id",item.id).in("status",["pending","active"]).select("id");
+  if(result.error||!result.data||!result.data.length){communityMessage("communityPowerMessage","Could not update this outage report. Refresh and try again.");return;}
+  communityMessage("communityPowerMessage",status==="active"?"Outage report published.":status==="restored"?"Outage marked as restored.":"Outage report rejected.");await loadCommunityPowerOutages();
+}
+async function loadCommunityPowerOutages(){
+  const host=document.getElementById("communityPowerList");if(!host||!communityFeatureState.userId)return;
+  host.replaceChildren(communityNode("div","home-feed-empty","Loading power outage reports..."));
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area&&!communityIsAdmin()){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to view outage reports."));return;}
+  let query=supabaseClient.from("neighbourhood_power_outages").select("id,neighbourhood,distribution_company,outage_type,title,description,affected_location,started_at,estimated_restoration_at,status,created_by,review_note,created_at,published_at,restored_at").order("started_at",{ascending:false}).limit(100);
+  if(!communityIsAdmin())query=query.eq("neighbourhood",area);
+  const {data,error}=await query;
+  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Power outage reports could not be loaded. Please refresh."));return;}
+  host.replaceChildren();if(!(data||[]).length){host.append(communityNode("div","home-feed-empty","There are no outage reports or pending submissions for your neighbourhood."));return;}
+  const companies={BEDC:"BEDC",EEDC:"EEDC",IKEDC:"IKEDC",IBEDC:"IBEDC",AEDC:"AEDC",JEDC:"JEDC",KEDCO:"KEDCO",PHED:"PHED",YEDC:"YEDC",other:"Other / not sure"};
+  data.forEach(item=>{
+    const card=communityNode("article","community-feature-card community-power-card");const head=communityNode("div","community-feature-card-head");
+    const statusLabel=item.status==="active"?"Current outage":item.status==="pending"?"Pending review":item.status==="rejected"?"Rejected":"Restored";
+    head.append(communityNode("h4","",item.title),communityNode("span","community-status",statusLabel));card.append(head);
+    card.append(communityNode("p","community-feature-meta",companies[item.distribution_company]||item.distribution_company+" · "+item.neighbourhood));
+    card.append(communityNode("p","community-feature-meta","Affected area: "+item.affected_location+" · "+item.neighbourhood));
+    card.append(communityNode("p","community-feature-meta",item.outage_type.replace(/_/g," ")+" · Started: "+communityFormatDate(item.started_at)+(item.estimated_restoration_at?" · Estimated restoration: "+communityFormatDate(item.estimated_restoration_at):"")));
+    card.append(communityNode("p","community-feature-description",item.description));
+    if(item.review_note&&item.created_by===communityFeatureState.userId)card.append(communityNode("p","community-feature-meta","Moderator note: "+item.review_note));
+    if(communityIsAdmin()){const actions=communityNode("div","community-moderation-actions");const choices=item.status==="pending"?[["active","Publish"],["rejected","Reject"]]:item.status==="active"?[["restored","Mark power restored"]]:[];choices.forEach(([status,label])=>{const button=communityNode("button","community-action-button"+(status==="active"?" primary":""),label);button.type="button";button.addEventListener("click",()=>communityModeratePowerOutage(item,status));actions.append(button);});if(actions.childNodes.length)card.append(actions);}
     host.append(card);
   });
 }
@@ -4429,6 +4496,8 @@ function initCommunityFeatures(userId,profile){
   document.getElementById("refreshCommunityEvents").addEventListener("click",loadCommunityEvents);
   document.getElementById("refreshCommunityNews").addEventListener("click",loadCommunityNews);
   document.getElementById("refreshCommunityTraffic").addEventListener("click",loadCommunityTrafficAlerts);
+  document.getElementById("refreshCommunityPower").addEventListener("click",loadCommunityPowerOutages);
+  document.getElementById("communityPowerForm").addEventListener("submit",submitCommunityPowerOutage);
   document.getElementById("communityTrafficForm").addEventListener("submit",submitCommunityTrafficAlert);
   document.getElementById("refreshCommunitySafety").addEventListener("click",loadCommunitySafetyAlerts);
   document.getElementById("refreshCommunityWeather").addEventListener("click",loadCommunityWeather);
