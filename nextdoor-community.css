@@ -295,3 +295,34 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  #page-explore .member-search-panel .member-search-message{min-height:42px;margin:10px 0;padding:10px}
  #page-explore .member-search-panel .member-result-row{padding:8px}
 }
+
+
+/* Explore neighbourhood feed cards — visual styling only. */
+#page-explore .explore-community-feed .home-feed-list{gap:13px;margin-top:12px}
+#page-explore .explore-community-feed .home-feed-post{min-width:0;margin:0;padding:15px;border:1px solid #303036;border-radius:16px;background:linear-gradient(155deg,#1a1a1e,#131316);box-shadow:0 8px 22px rgba(0,0,0,.12);color:#f2f2f4}
+#page-explore .explore-community-feed .home-feed-post-head{gap:11px}
+#page-explore .explore-community-feed .home-feed-post-avatar{width:42px;height:42px;border:2px solid #633037;background-color:#2b1216;color:#fff;font-size:12px}
+#page-explore .explore-community-feed .home-feed-post-author strong{color:#fafafa;font-size:12px;font-weight:750}
+#page-explore .explore-community-feed .home-feed-post-author small{color:#9999a2;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+#page-explore .explore-community-feed .home-feed-post-category{display:inline-flex;max-width:100%;margin-top:11px;padding:5px 9px;border:1px solid #633037;border-radius:20px;background:#291619;color:#ff9a9f;font-size:10px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+#page-explore .explore-community-feed .home-feed-post-content{margin:12px 0 3px;color:#e9e9ed;font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+#page-explore .explore-community-feed .home-feed-post-photos{gap:7px;margin-top:12px}
+#page-explore .explore-community-feed .home-feed-post-photo{border:1px solid #33333a;border-radius:11px;background:#202025}
+#page-explore .explore-community-feed .home-feed-post-actions{flex-wrap:wrap;align-items:center;gap:8px;margin-top:13px;padding-top:11px;border-color:#303036}
+#page-explore .explore-community-feed .home-feed-post-actions button,#page-explore .explore-community-feed .home-feed-post-actions .home-feed-count{min-height:34px;display:inline-flex;align-items:center}
+#page-explore .explore-community-feed .home-feed-post-actions button{border:1px solid #393940;border-radius:20px;background:#232329;color:#dedee3;padding:7px 12px;font-size:10px}
+#page-explore .explore-community-feed .home-feed-post-actions button.is-liked{border-color:#84333a;background:#2b1519;color:#ff777d}
+#page-explore .explore-community-feed .home-feed-count{color:#9999a2;font-size:10px}
+#page-explore .explore-community-feed .home-feed-comments{margin-top:12px}
+#page-explore .explore-community-feed .home-feed-comment{border:1px solid #303036;border-radius:10px;background:#202025;color:#ddd;padding:9px 11px;line-height:1.5}
+#page-explore .explore-community-feed .home-feed-comment-form{gap:7px}
+#page-explore .explore-community-feed .home-feed-comment-form input{min-height:39px;border:1px solid #383840;border-radius:20px;background:#202025;padding:9px 12px}
+#page-explore .explore-community-feed .home-feed-comment-form button{border:1px solid #b91d25;border-radius:20px;background:#c91e27;color:#fff;padding:8px 13px}
+#page-explore .explore-community-feed .home-feed-empty{margin-top:0;padding:26px 16px;border:1px dashed #45454d;border-radius:15px;background:#151518;color:#aaa;line-height:1.55}
+@media(max-width:520px){
+ #page-explore .explore-community-feed .home-feed-post{padding:13px;border-radius:14px}
+ #page-explore .explore-community-feed .home-feed-post-avatar{width:39px;height:39px}
+ #page-explore .explore-community-feed .home-feed-post-content{font-size:12px;line-height:1.6}
+ #page-explore .explore-community-feed .home-feed-post-actions{gap:7px}
+ #page-explore .explore-community-feed .home-feed-post-actions button{min-height:36px;padding:8px 11px}
+}
