@@ -172,3 +172,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .home-feed-post-category{display:inline-flex;align-self:flex-start;margin:9px 0 2px;padding:5px 9px;border:1px solid #704044;border-radius:999px;background:#2a191b;color:#f2c7ca;font-size:11px;font-weight:700}
 #homeFeedPostCategory{width:100%;margin:8px 0 12px;padding:10px;border:1px solid #393939;border-radius:8px;background:#181818;color:#fff;font:inherit}
 @media(max-width:520px){.explore-category-filter{align-items:flex-start;flex-direction:column}.explore-category-filter button{width:100%}}
+
+/* Mobile Explore categories: clearer tap targets and safer text wrapping. */
+@media(max-width:700px){
+ #page-explore .category-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:10px}
+ #page-explore .category{width:100%;min-width:0;min-height:120px;padding:12px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;text-align:left;white-space:normal}
+ #page-explore .category .emoji{flex:0 0 36px;width:36px;height:36px;margin:0 0 2px}
+ #page-explore .category strong,#page-explore .category small{display:block;max-width:100%;overflow-wrap:anywhere;word-break:normal}
+ #page-explore .category strong{font-size:12px;line-height:1.35}
+ #page-explore .category small{font-size:10px;line-height:1.4}
+}
+@media(max-width:360px){
+ #page-explore .category-grid{gap:8px}
+ #page-explore .category{min-height:116px;padding:10px}
+ #page-explore .category strong{font-size:11px}
+}
+@media(hover:none){
+ #page-explore .category:hover{transform:none}
+}
+
