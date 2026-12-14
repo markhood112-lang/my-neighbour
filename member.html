@@ -1107,7 +1107,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
       <button class="category" data-category="Auctions & Local Deals"><span class="emoji">🏷️</span><strong>Auctions & Local Deals</strong><small>Deals and auctions</small></button>
       <button class="category" data-category="Professional Services"><span class="emoji">🧰</span><strong>Professional Services</strong><small>Local service providers</small></button>
     </div></section>
-    <section class="page-panel" id="page-community"><div class="section-head"><div><h2>Community</h2><p>Updates and conversations from your local area.</p></div></div><div class="empty-panel"><div class="empty-icon">🤝</div><h3>Community feed is being prepared</h3><p>There are no community posts connected yet. This area will show approved community updates when the posting system is built.</p></div></section>
+    <section class="page-panel" id="page-community"><div class="section-head"><div><h2>Community</h2><p>Updates and conversations shared by MY Neighbour members.</p></div><button type="button" id="refreshCommunityFeed">Refresh</button></div><div class="home-feed-list" id="communityFeedList" aria-live="polite"><div class="home-feed-empty">Loading community posts...</div></div></section>
     <section class="page-panel" id="page-chat">
 <div class="section-head"><button type="button" id="closeChatPage" class="chat-page-close" aria-label="Go back">←</button><div></div><div class="chat-screen-title">Chat room</div><div class="public-chat-online" id="publicChatOnlineCount">● Online <strong>87</strong></div></div>
 <div class="chat-mode-tabs"><button type="button" class="active" id="publicChatTab">Public Rooms</button><button type="button" id="privateChatTab">Private Chat</button></div>
@@ -2335,6 +2335,8 @@ function initHomeFeed(userId,profile,meta){
   refresh.addEventListener("click",loadHomeFeed);
   const exploreRefresh=document.getElementById("refreshExploreFeed");
   if(exploreRefresh)exploreRefresh.addEventListener("click",()=>loadHomeFeed({listId:"exploreFeedList"}));
+  const communityRefresh=document.getElementById("refreshCommunityFeed");
+  if(communityRefresh)communityRefresh.addEventListener("click",()=>loadHomeFeed({listId:"communityFeedList"}));
   photoInput.addEventListener("change",()=>{
     const chosen=Array.from(photoInput.files||[]);
     const allowed=["image/jpeg","image/png","image/webp","image/gif"];
@@ -2421,6 +2423,7 @@ function showPage(page, options = {}){
   }
   if (page === "notifications") loadMemberNotifications();
   if (page === "explore") loadHomeFeed({listId:"exploreFeedList"});
+  if (page === "community") loadHomeFeed({listId:"communityFeedList"});
   if (options.scroll !== false) window.scrollTo({top:0,behavior:"smooth"});
 }
 
