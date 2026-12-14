@@ -641,6 +641,56 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
  .layout{padding:0 20px 30px!important}
 }
 
+
+/* Explore and member discovery visual refresh — existing search and actions retained. */
+#page-explore{max-width:100%;padding-bottom:30px}
+#page-explore>.explore-hero{position:relative;overflow:hidden;margin:0 0 18px;padding:28px 26px 25px;border:1px solid rgba(215,25,32,.3);border-radius:20px;background:radial-gradient(ellipse at 92% 10%,rgba(215,25,32,.25),transparent 38%),linear-gradient(120deg,#211013 0%,#151518 55%,#111114 100%)}
+#page-explore .explore-eyebrow{display:block;margin-bottom:8px;color:#ff7379;font-size:9px;font-weight:800;letter-spacing:1.5px}
+#page-explore .explore-hero h1{max-width:520px;margin:0;color:#fff;font-size:clamp(23px,4vw,32px);line-height:1.12;letter-spacing:-.8px}
+#page-explore .explore-hero p{max-width:520px;margin:10px 0 16px;color:#c1bbc0;font-size:13px;line-height:1.55}
+#page-explore .explore-hero-tags{display:flex;flex-wrap:wrap;gap:7px}
+#page-explore .explore-hero-tags span{padding:7px 10px;border:1px solid #493035;border-radius:20px;background:rgba(12,12,14,.45);color:#eee;font-size:10px;font-weight:650}
+#page-explore .member-search-panel{margin:0 0 22px;padding:19px;border:1px solid #303036;border-radius:17px;background:linear-gradient(155deg,#19191d,#121215)!important;box-shadow:0 12px 30px rgba(0,0,0,.15)}
+#page-explore .explore-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+#page-explore .explore-panel-heading h2{margin:0;color:#fff;font-size:19px;letter-spacing:-.35px}
+#page-explore .explore-panel-heading p{margin:5px 0 0;color:#aaa;font-size:11px;line-height:1.45}
+#page-explore .explore-people-mark{display:grid;place-items:center;width:43px;height:43px;flex:0 0 43px;border:1px solid #64272d;border-radius:14px;background:#291316;color:#ff777d;font-size:25px}
+#page-explore .member-search-message{margin:9px 0 12px;color:#aaa;font-size:11px}
+#page-explore .member-search-results{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#page-explore .member-result-row{position:relative;min-width:0;min-height:104px;align-items:center;gap:9px;padding:13px;border:1px solid #303036;border-radius:14px;background:#202025;transition:border-color .18s ease,transform .18s ease,background .18s ease}
+#page-explore .member-result-row:hover{border-color:#743037;background:#25191c;transform:translateY(-1px)}
+#page-explore .member-result-row .member-result{gap:10px;min-width:0;padding:0;border:0;background:transparent}
+#page-explore .member-result-row .member-result:hover{background:transparent}
+#page-explore .member-result-avatar{width:48px;height:48px;flex:0 0 48px;border:2px solid #743037;background:linear-gradient(145deg,#41181d,#211215);color:#fff;font-size:14px}
+#page-explore .member-result-copy strong{color:#f8f8f8;font-size:12px;line-height:1.35}
+#page-explore .member-result-copy small{margin-top:4px;color:#aaa;font-size:10px;overflow-wrap:anywhere}
+#page-explore .member-result-number{display:none}
+#page-explore .member-result-row .member-follow-button{min-width:68px;padding:8px 10px;border-radius:20px;font-size:10px}
+#page-explore .category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+#page-explore .category{position:relative;display:flex;min-height:126px;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:5px;overflow:hidden;padding:15px;border:1px solid #303036;border-radius:16px;background:linear-gradient(145deg,#202025,#151518)!important;text-align:left;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+#page-explore .category:before{content:"";position:absolute;top:-35px;right:-28px;width:95px;height:95px;border-radius:50%;background:rgba(215,25,32,.1);pointer-events:none}
+#page-explore .category:hover{transform:translateY(-2px);border-color:#87333a!important;background:linear-gradient(145deg,#2a191d,#171719)!important}
+#page-explore .category .emoji{position:relative;display:grid;place-items:center;width:38px;height:38px;margin-bottom:5px;border:1px solid #493035;border-radius:12px;background:#2a1518;font-size:20px}
+#page-explore .category strong{position:relative;color:#f4f4f5;font-size:12px;line-height:1.35}
+#page-explore .category small{position:relative;color:#a5a5ad;font-size:10px;line-height:1.35}
+@media(max-width:700px){
+ #page-explore>.explore-hero{margin:0 0 13px;padding:22px 18px 19px;border-radius:16px}
+ #page-explore .explore-hero h1{font-size:24px}
+ #page-explore .explore-hero p{font-size:12px}
+ #page-explore .member-search-panel{padding:15px;margin-bottom:17px;border-radius:15px}
+ #page-explore .member-search-results{grid-template-columns:1fr}
+ #page-explore .member-result-row{min-height:88px;padding:11px}
+ #page-explore .member-result-avatar{width:44px;height:44px;flex-basis:44px}
+ #page-explore .category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #page-explore .category{min-height:116px;padding:12px;border-radius:14px}
+ #page-explore .category strong{font-size:11px}
+}
+@media(max-width:360px){
+ #page-explore .member-result-row{gap:6px;padding:9px}
+ #page-explore .member-result-row .member-follow-button{min-width:59px;padding:7px 8px}
+ #page-explore .category{min-height:108px;padding:10px}
+}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="device-security.js"></script>
@@ -723,7 +773,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
         </div>
       </section>
     </section>
-    <section class="page-panel" id="page-explore"><div class="section-head"><div><h2>Explore all categories</h2><p>Choose a topic to explore. Search filters these categories.</p></div></div><div class="member-search-panel" id="memberSearchPanel" aria-live="polite"><div class="section-head"><div><h2>Find members</h2><p>Search by name, username or neighbourhood.</p></div></div><p class="member-search-message" id="memberSearchMessage">Type at least 2 characters in the search box to find members.</p><div class="member-search-results" id="memberSearchResults"></div></div><div class="category-grid" id="allCategories">
+    <section class="page-panel" id="page-explore"><div class="explore-hero"><span class="explore-eyebrow">YOUR COMMUNITY, CLOSER</span><h1>Discover your neighbourhood</h1><p>Meet members, find useful local services and explore what is happening around you.</p><div class="explore-hero-tags"><span>People nearby</span><span>Local opportunities</span><span>Community services</span></div></div><div class="member-search-panel" id="memberSearchPanel" aria-live="polite"><div class="explore-panel-heading"><div><span class="explore-eyebrow">MEET YOUR NEIGHBOURS</span><h2>Discover members</h2><p>Find people by name, username or neighbourhood.</p></div><span class="explore-people-mark" aria-hidden="true">◎</span></div><p class="member-search-message" id="memberSearchMessage">Type at least 2 characters in the search box to find members.</p><div class="member-search-results" id="memberSearchResults"></div></div><div class="category-grid" id="allCategories">
       <button class="category" data-category="Agriculture & Farming"><span class="emoji">🌱</span><strong>Agriculture & Farming</strong><small>Farming and produce</small></button>
       <button class="category" data-category="Women & Family"><span class="emoji">👩‍👧</span><strong>Women & Family</strong><small>Family support</small></button>
       <button class="category" data-category="Children & Development"><span class="emoji">🧒</span><strong>Children & Development</strong><small>Child development</small></button>
