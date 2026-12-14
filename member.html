@@ -2130,7 +2130,7 @@ async function loadHomeFeed(options={}){
   const postIds=posts.map(post=>post.id);
   const authorIds=[...new Set(posts.map(post=>post.author_id).filter(Boolean))];
   const [profileResult,likeResult,commentResult]=await Promise.all([
-    supabaseClient.from("member_profiles").select("user_id,full_name,username,avatar_path,is_profile_locked").in("user_id",authorIds),
+    supabaseClient.from("member_profiles").select("user_id,full_name,username,avatar_path,is_profile_locked,neighbourhood").in("user_id",authorIds),
     supabaseClient.from("member_post_likes").select("post_id,user_id").in("post_id",postIds),
     supabaseClient.from("member_post_comments").select("id,post_id,author_id,content,created_at").in("post_id",postIds).order("created_at",{ascending:true})
   ]);
@@ -2141,7 +2141,7 @@ async function loadHomeFeed(options={}){
   const missingProfileIds=allAuthorIds.filter(id=>!profiles.some(profile=>profile.user_id===id));
   if(missingProfileIds.length){
     const extraProfiles=await supabaseClient.from("member_profiles")
-      .select("user_id,full_name,username,is_profile_locked")
+      .select("user_id,full_name,username,is_profile_locked,neighbourhood")
       .in("user_id",missingProfileIds);
     if(!extraProfiles.error)profiles=profiles.concat(extraProfiles.data||[]);
   }
@@ -2173,7 +2173,7 @@ async function loadHomeFeed(options={}){
     const authorBox=document.createElement("div");authorBox.className="home-feed-post-author";
     const name=document.createElement("strong");name.textContent=displayName;
     const meta=document.createElement("small");const username=author.username?"@"+author.username+" · ":"";
-    const date=new Date(post.created_at);meta.textContent=username+(Number.isNaN(date.getTime())?"":date.toLocaleString());
+    const date=new Date(post.created_at);const neighbourhood=author.neighbourhood?author.neighbourhood+" · ":"";meta.textContent=username+neighbourhood+(Number.isNaN(date.getTime())?"":date.toLocaleString());
     authorBox.append(name,meta);head.append(avatar,authorBox);
     card.append(head);
     if(post.content){const content=document.createElement("p");content.className="home-feed-post-content";content.textContent=post.content;card.append(content);}
