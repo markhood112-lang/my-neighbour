@@ -1635,10 +1635,10 @@ async function openPrivateConversation(conversationId){
   const item=privateChatState.conversations.find(row=>row.conversation_id===conversationId);
   const panel=document.getElementById("privateChatWindow");
   if(!item){panel.innerHTML='<div class="chat-empty"><strong>Conversation unavailable</strong></div>';return;}
-  const {data:messages,error}=await supabaseClient.from("private_messages").select("id,sender_id,message_type,body,coin_cost,is_free_message,created_at").eq("conversation_id",conversationId).order("created_at",{ascending:true}).limit(200);
+  const {data:messages,error}=await supabaseClient.from("private_messages").select("id,sender_id,message_type,body,coin_cost,is_free_message,created_at").eq("conversation_id",conversationId).order("created_at",{ascending:false}).limit(200);
   if(error){panel.innerHTML='<div class="chat-empty"><strong>Could not load messages</strong><p>Please refresh and try again.</p></div>';return;}
   if(privateChatState.activeConversationId!==conversationId)return;
-  privateChatState.messages=messages||[];
+  privateChatState.messages=(messages||[]).slice().reverse();
   let html='<div class="chat-conversation-head"><strong>'+chatEscape(chatDisplayName(item))+'</strong><small>@'+chatEscape(item.other_username)+' · '+chatEscape(item.other_neighbourhood||"Neighbourhood not listed")+'</small>';
   const presenceLabel=chatPresenceLabel(item);
   if(presenceLabel)html+='<small class="chat-presence-status'+(item.other_is_online?' online':'')+'">'+chatEscape(presenceLabel)+'</small>';
