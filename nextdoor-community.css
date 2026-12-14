@@ -629,3 +629,60 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
  #page-home #publishHomePost{width:100%}
  #page-home .home-feed-post-actions button{padding:7px 9px;font-size:9px}
 }
+
+
+/* Public chat controls refinement: presentation only.
+   Room membership, message sending, moderation, reports and appeals logic are untouched. */
+#page-chat{min-width:0}
+#page-chat>.section-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-bottom:12px;padding:10px 12px;border:1px solid #34343b;border-radius:13px;background:#17171b}
+#page-chat .chat-page-close{width:36px;height:36px;border:1px solid #414149;border-radius:10px;background:#24242a;color:#fff;font-size:19px}
+#page-chat .chat-screen-title{color:#fff;font-size:15px;font-weight:800;text-align:center}
+#page-chat .public-chat-online{display:flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid #31543b;border-radius:20px;background:#14231a;color:#b8e8c5;font-size:10px;white-space:nowrap}
+#page-chat .public-chat-online strong{color:#eaffef;font-size:12px;font-variant-numeric:tabular-nums}
+#page-chat .chat-mode-tabs{display:flex;gap:7px;margin:0 0 12px;padding:5px;border:1px solid #34343b;border-radius:12px;background:#151519}
+#page-chat .chat-mode-tabs button{flex:1;min-height:40px;border:1px solid transparent;border-radius:9px;background:transparent;color:#b8b8c1;font-size:12px;font-weight:750}
+#page-chat .chat-mode-tabs button.active{border-color:#74343a;background:#321a1e;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+#page-chat #publicChatAgeGate{margin:0 0 12px;padding:17px;border:1px solid #744148;border-radius:14px;background:linear-gradient(145deg,#28191c,#171417);color:#f5f1f2}
+#page-chat #publicChatAgeGate>strong{display:block;color:#fff;font-size:14px}
+#page-chat #publicChatAgeGate>p{margin:8px 0;color:#c8bdc0;font-size:11px;line-height:1.55}
+#page-chat #publicChatAgeGate>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#page-chat #publicChatAgeGate button{min-height:39px;padding:8px 14px;border:1px solid #8a3b43;border-radius:9px;background:#d71920;color:#fff;font-size:11px;font-weight:750}
+#page-chat #publicChatAgeGate button:last-child{border-color:#49434a;background:#29252b;color:#eee}
+#page-chat #publicChatAgeMessage{min-height:15px;color:#ffb9bc}
+#page-chat .public-chat-admin-tools{margin-top:13px;padding:15px;border-color:#493438;border-radius:14px;background:linear-gradient(150deg,#1b191d,#131316)}
+#page-chat .public-chat-admin-tools h3{margin:17px 0 9px;padding-bottom:7px;border-bottom:1px solid #343036;color:#f4f1f2;font-size:12px}
+#page-chat .public-chat-panel-head{padding:0 0 12px;border-bottom-color:#39343a;color:#fff;font-size:13px}
+#page-chat .public-chat-panel-head button{min-height:35px;padding:7px 11px;border:1px solid #71353b;border-radius:9px;background:#2d191d;color:#ffb9bc;font-size:10px}
+#page-chat .public-chat-admin-form{gap:8px}
+#page-chat .public-chat-admin-form input{min-width:0;min-height:40px;padding:9px 11px;border:1px solid #414149;border-radius:9px;background:#101014;color:#fff;font-size:11px}
+#page-chat .public-chat-admin-form button{min-height:40px;border-radius:9px}
+#page-chat #ownerPublicRoomMessage{min-height:15px;margin:8px 0;color:#ffb4b8;font-size:11px}
+#page-chat #publicChatRoomRequests,#page-chat #publicChatReports,#page-chat #publicChatAppeals{display:grid;gap:8px;min-width:0}
+#page-chat #publicChatRoomRequests>*,#page-chat #publicChatReports>*,#page-chat #publicChatAppeals>*{min-width:0;padding:11px;border:1px solid #39343a;border-radius:10px;background:#201d22;color:#eee;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+#page-chat .public-chat-request-form{border-color:#414149;border-radius:12px;background:#19191e}
+#page-chat .public-chat-request-form input,#page-chat .public-chat-request-form textarea{min-width:0;border:1px solid #414149;border-radius:9px;background:#101014;color:#fff}
+#page-chat .public-chat-room-item{min-width:0;gap:10px;border-bottom-color:#303036;background:#17171b}
+#page-chat .public-chat-room-item:hover{background:#222127}
+#page-chat .public-chat-room-item button{min-height:34px;font-weight:700}
+#page-chat .public-chat-room-head{background:#17232a;border-bottom-color:#34434b}
+#page-chat .public-chat-room-head strong{color:#f2f5f6}
+#page-chat .public-chat-room-head small{color:#aebac1}
+#page-chat .public-chat-announcement{line-height:1.55}
+#page-chat .public-chat-compose input:focus{outline:2px solid #a34b53;outline-offset:1px}
+#page-chat .public-chat-compose>button{font-weight:800}
+@media(max-width:600px){
+ #page-chat>.section-head{grid-template-columns:34px minmax(0,1fr) auto;gap:7px;padding:8px}
+ #page-chat .chat-screen-title{font-size:13px}
+ #page-chat .public-chat-online{gap:4px;padding:6px 7px;font-size:9px}
+ #page-chat .public-chat-online strong{font-size:11px}
+ #page-chat .chat-mode-tabs{position:sticky;top:60px;z-index:12}
+ #page-chat .chat-mode-tabs button{min-height:39px;font-size:11px}
+ #page-chat .public-chat-admin-tools{padding:12px}
+ #page-chat .public-chat-admin-form{grid-template-columns:1fr}
+ #page-chat #publicChatAgeGate{padding:13px}
+}
+@media(max-width:360px){
+ #page-chat .public-chat-online{padding:5px 6px;font-size:8px}
+ #page-chat .public-chat-online strong{font-size:10px}
+ #page-chat .chat-screen-title{font-size:12px}
+}
