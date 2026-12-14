@@ -4209,7 +4209,7 @@ function renderUniversalSearchSaved(){
  saved.forEach(item=>{
   const row=universalSearchNode("div","universal-search-saved-row");
   const open=universalSearchNode("button","universal-search-saved-open",item.title||"Saved item");open.type="button";
-  open.addEventListener("click",()=>openUniversalSearchResult(item));
+  open.addEventListener("click",()=>{if(["community_job_listings","community_property_listings","community_business_listings","community_education_listings","community_vehicle_listings","community_task_listings"].includes(item.table)){showUniversalListingDetails(item);return;}openUniversalSearchResult(item);});
   const remove=universalSearchNode("button","universal-search-saved-remove","Remove");remove.type="button";
   remove.addEventListener("click",()=>{
    const next=getUniversalSearchStoredList(UNIVERSAL_SEARCH_SAVED_KEY).filter(x=>universalSearchItemKey(x)!==universalSearchItemKey(item));
@@ -4226,7 +4226,7 @@ function renderUniversalSearchViewed(){
  if(!viewed.length){host.textContent="Items you open from search will appear here.";return;}
  viewed.slice(0,6).forEach(item=>{
   const button=universalSearchNode("button","universal-search-viewed-chip",item.title||"Viewed item");button.type="button";
-  button.addEventListener("click",()=>openUniversalSearchResult(item));
+  button.addEventListener("click",()=>{if(["community_job_listings","community_property_listings","community_business_listings","community_education_listings","community_vehicle_listings","community_task_listings"].includes(item.table)){showUniversalListingDetails(item);return;}openUniversalSearchResult(item);});
   host.append(button);
  });
 }
