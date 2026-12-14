@@ -472,7 +472,7 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
     }
 
     if (invitationCode && !/^[A-F0-9]{12}$/.test(invitationCode)) {
-        showStatus("signupStatus","Invitation codes must contain 12 letters or numbers. Check the code and try again.");
+        showStatus("signupStatus","Invitation codes must contain 12 characters using A–F and 0–9. Check the code and try again.");
         return;
     }
 
