@@ -2613,6 +2613,15 @@ async function loadCommunityEvents(){
     host.append(card);
   });
 }
+function ensureCommunityModerationDashboard(){
+ if(!communityIsAdmin())return;
+ const list=document.getElementById("communityGroupList");if(!list||document.getElementById("communityGlobalModeration"))return;
+ const section=communityNode("section","community-global-moderation");section.id="communityGlobalModeration";
+ const button=communityNode("button","community-action-button primary","Open group moderation dashboard");button.type="button";
+ const panel=communityNode("div","community-report-queue","");panel.id="communityDiscussionReports";panel.hidden=true;
+ button.addEventListener("click",async()=>{panel.hidden=!panel.hidden;if(!panel.hidden)await loadCommunityGroupReportQueue();});
+ section.append(button,panel);list.insertAdjacentElement("beforebegin",section);
+}
 function communityReportForm(postId,container){
  const toggle=communityNode("button","community-action-button","Report");toggle.type="button";
  toggle.addEventListener("click",()=>{
@@ -2701,9 +2710,7 @@ function ensureGroupDiscussionUI(){
   const message=communityNode("p","community-feature-meta","");message.id="communityDiscussionMessage";
   const posts=communityNode("div","community-discussion-list","");posts.id="communityDiscussionPosts";
   const moderation=communityNode("div","community-discussion-moderation","");moderation.id="communityDiscussionModeration";
-  const reports=communityNode("div","community-report-queue","");reports.id="communityDiscussionReports";
-  form.append(input,submit);section.append(head,name,form,message,posts,moderation,reports);list.insertAdjacentElement("afterend",section);
-  if(communityIsAdmin()){const queue=communityNode("button","community-action-button","Review reported posts");queue.type="button";queue.addEventListener("click",loadCommunityGroupReportQueue);moderation.append(queue);}
+  form.append(input,submit);section.append(head,name,form,message,posts,moderation);list.insertAdjacentElement("afterend",section);
   form.addEventListener("submit",async event=>{event.preventDefault();const group=communityFeatureState.selectedGroup;const content=input.value.trim();if(!group||!content)return;submit.disabled=true;const r=await supabaseClient.from("neighbourhood_group_posts").insert({group_id:group.id,author_id:communityFeatureState.userId,content});submit.disabled=false;if(r.error){message.textContent="Your post could not be published.";return;}input.value="";message.textContent="Your post has been published.";await loadCommunityGroupPosts();});
 }
 async function openCommunityGroupDiscussions(group){
@@ -2735,6 +2742,7 @@ async function loadCommunityGroupPosts(){
 
 function initCommunityFeatures(userId,profile){
   communityFeatureState={userId,profile:profile||null,role:String(profile&&profile.role||"member").toLowerCase(),tab:"feed",groups:[],events:[],groupMemberships:new Set(),eventRsvps:new Set(),selectedGroup:null};
+  ensureCommunityModerationDashboard();
   document.querySelectorAll("[data-community-tab]").forEach(button=>button.addEventListener("click",()=>communitySetTab(button.dataset.communityTab)));
   document.getElementById("refreshCommunityFeed").addEventListener("click",()=>loadHomeFeed({listId:"communityFeedList"}));
   document.getElementById("refreshCommunityGroups").addEventListener("click",loadCommunityGroups);
