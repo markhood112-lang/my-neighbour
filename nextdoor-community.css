@@ -1287,3 +1287,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 #page-community .community-power-card .community-feature-meta{line-height:1.55}
 #page-community .community-power-card .community-status{white-space:nowrap}
 #page-community #communityPowerForm input[type="datetime-local"]{width:100%;min-height:42px;padding:9px 11px;border:1px solid #45454e;border-radius:9px;background:#202025;color:#f4f4f6;color-scheme:dark}
+
+/* Verified Public Agency Updates */
+#page-community .community-agency-update-card{border-left:3px solid #d71920}
+#page-community .community-agency-verified{font-size:12px;font-weight:700;letter-spacing:.04em;color:#86d6a1}
+#page-community .community-agency-source{display:inline-block;margin:6px 0;color:#ff777d;text-decoration:underline}
+#page-community #communityAgencyAdminArea{margin:18px 0}
+#page-community #communityAgencyAdminArea h4{margin:18px 0 10px}
+#page-community #communityAgencyRegisterForm[hidden],#page-community #communityAgencyUpdateForm[hidden],#page-community #communityAgencyAdminArea[hidden]{display:none!important}
+#page-community #communityAgencyPanel input[type="url"],#page-community #communityAgencyPanel input[type="datetime-local"]{width:100%;min-height:42px;padding:9px 11px;border:1px solid #45454e;border-radius:9px;background:#202025;color:#f4f4f6;color-scheme:dark}
