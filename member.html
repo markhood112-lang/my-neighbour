@@ -2154,7 +2154,8 @@ async function renderPublicChatRoom(){
  const welcome=document.createElement("div");welcome.className="public-chat-welcome";welcome.textContent="Welcome to "+room.name+". Be respectful, keep conversations helpful, and follow MY Neighbour community rules.";panel.append(welcome);
  const messages=document.createElement("div");messages.className="public-chat-messages";messages.id="publicChatMessages";panel.append(messages);
  const reply=document.createElement("div");reply.id="publicChatReplyNotice";reply.className="public-chat-reply-notice";reply.hidden=true;panel.append(reply);
- const compose=document.createElement("div");compose.className="public-chat-compose";const input=document.createElement("input");input.id="publicChatMessageInput";input.maxLength=2000;input.placeholder="Write a message...";input.autocomplete="off";const send=document.createElement("button");send.type="button";send.textContent="Send";send.addEventListener("click",()=>sendPublicChatMessage(input.value));input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendPublicChatMessage(input.value);}});compose.append(input,send);panel.append(compose);
+ const stickerPicker=document.createElement("div");stickerPicker.className="public-chat-sticker-picker";stickerPicker.setAttribute("aria-label","Send a sticker");publicChatStickers.forEach(emoji=>{const sticker=document.createElement("button");sticker.type="button";sticker.className="public-chat-sticker";sticker.textContent=emoji;sticker.setAttribute("aria-label","Send sticker "+emoji);sticker.addEventListener("click",()=>sendPublicChatMessage(emoji));stickerPicker.append(sticker);});panel.append(stickerPicker);
+ const compose=document.createElement("div");compose.className="public-chat-compose";const input=document.createElement("input");input.id="publicChatMessageInput";input.maxLength=2000;input.placeholder="Write a message...";input.autocomplete="off";const send=document.createElement("button");send.id="publicChatSendButton";send.type="button";send.textContent="Send";send.addEventListener("click",()=>sendPublicChatMessage(input.value));input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendPublicChatMessage(input.value);}});compose.append(input,send);panel.append(compose);
  
  await loadPublicChatMessages();
  await supabaseClient.rpc("public_chat_mark_room_read",{p_room_id:room.id});await loadPublicChatRooms();
@@ -2198,7 +2199,7 @@ async function loadPublicChatMessages(){
 }
 async function sendPublicChatMessage(value){
  const body=String(value||"").trim();if(!body||!publicChatState.activeRoomId)return;
- const roomId=publicChatState.activeRoomId,input=document.getElementById("publicChatMessageInput"),send=document.querySelector(".public-chat-compose button"),host=document.getElementById("publicChatMessages");
+ const roomId=publicChatState.activeRoomId,input=document.getElementById("publicChatMessageInput"),send=document.getElementById("publicChatSendButton"),host=document.getElementById("publicChatMessages");
  if(!host||!input||!send||send.dataset.sending==="1")return;
  send.dataset.sending="1";send.disabled=true;input.value="";
  const bubble=document.createElement("article");bubble.className="public-chat-message mine";
