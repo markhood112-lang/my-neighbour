@@ -2360,7 +2360,7 @@ function initHomeFeed(userId,profile,meta){
   const neighbourhoodToggle=document.getElementById("toggleNeighbourhoodFeed");
   if(neighbourhoodToggle)neighbourhoodToggle.addEventListener("click",()=>{exploreNeighbourhoodOnly=!exploreNeighbourhoodOnly;neighbourhoodToggle.setAttribute("aria-pressed",String(exploreNeighbourhoodOnly));loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory});});
    const clearExploreCategory=document.getElementById("clearExploreCategoryFilter");
-   if(clearExploreCategory)clearExploreCategory.addEventListener("click",()=>{exploreSelectedCategory=null;updateExploreCategoryFilter();loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly});});
+   if(clearExploreCategory)clearExploreCategory.addEventListener("click",()=>{exploreSelectedCategory=null;const search=document.getElementById("globalSearch");if(search)search.value="";filterCategories("");searchMembers("");updateExploreCategoryFilter();loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly});});
   const communityRefresh=document.getElementById("refreshCommunityFeed");
   if(communityRefresh)communityRefresh.addEventListener("click",()=>loadHomeFeed({listId:"communityFeedList"}));
   photoInput.addEventListener("change",()=>{
@@ -2526,11 +2526,12 @@ document.querySelectorAll("#signOutButton, #profileSignOutButton").forEach(butto
 }));
 document.querySelectorAll(".category").forEach(button=>button.addEventListener("click",()=>{
   const term=button.dataset.category;
+  const isExploreCategory=Array.from(document.querySelectorAll("#allCategories .category")).some(card=>card.dataset.category===term);
+  if(isExploreCategory)exploreSelectedCategory=term;
   document.getElementById("globalSearch").value=term;
   showPage("explore");
   filterCategories(term);
-  const isExploreCategory=Array.from(document.querySelectorAll("#allCategories .category")).some(card=>card.dataset.category===term);
-  if(isExploreCategory){exploreSelectedCategory=term;updateExploreCategoryFilter();loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:term});}
+  if(isExploreCategory)updateExploreCategoryFilter();
 }));
 function filterCategories(term){
   const query=(term||"").trim().toLowerCase();
