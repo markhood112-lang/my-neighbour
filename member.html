@@ -1180,6 +1180,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
     <button type="button" data-community-tab="traffic" role="tab" aria-selected="false">Traffic Alerts</button>
     <button type="button" data-community-tab="power" role="tab" aria-selected="false">Power Outages</button>
     <button type="button" data-community-tab="agency" role="tab" aria-selected="false">Public Agency Updates</button>
+    <button type="button" data-community-tab="invites" role="tab" aria-selected="false">Invite Neighbours</button>
     <button type="button" data-community-tab="safety" role="tab" aria-selected="false">Safety Alerts</button>
     <button type="button" data-community-tab="weather" role="tab" aria-selected="false">Weather Alerts</button>
     <button type="button" data-community-tab="recommendations" role="tab" aria-selected="false">Recommendations</button>
@@ -1290,6 +1291,32 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
     </div>
     <h4>Verified public agency announcements</h4>
     <div class="community-card-list" id="communityAgencyUpdatesList" aria-live="polite"><div class="home-feed-empty">Official agency announcements will appear here.</div></div>
+  </section>
+  <section class="community-panel" id="communityInvitesPanel" data-community-panel="invites" hidden>
+    <div class="community-panel-head"><div><h3>Invite Neighbours</h3><p>Invite people in your community to join MY Neighbour. You do not earn cash or coins for invitations.</p></div><button type="button" id="refreshCommunityInvites">Refresh</button></div>
+    <div class="community-feature-card">
+      <h4>Your invitation code</h4>
+      <p class="community-feature-meta">Share this code or link. When a new member uses it during signup, the invitation is recorded against your account.</p>
+      <p id="communityInviteCode" class="community-invite-code">Loading your code...</p>
+      <label for="communityInviteLink">Your invitation link</label>
+      <input id="communityInviteLink" class="community-invite-link-input" type="text" readonly value="">
+      <div class="community-moderation-actions">
+        <button type="button" class="community-action-button" id="copyCommunityInviteCode">Copy code</button>
+        <button type="button" class="community-action-button" id="copyCommunityInviteLink">Copy invitation link</button>
+        <button type="button" class="community-action-button" id="shareCommunityInviteWhatsApp">Share on WhatsApp</button>
+      </div>
+      <p id="communityInviteMessage" role="status" aria-live="polite"></p>
+    </div>
+    <div class="community-feature-card">
+      <h4>Invitation results</h4>
+      <p id="communityInviteCount" class="community-invite-count">Loading invitation history...</p>
+      <div id="communityInviteHistory" class="community-card-list" aria-live="polite"></div>
+    </div>
+    <div class="community-feature-card" id="communityInviteAdminArea" hidden>
+      <h4>Owner/Admin referral monitoring</h4>
+      <p id="communityInviteAdminSummary" class="community-feature-meta">Referral activity summary.</p>
+      <div id="communityInviteAdminList" class="community-card-list"></div>
+    </div>
   </section>
   <section class="community-panel" id="communitySafetyPanel" data-community-panel="safety" hidden>
     <div class="community-panel-head"><div><h3>Safety Alerts</h3><p>Report urgent local hazards and safety incidents. Alerts are checked by administrators before they are shown to members.</p></div><button type="button" id="refreshCommunitySafety">Refresh</button></div>
@@ -2928,7 +2955,7 @@ function communityIsAdmin(){
   return ["owner","admin"].includes(String(communityFeatureState.role||"").toLowerCase());
 }
 function communitySetTab(tab){
-  if(!["feed","groups","events","news","traffic","power","agency","safety","weather","recommendations","faves","freeitems","help","lostfound","polls","qa"].includes(tab))return;
+  if(!["feed","groups","events","news","traffic","power","agency","invites","safety","weather","recommendations","faves","freeitems","help","lostfound","polls","qa"].includes(tab))return;
   communityFeatureState.tab=tab;
   document.querySelectorAll("[data-community-tab]").forEach(button=>{
     const selected=button.dataset.communityTab===tab;
@@ -2947,6 +2974,7 @@ function communitySetTab(tab){
   if(tab==="traffic")loadCommunityTrafficAlerts();
   if(tab==="power")loadCommunityPowerOutages();
   if(tab==="agency")loadCommunityAgencyUpdates();
+  if(tab==="invites")loadCommunityInvitations();
   if(tab==="safety")loadCommunitySafetyAlerts();
   if(tab==="weather")loadCommunityWeather();
   if(tab==="recommendations")loadCommunityRecommendations();
@@ -3440,6 +3468,50 @@ async function loadCommunityAgencyUpdates(){
     const registry=document.getElementById("communityAgencyRegistryList");registry.replaceChildren();(agencies||[]).forEach(a=>{const card=communityNode("article","community-feature-card");card.append(communityNode("h4","",a.agency_name),communityNode("p","community-feature-meta",a.agency_category.replace(/_/g," ")+" · "+a.jurisdiction+" · "+a.status));if(a.official_website){const link=communityNode("a","community-agency-source","Official website");link.href=a.official_website;link.target="_blank";link.rel="noopener noreferrer";card.append(link);}if(a.verification_note)card.append(communityNode("p","community-feature-meta",a.verification_note));if(isOwner){const actions=communityNode("div","community-moderation-actions");const choices=a.status==="pending"?[["verified","Verify agency"],["revoked","Reject"]]:a.status==="verified"?[["suspended","Suspend verification"],["revoked","Revoke verification"]]:a.status==="suspended"?[["verified","Restore verification"],["revoked","Revoke permanently"]]:[];choices.forEach(([status,label])=>{const b=communityNode("button","community-action-button",label);b.type="button";b.addEventListener("click",()=>communityAgencyModerate(a,status));actions.append(b);});if(actions.childNodes.length)card.append(actions);}registry.append(card);});
     const repHost=document.getElementById("communityAgencyRepQueue");repHost.replaceChildren();const {data:reps}=await supabaseClient.from("community_public_agency_representatives").select("id,agency_id,user_id,role_title,proof_reference,status,created_at").order("created_at",{ascending:false}).limit(100);
     (reps||[]).forEach(r=>{const agency=(agencies||[]).find(a=>a.id===r.agency_id);const card=communityNode("article","community-feature-card");card.append(communityNode("h4","",(agency?agency.agency_name:"Agency")+" — "+r.role_title),communityNode("p","community-feature-meta","Member ID: "+r.user_id+" · "+r.status));if(r.proof_reference)card.append(communityNode("p","community-feature-meta","Proof reference: "+r.proof_reference));if(isOwner&&r.status==="pending"){const actions=communityNode("div","community-moderation-actions");[["active","Approve representative"],["rejected","Reject request"]].forEach(([status,label])=>{const b=communityNode("button","community-action-button",label);b.type="button";b.addEventListener("click",()=>communityAgencyRepModerate(r,status));actions.append(b);});card.append(actions);}else if(isOwner&&r.status==="active"){const b=communityNode("button","community-action-button","Revoke representative access");b.type="button";b.addEventListener("click",()=>communityAgencyRepModerate(r,"revoked"));card.append(b);}repHost.append(card);});
+  }
+}
+async function copyCommunityInvite(kind){
+  const code=document.getElementById("communityInviteCode").dataset.code||"";
+  const link=document.getElementById("communityInviteLink").value;
+  const value=kind==="code"?code:link;
+  if(!value){communityMessage("communityInviteMessage","Your invitation details are not ready yet.");return;}
+  try{
+    if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);}
+    else{const field=document.createElement("textarea");field.value=value;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.append(field);field.select();const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("Copy unavailable");}
+    communityMessage("communityInviteMessage",kind==="code"?"Invitation code copied.":"Invitation link copied.");
+  }catch(error){communityMessage("communityInviteMessage","Copy was not available on this device. You can select and copy the invitation link above.");}
+}
+function shareCommunityInviteWhatsApp(){
+  const link=document.getElementById("communityInviteLink").value;
+  if(!link){communityMessage("communityInviteMessage","Your invitation link is not ready yet.");return;}
+  const message="Join me on MY Neighbour, our community platform. Use my invitation link to create your account: "+link;
+  window.open("https://wa.me/?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
+}
+async function loadCommunityInvitations(){
+  const codeNode=document.getElementById("communityInviteCode");const linkInput=document.getElementById("communityInviteLink");
+  const history=document.getElementById("communityInviteHistory");const countNode=document.getElementById("communityInviteCount");
+  if(!communityFeatureState.userId)return;
+  codeNode.textContent="Loading your code...";history.replaceChildren();
+  const {data:profile,error:profileError}=await supabaseClient.from("member_profiles").select("referral_code").eq("user_id",communityFeatureState.userId).maybeSingle();
+  if(profileError||!profile||!profile.referral_code){codeNode.textContent="Your invitation code could not be loaded.";linkInput.value="";communityMessage("communityInviteMessage","Please refresh. If the problem continues, contact support.");return;}
+  const code=String(profile.referral_code).toUpperCase();codeNode.textContent=code;codeNode.dataset.code=code;
+  const inviteUrl=new URL("index.html",window.location.href);inviteUrl.searchParams.set("ref",code);linkInput.value=inviteUrl.toString();
+  const admin=communityIsAdmin();document.getElementById("communityInviteAdminArea").hidden=!admin;
+  let query=supabaseClient.from("member_referrals").select("id,inviter_user_id,referred_user_id,created_at,status").order("created_at",{ascending:false}).limit(admin?200:100);
+  if(!admin)query=query.eq("inviter_user_id",communityFeatureState.userId);
+  const {data:referrals,error}=await query;
+  if(error){countNode.textContent="Invitation history could not be loaded.";history.append(communityNode("p","community-feature-meta","Please refresh to try again."));return;}
+  const rows=referrals||[];
+  if(admin){
+    countNode.textContent="This account's own invitations: "+rows.filter(r=>r.inviter_user_id===communityFeatureState.userId).length;
+    const summary=document.getElementById("communityInviteAdminSummary");summary.textContent="Recent referral records shown: "+rows.length+" (maximum 200). No cash or coin rewards are issued.";
+    const host=document.getElementById("communityInviteAdminList");host.replaceChildren();
+    if(!rows.length)host.append(communityNode("p","community-feature-meta","No referral registrations have been recorded yet."));
+    rows.forEach(r=>{const card=communityNode("article","community-feature-card");card.append(communityNode("p","community-feature-meta","Inviter account: "+r.inviter_user_id),communityNode("p","community-feature-meta","New account: "+r.referred_user_id),communityNode("p","community-feature-meta","Registered: "+communityFormatDate(r.created_at)));host.append(card);});
+  }else{
+    countNode.textContent="Successful registrations through your invitation: "+rows.length;
+    if(!rows.length)history.append(communityNode("p","community-feature-meta","No one has registered using your invitation yet. Share your link with neighbours."));
+    rows.forEach(r=>{const card=communityNode("article","community-feature-card");card.append(communityNode("p","community-feature-meta","A new member registered using your invitation."),communityNode("p","community-feature-meta","Registration date: "+communityFormatDate(r.created_at)));history.append(card);});
   }
 }
 async function submitCommunitySafetyAlert(event){
@@ -4610,6 +4682,10 @@ function initCommunityFeatures(userId,profile){
   document.getElementById("refreshCommunityPower").addEventListener("click",loadCommunityPowerOutages);
   document.getElementById("communityPowerForm").addEventListener("submit",submitCommunityPowerOutage);
   document.getElementById("refreshCommunityAgency").addEventListener("click",loadCommunityAgencyUpdates);
+  document.getElementById("refreshCommunityInvites").addEventListener("click",loadCommunityInvitations);
+  document.getElementById("copyCommunityInviteCode").addEventListener("click",()=>copyCommunityInvite("code"));
+  document.getElementById("copyCommunityInviteLink").addEventListener("click",()=>copyCommunityInvite("link"));
+  document.getElementById("shareCommunityInviteWhatsApp").addEventListener("click",shareCommunityInviteWhatsApp);
   document.getElementById("communityAgencyRegisterForm").addEventListener("submit",submitCommunityAgency);
   document.getElementById("communityAgencyRepForm").addEventListener("submit",submitCommunityAgencyRep);
   document.getElementById("communityAgencyUpdateForm").addEventListener("submit",submitCommunityAgencyUpdate);
