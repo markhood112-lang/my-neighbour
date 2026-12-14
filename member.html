@@ -1296,6 +1296,14 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
       <h4>Create a lost or found notice</h4>
       <label for="communityLostFoundType">Notice type</label><select id="communityLostFoundType"><option value="lost">I lost an item</option><option value="found">I found an item</option></select>
       <label for="communityLostFoundCategory">Item category</label><select id="communityLostFoundCategory"><option value="phones_and_electronics">Phones and electronics</option><option value="bags_and_wallets">Bags and wallets</option><option value="keys">Keys</option><option value="documents">Documents</option><option value="clothing">Clothing</option><option value="jewellery">Jewellery</option><option value="pets">Pets</option><option value="other">Other</option></select>
+      <div id="communityLostFoundPetFields" hidden>
+        <h4>Pet details</h4>
+        <label for="communityLostFoundPetType">Animal type</label><select id="communityLostFoundPetType"><option value="">Choose animal type</option><option value="dog">Dog</option><option value="cat">Cat</option><option value="bird">Bird</option><option value="goat">Goat</option><option value="sheep">Sheep</option><option value="cow">Cow</option><option value="rabbit">Rabbit</option><option value="other">Other animal</option></select>
+        <label for="communityLostFoundPetBreed">Breed (optional)</label><input id="communityLostFoundPetBreed" maxlength="100" placeholder="Example: local breed">
+        <label for="communityLostFoundPetColour">Colour (optional)</label><input id="communityLostFoundPetColour" maxlength="100" placeholder="Example: brown and white">
+        <label for="communityLostFoundPetName">Pet's name (optional)</label><input id="communityLostFoundPetName" maxlength="100" placeholder="Pet name">
+        <label for="communityLostFoundPetMarks">Identifying marks (optional)</label><textarea id="communityLostFoundPetMarks" rows="2" maxlength="500" placeholder="Distinctive marks, collar or other safe identifying details"></textarea>
+      </div>
       <label for="communityLostFoundName">Item name</label><input id="communityLostFoundName" maxlength="120" required placeholder="Example: black backpack">
       <label for="communityLostFoundDate">Date lost or found</label><input id="communityLostFoundDate" type="date" required>
       <label for="communityLostFoundLocation">Where was it lost or found?</label><input id="communityLostFoundLocation" maxlength="180" required placeholder="Area, street or nearby landmark">
@@ -1303,6 +1311,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
       <button type="submit" id="submitCommunityLostFound">Publish notice</button><p id="communityLostFoundMessage" role="status" aria-live="polite"></p>
     </form>
     <div id="communityLostFoundReports" class="community-card-list" hidden><h4>Lost & Found reports for review</h4><div id="communityLostFoundReportList"></div></div>
+    <div class="community-lost-found-filters"><label for="communityLostFoundPetFilter">Filter pet notices</label><select id="communityLostFoundPetFilter"><option value="all">All lost and found notices</option><option value="pets">Pets only</option><option value="dog">Dogs</option><option value="cat">Cats</option><option value="bird">Birds</option><option value="goat">Goats</option><option value="sheep">Sheep</option><option value="cow">Cows</option><option value="rabbit">Rabbits</option><option value="other">Other animals</option></select></div>
     <div class="community-card-list" id="communityLostFoundList" aria-live="polite"><div class="home-feed-empty">Loading lost and found notices...</div></div>
   </section>
  
@@ -3702,9 +3711,12 @@ async function submitCommunityLostFound(event){
   const description=document.getElementById("communityLostFoundDescription").value.trim();
   const location=document.getElementById("communityLostFoundLocation").value.trim();
   const incidentDate=document.getElementById("communityLostFoundDate").value;
+  const isPet=document.getElementById("communityLostFoundCategory").value==="pets";
+  const petType=document.getElementById("communityLostFoundPetType").value;
   if(itemName.length<3||description.length<20||location.length<2||!incidentDate){
     communityMessage("communityLostFoundMessage","Complete the item name, date, location and description.");return;
   }
+  if(isPet&&!petType){communityMessage("communityLostFoundMessage","Choose the animal type for a pet notice.");return;}
   const button=document.getElementById("submitCommunityLostFound");
   button.disabled=true;button.textContent="Publishing...";
   const result=await supabaseClient.from("neighbourhood_lost_found_items").insert({
@@ -3712,7 +3724,13 @@ async function submitCommunityLostFound(event){
     item_type:document.getElementById("communityLostFoundType").value,
     category:document.getElementById("communityLostFoundCategory").value,
     item_name:itemName,description,location_description:location,
-    incident_date:incidentDate,created_by:communityFeatureState.userId
+    incident_date:incidentDate,
+    pet_type:isPet?petType:null,
+    pet_breed:isPet?(document.getElementById("communityLostFoundPetBreed").value.trim()||null):null,
+    pet_colour:isPet?(document.getElementById("communityLostFoundPetColour").value.trim()||null):null,
+    pet_name:isPet?(document.getElementById("communityLostFoundPetName").value.trim()||null):null,
+    pet_identifying_marks:isPet?(document.getElementById("communityLostFoundPetMarks").value.trim()||null):null,
+    created_by:communityFeatureState.userId
   });
   if(result.error){
     communityMessage("communityLostFoundMessage",result.error.message||"Your notice could not be published.");
@@ -3770,20 +3788,35 @@ async function loadCommunityLostFound(){
     host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to browse notices."));return;
   }
   let query=supabaseClient.from("neighbourhood_lost_found_items")
-    .select("id,neighbourhood,item_type,category,item_name,description,location_description,incident_date,status,created_by,moderation_note,created_at")
+    .select("id,neighbourhood,item_type,category,item_name,description,location_description,incident_date,pet_type,pet_breed,pet_colour,pet_name,pet_identifying_marks,status,created_by,moderation_note,created_at")
     .order("created_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())query=query.eq("neighbourhood",area);
   const {data,error}=await query;
   if(error){host.replaceChildren(communityNode("div","home-feed-empty","Lost and found notices could not be loaded. Please refresh."));return;}
   host.replaceChildren();
-  if(!(data||[]).length)host.append(communityNode("div","home-feed-empty","There are no open lost and found notices in your neighbourhood yet."));
-  (data||[]).forEach(item=>{
+  const petFilter=document.getElementById("communityLostFoundPetFilter");
+  const filterValue=petFilter?petFilter.value:"all";
+  const visibleItems=(data||[]).filter(item=>{
+    if(filterValue==="all")return true;
+    if(filterValue==="pets")return item.category==="pets";
+    return item.category==="pets"&&item.pet_type===filterValue;
+  });
+  if(!visibleItems.length)host.append(communityNode("div","home-feed-empty",filterValue==="all"?"There are no open lost and found notices in your neighbourhood yet.":"No notices match this pet filter."));
+  visibleItems.forEach(item=>{
     const card=communityNode("article","community-feature-card community-lost-found-card");card.dataset.searchResultId=String(item.id);
     const head=communityNode("div","community-feature-card-head");
     head.append(communityNode("h4","",item.item_name),communityNode("span","community-status",
       item.status==="open"?(item.item_type==="lost"?"Item lost":"Item found"):item.status==="reunited"?"Reunited":item.status==="closed"?"Closed":"Hidden"));
     card.append(head);
     card.append(communityNode("p","community-feature-meta",(item.item_type==="lost"?"Lost item":"Found item")+" · "+item.category.replace(/_/g," ")+" · "+item.neighbourhood));
+    if(item.category==="pets"){
+      const petParts=[item.pet_type?item.pet_type.charAt(0).toUpperCase()+item.pet_type.slice(1):"Pet"];
+      if(item.pet_breed)petParts.push("Breed: "+item.pet_breed);
+      if(item.pet_colour)petParts.push("Colour: "+item.pet_colour);
+      if(item.pet_name)petParts.push("Name: "+item.pet_name);
+      card.append(communityNode("p","community-feature-meta",petParts.join(" · ")));
+      if(item.pet_identifying_marks)card.append(communityNode("p","community-feature-description","Identifying marks: "+item.pet_identifying_marks));
+    }
     card.append(communityNode("p","community-feature-meta","Date: "+item.incident_date+" · Location: "+item.location_description));
     card.append(communityNode("p","community-feature-description",item.description));
     card.append(communityNode("p","community-feature-meta","Posted: "+communityFormatDate(item.created_at)));
@@ -4220,6 +4253,12 @@ function initCommunityFeatures(userId,profile){
   document.getElementById("communityQAQuestionForm").addEventListener("submit",submitCommunityQAQuestion);
   document.getElementById("communityQASearch").addEventListener("input",()=>{const term=document.getElementById("communityQASearch").value.trim().toLowerCase();document.querySelectorAll("#communityQAList .community-qa-question-card").forEach(card=>{card.hidden=!!term&&!card.dataset.search.includes(term);});});
   document.getElementById("communityLostFoundForm").addEventListener("submit",submitCommunityLostFound);
+  document.getElementById("communityLostFoundCategory").addEventListener("change",()=>{
+    const isPet=document.getElementById("communityLostFoundCategory").value==="pets";
+    document.getElementById("communityLostFoundPetFields").hidden=!isPet;
+    document.getElementById("communityLostFoundPetType").required=isPet;
+  });
+  document.getElementById("communityLostFoundPetFilter").addEventListener("change",loadCommunityLostFound);
   document.getElementById("communityRecommendationForm").addEventListener("submit",submitCommunityRecommendation);
   document.getElementById("communityNewsForm").addEventListener("submit",submitCommunityNews);
   document.getElementById("refreshCommunityLostFound").addEventListener("click",loadCommunityLostFound);
