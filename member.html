@@ -1325,7 +1325,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
     <div id="deviceSecurityIncidentList"><p class="chat-muted">Loading security incidents...</p></div>
   </section>
     </section>
-    <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="notification-toolbar"><button type="button" id="refreshMemberNotifications">Refresh</button><button type="button" id="markAllMemberNotificationsRead">Mark all as read</button><button type="button" id="clearAllMemberNotifications">Clear inbox</button></div><p class="notification-status" id="memberNotificationStatus" role="status" aria-live="polite">Loading notifications...</p><div class="notification-list" id="memberNotificationList"></div><section class="notification-preferences"><h3>Notification preferences</h3><p>Choose which types of phone or browser alerts MY Neighbour can send.</p><div class="notification-push-control"><button type="button" id="enableMemberPush">Enable phone/browser alerts</button><button type="button" id="disableMemberPush" hidden>Turn off push alerts</button><p class="notification-status" id="memberPushStatus" role="status" aria-live="polite">Push alerts are off.</p></div><label class="notification-preference"><span>Private chat updates</span><input type="checkbox" id="notificationPrefChat" checked></label><label class="notification-preference"><span>Announcements</span><input type="checkbox" id="notificationPrefAnnouncements" checked></label><label class="notification-preference"><span>Marketplace updates</span><input type="checkbox" id="notificationPrefMarketplace" checked></label><label class="notification-preference"><span>Job updates</span><input type="checkbox" id="notificationPrefJobs" checked></label><label class="notification-preference"><span>Account and social updates</span><input type="checkbox" id="notificationPrefAccount" checked></label><button type="button" id="saveMemberNotificationPreferences">Save preferences</button><p class="notification-status" id="memberNotificationPreferenceStatus" role="status"></p></section></section>
+    <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="notification-toolbar"><button type="button" id="refreshMemberNotifications">Refresh</button><button type="button" id="markAllMemberNotificationsRead">Mark all as read</button><button type="button" id="clearAllMemberNotifications">Clear inbox</button></div><p class="notification-status" id="memberNotificationStatus" role="status" aria-live="polite">Loading notifications...</p><div class="notification-list" id="memberNotificationList"></div><section class="notification-preferences"><h3>Notification preferences</h3><p>Choose which types of phone or browser alerts MY Neighbour can send.</p><div class="notification-push-control"><button type="button" id="enableMemberPush">Enable phone/browser alerts</button><button type="button" id="disableMemberPush" hidden>Turn off push alerts</button><p class="notification-status" id="memberPushStatus" role="status" aria-live="polite">Push alerts are off.</p></div><label class="notification-preference"><span>Private chat updates</span><input type="checkbox" id="notificationPrefChat" checked></label><label class="notification-preference"><span>Announcements</span><input type="checkbox" id="notificationPrefAnnouncements" checked></label><label class="notification-preference"><span>Marketplace updates</span><input type="checkbox" id="notificationPrefMarketplace" checked></label><label class="notification-preference"><span>Job updates</span><input type="checkbox" id="notificationPrefJobs" checked></label><label class="notification-preference"><span>Account and social updates</span><input type="checkbox" id="notificationPrefAccount" checked></label><label class="notification-preference"><span>Neighbourhood community updates</span><input type="checkbox" id="notificationPrefCommunity" checked></label><label class="notification-preference"><span>Safety alerts</span><input type="checkbox" id="notificationPrefSafety" checked></label><button type="button" id="saveMemberNotificationPreferences">Save preferences</button><p class="notification-status" id="memberNotificationPreferenceStatus" role="status"></p></section></section>
     <section class="page-panel" id="page-profile"><button type="button" id="closeProfilePage" class="profile-page-close" aria-label="Go back">←</button><div class="profile-page-title">Profile</div><div class="profile-card"><div class="profile-top"><div class="avatar" id="profileAvatar">M</div><div class="photo-controls"><label class="photo-upload-label" id="profilePhotoLabel" for="profilePhotoInput">Change profile photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-help" id="profilePhotoHelp"></p></div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a></div></div><div class="profile-details"><div class="detail"><span class="profile-detail-icon" aria-hidden="true">☎</span><div class="profile-detail-copy"><label>Phone number</label><strong id="profilePhone">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">⌖</span><div class="profile-detail-copy"><label>Neighbourhood</label><strong id="profileArea">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">▣</span><div class="profile-detail-copy"><label>Membership number</label><strong id="profileMembershipNumber">Not assigned yet</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">✓</span><div class="profile-detail-copy"><label>Account status</label><strong id="profileMembershipStatus">Status unavailable</strong></div></div></div>
 <div class="privacy-settings">
   <h3>Profile privacy</h3>
@@ -2207,7 +2207,7 @@ async function markAllMemberNotificationsRead(){
 }
 async function loadMemberNotificationPreferences(){
  if(!memberNotificationUserId)return;
- const {data,error}=await supabaseClient.rpc("get_my_notification_preferences");
+ const {data,error}=await supabaseClient.rpc("get_my_notification_preferences_v2");
  const status=document.getElementById("memberNotificationPreferenceStatus");
  if(error){if(status)status.textContent="Notification preferences could not be loaded.";return;}
  memberNotificationPreferences=Array.isArray(data)?data[0]:data;
@@ -2217,19 +2217,23 @@ async function loadMemberNotificationPreferences(){
  document.getElementById("notificationPrefMarketplace").checked=!!memberNotificationPreferences.push_marketplace;
  document.getElementById("notificationPrefJobs").checked=!!memberNotificationPreferences.push_jobs;
  document.getElementById("notificationPrefAccount").checked=!!memberNotificationPreferences.push_account;
+ document.getElementById("notificationPrefCommunity").checked=!!memberNotificationPreferences.push_community;
+ document.getElementById("notificationPrefSafety").checked=!!memberNotificationPreferences.push_safety;
  updateMemberPushControls();
 }
 async function saveMemberNotificationPreferences(){
  const button=document.getElementById("saveMemberNotificationPreferences");
  const status=document.getElementById("memberNotificationPreferenceStatus");
  button.disabled=true;status.textContent="Saving preferences...";
- const {error}=await supabaseClient.rpc("update_my_notification_preferences",{
+ const {error}=await supabaseClient.rpc("update_my_notification_preferences_v2",{
   p_push_enabled:!!(memberNotificationPreferences&&memberNotificationPreferences.push_enabled),
   p_push_chat:document.getElementById("notificationPrefChat").checked,
   p_push_announcements:document.getElementById("notificationPrefAnnouncements").checked,
   p_push_marketplace:document.getElementById("notificationPrefMarketplace").checked,
   p_push_jobs:document.getElementById("notificationPrefJobs").checked,
-  p_push_account:document.getElementById("notificationPrefAccount").checked
+  p_push_account:document.getElementById("notificationPrefAccount").checked,
+   p_push_community:document.getElementById("notificationPrefCommunity").checked,
+   p_push_safety:document.getElementById("notificationPrefSafety").checked
  });
  button.disabled=false;
  if(error){status.textContent="Could not save preferences. Please try again.";return;}
