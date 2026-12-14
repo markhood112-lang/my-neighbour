@@ -200,6 +200,10 @@ main{max-width:720px!important;margin:22px auto 40px!important;padding:0 14px!im
           <div class="detail-icon" aria-hidden="true">♙</div>
           <div class="detail-copy"><label>Sex</label><strong id="profileSex"></strong></div>
         </div>
+        <div class="detail" id="phoneDetail" hidden>
+          <div class="detail-icon" aria-hidden="true">☎</div>
+          <div class="detail-copy"><label>Phone number</label><strong id="profilePhone"></strong></div>
+        </div>
       </section>
     </div>
   </section>
@@ -236,7 +240,7 @@ function initials(name){
     return;
   }
 
-  const {data,error}=await supabaseClient.rpc("get_public_member_profile",{p_username:username});
+  const {data,error}=await supabaseClient.rpc("get_public_member_profile_v2",{p_username:username});
   if(error){
     showStatus("Could not load this profile","Please check your connection and try again.");
     return;
@@ -372,6 +376,10 @@ function initials(name){
     document.getElementById("sexDetail").hidden=true;
   }else{
     document.getElementById("profileSex").textContent=profile.sex||"Not available";
+  }
+  if(!locked&&profile.phone_e164){
+    document.getElementById("profilePhone").textContent=profile.phone_e164;
+    document.getElementById("phoneDetail").hidden=false;
   }
 
   document.getElementById("profileStatus").hidden=true;
