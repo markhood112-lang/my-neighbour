@@ -782,16 +782,8 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let privateChatState={userId:null,activeConversationId:null,conversations:[],messages:[],balance:0,settings:{coins_per_unit_block:15,units_per_block:30,emoji_units:2,sticker_units:3}};
 function chatEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function chatDisplayName(person){return person.other_profile_locked?("@"+person.other_username):(person.other_full_name||("@"+person.other_username));}
-function chatWordUnits(value){
-  const words=(String(value||"").trim().match(/\S+/g)||[]).length;
-  const emojis=(String(value||"").match(/[😀-🙏🌀-🗿🚀-🛿]/gu)||[]).length;
-  return Math.max(1,words)+emojis*Math.max(1,Number(privateChatState.settings.emoji_units)||2);
-}
-function chatEstimate(value){
-  if(!privateChatState.messages.length)return 0;
-  const units=chatWordUnits(value);
-  const blocks=Math.ceil(units/Math.max(1,Number(privateChatState.settings.units_per_block)||30));
-  return blocks*Math.max(1,Number(privateChatState.settings.coins_per_unit_block)||15);
+function chatEstimate(){
+  return privateChatState.messages.length===0?0:3;
 }
 function chatStatusLabel(item){
   if(item.conversation_status==="accepted")return "Accepted";
@@ -888,7 +880,7 @@ async function openPrivateConversation(conversationId){
       const note=document.getElementById("privateChatCostNote");
       const free=privateChatState.messages.length===0;
       const cost=chatEstimate(input.value);
-      note.textContent=free?"Your first message in this conversation is free. After that, messages cost 15 coins per 30 counted words.":("Estimated cost: "+cost+" coins. 15 coins per 30 counted words. Your balance: "+privateChatState.balance+" coins.");
+      note.textContent=free?"The first message in this conversation is free. Every message after that costs 3 coins.":("This message costs 3 coins. 10 paid messages cost 30 coins. Your balance: "+privateChatState.balance+" coins.");
       send.disabled=!input.value.trim()||(!free&&privateChatState.balance<cost);
     };
     input.addEventListener("input",updateCost);
@@ -936,8 +928,11 @@ async function sendPrivateChatMessage(conversationId){
     alert(error.message||"Message could not be sent.");
     return;
   }
-  privateChatState.messages.push({sender_id:privateChatState.userId,body,is_free_message:free,coin_cost:estimated,created_at:new Date().toISOString()});
-  meta.textContent=(free?"Free message":(estimated+" coins"))+" · Sent";
+  const savedMessage=data&&data[0]?data[0]:null;
+  const charged=savedMessage&&typeof savedMessage.coins_charged!=="undefined"?Number(savedMessage.coins_charged):estimated;
+  const wasFree=savedMessage&&typeof savedMessage.free_message!=="undefined"?Boolean(savedMessage.free_message):free;
+  privateChatState.messages.push({sender_id:privateChatState.userId,body,is_free_message:wasFree,coin_cost:charged,created_at:new Date().toISOString()});
+  meta.textContent=(wasFree?"Free message":(charged+" coins"))+" · Sent";
   if(data&&data[0]&&typeof data[0].wallet_balance!=="undefined"){
     privateChatState.balance=Number(data[0].wallet_balance)||0;
     const balance=document.getElementById("chatCoinBalance");
