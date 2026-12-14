@@ -4065,6 +4065,18 @@ let universalSearchLocationFilter="all";
 let universalSearchNearMeCoordinates=null;
 let universalSearchMinPrice=null;
 let universalSearchMaxPrice=null;
+function universalSearchApplyNearMe(query){
+ if(!universalSearchNearMeCoordinates)return query;
+ const latitude=universalSearchNearMeCoordinates.latitude;
+ const longitude=universalSearchNearMeCoordinates.longitude;
+ const latitudeDelta=25/111.32;
+ const longitudeDelta=25/(111.32*Math.max(0.01,Math.cos(latitude*Math.PI/180)));
+ return query
+  .gte("latitude",Math.max(-90,latitude-latitudeDelta))
+  .lte("latitude",Math.min(90,latitude+latitudeDelta))
+  .gte("longitude",Math.max(-180,longitude-longitudeDelta))
+  .lte("longitude",Math.min(180,longitude+longitudeDelta));
+}
 function universalSearchApplyArea(query){
  if(universalSearchLocationFilter!=="neighbourhood")return query;
  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
@@ -4081,12 +4093,12 @@ const universalSearchSources=[
  {table:"neighbourhood_questions",category:"community",label:"Community question",fields:"id,neighbourhood,title,body,status,created_at",searchFields:["title","body"],dateField:"created_at",limit:6,prepare:q=>universalSearchApplyArea(q.eq("status","open"))},
  {table:"neighbourhood_groups",category:"community",label:"Neighbourhood group",fields:"id,neighbourhood,name,description,category,status,created_at",searchFields:["name","description","category"],dateField:"created_at",limit:6,prepare:q=>universalSearchApplyArea(q.eq("status","active"))},
  {table:"public_chat_rooms",category:"community",label:"Public chat room",fields:"id,name,description,created_at",searchFields:["name","description"],dateField:"created_at",limit:6,prepare:q=>q.eq("is_active",true)},
- {table:"community_job_listings",category:"jobs",nearMe:true,label:"Job listing",priceField:"salary_min_ngn",fields:"id,title,description,employment_type,salary_min_ngn,salary_max_ngn,neighbourhood,town,created_at,expires_at,latitude,longitude",searchFields:["title","description","employment_type"],dateField:"created_at",limit:8,prepare:q=>universalSearchApplyArea(q.eq("status","approved").or("expires_at.is.null,expires_at.gt."+new Date().toISOString()))},
- {table:"community_property_listings",category:"property",nearMe:true,label:"Property listing",fields:"id,title,description,property_type,listing_type,price_ngn,neighbourhood,town,created_at,expires_at,latitude,longitude",searchFields:["title","description","property_type","listing_type"],dateField:"created_at",priceField:"price_ngn",limit:8,prepare:q=>universalSearchApplyArea(q.eq("status","approved").or("expires_at.is.null,expires_at.gt."+new Date().toISOString()))},
- {table:"community_business_listings",category:"businesses",nearMe:true,label:"Local business",fields:"id,business_name,title,description,business_category,neighbourhood,town,created_at,expires_at,latitude,longitude",searchFields:["business_name","title","description","business_category"],dateField:"created_at",limit:8,prepare:q=>universalSearchApplyArea(q.eq("status","approved").or("expires_at.is.null,expires_at.gt."+new Date().toISOString()))},
- {table:"community_education_listings",category:"education",nearMe:true,label:"School or training",fields:"id,institution_name,title,description,education_type,neighbourhood,town,created_at,expires_at,latitude,longitude",searchFields:["institution_name","title","description","education_type"],dateField:"created_at",limit:8,prepare:q=>universalSearchApplyArea(q.eq("status","approved").or("expires_at.is.null,expires_at.gt."+new Date().toISOString()))},
- {table:"community_vehicle_listings",category:"vehicles",nearMe:true,label:"Vehicle or spare part",fields:"id,title,description,vehicle_type,listing_type,price_ngn,neighbourhood,town,created_at,expires_at,latitude,longitude",searchFields:["title","description","vehicle_type","listing_type"],dateField:"created_at",priceField:"price_ngn",limit:8,prepare:q=>universalSearchApplyArea(q.eq("status","approved").or("expires_at.is.null,expires_at.gt."+new Date().toISOString()))},
- {table:"community_task_listings",category:"tasks",nearMe:true,label:"Task-to-Earn",fields:"id,title,description,task_type,reward_ngn,neighbourhood,town,created_at,expires_at,latitude,longitude",searchFields:["title","description","task_type"],dateField:"created_at",priceField:"reward_ngn",limit:8,prepare:q=>universalSearchApplyArea(q.eq("status","approved").or("expires_at.is.null,expires_at.gt."+new Date().toISOString()))}
+ {table:"community_job_listings",category:"jobs",nearMe:true,label:"Job listing",priceField:"salary_min_ngn",fields:"id,title,description,employment_type,salary_min_ngn,salary_max_ngn,neighbourhood,town,created_at,expires_at,latitude,longitude",searchFields:["title","description","employment_type"],dateField:"created_at",limit:8,prepare:q=>universalSearchApplyNearMe(universalSearchApplyArea(q.eq("status","approved").or("expires_at.is.null,expires_at.gt."+new Date().toISOString())))},
+ {table:"community_property_listings",category:"property",nearMe:true,label:"Property listing",fields:"id,title,description,property_type,listing_type,price_ngn,neighbourhood,town,created_at,expires_at,latitude,longitude",searchFields:["title","description","property_type","listing_type"],dateField:"created_at",priceField:"price_ngn",limit:8,prepare:q=>universalSearchApplyNearMe(universalSearchApplyArea(q.eq("status","approved").or("expires_at.is.null,expires_at.gt."+new Date().toISOString())))},
+ {table:"community_business_listings",category:"businesses",nearMe:true,label:"Local business",fields:"id,business_name,title,description,business_category,neighbourhood,town,created_at,expires_at,latitude,longitude",searchFields:["business_name","title","description","business_category"],dateField:"created_at",limit:8,prepare:q=>universalSearchApplyNearMe(universalSearchApplyArea(q.eq("status","approved").or("expires_at.is.null,expires_at.gt."+new Date().toISOString())))},
+ {table:"community_education_listings",category:"education",nearMe:true,label:"School or training",fields:"id,institution_name,title,description,education_type,neighbourhood,town,created_at,expires_at,latitude,longitude",searchFields:["institution_name","title","description","education_type"],dateField:"created_at",limit:8,prepare:q=>universalSearchApplyNearMe(universalSearchApplyArea(q.eq("status","approved").or("expires_at.is.null,expires_at.gt."+new Date().toISOString())))},
+ {table:"community_vehicle_listings",category:"vehicles",nearMe:true,label:"Vehicle or spare part",fields:"id,title,description,vehicle_type,listing_type,price_ngn,neighbourhood,town,created_at,expires_at,latitude,longitude",searchFields:["title","description","vehicle_type","listing_type"],dateField:"created_at",priceField:"price_ngn",limit:8,prepare:q=>universalSearchApplyNearMe(universalSearchApplyArea(q.eq("status","approved").or("expires_at.is.null,expires_at.gt."+new Date().toISOString())))},
+ {table:"community_task_listings",category:"tasks",nearMe:true,label:"Task-to-Earn",fields:"id,title,description,task_type,reward_ngn,neighbourhood,town,created_at,expires_at,latitude,longitude",searchFields:["title","description","task_type"],dateField:"created_at",priceField:"reward_ngn",limit:8,prepare:q=>universalSearchApplyNearMe(universalSearchApplyArea(q.eq("status","approved").or("expires_at.is.null,expires_at.gt."+new Date().toISOString())))}
 ];
 function universalSearchNode(tag,className,text){
  const node=document.createElement(tag);
