@@ -1099,18 +1099,20 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
          </select>
          <label for="universalListingName" id="universalListingNameLabel">Listing title</label>
          <input id="universalListingName" maxlength="160" placeholder="Enter a clear title">
-         <label for="universalListingTitle">Short heading</label>
+         <label for="universalListingTitle">Listing heading</label>
          <input id="universalListingTitle" maxlength="160" placeholder="What are you offering?">
          <label for="universalListingDescription">Description</label>
          <textarea id="universalListingDescription" maxlength="8000" rows="4" placeholder="Provide accurate details."></textarea>
          <label for="universalListingSubtype">Type or category (optional)</label>
-         <input id="universalListingSubtype" maxlength="80" placeholder="e.g. Full-time, land, primary school, car">
+         <select id="universalListingSubtype"><option value="">Choose a type (optional)</option></select>
          <label for="universalListingAmount" id="universalListingAmountLabel">Amount in naira (optional)</label>
          <input id="universalListingAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Amount in ₦">
          <label for="universalListingNeighbourhood">Neighbourhood</label>
          <input id="universalListingNeighbourhood" maxlength="120" required placeholder="Your listing neighbourhood">
          <label for="universalListingTown">Town or community</label>
          <input id="universalListingTown" maxlength="120" placeholder="e.g. Sapele">
+         <button type="button" id="universalListingUseLocation">Attach my current location (optional)</button>
+         <small id="universalListingLocationStatus">Location is not attached.</small>
          <button type="button" id="submitUniversalListing">Submit for approval</button>
          <p id="universalListingFormMessage" role="status" aria-live="polite"></p>
         </div>
@@ -1743,12 +1745,12 @@ document.addEventListener("click",async event=>{
 
 
 const universalListingConfigs={
- jobs:{table:"community_job_listings",nameField:null,subtypeField:"employment_type",amountField:"salary_min_ngn",amountLabel:"Minimum salary in naira (optional)",nameLabel:"Listing title"},
- property:{table:"community_property_listings",nameField:null,subtypeField:"property_type",amountField:"price_ngn",amountLabel:"Price in naira (optional)",nameLabel:"Listing title"},
- businesses:{table:"community_business_listings",nameField:"business_name",subtypeField:"business_category",amountField:null,amountLabel:"No price field",nameLabel:"Business name"},
- education:{table:"community_education_listings",nameField:"institution_name",subtypeField:"education_type",amountField:null,amountLabel:"No price field",nameLabel:"School or institution name"},
- vehicles:{table:"community_vehicle_listings",nameField:null,subtypeField:"vehicle_type",amountField:"price_ngn",amountLabel:"Price in naira (optional)",nameLabel:"Listing title"},
- tasks:{table:"community_task_listings",nameField:null,subtypeField:"task_type",amountField:"reward_ngn",amountLabel:"Reward in naira (optional)",nameLabel:"Listing title"}
+ jobs:{table:"community_job_listings",nameField:null,subtypeField:"employment_type",subtypeOptions:[["full_time","Full-time"],["part_time","Part-time"],["contract","Contract"],["temporary","Temporary"],["internship","Internship"],["apprenticeship","Apprenticeship"]],amountField:"salary_min_ngn",amountLabel:"Minimum salary in naira (optional)",nameLabel:"Job title"},
+ property:{table:"community_property_listings",nameField:null,subtypeField:"property_type",subtypeOptions:[["land","Land"],["house","House"],["flat","Flat"],["room","Room"],["commercial","Commercial"],["other","Other"]],amountField:"price_ngn",amountLabel:"Price in naira (optional)",nameLabel:"Property title"},
+ businesses:{table:"community_business_listings",nameField:"business_name",subtypeField:"business_category",subtypeOptions:[],amountField:null,amountLabel:"No price field",nameLabel:"Business name"},
+ education:{table:"community_education_listings",nameField:"institution_name",subtypeField:"education_type",subtypeOptions:[["school","School"],["training","Training"],["course","Course"],["tutoring","Tutoring"],["skills","Skills"]],amountField:null,amountLabel:"No price field",nameLabel:"School or institution name"},
+ vehicles:{table:"community_vehicle_listings",nameField:null,subtypeField:"vehicle_type",subtypeOptions:[["car","Car"],["motorcycle","Motorcycle"],["commercial_vehicle","Commercial vehicle"],["spare_part","Spare part"],["other","Other"]],amountField:"price_ngn",amountLabel:"Price in naira (optional)",nameLabel:"Vehicle or spare-part title"},
+ tasks:{table:"community_task_listings",nameField:null,subtypeField:"task_type",subtypeOptions:[],amountField:"reward_ngn",amountLabel:"Reward in naira (optional)",nameLabel:"Task title"}
 };
 function updateUniversalListingForm(){
  const type=document.getElementById("universalListingType").value;
@@ -1757,7 +1759,23 @@ function updateUniversalListingForm(){
  document.getElementById("universalListingAmountLabel").textContent=config.amountLabel;
  document.getElementById("universalListingAmount").disabled=!config.amountField;
  document.getElementById("universalListingAmount").value="";
- document.getElementById("universalListingSubtype").placeholder="e.g. "+({jobs:"Full-time, part-time, contract",property:"Land, house, flat, room",businesses:"Food, retail, repairs",education:"School, training, course",vehicles:"Car, motorcycle, spare part",tasks:"Delivery, errands, short task"}[type]);
+ const headingInput=document.getElementById("universalListingTitle");
+ headingInput.hidden=!config.nameField;
+ headingInput.previousElementSibling.hidden=!config.nameField;
+ const subtype=document.getElementById("universalListingSubtype");
+ subtype.replaceChildren(new Option("Choose a type (optional)",""));
+ if(config.subtypeOptions&&config.subtypeOptions.length){
+  config.subtypeOptions.forEach(([value,label])=>subtype.add(new Option(label,value)));
+  subtype.hidden=false;subtype.previousElementSibling.hidden=false;
+ }else if(type==="businesses"||type==="tasks"){
+  subtype.hidden=false;subtype.previousElementSibling.hidden=false;
+  subtype.replaceChildren(new Option("Choose a category (optional)",""));
+  subtype.setAttribute("aria-label","Category or task type");
+  subtype.outerHTML=subtype.outerHTML.replace("<select","<input").replace("</select>","</input>");
+  const replacement=document.getElementById("universalListingSubtype");
+  replacement.value="";
+  replacement.placeholder=type==="businesses"?"e.g. Food, retail, repairs":"e.g. Delivery, errands, short task";
+ }else{subtype.hidden=true;subtype.previousElementSibling.hidden=true;}
 }
 async function loadMyUniversalListings(){
  const host=document.getElementById("universalMyListings");
@@ -1833,21 +1851,24 @@ async function submitUniversalListing(){
  const town=document.getElementById("universalListingTown").value.trim();
  const subtype=document.getElementById("universalListingSubtype").value.trim();
  const amountText=document.getElementById("universalListingAmount").value.trim();
- if(name.length<2||title.length<3||description.length<10||!neighbourhood){message.textContent="Enter the required name, title, description and neighbourhood.";return;}
+ if(name.length<3||description.length<10||!neighbourhood||(config.nameField&&title.length<3)){message.textContent="Enter the required name, description and neighbourhood. Business and school listings also need a listing heading.";return;}
  if(amountText&&(!config.amountField||!Number.isFinite(Number(amountText))||Number(amountText)<0)){message.textContent="Enter a valid amount or leave it blank.";return;}
  button.disabled=true;button.textContent="Submitting...";
  try{
   const {data:userResult,error:userError}=await supabaseClient.auth.getUser();
   if(userError||!userResult||!userResult.user)throw new Error("Please sign in again before submitting.");
-  const payload={owner_id:userResult.user.id,title,description,neighbourhood,town:town||null,location_label:[neighbourhood,town].filter(Boolean).join(", "),status:"pending",attributes:{}};
+  const payload={owner_id:userResult.user.id,title:config.nameField?title:name,description,neighbourhood,town:town||null,location_label:[neighbourhood,town].filter(Boolean).join(", "),status:"pending",attributes:{}};
+  if(window.universalListingCoordinates){payload.latitude=window.universalListingCoordinates.latitude;payload.longitude=window.universalListingCoordinates.longitude;}
   if(config.nameField)payload[config.nameField]=name;
-  else payload.title=title;
   if(config.subtypeField&&subtype)payload[config.subtypeField]=subtype;
   if(config.amountField&&amountText)payload[config.amountField]=Number(amountText);
   const {error}=await supabaseClient.from(config.table).insert(payload);
   if(error)throw error;
   message.textContent="Your listing has been submitted and is waiting for administrator approval.";
-  ["universalListingName","universalListingTitle","universalListingDescription","universalListingSubtype","universalListingAmount","universalListingTown"].forEach(id=>document.getElementById(id).value="");
+  window.universalListingCoordinates=null;
+  document.getElementById("universalListingLocationStatus").textContent="Location is not attached.";
+  document.getElementById("universalListingUseLocation").textContent="Attach my current location (optional)";
+  ["universalListingName","universalListingTitle","universalListingDescription","universalListingSubtype","universalListingAmount","universalListingTown"].forEach(id=>{const field=document.getElementById(id);if(field)field.value="";});
   await loadMyUniversalListings();
  }catch(error){message.textContent=error&&error.message?error.message:"Your listing could not be submitted. Please try again.";}
  finally{button.disabled=false;button.textContent="Submit for approval";}
@@ -1857,6 +1878,17 @@ function initUniversalListings(){
  panel.hidden=marketplaceRole!=="owner"&&marketplaceRole!=="admin";
  document.getElementById("universalListingType").addEventListener("change",updateUniversalListingForm);
  document.getElementById("submitUniversalListing").addEventListener("click",submitUniversalListing);
+ document.getElementById("universalListingUseLocation").addEventListener("click",()=>{
+  const button=document.getElementById("universalListingUseLocation"),status=document.getElementById("universalListingLocationStatus");
+  if(!navigator.geolocation){status.textContent="Location is not available in this browser.";return;}
+  button.disabled=true;button.textContent="Finding location...";
+  navigator.geolocation.getCurrentPosition(position=>{
+   window.universalListingCoordinates={latitude:position.coords.latitude,longitude:position.coords.longitude};
+   button.disabled=false;button.textContent="Location attached";status.textContent="Your coordinates will be attached to this listing.";
+  },()=>{
+   button.disabled=false;button.textContent="Attach my current location (optional)";status.textContent="Location permission was not granted or could not be found.";
+  },{enableHighAccuracy:false,timeout:12000,maximumAge:300000});
+ });
  document.getElementById("refreshUniversalListingAdmin").addEventListener("click",loadUniversalListingAdmin);
  updateUniversalListingForm();
  loadMyUniversalListings();
