@@ -1117,6 +1117,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
   <div class="section-head community-page-head"><div><h2>Community</h2><p>Local groups, neighbourhood events and updates from your area.</p></div></div>
   <div class="community-tabs" role="tablist" aria-label="Community sections">
     <button type="button" class="active" data-community-tab="feed" role="tab" aria-selected="true">Neighbourhood Feed</button>
+    <button type="button" data-community-tab="help" role="tab" aria-selected="false">Help & Requests</button>
     <button type="button" data-community-tab="groups" role="tab" aria-selected="false">Groups</button>
     <button type="button" data-community-tab="events" role="tab" aria-selected="false">Events</button>
     <button type="button" data-community-tab="news" role="tab" aria-selected="false">Local News</button>
@@ -1188,6 +1189,20 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
       <button type="submit" id="submitCommunityRecommendation">Submit recommendation for review</button><p id="communityRecommendationMessage" role="status" aria-live="polite"></p>
     </form>
     <div class="community-card-list" id="communityRecommendationList" aria-live="polite"><div class="home-feed-empty">Local recommendations will appear here.</div></div>
+
+  <section class="community-panel" id="communityHelpPanel" data-community-panel="help" hidden>
+    <div class="community-panel-head"><div><h3>Neighbourhood Help & Requests</h3><p>Ask neighbours for help or offer your skills and support within your neighbourhood.</p></div><button type="button" id="refreshCommunityHelp">Refresh</button></div>
+    <form class="community-create-form" id="communityHelpForm">
+      <h4>Post a request or offer help</h4>
+      <label for="communityHelpType">What would you like to do?</label><select id="communityHelpType"><option value="request">Ask for help</option><option value="offer">Offer help</option></select>
+      <label for="communityHelpCategory">Category</label><select id="communityHelpCategory"><option value="transport">Transport</option><option value="repairs">Repairs</option><option value="education">Education and learning</option><option value="childcare">Childcare</option><option value="errands">Errands</option><option value="food_and_supplies">Food and supplies</option><option value="technology">Technology</option><option value="health_support">Health support</option><option value="skills">Skills and volunteering</option><option value="other">Other</option></select>
+      <label for="communityHelpTitle">Headline</label><input id="communityHelpTitle" maxlength="140" required placeholder="Briefly describe the help needed or offered">
+      <label for="communityHelpLocation">Location in your neighbourhood</label><input id="communityHelpLocation" maxlength="180" required placeholder="Street, area or nearby landmark">
+      <label for="communityHelpDescription">Details</label><textarea id="communityHelpDescription" rows="4" maxlength="3000" required placeholder="Explain what is needed or what you can offer. Do not include private contact details."></textarea>
+      <button type="submit" id="submitCommunityHelp">Publish help post</button><p id="communityHelpMessage" role="status" aria-live="polite"></p>
+    </form>
+    <div class="community-card-list" id="communityHelpList" aria-live="polite"><div class="home-feed-empty">Loading neighbourhood help posts...</div></div>
+  </section>
   </section>
 </section>
     <section class="page-panel" id="page-chat">
@@ -2508,7 +2523,7 @@ function communityIsAdmin(){
   return ["owner","admin"].includes(String(communityFeatureState.role||"").toLowerCase());
 }
 function communitySetTab(tab){
-  if(!["feed","groups","events","news","safety","recommendations"].includes(tab))return;
+  if(!["feed","groups","events","news","safety","recommendations","help"].includes(tab))return;
   communityFeatureState.tab=tab;
   document.querySelectorAll("[data-community-tab]").forEach(button=>{
     const selected=button.dataset.communityTab===tab;
@@ -2526,6 +2541,7 @@ function communitySetTab(tab){
   if(tab==="news")loadCommunityNews();
   if(tab==="safety")loadCommunitySafetyAlerts();
   if(tab==="recommendations")loadCommunityRecommendations();
+  if(tab==="help")loadCommunityHelpPosts();
 }
 function communityFormatDate(value){
   const date=new Date(value);
@@ -2972,6 +2988,98 @@ async function loadCommunityRecommendations(){
   });
 }
 
+
+async function submitCommunityHelpPost(event){
+  event.preventDefault();
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area){communityMessage("communityHelpMessage","Add your neighbourhood to your profile before posting.");return;}
+  const title=document.getElementById("communityHelpTitle").value.trim();
+  const location=document.getElementById("communityHelpLocation").value.trim();
+  const description=document.getElementById("communityHelpDescription").value.trim();
+  if(title.length<5||location.length<2||description.length<20){
+    communityMessage("communityHelpMessage","Add a clear headline, location and at least 20 characters of detail.");return;
+  }
+  const button=document.getElementById("submitCommunityHelp");
+  button.disabled=true;button.textContent="Publishing...";
+  const result=await supabaseClient.from("neighbourhood_help_posts").insert({
+    neighbourhood:area,
+    post_type:document.getElementById("communityHelpType").value,
+    category:document.getElementById("communityHelpCategory").value,
+    title,location_description:location,description,
+    created_by:communityFeatureState.userId
+  });
+  if(result.error){
+    communityMessage("communityHelpMessage",result.error.message||"Your post could not be published.");
+    button.disabled=false;button.textContent="Publish help post";return;
+  }
+  document.getElementById("communityHelpForm").reset();
+  communityMessage("communityHelpMessage","Your post is now available to neighbours in your area.");
+  button.disabled=false;button.textContent="Publish help post";
+  await loadCommunityHelpPosts();
+}
+async function communityUpdateHelpPost(item,status){
+  const update={status,updated_at:new Date().toISOString()};
+  if(status==="resolved")update.resolved_at=new Date().toISOString();
+  if(communityIsAdmin()){
+    const note=window.prompt("Optional moderation note:","")||null;
+    update.moderated_by=communityFeatureState.userId;
+    update.moderated_at=new Date().toISOString();
+    update.moderation_note=note;
+  }
+  const result=await supabaseClient.from("neighbourhood_help_posts").update(update)
+    .eq("id",item.id).eq("status","open").select("id");
+  if(result.error||!result.data||!result.data.length){
+    communityMessage("communityHelpMessage","Could not update this post. Refresh and try again.");return;
+  }
+  communityMessage("communityHelpMessage",status==="hidden"?"Post hidden by moderation.":"Post marked as resolved.");
+  await loadCommunityHelpPosts();
+}
+async function loadCommunityHelpPosts(){
+  const host=document.getElementById("communityHelpList");
+  if(!host||!communityFeatureState.userId)return;
+  host.replaceChildren(communityNode("div","home-feed-empty","Loading neighbourhood help posts..."));
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area&&!communityIsAdmin()){
+    host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to view local help posts."));return;
+  }
+  let query=supabaseClient.from("neighbourhood_help_posts")
+    .select("id,neighbourhood,post_type,category,title,description,location_description,status,created_by,moderation_note,created_at")
+    .order("created_at",{ascending:false}).limit(100);
+  if(!communityIsAdmin())query=query.eq("neighbourhood",area);
+  const {data,error}=await query;
+  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Help posts could not be loaded. Please refresh."));return;}
+  host.replaceChildren();
+  if(!(data||[]).length){
+    host.append(communityNode("div","home-feed-empty","There are no open help requests or offers in your neighbourhood yet."));return;
+  }
+  data.forEach(item=>{
+    const card=communityNode("article","community-feature-card community-help-card");
+    const head=communityNode("div","community-feature-card-head");
+    head.append(communityNode("h4","",item.title),communityNode("span","community-status",
+      item.status==="open"?(item.post_type==="request"?"Help requested":"Help offered"):item.status==="resolved"?"Resolved":"Hidden"));
+    card.append(head);
+    card.append(communityNode("p","community-feature-meta",(item.post_type==="request"?"Request":"Offer")+" · "+item.category.replace(/_/g," ")+" · "+item.neighbourhood));
+    card.append(communityNode("p","community-feature-meta","Location: "+item.location_description));
+    card.append(communityNode("p","community-feature-description",item.description));
+    card.append(communityNode("p","community-feature-meta","Posted: "+communityFormatDate(item.created_at)));
+    if(item.moderation_note&&communityIsAdmin())card.append(communityNode("p","community-feature-meta","Moderator note: "+item.moderation_note));
+    if(item.status==="open"&&item.created_by===communityFeatureState.userId){
+      const resolve=communityNode("button","community-action-button","Mark as resolved");
+      resolve.type="button";resolve.addEventListener("click",()=>communityUpdateHelpPost(item,"resolved"));
+      const actions=communityNode("div","community-card-actions");actions.append(resolve);card.append(actions);
+    }
+    if(item.status==="open"&&communityIsAdmin()){
+      const hide=communityNode("button","community-action-button","Hide post");
+      hide.type="button";hide.addEventListener("click",()=>communityUpdateHelpPost(item,"hidden"));
+      const resolve=communityNode("button","community-action-button","Mark resolved");
+      resolve.type="button";resolve.addEventListener("click",()=>communityUpdateHelpPost(item,"resolved"));
+      const actions=card.querySelector(".community-card-actions")||communityNode("div","community-card-actions");
+      actions.append(hide,resolve);if(!actions.parentNode)card.append(actions);
+    }
+    host.append(card);
+  });
+}
+
 function initCommunityFeatures(userId,profile){
   communityFeatureState={userId,profile:profile||null,role:String(profile&&profile.role||"member").toLowerCase(),tab:"feed",groups:[],events:[],groupMemberships:new Set(),eventRsvps:new Set(),selectedGroup:null};
   ensureCommunityModerationDashboard();
@@ -2982,6 +3090,8 @@ function initCommunityFeatures(userId,profile){
   document.getElementById("refreshCommunityNews").addEventListener("click",loadCommunityNews);
   document.getElementById("refreshCommunitySafety").addEventListener("click",loadCommunitySafetyAlerts);
   document.getElementById("refreshCommunityRecommendations").addEventListener("click",loadCommunityRecommendations);
+  document.getElementById("refreshCommunityHelp").addEventListener("click",loadCommunityHelpPosts);
+  document.getElementById("communityHelpForm").addEventListener("submit",submitCommunityHelpPost);
   document.getElementById("communityRecommendationForm").addEventListener("submit",submitCommunityRecommendation);
   document.getElementById("communityNewsForm").addEventListener("submit",submitCommunityNews);
   document.getElementById("communitySafetyForm").addEventListener("submit",submitCommunitySafetyAlert);
