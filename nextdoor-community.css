@@ -945,3 +945,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 #page-community .community-qa-report-card{display:grid;gap:10px}
 #page-community .community-qa-reply-card{display:grid;gap:7px;margin:8px 0 0 14px;padding:10px;border-left:2px solid #7c292d;background:#121212;border-radius:0 8px 8px 0}
 #page-community .community-qa-reply-form{margin:8px 0 0 14px;padding-top:8px;border-top:1px dashed #3c3c3c}
+
+
+/* Notification inbox actions */
+#page-notifications .notification-dismiss{justify-self:end;align-self:center;border:1px solid #4a3436;background:#241719;color:#ffb9bc;border-radius:8px;padding:7px 11px;font-size:10px;font-weight:700;cursor:pointer}
+#page-notifications .notification-dismiss:hover{background:#3a1b1e;border-color:#9a3d43}
+#page-notifications .notification-dismiss:disabled,#page-notifications .notification-toolbar button:disabled{opacity:.55;cursor:wait}
+#page-notifications .notification-toolbar #clearAllMemberNotifications{border-color:#7a3036;color:#ffdadd;background:#2a1517}
+#page-notifications .notification-toolbar #clearAllMemberNotifications:hover{background:#421b1f}
+@media(max-width:560px){#page-notifications .notification-dismiss{padding:7px 9px;font-size:9px}}
