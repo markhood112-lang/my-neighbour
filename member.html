@@ -766,6 +766,93 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
 }
 
 
+/* Chat interface visual refresh — existing chat, request, moderation and coin logic unchanged. */
+#page-chat{min-width:0}
+#page-chat>.section-head{display:flex;align-items:center;gap:10px;margin:0 0 15px;padding:0 0 12px;border-bottom:1px solid #29292f}
+#page-chat .chat-screen-title{color:#fff;font-size:19px;font-weight:800;letter-spacing:-.4px}
+#page-chat .chat-page-close{width:37px;height:37px;flex:0 0 37px;border:1px solid #36363d;border-radius:12px;background:#1a1a1f;color:#fff;font-size:19px}
+#page-chat .public-chat-online{margin-left:auto;padding:7px 10px;border:1px solid #244c3b;border-radius:20px;background:#10271d;color:#9de5bd;font-size:10px;white-space:nowrap}
+#page-chat .public-chat-online strong{color:#d5ffe5}
+#page-chat .chat-mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px;padding:5px;border:1px solid #2e2e35;border-radius:14px;background:#141418}
+#page-chat .chat-mode-tabs button{min-height:42px;border:1px solid transparent;border-radius:10px;background:transparent;color:#a9a9b2;font-size:12px;font-weight:750;transition:background .18s ease,color .18s ease,border-color .18s ease}
+#page-chat .chat-mode-tabs button.active{border-color:#6c2b31;background:linear-gradient(120deg,#351619,#241316);color:#ff858b;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+#page-chat #privateChatSection>.section-head{align-items:center;gap:12px;margin:0 0 14px;padding:15px;border:1px solid #303036;border-radius:15px;background:linear-gradient(145deg,#1b1b20,#131316)}
+#page-chat #privateChatSection>.section-head h2{margin:0;color:#fff;font-size:18px;letter-spacing:-.35px}
+#page-chat #privateChatSection>.section-head p{margin:5px 0 0;color:#a4a4ad;font-size:10px;line-height:1.5}
+#page-chat .chat-wallet{border:1px solid #61451d;border-radius:20px;background:#2b2112;color:#ffd98c;font-size:11px;padding:8px 11px;white-space:nowrap}
+#page-chat .chat-wallet strong{color:#fff1c7}
+#page-chat .chat-action-button{border:1px solid #7a3037;border-radius:20px;background:#d71920;color:#fff;padding:9px 13px;font-size:10px;font-weight:750}
+#page-chat .chat-layout{display:grid;grid-template-columns:minmax(230px,310px) minmax(0,1fr);gap:12px;min-height:510px}
+#page-chat .chat-contacts,#page-chat .chat-window{min-width:0;overflow:hidden;border:1px solid #303036;border-radius:16px;background:#151519}
+#page-chat .chat-contacts{padding:12px}
+#page-chat .chat-search-box{padding:2px 1px 13px;border-bottom:1px solid #303036}
+#page-chat .chat-search-box>label{display:block;margin:0 0 8px;color:#eee;font-size:11px;font-weight:750}
+#page-chat .chat-search-row{display:flex;gap:6px}
+#page-chat .chat-search-row input{min-width:0;flex:1;border:1px solid #393940;border-radius:10px;background:#202025;color:#fff;padding:10px;font-size:11px}
+#page-chat .chat-search-row button{border:0;border-radius:10px;background:#292025;color:#ff858b;padding:0 11px;font-size:10px;font-weight:750}
+#page-chat #chatSearchMessage{min-height:13px;margin:7px 0 3px;color:#9999a2;font-size:10px}
+#page-chat .chat-list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 1px 9px;color:#f3f3f5;font-size:12px}
+#page-chat .chat-list-head button{width:29px;height:29px;border:1px solid #3a3a42;border-radius:9px;background:#202025;color:#eee}
+#page-chat #privateConversationList{display:grid;gap:7px}
+#page-chat .chat-window{display:flex;flex-direction:column;min-height:510px}
+#page-chat .chat-empty{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;padding:25px;text-align:center;color:#aaa}
+#page-chat .chat-empty>div{display:grid;place-items:center;width:62px;height:62px;margin-bottom:13px;border:1px solid #593036;border-radius:20px;background:#281518;font-size:28px}
+#page-chat .chat-empty strong{color:#f5f5f5;font-size:14px}
+#page-chat .chat-empty p{max-width:260px;color:#a1a1aa;font-size:11px;line-height:1.55}
+#page-chat .chat-messages{gap:10px;padding:16px;background-color:#111116;background-image:radial-gradient(rgba(255,255,255,.025) .8px,transparent .8px);background-size:18px 18px}
+#page-chat .chat-bubble{max-width:min(82%,520px);padding:10px 12px;border:1px solid #35353d;border-radius:14px 14px 14px 4px;background:#24242a;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+#page-chat .chat-bubble.mine{border-color:#633037;border-radius:14px 14px 4px 14px;background:#35191d}
+#page-chat .chat-bubble p{color:#f0f0f2;font-size:12px;line-height:1.55}
+#page-chat .chat-bubble small{color:#aaa;font-size:9px}
+#page-chat .chat-compose{gap:8px;padding:11px;border-top:1px solid #303036;background:#19191e}
+#page-chat .chat-compose input{height:43px;border:1px solid #3a3a42;border-radius:22px;background:#25252b;color:#fff;padding:0 15px;font-size:12px}
+#page-chat .chat-compose input::placeholder{color:#9999a2}
+#page-chat .chat-compose button{min-width:66px;border-radius:22px;background:#d71920;padding:10px 15px;font-size:11px}
+#page-chat .chat-cost-note{padding:0 13px 10px;background:#19191e;color:#aaa;font-size:10px;line-height:1.45}
+#page-chat .coin-buy-panel{margin:0 0 14px;padding:16px;border:1px solid #57421f;border-radius:16px;background:linear-gradient(145deg,#211c13,#171519)}
+#page-chat .coin-buy-head strong,#page-chat .coin-history>strong{color:#fff0c6;font-size:14px}
+#page-chat .coin-buy-head p{color:#c2b9a8;font-size:10px;line-height:1.55}
+#page-chat .coin-buy-head button{width:31px;height:31px;border:1px solid #57421f;border-radius:9px;background:#2c2418;color:#fff}
+#page-chat .coin-package-grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px}
+#page-chat .coin-package{border:1px solid #51452f;border-radius:12px;background:#211e19;color:#fff;padding:13px;transition:border-color .18s ease,background .18s ease}
+#page-chat .coin-package.selected{border-color:#d4a64e;background:#352a18;box-shadow:0 0 0 2px rgba(212,166,78,.1)}
+#page-chat .coin-package strong{color:#fff1cc;font-size:12px}
+#page-chat .coin-package small{color:#c2b9a8;font-size:10px}
+#page-chat .coin-bank-details{border:1px solid #4b402e;border-radius:12px;background:#17150f;color:#e8dfcc;padding:13px;font-size:11px;line-height:1.8;overflow-wrap:anywhere}
+#page-chat .coin-field-label{color:#eee;font-size:10px}
+#page-chat .coin-reference-input{border:1px solid #49433a;border-radius:10px;background:#17171a;color:#fff;padding:11px;font-size:12px}
+#page-chat .coin-history{border-color:#4a402f}
+#page-chat .coin-history-row{border-color:#3d372c;color:#eee;font-size:11px;line-height:1.65}
+#page-chat .coin-history-row small{color:#b7ad9d}
+#page-chat .public-chat-age-gate{border:1px solid #6e3037;border-radius:15px;background:#211417;padding:17px}
+#page-chat .public-chat-age-gate strong{color:#fff;font-size:14px}
+#page-chat .public-chat-age-gate p{color:#c9c0c2;font-size:11px;line-height:1.55}
+#page-chat .public-chat-age-gate button{border:1px solid #77323a;border-radius:20px;background:#2b191d;color:#fff;padding:9px 12px;font-size:10px}
+#page-chat .public-chat-admin-tools{margin-top:14px;border:1px solid #34343b;border-radius:15px;background:#151519;padding:15px}
+#page-chat .public-chat-admin-tools h3{color:#f4f4f5;font-size:12px}
+#page-chat .public-chat-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#fff}
+#page-chat .public-chat-panel-head button{border:1px solid #444;border-radius:9px;background:#222;color:#eee;padding:8px 10px;font-size:10px}
+@media(max-width:700px){
+ #page-chat>.section-head{gap:7px}
+ #page-chat .chat-screen-title{font-size:16px}
+ #page-chat .public-chat-online{padding:6px 8px;font-size:9px}
+ #page-chat #privateChatSection>.section-head{flex-wrap:wrap;padding:12px}
+ #page-chat #privateChatSection>.section-head>div:last-child{width:100%;justify-content:space-between!important}
+ #page-chat .chat-layout{grid-template-columns:1fr;gap:9px;min-height:0}
+ #page-chat .chat-contacts{max-height:340px;overflow:auto}
+ #page-chat .chat-window{min-height:440px}
+ #page-chat .chat-messages{min-height:250px;max-height:390px}
+ #page-chat .chat-bubble{max-width:88%}
+}
+@media(max-width:420px){
+ #page-chat .public-chat-online{font-size:8px}
+ #page-chat .chat-screen-title{font-size:14px}
+ #page-chat .chat-wallet{font-size:10px}
+ #page-chat .coin-package-grid{grid-template-columns:1fr 1fr}
+}
+
+
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="device-security.js"></script>
@@ -1182,93 +1269,7 @@ async function loadCoinPurchaseHistory(){
 function showCoinReceipt(p){
   const w=window.open("","_blank","width=650,height=700");
   if(!w){alert("Please allow pop-ups to view your receipt.");return;}
-  w.document.write("<!doctype html><html><head><title>MY Neighbour Coin Receipt</title><style>body{font:15px Arial;padding:35px;color:#111}h1{color:#d71920}table{width:100%;border-collapse:collapse;margin-top:25px}td{padding:12px;border-bottom:1px solid #ddd}.muted{color:#555}button{padding:10px 16px;margin-top:25px}\n/* Chat interface visual refresh — existing chat, request, moderation and coin logic unchanged. */
-#page-chat{min-width:0}
-#page-chat>.section-head{display:flex;align-items:center;gap:10px;margin:0 0 15px;padding:0 0 12px;border-bottom:1px solid #29292f}
-#page-chat .chat-screen-title{color:#fff;font-size:19px;font-weight:800;letter-spacing:-.4px}
-#page-chat .chat-page-close{width:37px;height:37px;flex:0 0 37px;border:1px solid #36363d;border-radius:12px;background:#1a1a1f;color:#fff;font-size:19px}
-#page-chat .public-chat-online{margin-left:auto;padding:7px 10px;border:1px solid #244c3b;border-radius:20px;background:#10271d;color:#9de5bd;font-size:10px;white-space:nowrap}
-#page-chat .public-chat-online strong{color:#d5ffe5}
-#page-chat .chat-mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px;padding:5px;border:1px solid #2e2e35;border-radius:14px;background:#141418}
-#page-chat .chat-mode-tabs button{min-height:42px;border:1px solid transparent;border-radius:10px;background:transparent;color:#a9a9b2;font-size:12px;font-weight:750;transition:background .18s ease,color .18s ease,border-color .18s ease}
-#page-chat .chat-mode-tabs button.active{border-color:#6c2b31;background:linear-gradient(120deg,#351619,#241316);color:#ff858b;box-shadow:0 4px 12px rgba(0,0,0,.18)}
-#page-chat #privateChatSection>.section-head{align-items:center;gap:12px;margin:0 0 14px;padding:15px;border:1px solid #303036;border-radius:15px;background:linear-gradient(145deg,#1b1b20,#131316)}
-#page-chat #privateChatSection>.section-head h2{margin:0;color:#fff;font-size:18px;letter-spacing:-.35px}
-#page-chat #privateChatSection>.section-head p{margin:5px 0 0;color:#a4a4ad;font-size:10px;line-height:1.5}
-#page-chat .chat-wallet{border:1px solid #61451d;border-radius:20px;background:#2b2112;color:#ffd98c;font-size:11px;padding:8px 11px;white-space:nowrap}
-#page-chat .chat-wallet strong{color:#fff1c7}
-#page-chat .chat-action-button{border:1px solid #7a3037;border-radius:20px;background:#d71920;color:#fff;padding:9px 13px;font-size:10px;font-weight:750}
-#page-chat .chat-layout{display:grid;grid-template-columns:minmax(230px,310px) minmax(0,1fr);gap:12px;min-height:510px}
-#page-chat .chat-contacts,#page-chat .chat-window{min-width:0;overflow:hidden;border:1px solid #303036;border-radius:16px;background:#151519}
-#page-chat .chat-contacts{padding:12px}
-#page-chat .chat-search-box{padding:2px 1px 13px;border-bottom:1px solid #303036}
-#page-chat .chat-search-box>label{display:block;margin:0 0 8px;color:#eee;font-size:11px;font-weight:750}
-#page-chat .chat-search-row{display:flex;gap:6px}
-#page-chat .chat-search-row input{min-width:0;flex:1;border:1px solid #393940;border-radius:10px;background:#202025;color:#fff;padding:10px;font-size:11px}
-#page-chat .chat-search-row button{border:0;border-radius:10px;background:#292025;color:#ff858b;padding:0 11px;font-size:10px;font-weight:750}
-#page-chat #chatSearchMessage{min-height:13px;margin:7px 0 3px;color:#9999a2;font-size:10px}
-#page-chat .chat-list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 1px 9px;color:#f3f3f5;font-size:12px}
-#page-chat .chat-list-head button{width:29px;height:29px;border:1px solid #3a3a42;border-radius:9px;background:#202025;color:#eee}
-#page-chat #privateConversationList{display:grid;gap:7px}
-#page-chat .chat-window{display:flex;flex-direction:column;min-height:510px}
-#page-chat .chat-empty{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;padding:25px;text-align:center;color:#aaa}
-#page-chat .chat-empty>div{display:grid;place-items:center;width:62px;height:62px;margin-bottom:13px;border:1px solid #593036;border-radius:20px;background:#281518;font-size:28px}
-#page-chat .chat-empty strong{color:#f5f5f5;font-size:14px}
-#page-chat .chat-empty p{max-width:260px;color:#a1a1aa;font-size:11px;line-height:1.55}
-#page-chat .chat-messages{gap:10px;padding:16px;background-color:#111116;background-image:radial-gradient(rgba(255,255,255,.025) .8px,transparent .8px);background-size:18px 18px}
-#page-chat .chat-bubble{max-width:min(82%,520px);padding:10px 12px;border:1px solid #35353d;border-radius:14px 14px 14px 4px;background:#24242a;box-shadow:0 2px 8px rgba(0,0,0,.12)}
-#page-chat .chat-bubble.mine{border-color:#633037;border-radius:14px 14px 4px 14px;background:#35191d}
-#page-chat .chat-bubble p{color:#f0f0f2;font-size:12px;line-height:1.55}
-#page-chat .chat-bubble small{color:#aaa;font-size:9px}
-#page-chat .chat-compose{gap:8px;padding:11px;border-top:1px solid #303036;background:#19191e}
-#page-chat .chat-compose input{height:43px;border:1px solid #3a3a42;border-radius:22px;background:#25252b;color:#fff;padding:0 15px;font-size:12px}
-#page-chat .chat-compose input::placeholder{color:#9999a2}
-#page-chat .chat-compose button{min-width:66px;border-radius:22px;background:#d71920;padding:10px 15px;font-size:11px}
-#page-chat .chat-cost-note{padding:0 13px 10px;background:#19191e;color:#aaa;font-size:10px;line-height:1.45}
-#page-chat .coin-buy-panel{margin:0 0 14px;padding:16px;border:1px solid #57421f;border-radius:16px;background:linear-gradient(145deg,#211c13,#171519)}
-#page-chat .coin-buy-head strong,#page-chat .coin-history>strong{color:#fff0c6;font-size:14px}
-#page-chat .coin-buy-head p{color:#c2b9a8;font-size:10px;line-height:1.55}
-#page-chat .coin-buy-head button{width:31px;height:31px;border:1px solid #57421f;border-radius:9px;background:#2c2418;color:#fff}
-#page-chat .coin-package-grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px}
-#page-chat .coin-package{border:1px solid #51452f;border-radius:12px;background:#211e19;color:#fff;padding:13px;transition:border-color .18s ease,background .18s ease}
-#page-chat .coin-package.selected{border-color:#d4a64e;background:#352a18;box-shadow:0 0 0 2px rgba(212,166,78,.1)}
-#page-chat .coin-package strong{color:#fff1cc;font-size:12px}
-#page-chat .coin-package small{color:#c2b9a8;font-size:10px}
-#page-chat .coin-bank-details{border:1px solid #4b402e;border-radius:12px;background:#17150f;color:#e8dfcc;padding:13px;font-size:11px;line-height:1.8;overflow-wrap:anywhere}
-#page-chat .coin-field-label{color:#eee;font-size:10px}
-#page-chat .coin-reference-input{border:1px solid #49433a;border-radius:10px;background:#17171a;color:#fff;padding:11px;font-size:12px}
-#page-chat .coin-history{border-color:#4a402f}
-#page-chat .coin-history-row{border-color:#3d372c;color:#eee;font-size:11px;line-height:1.65}
-#page-chat .coin-history-row small{color:#b7ad9d}
-#page-chat .public-chat-age-gate{border:1px solid #6e3037;border-radius:15px;background:#211417;padding:17px}
-#page-chat .public-chat-age-gate strong{color:#fff;font-size:14px}
-#page-chat .public-chat-age-gate p{color:#c9c0c2;font-size:11px;line-height:1.55}
-#page-chat .public-chat-age-gate button{border:1px solid #77323a;border-radius:20px;background:#2b191d;color:#fff;padding:9px 12px;font-size:10px}
-#page-chat .public-chat-admin-tools{margin-top:14px;border:1px solid #34343b;border-radius:15px;background:#151519;padding:15px}
-#page-chat .public-chat-admin-tools h3{color:#f4f4f5;font-size:12px}
-#page-chat .public-chat-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#fff}
-#page-chat .public-chat-panel-head button{border:1px solid #444;border-radius:9px;background:#222;color:#eee;padding:8px 10px;font-size:10px}
-@media(max-width:700px){
- #page-chat>.section-head{gap:7px}
- #page-chat .chat-screen-title{font-size:16px}
- #page-chat .public-chat-online{padding:6px 8px;font-size:9px}
- #page-chat #privateChatSection>.section-head{flex-wrap:wrap;padding:12px}
- #page-chat #privateChatSection>.section-head>div:last-child{width:100%;justify-content:space-between!important}
- #page-chat .chat-layout{grid-template-columns:1fr;gap:9px;min-height:0}
- #page-chat .chat-contacts{max-height:340px;overflow:auto}
- #page-chat .chat-window{min-height:440px}
- #page-chat .chat-messages{min-height:250px;max-height:390px}
- #page-chat .chat-bubble{max-width:88%}
-}
-@media(max-width:420px){
- #page-chat .public-chat-online{font-size:8px}
- #page-chat .chat-screen-title{font-size:14px}
- #page-chat .chat-wallet{font-size:10px}
- #page-chat .coin-package-grid{grid-template-columns:1fr 1fr}
-}
-
-
-</style></head><body><h1>MY Neighbour</h1><h2>Coin Purchase Receipt</h2><p class='muted'>Receipt number: "+chatEscape(p.receipt_number)+"</p><table><tr><td>Package</td><td>"+chatEscape(p.package_name)+"</td></tr><tr><td>Coins credited</td><td>"+Number(p.coin_quantity).toLocaleString()+"</td></tr><tr><td>Amount paid</td><td>₦"+Number(p.price_ngn).toLocaleString("en-NG")+"</td></tr><tr><td>Payment reference</td><td>"+chatEscape(p.payment_reference)+"</td></tr><tr><td>Approved</td><td>"+chatEscape(p.reviewed_at?new Date(p.reviewed_at).toLocaleString():"")+"</td></tr></table><p class='muted'>Payment verified and coins credited to your MY Neighbour wallet.</p><button onclick='window.print()'>Print / Save as PDF</button></body></html>");
+  w.document.write("<!doctype html><html><head><title>MY Neighbour Coin Receipt</title><style>body{font:15px Arial;padding:35px;color:#111}h1{color:#d71920}table{width:100%;border-collapse:collapse;margin-top:25px}td{padding:12px;border-bottom:1px solid #ddd}.muted{color:#555}button{padding:10px 16px;margin-top:25px}\n</style></head><body><h1>MY Neighbour</h1><h2>Coin Purchase Receipt</h2><p class='muted'>Receipt number: "+chatEscape(p.receipt_number)+"</p><table><tr><td>Package</td><td>"+chatEscape(p.package_name)+"</td></tr><tr><td>Coins credited</td><td>"+Number(p.coin_quantity).toLocaleString()+"</td></tr><tr><td>Amount paid</td><td>₦"+Number(p.price_ngn).toLocaleString("en-NG")+"</td></tr><tr><td>Payment reference</td><td>"+chatEscape(p.payment_reference)+"</td></tr><tr><td>Approved</td><td>"+chatEscape(p.reviewed_at?new Date(p.reviewed_at).toLocaleString():"")+"</td></tr></table><p class='muted'>Payment verified and coins credited to your MY Neighbour wallet.</p><button onclick='window.print()'>Print / Save as PDF</button></body></html>");
   w.document.close();
 }
 async function submitCoinPurchase(){
