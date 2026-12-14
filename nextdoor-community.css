@@ -1568,3 +1568,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   #page-profile .profile-top>.cover-photo-wrap{height:96px!important}
   #page-profile .profile-top .avatar{margin:58px auto 5px!important}
 }
+
+/* Private chat sticker picker */
+.chat-private-stickers{display:flex;flex-wrap:wrap;gap:6px;padding:9px 12px 0;border-top:1px solid #303030}
+.chat-private-sticker{min-width:36px;min-height:34px;border:1px solid #414141;border-radius:9px;background:#1c1c1c;color:#fff;font-size:19px;cursor:pointer}
+.chat-private-sticker:hover{border-color:#d71920;background:#2b1719}
+.chat-private-sticker-message{font-size:34px!important;line-height:1.2!important}
