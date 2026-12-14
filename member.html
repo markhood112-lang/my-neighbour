@@ -2666,7 +2666,7 @@ async function loadCommunityGroups(){
   host.replaceChildren();
   if(!communityFeatureState.groups.length){host.append(communityNode("div","home-feed-empty","No groups have been approved in your neighbourhood yet. You can submit the first one for review."));return;}
   communityFeatureState.groups.forEach(group=>{
-    const card=communityNode("article","community-feature-card");
+    const card=communityNode("article","community-feature-card");card.dataset.searchResultId=String(group.id);
     const head=communityNode("div","community-feature-card-head");
     const title=communityNode("h4","",group.name);
     const status=communityNode("span","community-status",group.status==="active"?"Active":"Awaiting approval");
@@ -2725,7 +2725,7 @@ async function loadCommunityEvents(){
   host.replaceChildren();
   if(!communityFeatureState.events.length){host.append(communityNode("div","home-feed-empty","No approved events are listed for your neighbourhood yet."));return;}
   communityFeatureState.events.forEach(event=>{
-    const card=communityNode("article","community-feature-card");
+    const card=communityNode("article","community-feature-card");card.dataset.searchResultId=String(event.id);
     const head=communityNode("div","community-feature-card-head");
     head.append(communityNode("h4","",event.title),communityNode("span","community-status",event.status==="published"?"Published":"Awaiting approval"));
     card.append(head);
@@ -2972,7 +2972,7 @@ async function loadCommunityNews(){
   host.replaceChildren();
   if(!(data||[]).length){host.append(communityNode("div","home-feed-empty","No local news has been published or submitted yet."));return;}
   data.forEach(item=>{
-    const card=communityNode("article","community-feature-card community-news-card");
+    const card=communityNode("article","community-feature-card community-news-card");card.dataset.searchResultId=String(item.id);
     const head=communityNode("div","community-feature-card-head");
     head.append(communityNode("h4","",item.title),communityNode("span","community-status",item.status==="published"?"Published":item.status==="pending"?"Pending review":item.status==="rejected"?"Rejected":"Archived"));card.append(head);
     card.append(communityNode("p","community-feature-meta",item.category.replace(/_/g," ")+" · "+item.neighbourhood+" · "+communityFormatDate(item.created_at)));
@@ -2993,7 +2993,7 @@ async function loadCommunitySafetyAlerts(){
   host.replaceChildren();
   if(!(data||[]).length){host.append(communityNode("div","home-feed-empty","There are no active safety alerts or pending submissions for your neighbourhood."));return;}
   data.forEach(item=>{
-    const card=communityNode("article","community-feature-card community-safety-card severity-"+item.severity);
+    const card=communityNode("article","community-feature-card community-safety-card severity-"+item.severity);card.dataset.searchResultId=String(item.id);
     const head=communityNode("div","community-feature-card-head");
     head.append(communityNode("h4","",item.title),communityNode("span","community-status",item.status==="active"?"Active alert":item.status==="pending"?"Pending review":item.status==="rejected"?"Rejected":"Resolved"));card.append(head);
     card.append(communityNode("p","community-feature-meta",item.severity.toUpperCase()+" · "+item.alert_type.replace(/_/g," ")+" · "+item.neighbourhood));
@@ -3065,7 +3065,7 @@ async function loadCommunityRecommendations(){
     host.append(communityNode("div","home-feed-empty","No approved recommendations are listed for your neighbourhood yet. You can submit the first one for review."));return;
   }
   data.forEach(item=>{
-    const card=communityNode("article","community-feature-card community-recommendation-card");
+    const card=communityNode("article","community-feature-card community-recommendation-card");card.dataset.searchResultId=String(item.id);
     const head=communityNode("div","community-feature-card-head");
     head.append(communityNode("h4","",item.business_name),communityNode("span","community-status",
       item.status==="published"?"Recommended":item.status==="pending"?"Pending review":item.status==="rejected"?"Rejected":"Archived"));
@@ -3153,7 +3153,7 @@ async function loadCommunityHelpPosts(){
     host.append(communityNode("div","home-feed-empty","There are no open help requests or offers in your neighbourhood yet."));return;
   }
   data.forEach(item=>{
-    const card=communityNode("article","community-feature-card community-help-card");
+    const card=communityNode("article","community-feature-card community-help-card");card.dataset.searchResultId=String(item.id);
     const head=communityNode("div","community-feature-card-head");
     head.append(communityNode("h4","",item.title),communityNode("span","community-status",
       item.status==="open"?(item.post_type==="request"?"Help requested":"Help offered"):item.status==="resolved"?"Resolved":"Hidden"));
@@ -3265,7 +3265,7 @@ async function loadCommunityLostFound(){
   host.replaceChildren();
   if(!(data||[]).length)host.append(communityNode("div","home-feed-empty","There are no open lost and found notices in your neighbourhood yet."));
   (data||[]).forEach(item=>{
-    const card=communityNode("article","community-feature-card community-lost-found-card");
+    const card=communityNode("article","community-feature-card community-lost-found-card");card.dataset.searchResultId=String(item.id);
     const head=communityNode("div","community-feature-card-head");
     head.append(communityNode("h4","",item.item_name),communityNode("span","community-status",
       item.status==="open"?(item.item_type==="lost"?"Item lost":"Item found"):item.status==="reunited"?"Reunited":item.status==="closed"?"Closed":"Hidden"));
@@ -3505,7 +3505,7 @@ async function loadCommunityQA(){
   host.replaceChildren();
   if(!questions.length)host.append(communityNode("div","home-feed-empty","There are no questions here yet. Ask the first question."));
   questions.forEach(question=>{
-    const card=communityNode("article","community-card community-qa-question-card");
+    const card=communityNode("article","community-card community-qa-question-card");card.dataset.searchResultId=String(question.id);
     card.dataset.search=(question.title+" "+question.body+" "+(answersByQuestion.get(question.id)||[]).map(a=>a.content).join(" ")).toLowerCase();
     const heading=communityNode("h4","community-qa-question-title",question.title);
     const meta=communityNode("p","community-feature-meta",question.neighbourhood+" · "+(question.status==="open"?"Open":question.status==="closed"?"Closed":"Hidden")+" · "+communityFormatDate(question.created_at));
@@ -4099,7 +4099,7 @@ function highlightUniversalSearchTarget(node){
 }
 async function openUniversalSearchResult(item){
  if(item.table==="marketplace_ads"){
-  showPage("home");
+  document.getElementById("marketplaceNavButton")?.click();
   await loadMarketplace();
   const card=Array.from(document.querySelectorAll("#marketplaceAdList .marketplace-ad-card")).find(node=>node.dataset.adId===String(item.id||""));
   if(card){card.hidden=false;highlightUniversalSearchTarget(card);}
@@ -4115,9 +4115,25 @@ async function openUniversalSearchResult(item){
   return;
  }
  if(item.table==="public_chat_rooms"){showPage("chat");return;}
+ const destinations={
+  community_events:{tab:"events",load:loadCommunityEvents,host:"communityEventList"},
+  neighbourhood_news:{tab:"news",load:loadCommunityNews,host:"communityNewsList"},
+  neighbourhood_safety_alerts:{tab:"safety",load:loadCommunitySafetyAlerts,host:"communitySafetyList"},
+  neighbourhood_help_posts:{tab:"help",load:loadCommunityHelpPosts,host:"communityHelpList"},
+  neighbourhood_lost_found_items:{tab:"lostfound",load:loadCommunityLostFound,host:"communityLostFoundList"},
+  neighbourhood_questions:{tab:"qa",load:loadCommunityQA,host:"communityQAList"},
+  neighbourhood_groups:{tab:"groups",load:loadCommunityGroups,host:"communityGroupList"},
+  neighbourhood_recommendations:{tab:"recommendations",load:loadCommunityRecommendations,host:"communityRecommendationList"}
+ };
+ const destination=destinations[item.table];
+ if(!destination){showPage("community");return;}
  showPage("community");
- const tab=item.table==="community_events"?"events":item.table==="neighbourhood_news"?"news":item.table==="neighbourhood_safety_alerts"?"safety":item.table==="neighbourhood_help_posts"?"help":item.table==="neighbourhood_lost_found_items"?"lostfound":item.table==="neighbourhood_questions"?"qa":item.table==="neighbourhood_groups"?"groups":"recommendations";
- document.querySelector('[data-community-tab="'+tab+'"]')?.click();
+ document.querySelector('[data-community-tab="'+destination.tab+'"]')?.click();
+ await destination.load();
+ const host=document.getElementById(destination.host);
+ const card=host&&Array.from(host.querySelectorAll("[data-search-result-id]")).find(node=>node.dataset.searchResultId===String(item.id||""));
+ if(card)highlightUniversalSearchTarget(card);
+ else host?.scrollIntoView({behavior:"smooth",block:"start"});
 }
 async function runUniversalSearch(term){
  const query=String(term||"").trim();
