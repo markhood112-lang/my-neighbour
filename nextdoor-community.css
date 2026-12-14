@@ -964,6 +964,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .universal-search-heading p{margin:5px 0 0;color:#aaa;font-size:12px;line-height:1.5}
 .universal-search-filter{display:grid;gap:6px;min-width:150px;color:#aaa;font-size:10px;font-weight:700}
 .universal-search-filter select{min-height:38px;padding:8px 10px;background:#101014;color:#f4f4f5;border:1px solid #42424b;border-radius:8px}
+.universal-search-filter input{box-sizing:border-box;width:100%;min-height:38px;padding:8px 10px;background:#101014;color:#f4f4f5;border:1px solid #42424b;border-radius:8px;font:inherit;font-size:12px}
 .universal-search-results{display:grid;gap:14px}
 .universal-search-group{display:grid;gap:7px}
 .universal-search-group h3{margin:0;padding-bottom:7px;border-bottom:1px solid #34343b;color:#f3b4b7;font-size:12px;letter-spacing:.02em}
