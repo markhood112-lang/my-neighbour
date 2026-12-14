@@ -1025,6 +1025,26 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
     <button class="nav-btn" data-page="coin-admin" id="coinAdminNav" hidden><span class="nav-emoji">🪙</span>Coin Administration</button>
     <button class="nav-btn" data-page="notifications"><span class="nav-emoji">♧</span>Notifications <span id="notificationNavUnreadBadge" hidden></span></button>
     <button class="nav-btn" data-page="profile"><span class="nav-emoji">◉</span>Profile</button>
+    <details class="sidebar-category-drawer"><summary><span class="nav-emoji">▦</span>Browse categories</summary><div class="sidebar-category-list">
+      <button type="button" data-sidebar-category="Agriculture & Farming">Agriculture & Farming</button>
+      <button type="button" data-sidebar-category="Women & Family">Women & Family</button>
+      <button type="button" data-sidebar-category="Children & Development">Children & Development</button>
+      <button type="button" data-sidebar-category="Skills & Talent">Skills & Talent</button>
+      <button type="button" data-sidebar-category="Freelance & Remote">Freelance & Remote</button>
+      <button type="button" data-sidebar-category="Free Items">Free Items</button>
+      <button type="button" data-sidebar-category="Pets & Veterinary">Pets & Veterinary</button>
+      <button type="button" data-sidebar-category="Home & Living">Home & Living</button>
+      <button type="button" data-sidebar-category="Fashion & Beauty">Fashion & Beauty</button>
+      <button type="button" data-sidebar-category="Technology">Technology</button>
+      <button type="button" data-sidebar-category="Jobs & Temporary Work">Jobs & Temporary Work</button>
+      <button type="button" data-sidebar-category="Delivery & Logistics">Delivery & Logistics</button>
+      <button type="button" data-sidebar-category="Wholesale & Local Food">Wholesale & Local Food</button>
+      <button type="button" data-sidebar-category="Religious Directory">Religious Directory</button>
+      <button type="button" data-sidebar-category="Community Media">Community Media</button>
+      <button type="button" data-sidebar-category="Charity & Support">Charity & Support</button>
+      <button type="button" data-sidebar-category="Auctions & Local Deals">Auctions & Local Deals</button>
+      <button type="button" data-sidebar-category="Professional Services">Professional Services</button>
+    </div></details>
     <div class="side-label">ACCOUNT</div>
     <button class="nav-btn" id="signOutButton"><span class="nav-emoji">⇥</span>Sign Out</button>
     <div class="sidebar-note">A community space for Sapele and surrounding communities.</div>
@@ -4024,6 +4044,14 @@ document.getElementById("universalSearchFilter").addEventListener("change",event
  universalSearchFilter=event.target.value;
  runUniversalSearch(document.getElementById("globalSearch").value);
 });
+document.querySelectorAll("[data-sidebar-category]").forEach(button=>button.addEventListener("click",()=>{
+ const category=button.dataset.sidebarCategory;
+ showPage("explore");
+ exploreSelectedCategory=category;
+ updateExploreCategoryFilter();
+ loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category});
+ document.getElementById("allCategories")?.scrollIntoView({behavior:"smooth",block:"start"});
+}));
 document.getElementById("globalSearch").addEventListener("input",event=>{
  if(currentMemberPage!=="explore")showPage("explore");
  document.body.classList.remove("member-section-open");
