@@ -1179,6 +1179,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
     <button type="button" data-community-tab="news" role="tab" aria-selected="false">Local News</button>
     <button type="button" data-community-tab="safety" role="tab" aria-selected="false">Safety Alerts</button>
     <button type="button" data-community-tab="recommendations" role="tab" aria-selected="false">Recommendations</button>
+    <button type="button" data-community-tab="faves" role="tab" aria-selected="false">Faves</button>
   </div>
   <section class="community-panel active" id="communityFeedPanel" data-community-panel="feed">
     <div class="community-panel-head"><div><h3>Neighbourhood updates</h3><p>Posts shared by members of MY Neighbour.</p></div><button type="button" id="refreshCommunityFeed">Refresh</button></div>
@@ -1246,6 +1247,18 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
     </form>
     <div class="community-card-list" id="communityRecommendationList" aria-live="polite"><div class="home-feed-empty">Local recommendations will appear here.</div></div>
 
+  </section>
+  <section class="community-panel" id="communityFavesPanel" data-community-panel="faves" hidden>
+    <div class="community-panel-head"><div><h3>Neighbourhood Faves</h3><p>Discover trusted local businesses, see neighbour ratings and share your own experience. Listings and reviews are checked by the MY Neighbour team.</p></div><button type="button" id="refreshCommunityFaves">Refresh</button></div>
+    <form class="community-create-form" id="communityFaveForm">
+      <h4>Add a local business to Faves</h4>
+      <label for="communityFaveName">Business name</label><input id="communityFaveName" maxlength="140" required placeholder="Business or service name">
+      <label for="communityFaveCategory">Category</label><select id="communityFaveCategory"><option value="shops_and_retail">Shops and retail</option><option value="food_and_drink">Food and drink</option><option value="home_services">Home services and repairs</option><option value="automotive">Automotive</option><option value="health_and_wellness">Health and wellness</option><option value="education">Education</option><option value="agriculture">Agriculture</option><option value="professional_services">Professional services</option><option value="other">Other</option></select>
+      <label for="communityFaveLocation">Location</label><input id="communityFaveLocation" maxlength="240" required placeholder="Street, area or nearby landmark">
+      <label for="communityFaveDescription">What does the business offer?</label><textarea id="communityFaveDescription" rows="3" maxlength="3000" required placeholder="Describe its products or services..."></textarea>
+      <button type="submit" id="submitCommunityFave">Submit business for review</button><p id="communityFaveMessage" role="status" aria-live="polite"></p>
+    </form>
+    <div class="community-card-list" id="communityFaveList" aria-live="polite"><div class="home-feed-empty">Local Faves will appear here.</div></div>
   </section>
   <section class="community-panel" id="communityHelpPanel" data-community-panel="help" hidden>
     <div class="community-panel-head"><div><h3>Neighbourhood Help & Requests</h3><p>Ask neighbours for help or offer your skills and support within your neighbourhood.</p></div><button type="button" id="refreshCommunityHelp">Refresh</button></div>
@@ -2812,7 +2825,7 @@ function communityIsAdmin(){
   return ["owner","admin"].includes(String(communityFeatureState.role||"").toLowerCase());
 }
 function communitySetTab(tab){
-  if(!["feed","groups","events","news","safety","recommendations","help","lostfound","polls","qa"].includes(tab))return;
+  if(!["feed","groups","events","news","safety","recommendations","faves","help","lostfound","polls","qa"].includes(tab))return;
   communityFeatureState.tab=tab;
   document.querySelectorAll("[data-community-tab]").forEach(button=>{
     const selected=button.dataset.communityTab===tab;
@@ -2830,6 +2843,7 @@ function communitySetTab(tab){
   if(tab==="news")loadCommunityNews();
   if(tab==="safety")loadCommunitySafetyAlerts();
   if(tab==="recommendations")loadCommunityRecommendations();
+  if(tab==="faves")loadCommunityFaves();
   if(tab==="help")loadCommunityHelpPosts();
   if(tab==="lostfound")loadCommunityLostFound();
   if(tab==="polls")loadCommunityPolls();
@@ -3273,6 +3287,172 @@ async function loadCommunityRecommendations(){
       [["published","Approve and publish"],["rejected","Reject"]].forEach(([status,label])=>{
         const action=communityNode("button","community-action-button"+(status==="published"?" primary":""),label);
         action.type="button";action.addEventListener("click",()=>communityModerateRecommendation(item,status));actions.append(action);
+      });
+      card.append(actions);
+    }
+    host.append(card);
+  });
+}
+
+
+
+function communityFaveStars(rating){
+  const score=Math.max(0,Math.min(5,Math.round(Number(rating)||0)));
+  return "★".repeat(score)+"☆".repeat(5-score);
+}
+async function submitCommunityFave(event){
+  event.preventDefault();
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area){communityMessage("communityFaveMessage","Add your neighbourhood to your profile before submitting a business.");return;}
+  const businessName=document.getElementById("communityFaveName").value.trim();
+  const location=document.getElementById("communityFaveLocation").value.trim();
+  const description=document.getElementById("communityFaveDescription").value.trim();
+  if(businessName.length<2||location.length<2||description.length<20){
+    communityMessage("communityFaveMessage","Enter a business name, location and at least 20 characters describing the business.");return;
+  }
+  const button=document.getElementById("submitCommunityFave");
+  button.disabled=true;button.textContent="Submitting...";
+  const {error}=await supabaseClient.from("community_faves").insert({
+    neighbourhood:area,business_name:businessName,
+    category:document.getElementById("communityFaveCategory").value,
+    location_description:location,description,created_by:communityFeatureState.userId
+  });
+  if(error){
+    communityMessage("communityFaveMessage",error.message||"The business could not be submitted.");
+    button.disabled=false;button.textContent="Submit business for review";return;
+  }
+  document.getElementById("communityFaveForm").reset();
+  communityMessage("communityFaveMessage","Business submitted. It will appear to neighbours after Owner/Admin approval.");
+  button.disabled=false;button.textContent="Submit business for review";
+  await loadCommunityFaves();
+}
+async function communityModerateFave(item,status){
+  const note=window.prompt("Optional moderator note:","")||null;
+  const now=new Date().toISOString();
+  const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
+  if(status==="published")update.published_at=now;
+  const {data,error}=await supabaseClient.from("community_faves").update(update).eq("id",item.id).eq("status","pending").select("id");
+  if(error||!data||!data.length){communityMessage("communityFaveMessage","Could not update this business. Refresh and try again.");return;}
+  communityMessage("communityFaveMessage",status==="published"?"Business approved and published.":"Business rejected.");
+  await loadCommunityFaves();
+}
+async function communityModerateFaveReview(item,status){
+  const note=window.prompt("Optional moderator note:","")||null;
+  const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note};
+  const {data,error}=await supabaseClient.from("community_fave_reviews").update(update).eq("id",item.id).eq("status","pending").select("id");
+  if(error||!data||!data.length){communityMessage("communityFaveMessage","Could not update this review. Refresh and try again.");return;}
+  communityMessage("communityFaveMessage",status==="published"?"Review approved.":"Review rejected.");
+  await loadCommunityFaves();
+}
+async function communitySubmitFaveReview(fave,form){
+  const rating=Number(form.querySelector("select[name=rating]").value);
+  const review=form.querySelector("textarea[name=review]").value.trim();
+  const message=form.querySelector("[data-review-message]");
+  const button=form.querySelector("button[type=submit]");
+  if(!Number.isInteger(rating)||rating<1||rating>5||review.length<10){
+    message.textContent="Choose a rating and write at least 10 characters about your experience.";return;
+  }
+  button.disabled=true;button.textContent="Submitting...";
+  const {error}=await supabaseClient.from("community_fave_reviews").upsert({
+    fave_id:fave.id,user_id:communityFeatureState.userId,rating,review,
+    status:"pending",reviewed_by:null,reviewed_at:null,review_note:null,updated_at:new Date().toISOString()
+  },{onConflict:"fave_id,user_id"});
+  if(error){message.textContent=error.message||"Your review could not be submitted.";button.disabled=false;button.textContent="Submit review";return;}
+  message.textContent="Your review has been submitted for moderation.";
+  button.disabled=false;button.textContent="Submit review";
+  await loadCommunityFaves();
+}
+async function loadCommunityFaves(){
+  const host=document.getElementById("communityFaveList");
+  if(!host||!communityFeatureState.userId)return;
+  host.replaceChildren(communityNode("div","home-feed-empty","Loading neighbourhood Faves..."));
+  const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
+  if(!area&&!communityIsAdmin()){
+    host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to view local Faves."));return;
+  }
+  let query=supabaseClient.from("community_faves")
+    .select("id,neighbourhood,business_name,category,location_description,description,status,created_by,review_note,created_at,published_at")
+    .order("created_at",{ascending:false}).limit(100);
+  if(!communityIsAdmin())query=query.eq("neighbourhood",area);
+  const {data,error}=await query;
+  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Faves could not be loaded. Please refresh and try again."));return;}
+  const faves=data||[];
+  const ids=faves.filter(item=>item.status==="published").map(item=>item.id);
+  let reviews=[];
+  if(ids.length){
+    const result=await supabaseClient.from("community_fave_reviews")
+      .select("id,fave_id,user_id,rating,review,status,review_note,created_at")
+      .in("fave_id",ids).order("created_at",{ascending:false}).limit(500);
+    if(result.error){host.replaceChildren(communityNode("div","home-feed-empty","Business listings loaded, but reviews could not be loaded."));return;}
+    reviews=result.data||[];
+  }
+  const reviewsByFave=new Map();
+  reviews.forEach(review=>{
+    if(!reviewsByFave.has(review.fave_id))reviewsByFave.set(review.fave_id,[]);
+    reviewsByFave.get(review.fave_id).push(review);
+  });
+  host.replaceChildren();
+  if(!faves.length){
+    host.append(communityNode("div","home-feed-empty","No local Faves are listed yet. You can submit a business for review."));return;
+  }
+  faves.forEach(item=>{
+    const card=communityNode("article","community-feature-card community-fave-card");
+    card.dataset.searchResultId=String(item.id);
+    const head=communityNode("div","community-feature-card-head");
+    head.append(communityNode("h4","",item.business_name));
+    const statusText=item.status==="published"?"Neighbourhood Fave":item.status==="pending"?"Pending review":item.status==="rejected"?"Rejected":"Archived";
+    head.append(communityNode("span","community-status",statusText));card.append(head);
+    card.append(communityNode("p","community-feature-meta",item.category.replace(/_/g," ")+" · "+item.neighbourhood));
+    card.append(communityNode("p","community-feature-meta","Location: "+item.location_description));
+    card.append(communityNode("p","community-feature-description",item.description));
+    if(item.review_note&&(communityIsAdmin()||item.created_by===communityFeatureState.userId))
+      card.append(communityNode("p","community-feature-meta","Review note: "+item.review_note));
+    const itemReviews=reviewsByFave.get(item.id)||[];
+    const visibleReviews=itemReviews.filter(review=>review.status==="published");
+    if(item.status==="published"){
+      const average=visibleReviews.length?visibleReviews.reduce((sum,row)=>sum+Number(row.rating),0)/visibleReviews.length:0;
+      card.append(communityNode("p","community-fave-rating",visibleReviews.length?communityFaveStars(average)+"  "+average.toFixed(1)+"/5 · "+visibleReviews.length+" review(s)":"Not rated yet"));
+      if(communityIsAdmin()){
+        itemReviews.filter(review=>review.status==="pending").forEach(review=>{
+          const reviewCard=communityNode("div","community-fave-review moderation");
+          reviewCard.append(communityNode("p","community-fave-review-text",review.rating+"/5 · "+review.review));
+          const actions=communityNode("div","community-moderation-actions");
+          [["published","Approve review"],["rejected","Reject review"]].forEach(([status,label])=>{
+            const action=communityNode("button","community-action-button"+(status==="published"?" primary":""),label);
+            action.type="button";action.addEventListener("click",()=>communityModerateFaveReview(review,status));actions.append(action);
+          });
+          reviewCard.append(actions);card.append(reviewCard);
+        });
+      }
+      visibleReviews.forEach(review=>{
+        const reviewCard=communityNode("div","community-fave-review");
+        reviewCard.append(communityNode("p","community-fave-review-text",communityFaveStars(review.rating)+"  "+review.rating+"/5"));
+        reviewCard.append(communityNode("p","community-feature-description",review.review));
+        card.append(reviewCard);
+      });
+      const own=itemReviews.find(review=>review.user_id===communityFeatureState.userId);
+      const form=communityNode("form","community-fave-review-form");
+      const heading=communityNode("h5","",own?"Update your review":"Rate this business");
+      const ratingLabel=communityNode("label","","Your rating");
+      const rating=communityNode("select","","");rating.name="rating";rating.required=true;
+      [["","Choose a rating"],["5","5 - Excellent"],["4","4 - Good"],["3","3 - Average"],["2","2 - Poor"],["1","1 - Very poor"]].forEach(([value,label])=>{const option=communityNode("option","",label);option.value=value;rating.append(option);});
+      if(own)rating.value=String(own.rating);
+      const reviewLabel=communityNode("label","","Your experience");
+      const textarea=communityNode("textarea","","");textarea.name="review";textarea.rows=3;textarea.maxLength=2000;textarea.required=true;textarea.minLength=10;textarea.placeholder="Share an honest account of your experience.";
+      if(own)textarea.value=own.review;
+      const message=communityNode("p","community-fave-review-message","");message.dataset.reviewMessage="true";message.setAttribute("role","status");
+      const submit=communityNode("button","community-action-button primary",own?"Resubmit review":"Submit review");submit.type="submit";
+      form.append(heading,ratingLabel,rating,reviewLabel,textarea,submit,message);
+      form.addEventListener("submit",event=>{event.preventDefault();communitySubmitFaveReview(item,form);});
+      card.append(form);
+      if(own&&own.status==="pending")card.append(communityNode("p","community-feature-meta","Your review is waiting for moderator approval."));
+      if(own&&own.status==="rejected")card.append(communityNode("p","community-feature-meta","Your review was rejected. You may edit it and submit it again."));
+    }
+    if(communityIsAdmin()&&item.status==="pending"){
+      const actions=communityNode("div","community-moderation-actions");
+      [["published","Approve and publish"],["rejected","Reject"]].forEach(([status,label])=>{
+        const action=communityNode("button","community-action-button"+(status==="published"?" primary":""),label);
+        action.type="button";action.addEventListener("click",()=>communityModerateFave(item,status));actions.append(action);
       });
       card.append(actions);
     }
@@ -3886,6 +4066,8 @@ function initCommunityFeatures(userId,profile){
   document.getElementById("refreshCommunityNews").addEventListener("click",loadCommunityNews);
   document.getElementById("refreshCommunitySafety").addEventListener("click",loadCommunitySafetyAlerts);
   document.getElementById("refreshCommunityRecommendations").addEventListener("click",loadCommunityRecommendations);
+  document.getElementById("refreshCommunityFaves").addEventListener("click",loadCommunityFaves);
+  document.getElementById("communityFaveForm").addEventListener("submit",submitCommunityFave);
   document.getElementById("refreshCommunityHelp").addEventListener("click",loadCommunityHelpPosts);
   document.getElementById("communityHelpForm").addEventListener("submit",submitCommunityHelpPost);
   document.getElementById("refreshCommunityLostFound").addEventListener("click",loadCommunityLostFound);
