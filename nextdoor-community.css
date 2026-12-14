@@ -1235,3 +1235,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .community-fave-review-form button{justify-self:start}
 .community-fave-review-message{margin:0;color:#bbb;font-size:11px;min-height:15px}
 @media(max-width:560px){.community-fave-review-form{padding:11px}.community-fave-review-form button{width:100%}}
+
+/* Neighbourhood Free Items */
+.community-free-item-card{display:grid;gap:9px}
+.community-free-item-photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.community-free-item-photos img{display:block;width:100%;height:150px;object-fit:cover;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:#181818;cursor:zoom-in}
+#communityFreeItemPhotos{max-width:100%;color:#ddd}
+#communityFreeItemForm small{color:#aaa;line-height:1.5}
+@media(max-width:560px){.community-free-item-photos{grid-template-columns:repeat(2,minmax(0,1fr))}.community-free-item-photos img{height:125px}}
