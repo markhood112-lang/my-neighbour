@@ -4084,10 +4084,13 @@ function universalSearchSafeTerm(value){
  return String(value||"").replace(/[^a-zA-Z0-9\s@_-]/g," ").replace(/\s+/g," ").trim();
 }
 function universalSearchPriceValue(value){
- const digits=String(value||"").replace(/[^0-9]/g,"");
- if(!digits)return null;
- const amount=Number(digits);
- return Number.isSafeInteger(amount)?amount:null;
+ const source=String(value||"");
+ const matches=source.match(/\d[\d,]*(?:\.\d+)?/g);
+ if(!matches||matches.length!==1)return null;
+ let amount=Number(matches[0].replace(/,/g,""));
+ if(/\b(k|thousand)\b/i.test(source))amount*=1000;
+ else if(/\b(m|million)\b/i.test(source))amount*=1000000;
+ return Number.isSafeInteger(Math.round(amount))?Math.round(amount):null;
 }
 function universalSearchWithinDate(row,source){
  if(universalSearchDateFilter==="any")return true;
