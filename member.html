@@ -1075,7 +1075,16 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
         </form>
         <div class="home-feed-list" id="homeFeedList"><div class="home-feed-empty">Loading community posts...</div></div>
       </section>
-     <section class="marketplace-section" aria-label="Marketplace">
+     <section class="home-marketplace-preview" aria-label="Marketplace preview">
+        <div><span class="home-preview-eyebrow">LOCAL MARKETPLACE</span><h2>Discover local adverts</h2><p>Browse approved products, services, jobs and properties from your community.</p></div>
+        <button type="button" id="homeOpenMarketplace">Open Marketplace</button>
+      </section>
+     
+      
+      
+    </section>
+    <section class="page-panel" id="page-marketplace">
+      <section class="marketplace-section" aria-label="Marketplace">
        <div class="marketplace-head"><div><h2>Marketplace</h2><p>Approved adverts from members around your community.</p></div><button type="button" id="openMarketplaceForm">+ Sell</button></div><p id="marketplaceRoleDiagnostic" class="chat-muted" role="status" aria-live="polite"></p>
        <div class="marketplace-seller-row" id="marketplaceSellerRow"><p class="chat-muted">Loading approved sellers...</p></div>
        <div class="marketplace-filter"><label for="marketplaceTypeFilter">Advert type</label><select id="marketplaceTypeFilter"><option value="all">All adverts</option><option value="product">Products</option><option value="service">Services</option><option value="job">Jobs</option><option value="property">Properties</option></select><label for="marketplaceAreaFilter">Seller location</label><select id="marketplaceAreaFilter"><option value="all">All neighbourhoods</option><option value="nearby">My neighbourhood</option></select></div><p id="marketplaceFilterMessage" class="chat-muted" role="status" aria-live="polite"></p>
@@ -1125,27 +1134,8 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
        </section>
        <section class="marketplace-admin" id="marketplaceAdminPanel" hidden><div class="marketplace-admin-head"><strong>Marketplace Admin Support</strong><button type="button" id="refreshMarketplaceAdmin">Refresh</button></div><h3>Adverts awaiting approval</h3><div id="marketplacePendingAds"><p class="chat-muted">Loading pending adverts...</p></div><h3>Buyer enquiries awaiting forwarding</h3><div id="marketplacePendingEnquiries"><p class="chat-muted">Loading enquiries...</p></div></section>
      </section>
-     <section class="section"><h2>Group Chat</h2><div class="gchat" onclick="showPage('chat')"><div class="bubble">Who has yam available today? 🌾<br><small>10:42am</small></div><div class="bubble g">I can supply 5 tubers — ₦2,500 each 👋 — Emeka<br><small>10:43am</small></div></div></section>
-      <section class="section"><div class="section-head"><div><h2>Explore categories</h2><p>Find what you need around you.</p></div></div>
-        <div class="category-grid" id="homeCategories">
-          <button class="category" data-category="Agriculture & Farming"><span class="emoji">🌱</span><strong>Agriculture & Farming</strong><small>Farming and produce</small></button>
-          <button class="category" data-category="Jobs & Work"><span class="emoji">💼</span><strong>Jobs & Work</strong><small>Jobs and opportunities</small></button>
-          <button class="category" data-category="Homes & Property"><span class="emoji">🏠</span><strong>Homes & Property</strong><small>Rentals and property</small></button>
-          <button class="category" data-category="Local Services"><span class="emoji">🛠️</span><strong>Local Services</strong><small>Help and repairs</small></button>
-          <button class="category" data-category="Food & Wholesale"><span class="emoji">🍲</span><strong>Food & Wholesale</strong><small>Food and supplies</small></button>
-          <button class="category" data-category="Fashion & Beauty"><span class="emoji">👗</span><strong>Fashion & Beauty</strong><small>Style and care</small></button>
-          <button class="category" data-category="Skills & Learning"><span class="emoji">🎓</span><strong>Skills & Learning</strong><small>Training and talent</small></button>
-          <button class="category" data-category="Community"><span class="emoji">🤝</span><strong>Community</strong><small>News and activities</small></button>
-        </div>
-      </section>
-      <section class="section"><div class="section-head"><div><h2>Your community</h2><p>Community features will appear here as they become available.</p></div></div>
-        <div class="quick-grid">
-          <div class="quick-card"><span class="q-icon">📍</span><h3>Neighbourhood updates</h3><p>Local notices and updates will be shown here when community posts are connected.</p></div>
-          <div class="quick-card"><span class="q-icon">📣</span><h3>Featured announcements</h3><p>Official community announcements will appear here.</p></div>
-          <div class="quick-card"><span class="q-icon">🛍️</span><h3>Marketplace</h3><p>Approved adverts and listings will appear here when marketplace publishing is ready.</p></div>
-        </div>
-      </section>
     </section>
+
     <section class="page-panel" id="page-explore"><div class="explore-hero"><span class="explore-eyebrow">YOUR COMMUNITY, CLOSER</span><h1>Discover your neighbourhood</h1><p>Meet members, find useful local services and explore what is happening around you.</p><div class="explore-hero-tags"><span>People nearby</span><span>Local opportunities</span><span>Community services</span></div></div><section class="universal-search-panel" id="universalSearchPanel" aria-live="polite" hidden><div class="universal-search-heading"><div><span class="explore-eyebrow">MY NEIGHBOUR SEARCH</span><h2>Search your community</h2><p id="universalSearchMessage">Type at least 2 characters to search across MY Neighbour.</p></div><div class="universal-search-controls"><label class="universal-search-filter" for="universalSearchFilter">Category<select id="universalSearchFilter"><option value="all">All categories</option><option value="members">Members</option><option value="posts">Posts</option><option value="marketplace">Marketplace</option><option value="jobs">Jobs</option><option value="property">Property</option><option value="businesses">Businesses</option><option value="education">Schools &amp; training</option><option value="vehicles">Vehicles &amp; spare parts</option><option value="tasks">Task-to-Earn</option><option value="community">Community</option></select></label><label class="universal-search-filter" for="universalSearchLocationFilter">Area<select id="universalSearchLocationFilter"><option value="all">All visible areas</option><option value="neighbourhood">My neighbourhood</option></select></label><button type="button" class="universal-search-near-me" id="universalSearchNearMeButton" aria-pressed="false">Near Me (25 km)</button><label class="universal-search-filter" for="universalSearchDateFilter">Date<select id="universalSearchDateFilter"><option value="any">Any time</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option></select></label><label class="universal-search-filter universal-search-price-filter" for="universalSearchMinPrice">Minimum price (₦)<input id="universalSearchMinPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="No minimum"></label><label class="universal-search-filter universal-search-price-filter" for="universalSearchMaxPrice">Maximum price (₦)<input id="universalSearchMaxPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="No maximum"></label></div></div><div class="universal-search-history" id="universalSearchHistory"><div class="universal-search-history-head"><strong>Recent searches</strong><div><button type="button" id="universalSearchHistoryToggle">Pause history</button><button type="button" id="universalSearchHistoryClear">Clear</button></div></div><div id="universalSearchHistoryItems" class="universal-search-history-items"></div></div><div class="universal-search-saved" id="universalSearchSaved"><div class="universal-search-saved-head"><strong>Saved items</strong><button type="button" id="universalSearchSavedClear">Clear saved</button></div><div id="universalSearchSavedItems" class="universal-search-saved-items"></div></div><div class="universal-search-viewed" id="universalSearchViewed"><strong>Recently viewed</strong><div id="universalSearchViewedItems" class="universal-search-viewed-items"></div></div><div id="universalSearchResults" class="universal-search-results"></div></section><div class="member-search-panel" id="memberSearchPanel" aria-live="polite"><div class="explore-panel-heading"><div><span class="explore-eyebrow">MEET YOUR NEIGHBOURS</span><h2>Discover members</h2><p>Find people by name, username or neighbourhood.</p></div><span class="explore-people-mark" aria-hidden="true">◎</span></div><p class="member-search-message" id="memberSearchMessage">Type at least 2 characters in the search box to find members.</p><div class="member-search-results" id="memberSearchResults"></div></div><section class="section explore-community-feed"><div class="section-head"><div><h2>Latest neighbourhood updates</h2><p>Recent posts shared by MY Neighbour members.</p></div><div class="explore-feed-tools"><button type="button" id="toggleNeighbourhoodFeed" aria-pressed="false">My neighbourhood</button><button type="button" id="refreshExploreFeed">Refresh</button></div></div><div class="explore-category-filter" id="exploreCategoryFilter" hidden><span id="exploreCategoryFilterLabel"></span><button type="button" id="clearExploreCategoryFilter">Show all posts</button></div><div class="home-feed-list" id="exploreFeedList" aria-live="polite"><div class="home-feed-empty">Loading community posts...</div></div></section><div class="category-grid" id="allCategories">
       <button class="category" data-category="Agriculture & Farming"><span class="emoji">🌱</span><strong>Agriculture & Farming</strong><small>Farming and produce</small></button>
       <button class="category" data-category="Women & Family"><span class="emoji">👩‍👧</span><strong>Women & Family</strong><small>Family support</small></button>
@@ -4810,7 +4800,7 @@ function initCommunityFeatures(userId,profile){
   });
 }
 
-const MEMBER_PAGES = ["home","explore","community","chat","coin-admin","notifications","profile"];
+const MEMBER_PAGES = ["home","marketplace","explore","community","chat","coin-admin","notifications","profile"];
 
 const MEMBER_PAGE_STORAGE_KEY = "myNeighbourLastMemberPage";
 let currentMemberPage = "home";
@@ -4838,6 +4828,8 @@ function showPage(page, options = {}){
   document.body.classList.toggle("profile-page-open", page === "profile");
   document.querySelectorAll(".page-panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+page));
   document.querySelectorAll("[data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===page));
+  document.getElementById("marketplaceNavButton")?.classList.toggle("active",page==="marketplace");
+  document.getElementById("marketplaceMobileNavButton")?.classList.toggle("active",page==="marketplace");
   try { sessionStorage.setItem(MEMBER_PAGE_STORAGE_KEY, page); } catch (_) {}
   if (options.history !== false) {
     const nextHash = "#" + page;
@@ -4900,14 +4892,12 @@ function goBackMemberPage(){
 }
 document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
 function openMarketplaceSection(){
-  showPage("home");
-  window.setTimeout(()=>{
-    const section=document.querySelector("#page-home .marketplace-section");
-    if(section)section.scrollIntoView({behavior:"smooth",block:"start"});
-  },80);
+  showPage("marketplace");
+  loadMarketplace();
 }
 document.getElementById("marketplaceNavButton").addEventListener("click",openMarketplaceSection);
 document.getElementById("marketplaceMobileNavButton").addEventListener("click",openMarketplaceSection);
+document.getElementById("homeOpenMarketplace").addEventListener("click",openMarketplaceSection);
 document.getElementById("notificationButton").addEventListener("click",()=>showPage("notifications"));
 document.getElementById("topProfileButton").addEventListener("click",()=>showPage("profile"));
 document.getElementById("topProfileButton").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showPage("profile");}});
@@ -5254,7 +5244,7 @@ async function showUniversalListingDetails(item){
 }
 async function openUniversalSearchResult(item){
  if(item.table==="marketplace_ads"){
-  document.getElementById("marketplaceNavButton")?.click();
+  showPage("marketplace");
   await loadMarketplace();
   const card=Array.from(document.querySelectorAll("#marketplaceAdList .marketplace-ad-card")).find(node=>node.dataset.adId===String(item.id||""));
   if(card){card.hidden=false;highlightUniversalSearchTarget(card);}
