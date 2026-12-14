@@ -1640,10 +1640,11 @@ async function openPrivateConversation(conversationId){
   if(error){panel.innerHTML='<div class="chat-empty"><strong>Could not load messages</strong><p>Please refresh and try again.</p></div>';return;}
   if(privateChatState.activeConversationId!==conversationId)return;
   privateChatState.messages=(messages||[]).slice().reverse();
-  let html='<div class="chat-conversation-head"><strong>'+chatEscape(chatDisplayName(item))+'</strong><small>@'+chatEscape(item.other_username)+' · '+chatEscape(item.other_neighbourhood||"Neighbourhood not listed")+'</small>';
+  document.body.classList.add("private-chat-conversation-open");
+  let html='<div class="chat-conversation-head"><button type="button" class="private-chat-back" id="privateChatConversationBack" aria-label="Back to conversations">←</button><div class="private-chat-contact-title"><strong>'+chatEscape(chatDisplayName(item))+'</strong><small>@'+chatEscape(item.other_username)+' · '+chatEscape(item.other_neighbourhood||"Neighbourhood not listed")+'</small>';
   const presenceLabel=chatPresenceLabel(item);
   if(presenceLabel)html+='<small class="chat-presence-status'+(item.other_is_online?' online':'')+'">'+chatEscape(presenceLabel)+'</small>';
-  html+='</div>';
+  html+='</div></div>';
   if(item.conversation_status==="pending"&&!item.requested_by_me){
     html+='<div class="chat-request-actions"><button class="chat-accept" id="chatAcceptRequest">Accept request</button><button class="chat-reject" id="chatRejectRequest">Reject</button></div>';
   }else if(item.conversation_status==="pending"){
@@ -1667,6 +1668,8 @@ async function openPrivateConversation(conversationId){
   messagesBox.scrollTop=messagesBox.scrollHeight;
   if(item.conversation_status==="accepted")await subscribePrivateConversationMessages(conversationId);
   else if(privateChatState.messageChannel){await supabaseClient.removeChannel(privateChatState.messageChannel);privateChatState.messageChannel=null;}
+  const conversationBack=document.getElementById("privateChatConversationBack");
+  if(conversationBack)conversationBack.addEventListener("click",()=>{document.body.classList.remove("private-chat-conversation-open");panel.innerHTML='<div class="chat-empty"><div>💬</div><strong>Select a conversation</strong><p>Choose an accepted conversation or find a member to start a chat request.</p></div>';});
   const accept=document.getElementById("chatAcceptRequest");
   const reject=document.getElementById("chatRejectRequest");
   if(accept)accept.addEventListener("click",()=>respondToPrivateRequest(conversationId,true));
@@ -2245,8 +2248,8 @@ async function initPublicChat(userId,role){
  const gate=document.getElementById("publicChatAgeGate"),content=document.getElementById("publicChatGateContent"),ageStatus=await supabaseClient.rpc("public_chat_has_age_confirmation");publicChatState.ageConfirmed=!!ageStatus.data;gate.hidden=publicChatState.ageConfirmed;content.hidden=!publicChatState.ageConfirmed;
  document.getElementById("publicChatAgeYes").addEventListener("click",async()=>{const msg=document.getElementById("publicChatAgeMessage");msg.textContent="Checking your date of birth...";const {error}=await supabaseClient.rpc("public_chat_confirm_age");if(error){msg.textContent=error.message;return;}publicChatState.ageConfirmed=true;gate.hidden=true;content.hidden=false;await Promise.all([loadPublicChatRooms(),loadPublicChatAdmin()]);});
  document.getElementById("publicChatAgeNo").addEventListener("click",()=>{document.getElementById("publicChatAgeMessage").textContent="You cannot enter this adults-only public chat room.";});
- document.getElementById("publicChatTab").addEventListener("click",()=>{try{sessionStorage.setItem("myNeighbourSelectedChatTab","public");}catch(_){}document.getElementById("publicChatSection").hidden=false;document.getElementById("privateChatSection").hidden=true;document.getElementById("publicChatTab").classList.add("active");document.getElementById("privateChatTab").classList.remove("active");});
- document.getElementById("privateChatTab").addEventListener("click",()=>{try{sessionStorage.setItem("myNeighbourSelectedChatTab","private");}catch(_){}document.getElementById("publicChatSection").hidden=true;document.getElementById("privateChatSection").hidden=false;document.getElementById("privateChatTab").classList.add("active");document.getElementById("publicChatTab").classList.remove("active");loadPrivateChatOverview();});
+ document.getElementById("publicChatTab").addEventListener("click",()=>{try{sessionStorage.setItem("myNeighbourSelectedChatTab","public");}catch(_){}document.body.classList.remove("private-chat-conversation-open");document.getElementById("publicChatSection").hidden=false;document.getElementById("privateChatSection").hidden=true;document.getElementById("publicChatTab").classList.add("active");document.getElementById("privateChatTab").classList.remove("active");});
+ document.getElementById("privateChatTab").addEventListener("click",()=>{try{sessionStorage.setItem("myNeighbourSelectedChatTab","private");}catch(_){}document.body.classList.remove("private-chat-conversation-open");document.getElementById("publicChatSection").hidden=true;document.getElementById("privateChatSection").hidden=false;document.getElementById("privateChatTab").classList.add("active");document.getElementById("publicChatTab").classList.remove("active");loadPrivateChatOverview();});
  document.getElementById("refreshPublicChatAdmin").addEventListener("click",loadPublicChatAdmin);
  if(publicChatState.role==="owner"){document.getElementById("ownerCreatePublicRoom").addEventListener("click",async()=>{const name=document.getElementById("ownerPublicRoomName").value.trim(),description=document.getElementById("ownerPublicRoomDescription").value.trim(),msg=document.getElementById("ownerPublicRoomMessage");const {error}=await supabaseClient.rpc("public_chat_owner_create_room",{p_name:name,p_description:description});msg.textContent=error?error.message:"Public room created.";if(!error){document.getElementById("ownerPublicRoomName").value="";document.getElementById("ownerPublicRoomDescription").value="";await loadPublicChatRooms();}});}
  if(publicChatState.ageConfirmed)await Promise.all([loadPublicChatRooms(),loadPublicChatAdmin()]);
@@ -4736,6 +4739,7 @@ function showPage(page, options = {}){
   if (page !== "chat") lastNonChatPage = page;
   document.body.classList.toggle("member-section-open", page !== "home");
   document.body.classList.toggle("chat-page-open", page === "chat");
+  if(page!=="chat")document.body.classList.remove("private-chat-conversation-open");
   document.body.classList.toggle("profile-page-open", page === "profile");
   document.querySelectorAll(".page-panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+page));
   document.querySelectorAll("[data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===page));
