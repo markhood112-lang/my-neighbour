@@ -984,6 +984,25 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
  #page-profile #profileSignOutButton{width:100%;justify-content:center}
 }
 
+
+/* Community page visual refresh only; existing content and behavior stay unchanged. */
+#page-community{max-width:980px;margin:0 auto}
+#page-community>.section-head{position:relative;overflow:hidden;padding:22px 23px;margin:0 0 16px;border:1px solid #493033;border-radius:16px;background:linear-gradient(125deg,#2b171a,#171717 72%);color:#fff}
+#page-community>.section-head:after{content:"";position:absolute;width:170px;height:170px;right:-54px;top:-88px;border:24px solid rgba(215,25,32,.13);border-radius:50%;pointer-events:none}
+#page-community>.section-head h2{position:relative;z-index:1;color:#fff;font-size:22px;letter-spacing:-.4px}
+#page-community>.section-head p{position:relative;z-index:1;color:#c5babb;font-size:12px;line-height:1.6;max-width:480px}
+#page-community>.empty-panel{position:relative;overflow:hidden;min-height:270px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px 24px;border:1px solid #383838;border-radius:16px;background:radial-gradient(circle at 50% 0%,rgba(215,25,32,.10),transparent 48%),linear-gradient(145deg,#202020,#141414);color:#aaa;box-shadow:0 12px 32px rgba(0,0,0,.16)}
+#page-community>.empty-panel .empty-icon{width:62px;height:62px;display:grid;place-items:center;margin-bottom:8px;border:1px solid #563034;border-radius:19px;background:#2b1b1d;font-size:29px}
+#page-community>.empty-panel h3{margin:10px 0 7px;color:#fff;font-size:17px;letter-spacing:-.2px}
+#page-community>.empty-panel p{max-width:440px;color:#aaa;font-size:12px;line-height:1.7}
+@media(max-width:560px){
+ #page-community>.section-head{padding:18px 16px;border-radius:13px}
+ #page-community>.section-head h2{font-size:20px}
+ #page-community>.empty-panel{min-height:235px;padding:28px 18px;border-radius:13px}
+ #page-community>.empty-panel h3{font-size:15px}
+ #page-community>.empty-panel p{font-size:11px}
+}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="device-security.js"></script>
