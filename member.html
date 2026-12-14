@@ -188,7 +188,6 @@ body{background:#080808;color:#f2f2f2}
 
 
 /* Private chat interface */
-.chat-wallet{background:#211315;border:1px solid #633035;border-radius:20px;padding:8px 12px;font-size:12px;color:#ffdfe0;white-space:nowrap}
 .chat-layout{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:14px;min-height:520px}
 .chat-contacts,.chat-window{background:#141414;border:1px solid #303030;border-radius:13px;min-width:0;overflow:hidden}
 .chat-search-box{padding:14px;border-bottom:1px solid #303030}
@@ -873,44 +872,6 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
 #page-chat .coin-history-row{border-color:#3d372c;color:#eee;font-size:11px;line-height:1.65}
 #page-chat .coin-history-row small{color:#b7ad9d}
 
- /* Buy Coins panel presentation only */
- #page-chat #coinBuyPanel{position:relative;overflow:hidden;margin:0 0 16px;padding:18px;border:1px solid #583034;border-radius:16px;background:radial-gradient(circle at 100% 0,rgba(215,25,32,.13),transparent 34%),linear-gradient(145deg,#211719,#171719 68%);box-shadow:0 10px 28px rgba(0,0,0,.18)}
- #page-chat #coinBuyPanel:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#d71920}
- #page-chat #coinBuyPanel .coin-buy-head{align-items:center;padding-bottom:12px;border-bottom:1px solid #38282a}
- #page-chat #coinBuyPanel .coin-buy-head strong{display:block;color:#fff;font-size:16px;letter-spacing:-.2px}
- #page-chat #coinBuyPanel .coin-buy-head p{max-width:470px;margin:6px 0 0;color:#bdb2b3;font-size:11px;line-height:1.6}
- #page-chat #coinBuyPanel .coin-buy-head button{flex:0 0 32px;width:32px;height:32px;border:1px solid #563438;border-radius:10px;background:#2b1b1e;color:#fff;font-size:21px;line-height:1}
- #page-chat #coinBuyPanel .coin-buy-head button:hover{background:#452126;border-color:#a33a42}
- #page-chat #coinBuyPanel .coin-package-grid{grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:14px 0}
- #page-chat #coinBuyPanel .coin-package{min-height:76px;padding:13px;border:1px solid #3d3435;border-radius:12px;background:linear-gradient(145deg,#242124,#1a191b);transition:border-color .16s,background .16s,transform .16s}
- #page-chat #coinBuyPanel .coin-package:hover{border-color:#8c3a40;transform:translateY(-1px)}
- #page-chat #coinBuyPanel .coin-package.selected{border-color:#e12b34;background:linear-gradient(145deg,#351b1f,#251719);box-shadow:0 0 0 2px rgba(215,25,32,.15)}
- #page-chat #coinBuyPanel .coin-package strong{color:#fff;font-size:13px;line-height:1.4}
- #page-chat #coinBuyPanel .coin-package small{color:#c5babb;font-size:10px;line-height:1.5}
- #page-chat #coinBuyPanel .coin-bank-details{margin:12px 0 14px;padding:14px;border:1px solid #453033;border-radius:12px;background:#111012;color:#e9dfe0;font-size:11px;line-height:1.8;overflow-wrap:anywhere}
- #page-chat #coinBuyPanel .coin-field-label{margin:12px 0 6px;color:#f1e9e9;font-size:11px}
- #page-chat #coinBuyPanel .coin-reference-input{min-height:42px;border:1px solid #494044;border-radius:10px;background:#111012;color:#fff;padding:11px 12px;font-size:12px;transition:border-color .15s,box-shadow .15s}
- #page-chat #coinBuyPanel .coin-reference-input::placeholder{color:#82797a}
- #page-chat #coinBuyPanel .coin-reference-input:focus{outline:none;border-color:#d71920;box-shadow:0 0 0 3px rgba(215,25,32,.14)}
- #page-chat #coinBuyPanel #submitCoinPurchase{min-height:42px;margin-top:14px;padding:11px 17px;border:1px solid #d71920;border-radius:10px;background:#d71920;color:#fff;font-size:11px;font-weight:800;transition:background .15s,border-color .15s}
- #page-chat #coinBuyPanel #submitCoinPurchase:not(:disabled):hover{background:#b9141b;border-color:#b9141b}
- #page-chat #coinBuyPanel #submitCoinPurchase:disabled{opacity:.45;cursor:not-allowed}
- #page-chat #coinBuyPanel #coinPurchaseMessage{min-height:16px;margin:9px 0 0;color:#c8bfc0;font-size:10px;line-height:1.5}
- #page-chat #coinBuyPanel .coin-history{margin-top:18px;padding-top:15px;border-top:1px solid #3a2c2e}
- #page-chat #coinBuyPanel .coin-history>strong{color:#fff;font-size:13px}
- #page-chat #coinBuyPanel .coin-history-row{padding:12px 2px;border-bottom:1px solid #30282a;color:#eee;font-size:11px;line-height:1.65}
- #page-chat #coinBuyPanel .coin-history-row small{margin-top:3px;color:#aaa;font-size:10px}
- #page-chat #coinBuyPanel .coin-history-row button{border:1px solid #594044;border-radius:8px;background:#271b1d;color:#fff;padding:7px 10px;font-size:10px}
- #page-chat #coinBuyPanel .coin-history-row button:hover{border-color:#a33a42;background:#351d21}
- #page-chat #coinBuyPanel button:focus-visible{outline:2px solid #f06b70;outline-offset:3px}
- @media(max-width:560px){
-  #page-chat #coinBuyPanel{padding:15px;border-radius:14px}
-  #page-chat #coinBuyPanel .coin-package-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  #page-chat #coinBuyPanel .coin-package{min-height:72px;padding:11px}
-  #page-chat #coinBuyPanel .coin-bank-details{padding:11px;font-size:10px}
-  #page-chat #coinBuyPanel #submitCoinPurchase{width:100%}
- }
-
  #page-chat .public-chat-age-gate{border:1px solid #6e3037;border-radius:15px;background:#211417;padding:17px}
 #page-chat .public-chat-age-gate strong{color:#fff;font-size:14px}
 #page-chat .public-chat-age-gate p{color:#c9c0c2;font-size:11px;line-height:1.55}
@@ -1453,19 +1414,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
 <div id="ownerPublicRoomControls" hidden><h3>Owner: create a public room</h3><div class="public-chat-admin-form"><input id="ownerPublicRoomName" maxlength="60" placeholder="Room name"><input id="ownerPublicRoomDescription" maxlength="500" placeholder="Room description"><button type="button" class="chat-action-button" id="ownerCreatePublicRoom">Create room</button></div><p id="ownerPublicRoomMessage" role="status"></p><h3>Room requests awaiting review</h3><div id="publicChatRoomRequests"><p class="chat-muted">Loading requests...</p></div></div>
 <h3>Member reports</h3><div id="publicChatReports"><p class="chat-muted">Loading reports...</p></div><h3>Suspension appeals</h3><div id="publicChatAppeals"><p class="chat-muted">Loading appeals...</p></div></section>
 </div></div><div id="privateChatSection" hidden>
-  <div class="section-head"><div><h2>Private Chat</h2><p>Message other active MY Neighbour members after they accept your request.</p></div><div style="display:flex;gap:8px;align-items:center"><div class="chat-wallet">🪙 <strong id="chatCoinBalance">0</strong> coins</div><button class="chat-action-button" id="openBuyCoins" type="button">Buy Coins</button></div></div>
-  <div class="coin-buy-panel" id="coinBuyPanel" hidden>
-    <div class="coin-buy-head"><div><strong>Buy Coins</strong><p>Pay by bank transfer only. Coins are added after an administrator confirms your payment.</p></div><button type="button" id="closeBuyCoins" aria-label="Close">×</button></div>
-    <div id="coinPackageChoices" class="coin-package-grid"><p class="chat-muted">Loading available packages...</p></div>
-    <div id="coinBankDetails" class="coin-bank-details">Select a package to view the dedicated bank account.</div>
-    <label class="coin-field-label" for="coinPaymentReference">Bank transfer payment reference</label>
-    <input id="coinPaymentReference" class="coin-reference-input" type="text" maxlength="120" placeholder="Enter your transfer reference">
-    <label class="coin-field-label" for="coinMemberNote">Additional note (optional)</label>
-    <input id="coinMemberNote" class="coin-reference-input" type="text" maxlength="300" placeholder="Optional payment information">
-    <button type="button" class="chat-action-button" id="submitCoinPurchase" disabled>Submit payment reference</button>
-    <p id="coinPurchaseMessage" class="chat-muted" role="status"></p>
-    <div class="coin-history"><strong>My coin purchases</strong><div id="coinPurchaseHistory"><p class="chat-muted">Loading purchase history...</p></div></div>
-  </div>
+  <div class="section-head"><div><h2>Private Chat</h2><p>Message other active MY Neighbour members after they accept your request.</p></div></div>
 
   <div class="chat-layout">
     <div class="chat-contacts">
@@ -1551,12 +1500,9 @@ const SUPABASE_KEY = "sb_publishable_HCdGDhutLB4HSVr-lZ_cQw_iqA3daAj";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 
-let privateChatState={userId:null,activeConversationId:null,conversations:[],messages:[],balance:0,lastSeenTouchedAt:0,presenceTimer:null,settings:{coins_per_unit_block:15,units_per_block:30,emoji_units:2,sticker_units:3}};
+let privateChatState={userId:null,activeConversationId:null,conversations:[],messages:[],lastSeenTouchedAt:0,presenceTimer:null};
 function chatEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function chatDisplayName(person){return person.other_profile_locked?("@"+person.other_username):(person.other_full_name||("@"+person.other_username));}
-function chatEstimate(){
-  return privateChatState.messages.some(message=>message.sender_id===privateChatState.userId)?3:0;
-}
 function chatStatusLabel(item){
   if(item.conversation_status==="accepted")return "Accepted";
   if(item.conversation_status==="pending")return item.requested_by_me?"Request sent · Waiting":"New request · Your response needed";
@@ -1669,7 +1615,7 @@ async function openPrivateConversation(conversationId){
   }
   html+='<div class="chat-messages" id="privateChatMessages"></div>';
   if(item.conversation_status==="accepted"){
-    html+='<div class="chat-compose"><input id="privateChatMessageInput" type="text" maxlength="4000" placeholder="Write a message..." autocomplete="off"><button id="privateChatSendButton" type="button">Send</button></div><div class="chat-cost-note" id="privateChatCostNote"></div>';
+    html+='<div class="chat-compose"><input id="privateChatMessageInput" type="text" maxlength="4000" placeholder="Write a message..." autocomplete="off"><button id="privateChatSendButton" type="button">Send</button></div>';
   }
   panel.innerHTML=html;
   const messagesBox=document.getElementById("privateChatMessages");
@@ -1688,15 +1634,9 @@ async function openPrivateConversation(conversationId){
   const input=document.getElementById("privateChatMessageInput");
   const send=document.getElementById("privateChatSendButton");
   if(input&&send){
-    const updateCost=()=>{
-      const note=document.getElementById("privateChatCostNote");
-      const free=!privateChatState.messages.some(message=>message.sender_id===privateChatState.userId);
-      const cost=chatEstimate(input.value);
-      note.textContent=free?"Your first message in this conversation is free. After that, each of your messages costs 3 coins.":"";
-      send.disabled=!input.value.trim()||(!free&&privateChatState.balance<cost);
-    };
-    input.addEventListener("input",updateCost);
-    updateCost();
+    const updateSendState=()=>{send.disabled=!input.value.trim()||send.dataset.sending==="1";};
+    input.addEventListener("input",updateSendState);
+    updateSendState();
     send.addEventListener("click",()=>sendPrivateChatMessage(conversationId));
     input.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();sendPrivateChatMessage(conversationId);}});
   }
@@ -1714,9 +1654,6 @@ async function sendPrivateChatMessage(conversationId){
   const button=document.getElementById("privateChatSendButton");
   const body=input&&input.value.trim();
   if(!body||!button||button.dataset.sending==="1")return;
-  const free=!privateChatState.messages.some(message=>message.sender_id===privateChatState.userId);
-  const estimated=chatEstimate(body);
-  if(!free&&privateChatState.balance<estimated){alert("You do not have enough coins. Please add coins to continue.");return;}
   const messagesBox=document.getElementById("privateChatMessages");
   if(!messagesBox)return;
   button.dataset.sending="1";
@@ -1736,89 +1673,16 @@ async function sendPrivateChatMessage(conversationId){
   if(error){
     bubble.remove();
     if(!input.value)input.value=body;
-    input.dispatchEvent(new Event("input"));
     button.dataset.sending="";
+    button.disabled=!input.value.trim();
     alert(error.message||"Message could not be sent.");
     return;
   }
-  const savedMessage=data&&data[0]?data[0]:null;
-  const charged=savedMessage&&typeof savedMessage.coins_charged!=="undefined"?Number(savedMessage.coins_charged):estimated;
-  const wasFree=savedMessage&&typeof savedMessage.free_message!=="undefined"?Boolean(savedMessage.free_message):free;
-  privateChatState.messages.push({sender_id:privateChatState.userId,body,is_free_message:wasFree,coin_cost:charged,created_at:new Date().toISOString()});
-  meta.textContent=(wasFree?"Free message":(charged+" coins"))+" · Sent";
-  if(data&&data[0]&&typeof data[0].wallet_balance!=="undefined"){
-    privateChatState.balance=Number(data[0].wallet_balance)||0;
-    const balance=document.getElementById("chatCoinBalance");
-    if(balance)balance.textContent=privateChatState.balance;
-  }
+  privateChatState.messages.push({sender_id:privateChatState.userId,body,is_free_message:true,coin_cost:0,created_at:new Date().toISOString()});
+  meta.textContent="Sent · "+new Date().toLocaleTimeString();
   button.dataset.sending="";
-  input.dispatchEvent(new Event("input"));
+  button.disabled=!input.value.trim();
 }
-
-let selectedCoinPackage=null;
-async function loadCoinPurchasePanel(){
-  const [packagesResult,bankResult]=await Promise.all([
-    supabaseClient.from("coin_packages").select("id,package_name,coin_quantity,price_ngn").eq("is_active",true).order("price_ngn"),
-    supabaseClient.from("coin_bank_account").select("bank_name,account_name,account_number").eq("singleton",true).maybeSingle()
-  ]);
-  const choices=document.getElementById("coinPackageChoices");
-  choices.replaceChildren();selectedCoinPackage=null;
-  if(packagesResult.error){choices.textContent="Could not load coin packages.";return;}
-  if(!packagesResult.data||!packagesResult.data.length){choices.textContent="Coin packages are not available yet. Please check again later.";}
-  else packagesResult.data.forEach(pkg=>{
-    const button=document.createElement("button");button.type="button";button.className="coin-package";
-    button.innerHTML="<strong>"+chatEscape(pkg.package_name)+"</strong><small>"+Number(pkg.coin_quantity).toLocaleString()+" coins</small><small>₦"+Number(pkg.price_ngn).toLocaleString("en-NG")+"</small>";
-    button.addEventListener("click",()=>{
-      selectedCoinPackage=pkg;
-      choices.querySelectorAll(".coin-package").forEach(el=>el.classList.remove("selected"));button.classList.add("selected");
-      const bank=document.getElementById("coinBankDetails");
-      if(bankResult.error||!bankResult.data){bank.textContent="Bank transfer details are not available yet. Please contact support.";return;}
-      bank.innerHTML="<strong>Transfer to this dedicated MY Neighbour account</strong><br>Bank: "+chatEscape(bankResult.data.bank_name)+"<br>Account name: "+chatEscape(bankResult.data.account_name)+"<br>Account number: "+chatEscape(bankResult.data.account_number)+"<br>Amount: ₦"+Number(pkg.price_ngn).toLocaleString("en-NG")+"<br>Package: "+chatEscape(pkg.package_name)+" · "+Number(pkg.coin_quantity).toLocaleString()+" coins";
-      document.getElementById("submitCoinPurchase").disabled=false;
-    });
-    choices.append(button);
-  });
-  if(bankResult.error||!bankResult.data)document.getElementById("coinBankDetails").textContent="The Owner has not added the bank transfer account yet.";
-  else document.getElementById("coinBankDetails").textContent="Choose a package to view the bank transfer details.";
-  await loadCoinPurchaseHistory();
-}
-async function loadCoinPurchaseHistory(){
-  const host=document.getElementById("coinPurchaseHistory");
-  const {data,error}=await supabaseClient.rpc("get_my_coin_purchase_history");
-  if(error){host.textContent="Purchase history could not be loaded.";return;}
-  if(!data||!data.length){host.textContent="You have not submitted any coin purchases yet.";return;}
-  host.replaceChildren();
-  data.forEach(p=>{
-    const row=document.createElement("div");row.className="coin-history-row";
-    const state=p.status==="approved"?"Approved · coins credited":p.status==="rejected"?"Rejected":"Pending administrator verification";
-    row.innerHTML="<strong>"+chatEscape(p.package_name)+"</strong> · "+Number(p.coin_quantity).toLocaleString()+" coins · ₦"+Number(p.price_ngn).toLocaleString("en-NG")+"<small>"+chatEscape(state)+" · Reference: "+chatEscape(p.payment_reference)+"</small>"+(p.review_note?"<small>Review note: "+chatEscape(p.review_note)+"</small>":"");
-    if(p.receipt_number){const receipt=document.createElement("button");receipt.type="button";receipt.textContent="View receipt";receipt.addEventListener("click",()=>showCoinReceipt(p));row.append(receipt);}
-    host.append(row);
-  });
-}
-function showCoinReceipt(p){
-  const w=window.open("","_blank","width=650,height=700");
-  if(!w){alert("Please allow pop-ups to view your receipt.");return;}
-  w.document.write("<!doctype html><html><head><title>MY Neighbour Coin Receipt</title><style>body{font:15px Arial;padding:35px;color:#111}h1{color:#d71920}table{width:100%;border-collapse:collapse;margin-top:25px}td{padding:12px;border-bottom:1px solid #ddd}.muted{color:#555}button{padding:10px 16px;margin-top:25px}\n</style></head><body><h1>MY Neighbour</h1><h2>Coin Purchase Receipt</h2><p class='muted'>Receipt number: "+chatEscape(p.receipt_number)+"</p><table><tr><td>Package</td><td>"+chatEscape(p.package_name)+"</td></tr><tr><td>Coins credited</td><td>"+Number(p.coin_quantity).toLocaleString()+"</td></tr><tr><td>Amount paid</td><td>₦"+Number(p.price_ngn).toLocaleString("en-NG")+"</td></tr><tr><td>Payment reference</td><td>"+chatEscape(p.payment_reference)+"</td></tr><tr><td>Approved</td><td>"+chatEscape(p.reviewed_at?new Date(p.reviewed_at).toLocaleString():"")+"</td></tr></table><p class='muted'>Payment verified and coins credited to your MY Neighbour wallet.</p><button onclick='window.print()'>Print / Save as PDF</button></body></html>");
-  w.document.close();
-}
-async function submitCoinPurchase(){
-  const message=document.getElementById("coinPurchaseMessage");
-  const reference=document.getElementById("coinPaymentReference").value.trim();
-  const note=document.getElementById("coinMemberNote").value.trim();
-  const button=document.getElementById("submitCoinPurchase");
-  if(!selectedCoinPackage){message.textContent="Choose a coin package first.";return;}
-  if(reference.length<4){message.textContent="Enter your bank transfer payment reference.";return;}
-  button.disabled=true;button.textContent="Submitting...";
-  const {error}=await supabaseClient.rpc("submit_coin_purchase",{p_package_id:selectedCoinPackage.id,p_payment_reference:reference,p_member_note:note||null});
-  if(error){message.textContent=error.message||"Your payment reference could not be submitted.";button.disabled=false;button.textContent="Submit payment reference";return;}
-  message.textContent="Your payment reference has been submitted. Coins will be added only after an administrator confirms your transfer.";
-  document.getElementById("coinPaymentReference").value="";document.getElementById("coinMemberNote").value="";
-  button.textContent="Submit payment reference";
-  await loadCoinPurchaseHistory();
-}
-
-
 
 let marketplaceRole="member",marketplaceInitialized=false,marketplaceSelectedSellerId="";
 function mpNode(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el;}
@@ -2201,9 +2065,7 @@ async function reviewCoinPurchase(id,approve){
   const {data,error}=await supabaseClient.rpc("admin_review_coin_purchase",{p_purchase_id:id,p_approve:approve,p_review_note:note.trim()});
   if(error){alert(error.message||"Could not review payment.");return;}
   alert(approve?"Payment approved. "+Number(data[0].credited_coins).toLocaleString()+" coins credited.":"Payment rejected.");
-  await loadCoinAdminData();await loadCoinPurchaseHistory();
-  const wallet=await supabaseClient.from("member_coin_wallets").select("balance").eq("user_id",privateChatState.userId).maybeSingle();
-  if(wallet.data){privateChatState.balance=Number(wallet.data.balance)||0;document.getElementById("chatCoinBalance").textContent=privateChatState.balance;}
+  await loadCoinAdminData();
 }
 
 
@@ -2351,13 +2213,7 @@ async function initPublicChat(userId,role){
 
 async function initPrivateChat(userId){
   privateChatState.userId=userId;
-  const [walletResult,settingsResult]=await Promise.all([
-    supabaseClient.from("member_coin_wallets").select("balance").eq("user_id",userId).maybeSingle(),
-    supabaseClient.from("private_chat_coin_settings").select("coins_per_unit_block,units_per_block,emoji_units,sticker_units").eq("id",true).maybeSingle()
-  ]);
-  if(walletResult.data)privateChatState.balance=Number(walletResult.data.balance)||0;
-  if(settingsResult.data)privateChatState.settings=settingsResult.data;
-  document.getElementById("chatCoinBalance").textContent=privateChatState.balance;
+
   document.getElementById("chatSearchButton").addEventListener("click",searchPrivateChatMembers);
   document.getElementById("chatMemberSearch").addEventListener("keydown",event=>{if(event.key==="Enter")searchPrivateChatMembers();});
   document.getElementById("chatRefreshButton").addEventListener("click",async()=>{
