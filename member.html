@@ -1447,6 +1447,7 @@ async function submitCoinPurchase(){
 let marketplaceRole="member",marketplaceInitialized=false;
 function mpNode(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el;}
 function mpCategory(value){return ({product:"Product",service:"Service",job:"Job",property:"Property"})[value]||value;}
+function applyMarketplaceFilters(){const typeFilter=document.getElementById("marketplaceTypeFilter"),areaFilter=document.getElementById("marketplaceAreaFilter");const selectedType=typeFilter?typeFilter.value:"all";const selectedArea=areaFilter?areaFilter.value:"all";const ownArea=String(homeFeedOwnProfile&&homeFeedOwnProfile.neighbourhood||"").trim().toLowerCase();const message=document.getElementById("marketplaceFilterMessage");if(message)message.textContent=selectedArea==="nearby"&&!ownArea?"Add your neighbourhood to your profile to filter sellers by your area.":"";document.querySelectorAll("#marketplaceAdList .marketplace-ad-card").forEach(card=>{const typeMatches=selectedType==="all"||card.dataset.category===selectedType;const areaMatches=selectedArea==="all"||(!!ownArea&&card.dataset.neighbourhood===ownArea);card.hidden=!(typeMatches&&areaMatches);});}
 async function loadMarketplace(){
  const adsHost=document.getElementById("marketplaceAdList"),sellersHost=document.getElementById("marketplaceSellerRow"),myAdsHost=document.getElementById("marketplaceMyAds"),myEnquiriesHost=document.getElementById("marketplaceMyEnquiries");
  const [adsR,myAdsR,enquiriesR]=await Promise.all([supabaseClient.rpc("get_marketplace_ads"),supabaseClient.rpc("get_my_marketplace_ads"),supabaseClient.rpc("get_my_marketplace_enquiries")]);
@@ -1475,6 +1476,7 @@ async function loadMarketplace(){
  else if(!enquiriesR.data||!enquiriesR.data.length)myEnquiriesHost.textContent="No enquiries have been sent by you or forwarded to you yet.";
  else{const stack=mpNode("div","marketplace-list-stack");enquiriesR.data.forEach(item=>{const row=mpNode("div","marketplace-list-row");row.append(mpNode("strong","",item.ad_title),mpNode("small","","Other member: "+item.other_member_name+" · @"+item.other_username),mpNode("p","",item.message),mpNode("span","marketplace-status",item.status==="pending"?"Waiting for Admin Support review":item.status==="forwarded"?"Forwarded to seller":"Closed"));if(item.admin_note)row.append(mpNode("small","","Admin Support note: "+item.admin_note));stack.append(row);});myEnquiriesHost.append(stack);}
  if(marketplaceRole==="owner"||marketplaceRole==="admin")await loadMarketplaceAdmin();
+ applyMarketplaceFilters();
 }
 async function loadMarketplaceAdmin(){
  const adsHost=document.getElementById("marketplacePendingAds"),enquiriesHost=document.getElementById("marketplacePendingEnquiries");
@@ -1491,7 +1493,6 @@ async function initMarketplace(role,profileLoadStatus){
  document.getElementById("closeMarketplaceForm").addEventListener("click",()=>{document.getElementById("marketplaceFormPanel").hidden=true;});
  const typeFilter=document.getElementById("marketplaceTypeFilter");
  const areaFilter=document.getElementById("marketplaceAreaFilter");
- const applyMarketplaceFilters=()=>{const selectedType=typeFilter?typeFilter.value:"all";const selectedArea=areaFilter?areaFilter.value:"all";const ownArea=String(homeFeedOwnProfile&&homeFeedOwnProfile.neighbourhood||"").trim().toLowerCase();const message=document.getElementById("marketplaceFilterMessage");if(message)message.textContent=selectedArea==="nearby"&&!ownArea?"Add your neighbourhood to your profile to filter sellers by your area.":"";document.querySelectorAll("#marketplaceAdList .marketplace-ad-card").forEach(card=>{const typeMatches=selectedType==="all"||card.dataset.category===selectedType;const areaMatches=selectedArea==="all"||(!!ownArea&&card.dataset.neighbourhood===ownArea);card.hidden=!(typeMatches&&areaMatches);});};
  if(typeFilter)typeFilter.addEventListener("change",applyMarketplaceFilters);
  if(areaFilter)areaFilter.addEventListener("change",applyMarketplaceFilters);
  await loadMarketplace();
