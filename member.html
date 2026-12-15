@@ -966,7 +966,53 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
  #page-community>.empty-panel p{font-size:11px}
 }
 
-</style>
+
+/* Dedicated Inbox: private conversations live here; public rooms remain on Chat. */
+#page-inbox{min-width:0}
+#page-inbox>.inbox-page-heading{display:flex;align-items:center;gap:12px;margin:0 0 15px;padding:0 0 12px;border-bottom:1px solid #29292f}
+#page-inbox>.inbox-page-heading h2{margin:0;color:#fff;font-size:20px}
+#page-inbox>.inbox-page-heading p{margin:4px 0 0;color:#a4a4ad;font-size:11px}
+#page-inbox .chat-page-close{width:37px;height:37px;flex:0 0 37px;border:1px solid #36363d;border-radius:12px;background:#1a1a1f;color:#fff;font-size:19px}
+#page-inbox #privateChatSection{display:block;min-width:0}
+#page-inbox .chat-layout{display:grid;grid-template-columns:minmax(230px,310px) minmax(0,1fr);gap:12px;min-height:510px}
+#page-inbox .chat-contacts,#page-inbox .chat-window{min-width:0;overflow:hidden;border:1px solid #303036;border-radius:16px;background:#151519}
+#page-inbox .chat-contacts{padding:12px}
+#page-inbox .chat-list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 1px 9px;color:#f3f3f5;font-size:12px}
+#page-inbox .chat-list-head button{width:29px;height:29px;border:1px solid #3a3a42;border-radius:9px;background:#202025;color:#eee}
+#page-inbox #privateConversationList{display:grid;gap:7px}
+#page-inbox .chat-window{display:flex;flex-direction:column;min-height:510px}
+#page-inbox .chat-empty{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;padding:25px;text-align:center;color:#aaa}
+#page-inbox .chat-empty>div{display:grid;place-items:center;width:62px;height:62px;margin-bottom:13px;border:1px solid #593036;border-radius:20px;background:#281518;font-size:28px}
+#page-inbox .chat-empty strong{color:#f5f5f5;font-size:14px}
+#page-inbox .chat-empty p{max-width:260px;color:#a1a1aa;font-size:11px;line-height:1.55}
+#page-inbox .chat-messages{gap:10px;padding:16px;background-color:#111116;background-image:radial-gradient(rgba(255,255,255,.025) .8px,transparent .8px);background-size:18px 18px}
+#page-inbox .chat-bubble{max-width:min(82%,520px);padding:10px 12px;border:1px solid #35353d;border-radius:14px 14px 14px 4px;background:#24242a;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+#page-inbox .chat-bubble.mine{border-color:#633037;border-radius:14px 14px 4px 14px;background:#35191d}
+#page-inbox .chat-bubble p{color:#f0f0f2;font-size:12px;line-height:1.55}
+#page-inbox .chat-bubble small{color:#aaa;font-size:9px}
+#page-inbox .chat-compose{gap:8px;padding:11px;border-top:1px solid #303036;background:#19191e}
+#page-inbox .chat-compose input{height:43px;border:1px solid #3a3a42;border-radius:22px;background:#25252b;color:#fff;padding:0 15px;font-size:12px}
+#page-inbox .chat-compose input::placeholder{color:#9999a2}
+#page-inbox .chat-compose button{min-width:66px;border-radius:22px;background:#d71920;padding:10px 15px;font-size:11px}
+#page-inbox .chat-cost-note{padding:0 13px 10px;background:#19191e;color:#aaa;font-size:10px;line-height:1.45}
+body.inbox-page-open .mobile-nav,body.inbox-page-open .topbar{display:none!important}
+@media(max-width:700px){
+ #page-inbox .chat-layout{grid-template-columns:1fr;gap:9px;min-height:0}
+ #page-inbox .chat-contacts{max-height:340px;overflow:auto}
+ #page-inbox .chat-window{min-height:440px}
+ #page-inbox .chat-messages{min-height:250px;max-height:390px}
+ #page-inbox .chat-bubble{max-width:88%}
+}
+@media(max-width:560px){
+ #page-inbox.active{position:fixed;inset:0;width:100vw;height:100dvh;z-index:30;display:flex;flex-direction:column;gap:0;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden;background:#080808}
+ #page-inbox>.inbox-page-heading{flex:0 0 auto;margin:0;padding:10px 12px;border-bottom:1px solid #29292f;background:#101014}
+ #page-inbox #privateChatSection{display:flex;flex:1 1 auto;min-height:0;overflow:hidden;padding:0 10px}
+ #page-inbox .chat-layout{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;gap:8px;overflow:hidden}
+ #page-inbox .chat-contacts{flex:0 0 auto;max-height:34%;overflow:auto}
+ #page-inbox .chat-window{flex:1 1 auto;min-height:0}
+ #page-inbox .chat-messages{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto}
+}
+
 <link rel="stylesheet" href="nextdoor-community.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="device-security.js"></script>
@@ -978,7 +1024,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
   <div class="top-actions">
     <div class="user-chip" id="topProfileButton" role="button" tabindex="0" aria-label="Open profile"><div class="avatar" id="topAvatar">M</div><span id="topName">Member</span></div>
     <button class="icon-btn" id="notificationButton" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="notificationUnreadBadge" hidden></span></button>
-    <button class="icon-btn" id="headerChatButton" aria-label="Open chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><circle cx="9" cy="10" r=".8" fill="currentColor"/><circle cx="12" cy="10" r=".8" fill="currentColor"/><circle cx="15" cy="10" r=".8" fill="currentColor"/></svg></button>
+    <button class="icon-btn" id="headerInboxButton" aria-label="Open Inbox" title="Inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16l1 11h-5l-2 3h-4l-2-3H3L4 4z"/><path d="M3 15h5l2 3h4l2-3h5"/></svg></button>
   </div>
 </header>
 <div class="layout">
@@ -1405,8 +1451,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
 
 </section>
     <section class="page-panel" id="page-chat">
-<div class="section-head"><button type="button" id="closeChatPage" class="chat-page-close" aria-label="Go back">←</button><div></div><div class="chat-screen-title">Chat room</div><div class="public-chat-online" id="publicChatOnlineCount">● Online <strong>87</strong></div></div>
-<div class="chat-mode-tabs"><button type="button" class="active" id="publicChatTab">Public Rooms</button><button type="button" id="privateChatTab">Private Chat</button></div>
+<div class="section-head"><button type="button" id="closeChatPage" class="chat-page-close" aria-label="Go back">←</button><div></div><div class="chat-screen-title">Public Chat</div><div class="public-chat-online" id="publicChatOnlineCount">● Online <strong>87</strong></div></div>
 <div id="publicChatSection"><div id="publicChatAgeGate" class="public-chat-age-gate" hidden><strong>Adults-only public chat</strong><p>Are you 18 years or older? Your saved date of birth will also be checked before you can enter.</p><div><button type="button" id="publicChatAgeYes">Yes, I am 18 or older</button><button type="button" id="publicChatAgeNo">No, I am under 18</button></div><p id="publicChatAgeMessage" role="status"></p></div><div id="publicChatGateContent">
 <div class="public-chat-layout">
 
@@ -1415,16 +1460,21 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
 <section class="public-chat-admin-tools" id="publicChatAdminTools" hidden><div class="public-chat-panel-head"><strong>Public Chat Administration</strong><button type="button" id="refreshPublicChatAdmin">Refresh</button></div>
 <div id="ownerPublicRoomControls" hidden><h3>Owner: create a public room</h3><div class="public-chat-admin-form"><input id="ownerPublicRoomName" maxlength="60" placeholder="Room name"><input id="ownerPublicRoomDescription" maxlength="500" placeholder="Room description"><button type="button" class="chat-action-button" id="ownerCreatePublicRoom">Create room</button></div><p id="ownerPublicRoomMessage" role="status"></p><h3>Room requests awaiting review</h3><div id="publicChatRoomRequests"><p class="chat-muted">Loading requests...</p></div></div>
 <h3>Member reports</h3><div id="publicChatReports"><p class="chat-muted">Loading reports...</p></div><h3>Suspension appeals</h3><div id="publicChatAppeals"><p class="chat-muted">Loading appeals...</p></div></section>
-</div></div><div id="privateChatSection" hidden>
-  <div class="chat-layout">
-    <div class="chat-contacts">
-      <div class="chat-list-head"><strong>Your conversations</strong><button id="chatRefreshButton" type="button" aria-label="Refresh conversations">↻</button></div>
-      <div id="privateConversationList"><p class="chat-muted">Loading conversations...</p></div>
+</div></div></section>
+<section class="page-panel" id="page-inbox">
+  <div class="section-head inbox-page-heading"><button type="button" id="closeInboxPage" class="chat-page-close" aria-label="Go back">←</button><div><h2>Inbox</h2><p>Your private conversations and message requests.</p></div></div>
+  <div id="privateChatSection">
+    <div class="chat-layout">
+      <div class="chat-contacts">
+        <div class="chat-list-head"><strong>Your conversations</strong><button id="chatRefreshButton" type="button" aria-label="Refresh conversations">↻</button></div>
+        <div id="privateConversationList"><p class="chat-muted">Loading conversations...</p></div>
+      </div>
+      <div class="chat-window" id="privateChatWindow">
+        <div class="chat-empty"><div>💬</div><strong>Select a conversation</strong><p>Choose an accepted conversation or open a message request.</p></div>
+      </div>
     </div>
-    <div class="chat-window" id="privateChatWindow">
-      <div class="chat-empty"><div>💬</div><strong>Select a conversation</strong><p>Choose an accepted conversation or find a member to start a chat request.</p></div>
-    </div>
-  </div></div></section>
+  </div>
+</section>
 <section class="page-panel" id="page-coin-admin">
       <div class="section-head"><div><h2>Coin Administration</h2><p>Restricted to the Owner and authorized Administrators.</p></div></div>
   <section class="coin-admin-panel" id="coinAdminPanel" hidden>
@@ -2247,8 +2297,6 @@ async function initPublicChat(userId,role){
  const gate=document.getElementById("publicChatAgeGate"),content=document.getElementById("publicChatGateContent"),ageStatus=await supabaseClient.rpc("public_chat_has_age_confirmation");publicChatState.ageConfirmed=!!ageStatus.data;gate.hidden=publicChatState.ageConfirmed;content.hidden=!publicChatState.ageConfirmed;
  document.getElementById("publicChatAgeYes").addEventListener("click",async()=>{const msg=document.getElementById("publicChatAgeMessage");msg.textContent="Checking your date of birth...";const {error}=await supabaseClient.rpc("public_chat_confirm_age");if(error){msg.textContent=error.message;return;}publicChatState.ageConfirmed=true;gate.hidden=true;content.hidden=false;await Promise.all([loadPublicChatRooms(),loadPublicChatAdmin()]);});
  document.getElementById("publicChatAgeNo").addEventListener("click",()=>{document.getElementById("publicChatAgeMessage").textContent="You cannot enter this adults-only public chat room.";});
- document.getElementById("publicChatTab").addEventListener("click",()=>{try{sessionStorage.setItem("myNeighbourSelectedChatTab","public");}catch(_){}document.body.classList.remove("private-chat-conversation-open");document.getElementById("publicChatSection").hidden=false;document.getElementById("privateChatSection").hidden=true;document.getElementById("publicChatTab").classList.add("active");document.getElementById("privateChatTab").classList.remove("active");});
- document.getElementById("privateChatTab").addEventListener("click",()=>{try{sessionStorage.setItem("myNeighbourSelectedChatTab","private");}catch(_){}document.body.classList.remove("private-chat-conversation-open");document.getElementById("publicChatSection").hidden=true;document.getElementById("privateChatSection").hidden=false;document.getElementById("privateChatTab").classList.add("active");document.getElementById("publicChatTab").classList.remove("active");loadPrivateChatOverview();});
  document.getElementById("refreshPublicChatAdmin").addEventListener("click",loadPublicChatAdmin);
  if(publicChatState.role==="owner"){document.getElementById("ownerCreatePublicRoom").addEventListener("click",async()=>{const name=document.getElementById("ownerPublicRoomName").value.trim(),description=document.getElementById("ownerPublicRoomDescription").value.trim(),msg=document.getElementById("ownerPublicRoomMessage");const {error}=await supabaseClient.rpc("public_chat_owner_create_room",{p_name:name,p_description:description});msg.textContent=error?error.message:"Public room created.";if(!error){document.getElementById("ownerPublicRoomName").value="";document.getElementById("ownerPublicRoomDescription").value="";await loadPublicChatRooms();}});}
  if(publicChatState.ageConfirmed)await Promise.all([loadPublicChatRooms(),loadPublicChatAdmin()]);
@@ -2263,24 +2311,21 @@ async function initPrivateChat(userId){
     await loadPrivateChatOverview();
     if(privateChatState.activeConversationId)await openPrivateConversation(privateChatState.activeConversationId);
   });
-  document.querySelectorAll('[data-page="chat"]').forEach(button=>button.addEventListener("click",()=>{loadPrivateChatOverview();loadPublicChatRooms();}));
+  document.querySelectorAll('[data-page="chat"]').forEach(button=>button.addEventListener("click",loadPublicChatRooms));
+  document.querySelectorAll('[data-page="inbox"]').forEach(button=>button.addEventListener("click",loadPrivateChatOverview));
   await touchPrivateChatLastSeen();
   await loadPrivateChatOverview();
   const requestedUsername=(new URLSearchParams(window.location.search).get("message")||"").trim().toLowerCase();
-  let savedChatTab="public",savedConversationId="";
+  let savedChatTab="",savedConversationId="";
   try{
-    savedChatTab=sessionStorage.getItem("myNeighbourSelectedChatTab")||"public";
+    savedChatTab=sessionStorage.getItem("myNeighbourSelectedChatTab")||"";
     savedConversationId=sessionStorage.getItem("myNeighbourSelectedPrivateConversation")||"";
   }catch(_){}
-  if(savedChatTab==="private"||/^[a-z0-9_]{3,20}$/.test(requestedUsername)){
-    document.getElementById("publicChatSection").hidden=true;
-    document.getElementById("privateChatSection").hidden=false;
-    document.getElementById("privateChatTab").classList.add("active");
-    document.getElementById("publicChatTab").classList.remove("active");
-    try{sessionStorage.setItem("myNeighbourSelectedChatTab","private");}catch(_){}
-    if(savedConversationId&&privateChatState.conversations.some(item=>item.conversation_id===savedConversationId)){
-      await openPrivateConversation(savedConversationId);
-    }
+  if((currentMemberPage==="chat"&&savedChatTab==="private")||/^[a-z0-9_]{3,20}$/.test(requestedUsername)){
+    showPage("inbox",{history:false,scroll:false});
+  }
+  if(currentMemberPage==="inbox"&&savedConversationId&&privateChatState.conversations.some(item=>item.conversation_id===savedConversationId)){
+    await openPrivateConversation(savedConversationId);
   }
   if(!privateChatState.presenceTimer){
     privateChatState.presenceTimer=setInterval(refreshPrivateChatPresence,30000);
@@ -4702,7 +4747,7 @@ function initCommunityFeatures(userId,profile){
   });
 }
 
-const MEMBER_PAGES = ["home","marketplace","explore","community","chat","coin-admin","notifications","profile"];
+const MEMBER_PAGES = ["home","marketplace","explore","community","chat","inbox","coin-admin","notifications","profile"];
 
 const MEMBER_PAGE_STORAGE_KEY = "myNeighbourLastMemberPage";
 let currentMemberPage = "home";
@@ -4727,7 +4772,8 @@ function showPage(page, options = {}){
   if (page !== "chat") lastNonChatPage = page;
   document.body.classList.toggle("member-section-open", page !== "home");
   document.body.classList.toggle("chat-page-open", page === "chat");
-  if(page!=="chat")document.body.classList.remove("private-chat-conversation-open");
+  document.body.classList.toggle("inbox-page-open", page === "inbox");
+  if(page!=="inbox")document.body.classList.remove("private-chat-conversation-open");
   document.body.classList.toggle("profile-page-open", page === "profile");
   document.querySelectorAll(".page-panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+page));
   document.querySelectorAll("[data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===page));
@@ -4766,7 +4812,7 @@ function restoreMemberPageFromUrl(event, options = {}){
 }
 
 window.addEventListener("popstate", event=>restoreMemberPageFromUrl(event));
-document.querySelectorAll(".page-panel:not(#page-home):not(#page-chat):not(#page-profile)").forEach(panel=>{
+document.querySelectorAll(".page-panel:not(#page-home):not(#page-chat):not(#page-inbox):not(#page-profile)").forEach(panel=>{
   if(panel.querySelector(".member-back-button")) return;
   const back=document.createElement("button");
   back.type="button";
@@ -4803,11 +4849,12 @@ document.getElementById("marketplaceNavButton").addEventListener("click",openMar
 document.getElementById("marketplaceMobileNavButton").addEventListener("click",openMarketplaceSection);
 document.getElementById("exploreOpenMarketplace").addEventListener("click",openMarketplaceSection);
 document.getElementById("notificationButton").addEventListener("click",()=>showPage("notifications"));
-document.getElementById("headerChatButton").addEventListener("click",()=>showPage("chat"));
+document.getElementById("headerInboxButton").addEventListener("click",()=>showPage("inbox"));
 document.getElementById("topProfileButton").addEventListener("click",()=>showPage("profile"));
 document.getElementById("topProfileButton").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showPage("profile");}});
 document.getElementById("closeProfilePage").addEventListener("click",goBackMemberPage);
 document.getElementById("closeChatPage").addEventListener("click",goBackMemberPage);
+document.getElementById("closeInboxPage").addEventListener("click",goBackMemberPage);
 document.querySelectorAll("#signOutButton, #profileSignOutButton").forEach(button=>button.addEventListener("click",async()=>{
   const {error}=await supabaseClient.auth.signOut();
   if(error){alert("Could not sign out. Please try again.");return}
