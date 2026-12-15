@@ -184,6 +184,14 @@ button,.back,.photo-preview-trigger{transition:transform .18s ease,filter .18s e
 button:hover,.back:hover{transform:translateY(-2px);filter:brightness(1.1)}
 @media(prefers-reduced-motion:reduce){header,main,.profile-screen{animation:none!important}button,.back,.photo-preview-trigger{transition:none!important}}
 
+
+/* MN_VISIBLE_MOTION_V2 — public profile motion */
+@keyframes mnProfileFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes mnProfileGlow{0%,100%{box-shadow:0 12px 28px rgba(0,0,0,.28),0 0 0 rgba(215,25,32,0)}50%{box-shadow:0 14px 32px rgba(0,0,0,.32),0 0 20px rgba(215,25,32,.22)}}
+.brand{animation:mnProfileFloat 3.2s ease-in-out infinite}
+.profile-hero{animation:mnProfileGlow 4s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.brand,.profile-hero{animation:none!important}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
