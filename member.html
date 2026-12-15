@@ -1064,6 +1064,18 @@ html.private-chat-conversation-restoring #page-inbox{display:flex!important;posi
 html.private-chat-conversation-restoring .topbar,html.private-chat-conversation-restoring .mobile-nav,html.private-chat-conversation-restoring .sidebar{display:none!important}
 html.private-chat-conversation-restoring .layout{display:block;max-width:none;margin:0;padding:0}
 
+
+/* Profile column sections: keep member information separate from account settings. */
+#page-profile .profile-tabs{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin:0 12px 14px!important;padding:5px!important;border:1px solid #303036!important;border-radius:13px!important;background:#111!important}
+#page-profile .profile-tab{min-height:44px!important;padding:10px 12px!important;border:1px solid transparent!important;border-radius:9px!important;background:transparent!important;color:#aaa!important;font-size:13px!important;font-weight:750!important;cursor:pointer!important}
+#page-profile .profile-tab.active{color:#fff!important;background:#281012!important;border-color:#713035!important;box-shadow:inset 0 -2px 0 #d71920!important}
+#page-profile .profile-tab:focus-visible{outline:2px solid #e45b61!important;outline-offset:2px!important}
+#page-profile .profile-tab-panel[hidden]{display:none!important}
+#page-profile #profileAboutPanel .profile-top{margin-left:12px!important;margin-right:12px!important}
+#page-profile #profileSettingsPanel{padding:0 12px 18px!important}
+#page-profile #profileSettingsPanel .privacy-settings{margin:0!important}
+#page-profile #profileSettingsPanel #profileSignOutButton{margin:18px auto 8px!important}
+@media(max-width:560px){#page-profile .profile-tabs{margin-left:12px!important;margin-right:12px!important}#page-profile #profileSettingsPanel{padding-left:12px!important;padding-right:12px!important}}
 </style>
 
 <link rel="stylesheet" href="nextdoor-community.css">
