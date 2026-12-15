@@ -192,6 +192,17 @@ button:hover,.back:hover{transform:translateY(-2px);filter:brightness(1.1)}
 .profile-hero{animation:mnProfileGlow 4s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.brand,.profile-hero{animation:none!important}}
 
+/* Member profile timeline */
+.member-profile-posts{padding:0 12px 16px;background:transparent}
+.member-profile-posts-status{padding:16px;background:#191a20;border:1px solid #343640;border-radius:12px;color:#bfc0c8;font-size:13px;line-height:1.5}
+.member-profile-post-list{display:grid;gap:12px}
+.member-profile-post-card{min-width:0;padding:16px;border:1px solid #3a3d47;border-radius:14px;background:linear-gradient(145deg,#292c35,#191b22);box-shadow:0 10px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08)}
+.member-profile-post-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;color:#ff777d;font-size:11px;font-weight:700}
+.member-profile-post-meta time{color:#aeb0ba;font-size:10px;font-weight:500;text-align:right}
+.member-profile-post-content{color:#f4f4f6;font-size:14px;line-height:1.65;overflow-wrap:anywhere;white-space:pre-wrap}
+.member-profile-post-media{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}
+.member-profile-post-media img{display:block;width:100%;max-height:360px;min-height:120px;object-fit:cover;border-radius:9px;border:1px solid #41434c}
+@media(max-width:520px){.member-profile-posts{padding:0 9px 12px}.member-profile-post-card{padding:13px}.member-profile-post-media{grid-template-columns:1fr}.member-profile-post-media img{max-height:420px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -238,6 +249,11 @@ button:hover,.back:hover{transform:translateY(-2px);filter:brightness(1.1)}
           <div class="detail-icon" aria-hidden="true">☎</div>
           <div class="detail-copy"><label>Phone number</label><strong id="profilePhone"></strong></div>
         </div>
+      </section>
+      <div class="section-label">POSTS</div>
+      <section class="member-profile-posts" id="memberProfilePosts" aria-live="polite">
+        <p class="member-profile-posts-status" id="memberProfilePostsStatus">Loading posts...</p>
+        <div class="member-profile-post-list" id="memberProfilePostList"></div>
       </section>
     </div>
   </section>
@@ -416,8 +432,77 @@ function initials(name){
     document.getElementById("phoneDetail").hidden=false;
   }
 
+  await loadProfilePosts(profile.username, isOwnProfile, locked);
   document.getElementById("profileStatus").hidden=true;
   document.getElementById("profileContent").hidden=false;
+
+  async function loadProfilePosts(username, isOwnProfile, locked){
+    const status=document.getElementById("memberProfilePostsStatus");
+    const list=document.getElementById("memberProfilePostList");
+    if(locked&&!isOwnProfile){
+      status.textContent="This member’s posts are private.";
+      return;
+    }
+    list.replaceChildren();
+    let offset=0;
+    const pageSize=100;
+    let loaded=0;
+    try{
+      while(true){
+        const {data,error}=await supabaseClient.rpc("get_public_member_posts",{
+          p_username:username,
+          p_offset:offset,
+          p_limit:pageSize
+        });
+        if(error)throw error;
+        const posts=Array.isArray(data)?data:[];
+        for(const post of posts){
+          const card=document.createElement("article");
+          card.className="member-profile-post-card";
+          const meta=document.createElement("div");
+          meta.className="member-profile-post-meta";
+          const category=document.createElement("span");
+          category.textContent=post.category||"Community post";
+          const date=document.createElement("time");
+          const created=new Date(post.created_at);
+          date.dateTime=post.created_at||"";
+          date.textContent=Number.isNaN(created.getTime())?"":created.toLocaleString();
+          meta.append(category,date);
+          card.append(meta);
+          if(post.content){
+            const body=document.createElement("p");
+            body.className="member-profile-post-content";
+            body.textContent=post.content;
+            card.append(body);
+          }
+          const paths=Array.isArray(post.media_paths)?post.media_paths:[];
+          if(paths.length){
+            const media=document.createElement("div");
+            media.className="member-profile-post-media";
+            for(const path of paths){
+              if(typeof path!=="string"||!path.trim())continue;
+              const {data:photoData,error:photoError}=await supabaseClient.storage.from("member-posts").createSignedUrl(path,3600);
+              if(photoError||!photoData||!photoData.signedUrl)continue;
+              const img=document.createElement("img");
+              img.src=photoData.signedUrl;
+              img.alt="Post photo";
+              img.loading="lazy";
+              media.append(img);
+            }
+            if(media.childElementCount)card.append(media);
+          }
+          list.append(card);
+          loaded++;
+        }
+        offset+=posts.length;
+        if(posts.length<pageSize)break;
+      }
+      status.textContent=loaded?loaded+" post"+(loaded===1?"":"s"):"No posts yet.";
+    }catch(error){
+      console.error("Could not load member profile posts",error);
+      status.textContent="Posts could not be loaded. Please refresh and try again.";
+    }
+  }
 })();
 </script>
 
