@@ -39,6 +39,19 @@ h1,h2,h3{color:#fff!important}
 a{transition:filter .15s ease}a:hover{filter:brightness(1.2)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
+
+
+/* Subtle assistant page and message entrance motion */
+@keyframes mnPageEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes mnSoftAppear{from{opacity:0;transform:translateY(8px) scale(.992)}to{opacity:1;transform:translateY(0) scale(1)}}
+header{animation:mnPageEnter .4s ease-out both}
+main{animation:mnPageEnter .5s ease-out both}
+main>section,main>div{animation:mnSoftAppear .5s ease-out .06s both}
+.message{animation:mnSoftAppear .22s ease-out both}
+button{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+button:hover{transform:translateY(-2px);filter:brightness(1.1)}
+@media(prefers-reduced-motion:reduce){header,main,main>section,main>div,.message{animation:none!important}button{transition:none!important}}
+
 </style>
 </head>
 <body>
