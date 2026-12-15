@@ -5517,7 +5517,7 @@ async function loadSocialRewardsAdmin(){
    ["Member payouts still outstanding",payable],
    ["Member task claims awaiting approval (not payable yet)",pendingTaskValue],
    ["MY Neighbour commission allocated for campaign targets",allocatedCommission],
-   ["MY Neighbour commission actually earned on approved follows",earnedCommission],
+   ["MY Neighbour commission earned on approved follows (wallet-funded campaigns)",earnedCommission],
    ["Budgets of campaigns created in this period",committedBudget]
   ];
   metrics.forEach(([label,value])=>{
@@ -5530,8 +5530,11 @@ async function loadSocialRewardsAdmin(){
    const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
    const campaignRows=allCampaigns.data.map(campaign=>{
     const confirmed=confirmedByCampaign.get(campaign.id)||0;
+    const walletDebited=walletDebitedByCampaign.get(campaign.id)||0;
+    const commission=Number(campaign.platform_fee_ngn||0);
+    const earned=earnedCommissionByCampaign.get(campaign.id)||0;
     const refunded=refundedByCampaign.get(campaign.id)||0;
-    const netConfirmed=confirmed-refunded;
+    const netConfirmed=confirmed+walletDebited-refunded;
     const claimed=claimedByCampaign.get(campaign.id)||0;
     const campaignPaid=paidByCampaign.get(campaign.id)||0;
     const campaignPayable=payableByCampaign.get(campaign.id)||0;
@@ -5539,12 +5542,12 @@ async function loadSocialRewardsAdmin(){
     const rewardPool=Number(campaign.reward_per_member_ngn||0)*Number(campaign.max_completions||0);
     const remainingReserve=Number(campaign.reward_per_member_ngn||0)*Math.max(0,Number(campaign.max_completions||0)-Number(campaign.approved_completions||0));
     const remainingSlots=Math.max(0,Number(campaign.max_completions||0)-Number(campaign.approved_completions||0));
-    return "<tr><td>"+escapeHtml(campaign.campaign_title)+"</td><td>"+escapeHtml(campaign.platform)+"</td><td>"+socialRewardMoney(campaign.campaign_budget_ngn)+"</td><td>"+socialRewardMoney(rewardPool)+"</td><td>"+socialRewardMoney(remainingReserve)+"</td><td>"+remainingSlots+"</td><td>"+socialRewardMoney(confirmed)+"</td><td>"+socialRewardMoney(refunded)+"</td><td>"+socialRewardMoney(netConfirmed)+"</td><td>"+socialRewardMoney(claimed)+"</td><td>"+socialRewardMoney(campaignPaid)+"</td><td>"+socialRewardMoney(campaignPayable)+"</td><td>"+socialRewardMoney(campaignPending)+"</td></tr>";
+    return "<tr><td>"+escapeHtml(campaign.campaign_title)+"</td><td>"+escapeHtml(campaign.platform)+"</td><td>"+socialRewardMoney(campaign.campaign_budget_ngn)+"</td><td>"+socialRewardMoney(rewardPool)+"</td><td>"+socialRewardMoney(remainingReserve)+"</td><td>"+remainingSlots+"</td><td>"+socialRewardMoney(confirmed)+"</td><td>"+socialRewardMoney(walletDebited)+"</td><td>"+socialRewardMoney(refunded)+"</td><td>"+socialRewardMoney(netConfirmed)+"</td><td>"+socialRewardMoney(claimed)+"</td><td>"+socialRewardMoney(campaignPaid)+"</td><td>"+socialRewardMoney(campaignPayable)+"</td><td>"+socialRewardMoney(campaignPending)+"</td><td>"+socialRewardMoney(commission)+"</td><td>"+socialRewardMoney(earned)+"</td></tr>";
    }).join("");
    const metricRows=metrics.map(([label,value])=>"<tr><th>"+escapeHtml(label)+"</th><td>"+socialRewardMoney(value)+"</td></tr>").join("");
    const printWindow=window.open("","_blank");
    if(!printWindow){alert("Please allow pop-ups to print the financial statement.");return;}
-   printWindow.document.write("<!doctype html><html><head><title>MY Neighbour Social Rewards Financial Statement</title><meta charset='utf-8'><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1,h2{margin-bottom:8px}p{color:#555}.meta{margin-bottom:22px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#f1f1f1}.note{font-size:12px;color:#555}@media print{body{margin:12mm}button{display:none}}</style></head><body><h1>MY Neighbour</h1><h2>Social Rewards Financial Statement</h2><p class='meta'>Reporting period: "+escapeHtml(reportFrom||"All available dates")+" to "+escapeHtml(reportTo||"Latest available")+"<br>Generated: "+escapeHtml(new Date().toLocaleString())+"</p><h2>Financial summary</h2><table><tbody>"+metricRows+"</tbody></table><h2>Campaign reconciliation</h2><table><thead><tr><th>Campaign</th><th>Platform</th><th>Budget</th><th>Planned reward pool</th><th>Remaining reward reserve</th><th>Slots remaining</th><th>Gross confirmed funding</th><th>Refunds paid</th><th>Net confirmed funding</th><th>Unconfirmed claims</th><th>Rewards paid</th><th>Rewards outstanding</th><th>Tasks pending review</th></tr></thead><tbody>"+campaignRows+"</tbody></table><p class='note'>This statement is generated from MY Neighbour database records. It is not a bank statement, does not independently verify bank transfers or cash balances, and pending task claims are not approved payout liabilities. Manual payout records indicate entries marked paid in the application; they do not independently prove bank settlement.</p><button onclick='window.print()'>Print</button></body></html>");
+   printWindow.document.write("<!doctype html><html><head><title>MY Neighbour Social Rewards Financial Statement</title><meta charset='utf-8'><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1,h2{margin-bottom:8px}p{color:#555}.meta{margin-bottom:22px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#f1f1f1}.note{font-size:12px;color:#555}@media print{body{margin:12mm}button{display:none}}</style></head><body><h1>MY Neighbour</h1><h2>Social Rewards Financial Statement</h2><p class='meta'>Reporting period: "+escapeHtml(reportFrom||"All available dates")+" to "+escapeHtml(reportTo||"Latest available")+"<br>Generated: "+escapeHtml(new Date().toLocaleString())+"</p><h2>Financial summary</h2><table><tbody>"+metricRows+"</tbody></table><h2>Campaign reconciliation</h2><table><thead><tr><th>Campaign</th><th>Platform</th><th>Budget</th><th>Planned reward pool</th><th>Remaining reward reserve</th><th>Slots remaining</th><th>Gross confirmed legacy funding</th><th>Wallet campaign debit</th><th>Refunds paid</th><th>Net recorded campaign funding</th><th>Unconfirmed claims</th><th>Rewards paid</th><th>Rewards outstanding</th><th>Tasks pending review</th><th>Commission allocated</th><th>Commission earned (wallet campaigns)</th></tr></thead><tbody>"+campaignRows+"</tbody></table><p class='note'>This statement is generated from MY Neighbour database records. It is not a bank statement, does not independently verify bank transfers or cash balances, and pending task claims are not approved payout liabilities. Manual payout records indicate entries marked paid in the application; they do not independently prove bank settlement.</p><button onclick='window.print()'>Print</button></body></html>");
    printWindow.document.close();printWindow.focus();
    setTimeout(()=>printWindow.print(),300);
   };
@@ -5586,7 +5589,7 @@ async function loadSocialRewardsAdmin(){
    const addPeriodCard=(label,row)=>{
     const card=socialRewardNode("article","social-reward-card");
     card.append(socialRewardNode("strong","",label));
-    [["Confirmed funds (gross)",row.funds],["Advertiser refunds paid",row.refunds],["Unconfirmed claims",row.unconfirmed],["Member rewards paid",row.paid],["Outstanding payouts",row.outstanding],["Tasks awaiting review",row.pending],["Wallet campaign debits",row.walletSpent],["Funded campaign budgets",row.budgets],["Commission allocated*",row.commission],["Commission actually earned",row.earnedCommission],["Funded campaigns",row.campaigns]].forEach(([name,value])=>card.append(socialRewardNode("p","",name+": "+(name==="Funded campaigns"?String(value):socialRewardMoney(value)))));
+    [["Confirmed funds (gross)",row.funds],["Advertiser refunds paid",row.refunds],["Unconfirmed claims",row.unconfirmed],["Member rewards paid",row.paid],["Outstanding payouts",row.outstanding],["Tasks awaiting review",row.pending],["Wallet campaign debits",row.walletSpent],["Funded campaign budgets",row.budgets],["Commission allocated*",row.commission],["Commission earned on wallet-funded campaigns",row.earnedCommission],["Funded campaigns",row.campaigns]].forEach(([name,value])=>card.append(socialRewardNode("p","",name+": "+(name==="Funded campaigns"?String(value):socialRewardMoney(value)))));
     performanceHost.append(card);
    };
    if(!monthRows.length)performanceHost.append(socialRewardNode("div","home-feed-empty","No dated Social Rewards records were found for this reporting period."));
@@ -5649,7 +5652,7 @@ async function loadSocialRewardsAdmin(){
     ["Member rewards still payable",unpaid],
     ["Tasks awaiting approval (not payable yet)",pendingValue],
     ["MY Neighbour commission allocated for full target",commission],
-    ["MY Neighbour commission actually earned on approved follows",earned]
+    ["MY Neighbour commission earned on approved follows (wallet-funded campaign)",earned]
    ];
    lines.forEach(([label,value])=>{const line=socialRewardNode("p","");line.append(socialRewardNode("span","social-reward-muted",label+": "),socialRewardNode("strong","",socialRewardMoney(value)));card.append(line);});
    const variance=netConfirmed-budget;
