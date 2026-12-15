@@ -94,6 +94,12 @@ create policy "Social Rewards staff can view platform earnings"
 revoke all privileges on table public.social_reward_platform_earnings from public, anon, authenticated;
 grant select on public.social_reward_platform_earnings to authenticated;
 
+drop trigger if exists social_reward_platform_earnings_immutable
+  on public.social_reward_platform_earnings;
+create trigger social_reward_platform_earnings_immutable
+before update or delete on public.social_reward_platform_earnings
+for each row execute function private.prevent_social_reward_wallet_ledger_mutation();
+
 create or replace function private.social_rewards_record_platform_earning()
 returns trigger
 language plpgsql
