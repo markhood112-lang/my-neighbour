@@ -1728,7 +1728,11 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
         <button type="submit" id="submitSocialRewardWalletDeposit">Submit deposit for confirmation</button>
         <p id="socialRewardWalletDepositStatus" class="social-reward-status" role="status"></p>
       </form>
+      <h5>Deposit requests</h5>
       <div id="socialRewardWalletDepositHistory" class="social-reward-list"></div>
+      <h5>Wallet transactions</h5>
+      <p class="social-reward-small">A record of every confirmed deposit and campaign payment.</p>
+      <div id="socialRewardWalletTransactionHistory" class="social-reward-list"></div>
     </section>
     <form id="socialRewardCampaignForm" class="social-reward-form">
       <label>Social media platform
@@ -5232,10 +5236,12 @@ function updateSocialRewardCampaignFundingGate(){
 async function loadSocialRewardAdvertiserWallet(){
  const balanceNode=document.getElementById("socialRewardAdvertiserWalletBalance");
  const historyNode=document.getElementById("socialRewardWalletDepositHistory");
+ const transactionNode=document.getElementById("socialRewardWalletTransactionHistory");
  if(!balanceNode||!socialRewardsState.userId)return;
- const [wallet,deposits]=await Promise.all([
+ const [wallet,deposits,transactions]=await Promise.all([
   supabaseClient.from("social_reward_advertiser_wallets").select("balance_ngn").eq("user_id",socialRewardsState.userId).maybeSingle(),
-  supabaseClient.from("social_reward_wallet_deposits").select("id,amount_ngn,status,payment_reference,review_note,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(10)
+  supabaseClient.from("social_reward_wallet_deposits").select("id,amount_ngn,status,payment_reference,review_note,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(10),
+  supabaseClient.from("social_reward_wallet_ledger").select("id,transaction_type,amount_ngn,balance_after_ngn,deposit_id,campaign_id,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(50)
  ]);
  if(wallet.error){balanceNode.textContent="Unavailable";socialRewardWalletAvailableBalance=0;}else{socialRewardWalletAvailableBalance=Number(wallet.data?.balance_ngn||0);balanceNode.textContent=socialRewardMoney(socialRewardWalletAvailableBalance);}
  updateSocialRewardCampaignFundingGate();
@@ -5248,6 +5254,25 @@ async function loadSocialRewardAdvertiserWallet(){
    item.append(socialRewardNode("strong","",socialRewardMoney(d.amount_ngn)),socialRewardNode("span","social-reward-status-pill",socialRewardStatusLabel(d.status)),socialRewardNode("small","",d.payment_reference+" · "+new Date(d.created_at).toLocaleString()));
    if(d.review_note)item.append(socialRewardNode("small","",d.review_note));
    historyNode.append(item);
+  });
+ }
+ if(transactionNode){
+  transactionNode.replaceChildren();
+  if(transactions.error)transactionNode.append(socialRewardNode("p","social-reward-small","Wallet transactions could not be loaded."));
+  else if(!(transactions.data||[]).length)transactionNode.append(socialRewardNode("p","social-reward-small","No confirmed wallet transactions yet."));
+  else transactions.data.forEach(tx=>{
+   const isCredit=tx.transaction_type==="deposit_credit";
+   const item=socialRewardNode("article","social-reward-card compact");
+   const label=isCredit?"Deposit credited":"Campaign payment";
+   const amount=(isCredit?"+":"−")+socialRewardMoney(tx.amount_ngn);
+   item.append(
+    socialRewardNode("strong","",label+" · "+amount),
+    socialRewardNode("small","", "Balance after transaction: "+socialRewardMoney(tx.balance_after_ngn)),
+    socialRewardNode("small","",new Date(tx.created_at).toLocaleString())
+   );
+   if(tx.deposit_id)item.append(socialRewardNode("small","", "Deposit record: "+tx.deposit_id));
+   if(tx.campaign_id)item.append(socialRewardNode("small","", "Campaign record: "+tx.campaign_id));
+   transactionNode.append(item);
   });
  }
 }
