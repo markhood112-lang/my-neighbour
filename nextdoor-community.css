@@ -1782,3 +1782,30 @@ a{transition:color .15s ease,filter .15s ease}
 a:hover{filter:brightness(1.2)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 
+
+
+/* MY Neighbour motion polish — subtle, fast, and accessible */
+@keyframes mnPageEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes mnSoftAppear{from{opacity:0;transform:translateY(8px) scale(.992)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes mnRedShimmer{0%,100%{box-shadow:0 0 0 rgba(215,25,32,0)}50%{box-shadow:0 0 18px rgba(215,25,32,.12)}}
+.page-panel.active{animation:mnPageEnter .38s ease-out both}
+#page-home.active .feed-card,#page-home.active .post-card,#page-home.active .marketplace-card,
+#page-marketplace.active .marketplace-card,#page-profile.active .profile-card,
+#page-chat.active .chat-contacts{animation:mnSoftAppear .42s ease-out both}
+button,.btn,.primary-btn,.secondary-btn,.icon-btn,.nav-item,.mobile-nav a,.profile-tab,.action-btn,.chat-send-btn,.sticker-button{
+ transition:transform .18s ease,filter .18s ease,box-shadow .18s ease!important;
+}
+button:hover,.btn:hover,.primary-btn:hover,.secondary-btn:hover,.icon-btn:hover,.action-btn:hover,.chat-send-btn:hover,.sticker-button:hover{
+ transform:translateY(-2px);filter:brightness(1.1)
+}
+.feed-card:hover,.post-card:hover,.marketplace-card:hover,.profile-card:hover{
+ transform:translateY(-3px);transition:transform .2s ease,box-shadow .2s ease
+}
+@media(prefers-reduced-motion:reduce){
+ .page-panel.active,#page-home.active .feed-card,#page-home.active .post-card,#page-home.active .marketplace-card,
+ #page-marketplace.active .marketplace-card,#page-profile.active .profile-card,#page-chat.active .chat-contacts{
+  animation:none!important
+ }
+ button,.btn,.primary-btn,.secondary-btn,.icon-btn,.nav-item,.mobile-nav a,.profile-tab,.action-btn,.chat-send-btn,.sticker-button,
+ .feed-card,.post-card,.marketplace-card,.profile-card{transition:none!important}
+}
