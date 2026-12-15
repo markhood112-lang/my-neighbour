@@ -5118,7 +5118,7 @@ async function loadSocialRewardsAdmin(){
   const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",c.campaign_title),socialRewardNode("p","",socialRewardPlatformLabel(c.platform)+" · "+c.account_handle+" · "+socialRewardMoney(c.campaign_budget_ngn)));
   const link=socialRewardNode("a","social-reward-inline-link","Open advertiser account");link.href=c.account_url;link.target="_blank";link.rel="noopener noreferrer";card.append(link);
   const actions=socialRewardNode("div","social-reward-actions");
-  [["Approve campaign","approved"],["Reject campaign","rejected"]].forEach(([label,status])=>{const b=socialRewardNode("button","social-reward-button",label);b.type="button";b.addEventListener("click",async()=>{const update=await supabaseClient.from("social_reward_campaigns").update({status,reviewed_by:socialRewardsState.userId,reviewed_at:new Date().toISOString()}).eq("id",c.id);if(update.error){alert("Campaign review failed: "+update.error.message);return;}await loadSocialRewardsAdmin();});actions.append(b);});
+  [["Approve campaign","approved"],["Reject campaign","rejected"]].forEach(([label,status])=>{const b=socialRewardNode("button","social-reward-button",label);b.type="button";b.addEventListener("click",async()=>{const update=await supabaseClient.from("social_reward_campaigns").update({status:c.funding_status==="funded"?"active":"approved",reviewed_by:socialRewardsState.userId,reviewed_at:new Date().toISOString()}).eq("id",c.id);if(update.error){alert("Campaign review failed: "+update.error.message);return;}await loadSocialRewardsAdmin();});actions.append(b);});
   card.append(actions);cHost.append(card);
  });
  if(funding.error)fHost.append(socialRewardNode("div","home-feed-empty","Funding references could not be loaded."));
@@ -5130,7 +5130,7 @@ async function loadSocialRewardsAdmin(){
    if(fr.error){alert("Funding confirmation failed: "+fr.error.message);return;}
    const camp=await supabaseClient.from("social_reward_campaigns").select("status").eq("id",f.campaign_id).maybeSingle();
    if(camp.error){alert("Funding was recorded, but campaign status could not be checked. Please review it.");return;}
-   const update=await supabaseClient.from("social_reward_campaigns").update({funding_status:"funded",status:camp.data?.status==="approved"?"active":"approved"}).eq("id",f.campaign_id);
+   const update=await supabaseClient.from("social_reward_campaigns").update({funding_status:"funded",status:camp.data?.status==="approved"?"active":camp.data?.status}).eq("id",f.campaign_id);
    if(update.error){alert("Funding was confirmed, but campaign activation needs admin review: "+update.error.message);return;}
    await loadSocialRewardsAdmin();
   });actions.append(confirm);card.append(actions);fHost.append(card);
