@@ -1753,9 +1753,9 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
   </section>
 
   <section class="social-rewards-admin" id="socialRewardsAdminPanel" hidden>
-    <div class="social-rewards-panel-head"><div><h3>Owner / Admin review</h3><p>Review campaigns, confirm advertiser funding and verify member task submissions.</p></div><button type="button" id="refreshSocialRewardsAdmin">Refresh reviews</button></div>
+    <div class="social-rewards-panel-head"><div><h3>Owner / Admin review</h3><p>Confirm advertiser wallet deposits and verify member task submissions. Wallet-funded campaigns publish automatically.</p></div><button type="button" id="refreshSocialRewardsAdmin">Refresh reviews</button></div>
     <section class="social-reward-bank-settings">
-      <h4>Official advertiser payment account</h4>
+      <h4>Official MY Neighbour wallet deposit account</h4>
       <p>Set the dedicated MY Neighbour bank account shown to advertisers. Keep it inactive until the details have been checked.</p>
       <form id="socialRewardBankAccountForm" class="social-reward-form">
         <label>Bank name<input id="socialRewardAdminBankName" maxlength="80" required placeholder="e.g. Access Bank"></label>
@@ -1794,7 +1794,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <h4>Campaign cancellations and advertiser refunds</h4>
     <p class="social-reward-payout-note">Cancellation and refund authorisation are Owner-only. Admins can view the records but cannot authorise or record refunds. Member task claims must be resolved and all earned rewards paid first. After authorisation, the actual advertiser bank transfer must be completed manually and its reference recorded here.</p>
     <div id="socialRewardAdminRefunds" class="social-reward-list"></div>
-    <h4>Campaigns awaiting review</h4><div id="socialRewardAdminCampaigns" class="social-reward-list"></div>
+    <h4>Legacy campaigns awaiting review</h4><p class="social-reward-payout-note">New wallet-funded campaigns publish automatically after the wallet debit succeeds. This queue is retained only for older campaigns created under the previous process.</p><div id="socialRewardAdminCampaigns" class="social-reward-list"></div>
     <h4>Advertiser wallet deposits awaiting confirmation</h4><div id="socialRewardAdminWalletDeposits" class="social-reward-list"></div>
     <h4>Historical campaign funding references</h4><div id="socialRewardAdminFunding" class="social-reward-list"></div>
     <h4>Member tasks awaiting review</h4><div id="socialRewardAdminSubmissions" class="social-reward-list"></div>
@@ -1805,7 +1805,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <p class="social-reward-payout-note">Recent campaign, advertiser funding, member task and payout changes. This record is read-only for members and staff. Filters apply to all events loaded so far. Load older activity to include earlier events; CSV export includes only the currently loaded events that match your filters.</p>
     <div class="social-reward-actions" style="align-items:end;flex-wrap:wrap">
       <label>Search activity<input id="socialRewardAuditSearch" type="search" maxlength="100" placeholder="Campaign, reference or record ID"></label>
-      <label>Record type<select id="socialRewardAuditType"><option value="">All record types</option><option value="social_reward_campaigns">Campaign</option><option value="social_reward_funding_records">Advertiser funding</option><option value="social_reward_submissions">Member task</option><option value="social_reward_ledger">Member reward</option><option value="social_reward_refund_records">Campaign refund</option></select></label>
+      <label>Record type<select id="socialRewardAuditType"><option value="">All record types</option><option value="social_reward_campaigns">Campaign</option><option value="social_reward_funding_records">Advertiser funding</option><option value="social_reward_submissions">Member task</option><option value="social_reward_ledger">Member reward</option><option value="social_reward_refund_records">Campaign refund</option><option value="social_reward_wallet_deposits">Wallet deposit</option><option value="social_reward_wallet_ledger">Wallet transaction</option></select></label>
       <label>Action<select id="socialRewardAuditAction"><option value="">All actions</option><option value="INSERT">Created</option><option value="UPDATE">Updated</option><option value="DELETE">Deleted</option></select></label>
       <label>From date<input id="socialRewardAuditFrom" type="date"></label>
       <label>To date<input id="socialRewardAuditTo" type="date"></label>
