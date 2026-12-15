@@ -5231,7 +5231,7 @@ async function loadSocialRewardsAdmin(){
  });
  let availableRows=[],ledgerError=null,ledgerOffset=0;
  while(true){
-  const page=await supabaseClient.from("social_reward_ledger").select("id,member_id,amount_ngn").eq("entry_status","available").order("created_at",{ascending:true}).range(ledgerOffset,ledgerOffset+999);
+  const page=await supabaseClient.from("social_reward_ledger").select("id,member_id,amount_ngn").eq("entry_status","available").order("created_at",{ascending:true}).order("id",{ascending:true}).range(ledgerOffset,ledgerOffset+999);
   if(page.error){ledgerError=page.error;break;}
   availableRows.push(...(page.data||[]));
   if((page.data||[]).length<1000)break;
