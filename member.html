@@ -5399,12 +5399,20 @@ async function loadSocialRewardsAdmin(){
    if(pendingValue>0)issues.push("Member tasks awaiting review: "+socialRewardMoney(pendingValue));
    if(issues.length)attentionItems.push({campaign,issues});
   });
-  if(!attentionItems.length)attentionHost.append(socialRewardNode("div","home-feed-empty","No outstanding financial items or pending task reviews were found in the current Social Rewards records."));
-  else attentionItems.forEach(item=>{
+  const pendingRefunds=allRefunds.data.filter(row=>row.status==="approved");
+  if(!attentionItems.length&&!pendingRefunds.length)attentionHost.append(socialRewardNode("div","home-feed-empty","No outstanding financial items, pending task reviews or authorised refunds awaiting transfer were found."));
+  attentionItems.forEach(item=>{
    const card=socialRewardNode("article","social-reward-card");
    card.append(socialRewardNode("strong","",item.campaign.campaign_title+" · "+socialRewardPlatformLabel(item.campaign.platform)));
    item.issues.forEach(issue=>card.append(socialRewardNode("p","", "• "+issue)));
    card.append(socialRewardNode("p","social-reward-muted","Campaign status: "+item.campaign.status+" · Funding: "+item.campaign.funding_status));
+   attentionHost.append(card);
+  });
+  pendingRefunds.forEach(refund=>{
+   const card=socialRewardNode("article","social-reward-card");
+   card.append(socialRewardNode("strong","","Advertiser refund awaiting bank transfer"));
+   card.append(socialRewardNode("p","",socialRewardMoney(refund.refund_amount_ngn)+" · Campaign ID: "+refund.campaign_id));
+   card.append(socialRewardNode("p","social-reward-muted","Owner-approved refund. Complete the manual bank transfer and record its reference."));
    attentionHost.append(card);
   });
   if(!allCampaigns.data.length)reconcileHost.append(socialRewardNode("div","home-feed-empty","No campaigns are recorded yet."));
