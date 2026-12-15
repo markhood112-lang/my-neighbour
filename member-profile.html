@@ -172,6 +172,18 @@ h1{color:#fff!important}.username{color:#b7bac3!important}
 .section-label{color:#ff555c!important}
 a,.back,button{box-shadow:0 5px 0 rgba(0,0,0,.38),0 10px 16px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.16)!important}
 
+
+
+/* Subtle public-profile entrance and interactive depth */
+@keyframes mnPageEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes mnSoftAppear{from{opacity:0;transform:translateY(8px) scale(.992)}to{opacity:1;transform:translateY(0) scale(1)}}
+header{animation:mnPageEnter .4s ease-out both}
+main{animation:mnPageEnter .5s ease-out both}
+.profile-screen{animation:mnSoftAppear .55s ease-out .06s both}
+button,.back,.photo-preview-trigger{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+button:hover,.back:hover{transform:translateY(-2px);filter:brightness(1.1)}
+@media(prefers-reduced-motion:reduce){header,main,.profile-screen{animation:none!important}button,.back,.photo-preview-trigger{transition:none!important}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
