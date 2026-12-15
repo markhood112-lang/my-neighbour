@@ -5025,7 +5025,7 @@ async function socialRewardSubmitFunding(campaign){
  const method="bank_transfer";
  const reference=prompt("Enter your payment reference. Do not enter your bank PIN or OTP.","");
  if(reference===null||!reference.trim())return;
- const {error}=await supabaseClient.from("social_reward_funding_records").insert({campaign_id:campaign.id,advertiser_id:socialRewardsState.userId,amount_ngn:parsed,payment_method:normalized,payment_reference:reference.trim(),status:"submitted"});
+ const {error}=await supabaseClient.from("social_reward_funding_records").insert({campaign_id:campaign.id,advertiser_id:socialRewardsState.userId,amount_ngn:parsed,payment_method:method,payment_reference:reference.trim(),status:"submitted"});
  if(error){alert("Payment reference could not be submitted: "+error.message);return;}
  alert("Payment reference submitted. The campaign will remain inactive until an administrator confirms the payment.");
  await loadSocialRewards();
