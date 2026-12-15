@@ -497,7 +497,7 @@ function initials(name){
         offset+=posts.length;
         if(posts.length<pageSize)break;
       }
-      status.textContent=loaded?loaded+" post"+(loaded===1?"":"s"):"No posts yet.";
+      status.textContent=loaded?loaded+" post"+(loaded===1?"":"s"):"No post made yet.";
     }catch(error){
       console.error("Could not load member profile posts",error);
       status.textContent="Posts could not be loaded. Please refresh and try again.";
