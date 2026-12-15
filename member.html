@@ -5195,24 +5195,32 @@ async function loadSocialRewardsAdmin(){
   }
   return {data:rows,error:null};
  };
- const [allCampaigns,confirmedFunding,ledgerRows]=await Promise.all([
+ const [allCampaigns,allFunding,ledgerRows,allSubmissions]=await Promise.all([
   readAllSocialRewardRows("social_reward_campaigns","id,campaign_budget_ngn,platform_fee_ngn,status,funding_status,created_at",null,null),
-  readAllSocialRewardRows("social_reward_funding_records","id,amount_ngn,status,created_at","status","confirmed"),
-  readAllSocialRewardRows("social_reward_ledger","id,amount_ngn,entry_status,created_at",null,null)
+  readAllSocialRewardRows("social_reward_funding_records","id,amount_ngn,status,created_at",null,null),
+  readAllSocialRewardRows("social_reward_ledger","id,amount_ngn,entry_status,created_at",null,null),
+  readAllSocialRewardRows("social_reward_submissions","id,reward_ngn,status,created_at",null,null)
  ]);
- if(allCampaigns.error||confirmedFunding.error||ledgerRows.error){
+ if(allCampaigns.error||allFunding.error||ledgerRows.error||allSubmissions.error){
   financeHost.append(socialRewardNode("div","home-feed-empty","Financial summary could not be fully loaded. Refresh and try again."));
  }else{
-  const received=confirmedFunding.data.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
+  const confirmedFunding=allFunding.data.filter(row=>row.status==="confirmed");
+  const unconfirmedFunding=allFunding.data.filter(row=>row.status==="submitted");
+  const received=confirmedFunding.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
+  const claimedTransfers=unconfirmedFunding.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
   const paid=ledgerRows.data.filter(row=>row.entry_status==="paid").reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
   const payable=ledgerRows.data.filter(row=>row.entry_status==="available").reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
+  const pendingTasks=allSubmissions.data.filter(row=>row.status==="pending_review");
+  const pendingTaskValue=pendingTasks.reduce((sum,row)=>sum+Number(row.reward_ngn||0),0);
   const fundedCampaigns=allCampaigns.data.filter(row=>row.funding_status==="funded");
   const allocatedCommission=fundedCampaigns.reduce((sum,row)=>sum+Number(row.platform_fee_ngn||0),0);
   const committedBudget=fundedCampaigns.reduce((sum,row)=>sum+Number(row.campaign_budget_ngn||0),0);
   const metrics=[
    ["Confirmed advertiser funds received",received],
+   ["Unconfirmed advertiser transfers (claimed)",claimedTransfers],
    ["Member rewards paid",paid],
    ["Member payouts still outstanding",payable],
+   ["Member task claims awaiting approval (not payable yet)",pendingTaskValue],
    ["Commission allocated on funded campaigns",allocatedCommission],
    ["Budgets of funded campaigns",committedBudget]
   ];
@@ -5221,7 +5229,7 @@ async function loadSocialRewardsAdmin(){
    card.append(socialRewardNode("p","social-reward-muted",label),socialRewardNode("strong","",socialRewardMoney(value)));
    financeHost.append(card);
   });
-  financeHost.append(socialRewardNode("p","social-reward-payout-note","Based on "+confirmedFunding.data.length+" confirmed funding records, "+fundedCampaigns.length+" funded campaigns and "+ledgerRows.data.length+" reward entries. Unconfirmed transfers are excluded."));
+  financeHost.append(socialRewardNode("p","social-reward-payout-note","Based on "+confirmedFunding.length+" confirmed and "+unconfirmedFunding.length+" unconfirmed funding references, "+fundedCampaigns.length+" funded campaigns, "+ledgerRows.data.length+" reward entries and "+pendingTasks.length+" tasks awaiting review. Claimed transfers are not counted as money received. Unapproved task claims are not counted as member payout liabilities."));
  }
 
  if(campaigns.error)cHost.append(socialRewardNode("div","home-feed-empty","Campaign reviews could not be loaded."));
