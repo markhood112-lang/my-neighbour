@@ -238,9 +238,7 @@ begin
    where user_id=v_actor returning balance_ngn into v_balance;
   insert into public.social_reward_wallet_ledger(advertiser_id,transaction_type,amount_ngn,balance_after_ngn,campaign_id)
   values(v_actor,'campaign_debit',v_budget,v_balance,v_campaign_id);
-  insert into public.social_reward_audit_log(actor_id,table_name,record_id,action,details)
-  values(v_actor,'social_reward_campaigns',v_campaign_id,'INSERT',
-    jsonb_build_object('wallet_debit_ngn',v_budget,'post_id',v_post_id,'platform',p_platform,'max_completions',p_max_completions));
+  -- The existing social_reward_campaigns audit trigger records campaign creation.
   return jsonb_build_object('campaign_id',v_campaign_id,'post_id',v_post_id,'status','active','funding_status','funded','debited_ngn',v_budget,'wallet_balance_ngn',v_balance);
 end;
 $$;
