@@ -5269,7 +5269,7 @@ async function loadSocialRewardsAdmin(){
  if(!allFunding.error)allFunding.data=allFunding.data.filter(inReportRange);
  if(!ledgerRows.error)ledgerRows.data=ledgerRows.data.filter(inReportRange);
  if(!allSubmissions.error)allSubmissions.data=allSubmissions.data.filter(inReportRange);
- if(!allRefunds.error)allRefunds.data=allRefunds.data.filter(inReportRange);
+ if(!allRefunds.error)allRefunds.data=allRefunds.data.filter(row=>inReportRange({created_at:row.paid_at||row.created_at}));
  const dateStatus=document.getElementById("socialRewardReportDateStatus");
  if(dateStatus)dateStatus.textContent=reportFrom||reportTo?"Date filter: "+(reportFrom||"earliest available")+" to "+(reportTo||"latest available")+". All figures below use records created within this range.":"Showing all dates.";
  const exportButton=document.getElementById("exportSocialRewardReport");
@@ -5362,7 +5362,7 @@ async function loadSocialRewardsAdmin(){
   };
   confirmedFunding.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.funds+=Number(row.amount_ngn||0);});
   unconfirmedFunding.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.unconfirmed+=Number(row.amount_ngn||0);});
-  refundsPaid.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.refunds+=Number(row.refund_amount_ngn||0);});
+  refundsPaid.forEach(row=>{const bucket=periodFor(row.paid_at||row.created_at);if(bucket)bucket.refunds+=Number(row.refund_amount_ngn||0);});
   ledgerRows.data.filter(row=>row.entry_status==="paid").forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.paid+=Number(row.amount_ngn||0);});
   ledgerRows.data.filter(row=>row.entry_status==="available").forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.outstanding+=Number(row.amount_ngn||0);});
   pendingTasks.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.pending+=Number(row.reward_ngn||0);});
@@ -5433,7 +5433,7 @@ async function loadSocialRewardsAdmin(){
    ];
    lines.forEach(([label,value])=>{const line=socialRewardNode("p","");line.append(socialRewardNode("span","social-reward-muted",label+": "),socialRewardNode("strong","",socialRewardMoney(value)));card.append(line);});
    const variance=netConfirmed-budget;
-   const varianceLabel=variance<0?"Confirmed funding shortfall":variance>0?"Confirmed funding above budget":"Confirmed funding matches budget";
+   const varianceLabel=variance<0?"Net funding shortfall after refunds":variance>0?"Net funding above budget after refunds":"Net funding matches budget after refunds";
    card.append(socialRewardNode("p","social-reward-payout-note",varianceLabel+": "+socialRewardMoney(Math.abs(variance))+". This comparison uses recorded campaign budget, confirmed transfers and recorded refunds; it does not establish bank cash available."));
    card.append(socialRewardNode("p","social-reward-payout-note","The remaining reward reserve is calculated from the campaign reward per member multiplied by unfilled participant slots. Pending task claims are already covered by this total reserve and are not additional approved payout liabilities."));
    const details=document.createElement("details");
