@@ -5482,7 +5482,15 @@ async function loadSocialRewardsAdmin(){
   const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",socialRewardMoney(t.reward_ngn)+" · "+t.member_social_handle),socialRewardNode("p","",t.proof_note));
   if(t.proof_url){const link=socialRewardNode("a","social-reward-inline-link","Open submitted proof");link.href=t.proof_url;link.target="_blank";link.rel="noopener noreferrer";card.append(link);}
   const actions=socialRewardNode("div","social-reward-actions");
-  [["Approve and credit reward","approved"],["Reject task","rejected"]].forEach(([label,status])=>{const b=socialRewardNode("button","social-reward-button",label);b.type="button";b.addEventListener("click",async()=>{const note=prompt("Optional review note","");if(note===null)return;const update=await supabaseClient.from("social_reward_submissions").update({status,review_note:note.trim()||null,reviewed_by:socialRewardsState.userId,reviewed_at:new Date().toISOString()}).eq("id",t.id);if(update.error){alert("Task review failed: "+update.error.message);return;}await loadSocialRewardsAdmin();await loadMySocialRewardTasks();});actions.append(b);});
+  [["Approve and credit reward",true],["Reject task",false]].forEach(([label,approve])=>{const b=socialRewardNode("button","social-reward-button",label);b.type="button";b.addEventListener("click",async()=>{
+   const note=prompt("Optional review note","");if(note===null)return;
+   b.disabled=true;b.textContent=approve?"Approving...":"Rejecting...";
+   const result=await supabaseClient.rpc("admin_review_social_reward_submission",{p_submission_id:t.id,p_approve:approve,p_review_note:note.trim()||null});
+   b.disabled=false;b.textContent=label;
+   if(result.error){alert("Task review failed: "+result.error.message);return;}
+   if(approve&&(!result.data||result.data.reward_credited!==true)){alert("The task was not confirmed as credited. Refresh the admin panel and check its reward history.");return;}
+   await loadSocialRewardsAdmin();await loadMySocialRewardTasks();
+  });actions.append(b);});
   card.append(actions);sHost.append(card);
  });
  const auditCards=[];
