@@ -1762,6 +1762,14 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <div id="socialRewardAdminAttention" class="social-reward-list"><div class="home-feed-empty">Loading financial alerts...</div></div>
     <h4>Campaign-by-campaign reconciliation</h4>
     <p class="social-reward-payout-note">Compare each campaign's budget with confirmed advertiser payments, recorded member rewards paid, unpaid rewards and pending task claims. These are app records, not a bank statement.</p>
+    <div class="social-reward-actions" style="align-items:end;flex-wrap:wrap">
+      <label>From date<input id="socialRewardReportFrom" type="date"></label>
+      <label>To date<input id="socialRewardReportTo" type="date"></label>
+      <button type="button" class="social-reward-button" id="applySocialRewardReportDates">Apply date filter</button>
+      <button type="button" class="social-reward-button secondary" id="exportSocialRewardReport">Download CSV report</button>
+      <button type="button" class="social-reward-button secondary" id="clearSocialRewardReportDates">Clear dates</button>
+    </div>
+    <p id="socialRewardReportDateStatus" class="social-reward-payout-note" role="status">Showing all dates.</p>
     <div id="socialRewardAdminCampaignReconciliation" class="social-reward-list"><div class="home-feed-empty">Loading campaign reconciliation...</div></div>
     <h4>Campaigns awaiting review</h4><div id="socialRewardAdminCampaigns" class="social-reward-list"></div>
     <h4>Advertiser funding references</h4><div id="socialRewardAdminFunding" class="social-reward-list"></div>
@@ -5207,6 +5215,33 @@ async function loadSocialRewardsAdmin(){
   readAllSocialRewardRows("social_reward_ledger","id,campaign_id,amount_ngn,entry_status,created_at",null,null),
   readAllSocialRewardRows("social_reward_submissions","id,campaign_id,reward_ngn,status,created_at",null,null)
  ]);
+ const reportFrom=document.getElementById("socialRewardReportFrom")?.value||"";
+ const reportTo=document.getElementById("socialRewardReportTo")?.value||"";
+ const reportStart=reportFrom?new Date(reportFrom+"T00:00:00").getTime():null;
+ const reportEnd=reportTo?new Date(reportTo+"T23:59:59.999").getTime():null;
+ const inReportRange=row=>{const time=new Date(row.created_at).getTime();return Number.isFinite(time)&&(!reportStart||time>=reportStart)&&(!reportEnd||time<=reportEnd);};
+ if(reportStart&&reportEnd&&reportStart>reportEnd){financeHost.append(socialRewardNode("div","home-feed-empty","The report start date must be on or before the end date."));return;}
+ if(!allCampaigns.error)allCampaigns.data=allCampaigns.data.filter(inReportRange);
+ if(!allFunding.error)allFunding.data=allFunding.data.filter(inReportRange);
+ if(!ledgerRows.error)ledgerRows.data=ledgerRows.data.filter(inReportRange);
+ if(!allSubmissions.error)allSubmissions.data=allSubmissions.data.filter(inReportRange);
+ const dateStatus=document.getElementById("socialRewardReportDateStatus");
+ if(dateStatus)dateStatus.textContent=reportFrom||reportTo?"Date filter: "+(reportFrom||"earliest available")+" to "+(reportTo||"latest available")+". All figures below use records created within this range.":"Showing all dates.";
+ const exportButton=document.getElementById("exportSocialRewardReport");
+ if(exportButton)exportButton.onclick=()=>{
+  const rows=[
+   ["record_type","record_id","campaign_id","campaign_title","platform","amount_ngn","status","created_at"],
+   ...allCampaigns.data.map(row=>["campaign",row.id,row.id,row.campaign_title,row.platform,row.campaign_budget_ngn,row.status+" / "+row.funding_status,row.created_at]),
+   ...allFunding.data.map(row=>["advertiser_funding",row.id,row.campaign_id,"","",row.amount_ngn,row.status,row.created_at]),
+   ...ledgerRows.data.map(row=>["member_reward",row.id,row.campaign_id,"","",row.amount_ngn,row.entry_status,row.created_at]),
+   ...allSubmissions.data.map(row=>["member_task",row.id,row.campaign_id,"","",row.reward_ngn,row.status,row.created_at])
+  ];
+  const csv=rows.map(row=>row.map(value=>{let cell=String(value??"");if(/^[=+@\\-\\t\\r]/.test(cell))cell="'"+cell;return '"'+cell.replace(/"/g,'""')+'"';}).join(",")).join("\\r\\n");
+  const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8;"});
+  const url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download="my-neighbour-social-rewards-"+(reportFrom||"all")+"-to-"+(reportTo||"all")+".csv";
+  document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+ };
  if(allCampaigns.error||allFunding.error||ledgerRows.error||allSubmissions.error){
   financeHost.append(socialRewardNode("div","home-feed-empty","Financial summary could not be fully loaded. Refresh and try again."));
  }else{
@@ -5472,7 +5507,17 @@ function initSocialRewards(userId,profile){
  document.getElementById("socialRewardTaskForm").addEventListener("submit",socialRewardSubmitTask);
  document.getElementById("socialRewardMemberBankForm").addEventListener("submit",saveSocialRewardMemberBankAccount);
  document.getElementById("closeSocialRewardTaskDialog").addEventListener("click",()=>document.getElementById("socialRewardTaskDialog").hidden=true);
- if(socialRewardsState.admin){document.getElementById("socialRewardsAdminPanel").hidden=false;document.getElementById("refreshSocialRewardsAdmin").addEventListener("click",loadSocialRewardsAdmin);document.getElementById("socialRewardBankAccountForm").addEventListener("submit",saveSocialRewardBankAccount);}
+ if(socialRewardsState.admin){
+  document.getElementById("socialRewardsAdminPanel").hidden=false;
+  document.getElementById("refreshSocialRewardsAdmin").addEventListener("click",loadSocialRewardsAdmin);
+  document.getElementById("socialRewardBankAccountForm").addEventListener("submit",saveSocialRewardBankAccount);
+  document.getElementById("applySocialRewardReportDates").addEventListener("click",loadSocialRewardsAdmin);
+  document.getElementById("clearSocialRewardReportDates").addEventListener("click",()=>{
+   document.getElementById("socialRewardReportFrom").value="";
+   document.getElementById("socialRewardReportTo").value="";
+   loadSocialRewardsAdmin();
+  });
+ }
  loadSocialRewardBankAccount();
  loadSocialRewards();
 }
