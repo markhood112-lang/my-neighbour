@@ -1776,7 +1776,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <div id="socialRewardPeriodPerformance" class="social-reward-list"><div class="home-feed-empty">Loading period performance...</div></div>
     <div id="socialRewardAdminCampaignReconciliation" class="social-reward-list"><div class="home-feed-empty">Loading campaign reconciliation...</div></div>
     <h4>Campaign availability controls</h4>
-    <p class="social-reward-payout-note">Pause an active funded campaign to stop new task submissions and reward approvals. Resume is allowed only while funding remains confirmed and the participant limit has not been reached. Completed campaigns cannot be reopened.</p>
+    <p class="social-reward-payout-note">Pause an active funded campaign to stop new task submissions. Tasks already submitted before pausing can still be reviewed. Resume is allowed only while funding remains confirmed and the participant limit has not been reached. Cancellation and refund authorisation are Owner-only.</p>
     <div id="socialRewardAdminCampaignControls" class="social-reward-list"></div>
     <h4>Campaign cancellations and advertiser refunds</h4>
     <p class="social-reward-payout-note">Cancellation and refund authorisation are Owner-only. Member task claims must be resolved and all earned rewards paid first. After authorisation, the actual advertiser bank transfer must be completed manually and its reference recorded here.</p>
@@ -5233,7 +5233,7 @@ async function loadSocialRewardsAdmin(){
   supabaseClient.from("social_reward_campaigns").select("*").eq("status","pending_review").order("created_at",{ascending:true}).limit(100),
   supabaseClient.from("social_reward_funding_records").select("*,social_reward_campaigns(campaign_title,campaign_budget_ngn,status)").eq("status","submitted").order("created_at",{ascending:true}).limit(100),
   supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,member_social_handle,proof_note,proof_url,reward_ngn,status,created_at").eq("status","pending_review").order("created_at",{ascending:true}).limit(100),
-  supabaseClient.from("social_reward_campaigns").select("id,campaign_title,platform,account_handle,status,funding_status,approved_completions,max_completions").in("status",["active","paused","completed","cancelled"]).order("updated_at",{ascending:false}).limit(200),
+  supabaseClient.from("social_reward_campaigns").select("id,campaign_title,platform,account_handle,status,funding_status,approved_completions,max_completions").in("status",["approved","active","paused","completed","cancelled"]).order("updated_at",{ascending:false}).limit(200),
   supabaseClient.from("social_reward_refund_records").select("*").order("created_at",{ascending:false}).limit(100)
  ]);
  const cHost=document.getElementById("socialRewardAdminCampaigns"),managedHost=document.getElementById("socialRewardAdminCampaignControls"),refundHost=document.getElementById("socialRewardAdminRefunds"),fHost=document.getElementById("socialRewardAdminFunding"),sHost=document.getElementById("socialRewardAdminSubmissions"),pHost=document.getElementById("socialRewardAdminPayouts"),aHost=document.getElementById("socialRewardAdminAudit"),financeHost=document.getElementById("socialRewardAdminFinancialSummary"),reconcileHost=document.getElementById("socialRewardAdminCampaignReconciliation"),attentionHost=document.getElementById("socialRewardAdminAttention");
@@ -5469,7 +5469,7 @@ async function loadSocialRewardsAdmin(){
  }
 
  if(managedCampaigns.error)managedHost.append(socialRewardNode("div","home-feed-empty","Campaign availability controls could not be loaded."));
- else if(!(managedCampaigns.data||[]).length)managedHost.append(socialRewardNode("div","home-feed-empty","No active, paused or completed campaigns."));
+ else if(!(managedCampaigns.data||[]).length)managedHost.append(socialRewardNode("div","home-feed-empty","No approved, active, paused, completed or cancelled campaigns."));
  else (managedCampaigns.data||[]).forEach(c=>{
   const card=socialRewardNode("article","social-reward-card");
   card.append(socialRewardNode("strong","",c.campaign_title),socialRewardNode("p","",socialRewardPlatformLabel(c.platform)+" · "+(c.account_handle||"Social account")));
@@ -5488,7 +5488,7 @@ async function loadSocialRewardsAdmin(){
    });
    const actions=socialRewardNode("div","social-reward-actions");actions.append(b);card.append(actions);
   }else card.append(socialRewardNode("p","social-reward-small",c.status==="cancelled"?"This campaign is cancelled and cannot be reopened.":"This campaign has completed its approved participant limit and cannot be reopened."));
-  if(c.status==="paused"||c.status==="completed"){
+  if(c.status==="approved"||c.status==="paused"||c.status==="completed"){
    const cancelButton=socialRewardNode("button","social-reward-button secondary","Cancel campaign and authorise refund");
    cancelButton.type="button";
    cancelButton.addEventListener("click",async()=>{
@@ -5642,6 +5642,8 @@ async function loadSocialRewardsAdmin(){
    if(details.funding_status)summary.push("Funding: "+details.funding_status);
    if(details.entry_status)summary.push("Reward: "+details.entry_status);
    if(details.payment_reference)summary.push("Reference: "+details.payment_reference);
+   if(details.refund_amount_ngn!==undefined)summary.push("Refund: "+socialRewardMoney(details.refund_amount_ngn));
+   if(details.refund_reference)summary.push("Refund reference: "+details.refund_reference);
    if(details.payout_reference)summary.push("Payout ref: "+details.payout_reference);
    if(details.member_social_handle)summary.push("Member: "+details.member_social_handle);
    card.dataset.auditSearch=[event.table_name,event.action,event.record_id,actorLabel,...summary].join(" ").toLowerCase();
