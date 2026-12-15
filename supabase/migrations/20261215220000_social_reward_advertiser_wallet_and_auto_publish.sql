@@ -205,7 +205,9 @@ begin
   if not exists(select 1 from public.member_profiles mp where mp.user_id=v_actor and lower(coalesce(mp.membership_status,''))='active') then
     raise exception 'Only active members can create campaigns.' using errcode='42501';
   end if;
-  if p_platform not in ('tiktok','instagram','facebook')
+  if p_platform is null
+     or p_platform not in ('tiktok','instagram','facebook')
+     or p_max_completions is null
      or p_max_completions not between 1 and 100000
      or length(v_handle) not between 2 and 80
      or length(v_title) not between 5 and 120
