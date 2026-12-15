@@ -5249,7 +5249,7 @@ async function loadSocialRewardWalletAdmin(){
   const actions=socialRewardNode("div","social-reward-actions");
   const confirm=socialRewardNode("button","social-reward-button","Confirm transfer and credit wallet");confirm.type="button";
   confirm.addEventListener("click",async()=>{
-   if(!confirmAction("Confirm that the bank transfer has arrived in the official MY Neighbour account. This will credit "+socialRewardMoney(deposit.amount_ngn)+" to the advertiser wallet."))return;
+   if(!window.confirm("Confirm that the bank transfer has arrived in the official MY Neighbour account. This will credit "+socialRewardMoney(deposit.amount_ngn)+" to the advertiser wallet."))return;
    confirm.disabled=true;confirm.textContent="Confirming...";
    const result=await supabaseClient.rpc("admin_confirm_social_reward_wallet_deposit",{p_deposit_id:deposit.id});
    confirm.disabled=false;confirm.textContent="Confirm transfer and credit wallet";
