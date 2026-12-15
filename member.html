@@ -5601,7 +5601,7 @@ async function loadSocialRewardsAdmin(){
    });
    const actions=socialRewardNode("div","social-reward-actions");actions.append(b);card.append(actions);
   }else card.append(socialRewardNode("p","social-reward-small",c.status==="cancelled"?"This campaign is cancelled and cannot be reopened.":"This campaign has completed its approved participant limit and cannot be reopened."));
-  if(socialRewardsState.role==="owner"&&(c.status==="approved"||c.status==="paused"||c.status==="completed")){
+  if(socialRewardsState.role==="owner"&&c.status==="approved"&&c.funding_status!=="funded"){
    const cancelButton=socialRewardNode("button","social-reward-button secondary","Cancel campaign and authorise refund");
    cancelButton.type="button";
    cancelButton.addEventListener("click",async()=>{
