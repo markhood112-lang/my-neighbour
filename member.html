@@ -5101,8 +5101,14 @@ async function socialRewardSubmitFunding(campaign){
  const method="bank_transfer";
  const reference=prompt("Enter your payment reference. Do not enter your bank PIN or OTP.","");
  if(reference===null||!reference.trim())return;
- const {error}=await supabaseClient.from("social_reward_funding_records").insert({campaign_id:campaign.id,advertiser_id:socialRewardsState.userId,amount_ngn:parsed,payment_method:method,payment_reference:reference.trim(),status:"submitted"});
- if(error){alert("Payment reference could not be submitted: "+error.message);return;}
+ const cleanReference=reference.trim();
+ if(cleanReference.length>200){alert("The payment reference is too long. Enter the reference exactly as shown by your bank.");return;}
+ const {error}=await supabaseClient.from("social_reward_funding_records").insert({campaign_id:campaign.id,advertiser_id:socialRewardsState.userId,amount_ngn:parsed,payment_method:method,payment_reference:cleanReference,status:"submitted"});
+ if(error){
+  if(error.code==="23505")alert("This bank transfer reference has already been submitted. One transfer can fund only one campaign. Do not reuse the same payment for another campaign.");
+  else alert("Payment reference could not be submitted: "+error.message);
+  return;
+ }
  alert("Payment reference submitted. The campaign will remain inactive until an administrator confirms the payment.");
  await loadSocialRewards();
 }
