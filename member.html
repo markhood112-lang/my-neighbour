@@ -1728,11 +1728,12 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
       <label>Campaign title<input id="socialRewardCampaignTitle" required minlength="5" maxlength="120" placeholder="Follow our official account"></label>
       <label>Instructions for members<textarea id="socialRewardInstructions" required minlength="10" maxlength="2000" rows="3" placeholder="Explain the campaign and how members should complete the task."></textarea></label>
       <div class="social-reward-form-grid">
-        <label>Reward per approved member (₦)<input id="socialRewardPerMember" type="number" min="1" step="0.01" required></label>
-        <label>Total campaign budget (₦)<input id="socialRewardBudget" type="number" min="1" step="0.01" required></label>
-        <label>Maximum participants<input id="socialRewardMaxCompletions" type="number" min="1" max="100000" step="1" required></label>
+        <label>Member reward per approved follow (₦)<input id="socialRewardPerMember" type="number" value="6" readonly required></label>
+        <label>Total campaign payment (₦)<input id="socialRewardBudget" type="number" min="10" step="10" readonly required></label>
+        <label>Maximum approved follows<input id="socialRewardMaxCompletions" type="number" min="1" max="100000" step="1" required></label>
+        <p class="social-reward-form-hint" id="socialRewardPriceBreakdown">Fixed rate: advertiser pays ₦10 per approved follow; member receives ₦6; MY Neighbour earns ₦4.</p>
       </div>
-      <p class="social-reward-form-hint">The campaign budget must cover all planned member rewards plus MY Neighbour’s service commission, which Admin sets during review. After approval, transfer the full campaign amount to the official MY Neighbour bank account displayed above. Submit your payment reference here; Admin will verify the deposit before activating your campaign. Never send money to a personal account or share your bank PIN or OTP.</p>
+      <p class="social-reward-form-hint">The price is fixed at ₦10 per approved follow: ₦6 goes to the member and ₦4 is MY Neighbour’s service earnings. The total payment is calculated automatically from your maximum number of approved follows. After approval, transfer the full campaign amount to the official MY Neighbour bank account displayed above. Submit your payment reference here; Admin will verify the deposit before activating your campaign. Never send money to a personal account or share your bank PIN or OTP.</p>
       <label class="social-reward-confirm"><input id="socialRewardAdvertiserConfirmation" type="checkbox" required> I confirm that I control this account or am authorised to promote it, and that this campaign follows the written permissions and applicable rules for the selected platform.</label>
       <button type="submit" id="submitSocialRewardCampaign">Submit campaign for review</button>
       <p id="socialRewardCampaignFormStatus" class="social-reward-status" role="status"></p>
@@ -1755,7 +1756,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
       </form>
     </section>
     <h4>Social Rewards financial overview</h4>
-    <p class="social-reward-payout-note">Figures come from confirmed advertiser transfers and recorded reward entries. Commission is shown as allocated on funded campaigns; this is not a live bank balance or proof of available cash.</p>
+    <p class="social-reward-payout-note">Figures come from confirmed advertiser transfers and recorded reward entries. MY Neighbour earnings are shown as allocated on funded campaigns; this is not a live bank balance or proof of available cash.</p>
     <div id="socialRewardAdminFinancialSummary" class="social-reward-list"><div class="home-feed-empty">Loading financial summary...</div></div>
     <h4>Financial items needing attention</h4>
     <p class="social-reward-payout-note">A working checklist of campaigns with unconfirmed transfers, funding gaps, unpaid member rewards or tasks awaiting review.</p>
@@ -5066,9 +5067,9 @@ function socialRewardCampaignCard(campaign,mode){
  card.append(socialRewardNode("p","social-reward-account",campaign.account_handle+" · "+socialRewardPlatformLabel(campaign.platform)));
  card.append(socialRewardNode("p","",campaign.instructions));
  const meta=socialRewardNode("div","social-reward-meta");
- meta.append(socialRewardNode("strong","",socialRewardMoney(campaign.reward_per_member_ngn)+" per approved task"));
+ meta.append(socialRewardNode("strong","",socialRewardMoney(campaign.reward_per_member_ngn)+" per approved follow"));
  meta.append(socialRewardNode("span","",Math.max(0,Number(campaign.max_completions)-Number(campaign.approved_completions||0))+" places remaining"));
- if(mode==="mine")meta.append(socialRewardNode("span","",Number(campaign.platform_fee_ngn||0)>0?"MY Neighbour commission: "+socialRewardMoney(campaign.platform_fee_ngn):"MY Neighbour commission set during review"));
+ if(mode==="mine")meta.append(socialRewardNode("span","","MY Neighbour earnings: "+socialRewardMoney(campaign.platform_fee_ngn)+" (₦4 per approved follow)"));
  card.append(meta);
  const actions=socialRewardNode("div","social-reward-actions");
  if(mode==="available"){
@@ -5100,7 +5101,7 @@ async function socialRewardSubmitFunding(campaign){
  const amount=prompt("Enter the amount you paid for this campaign (₦)",String(campaign.campaign_budget_ngn));
  if(amount===null)return;
  const parsed=Number(amount);
- if(!Number.isFinite(parsed)||parsed<=0){alert("Enter a valid payment amount.");return;}
+ if(!Number.isFinite(parsed)||parsed!==Number(campaign.campaign_budget_ngn)){alert("The transfer amount must exactly match this campaign total of "+socialRewardMoney(campaign.campaign_budget_ngn)+".");return;}
  const method="bank_transfer";
  const reference=prompt("Enter your payment reference. Do not enter your bank PIN or OTP.","");
  if(reference===null||!reference.trim())return;
@@ -5174,15 +5175,17 @@ async function socialRewardSubmitCampaign(event){
  const handle=document.getElementById("socialRewardAccountHandle").value.trim();
  const title=document.getElementById("socialRewardCampaignTitle").value.trim();
  const instructions=document.getElementById("socialRewardInstructions").value.trim();
- const reward=Number(document.getElementById("socialRewardPerMember").value);
- const budget=Number(document.getElementById("socialRewardBudget").value);
+ const reward=6;
  const max=Number(document.getElementById("socialRewardMaxCompletions").value);
+ const budget=max*10;
+ document.getElementById("socialRewardPerMember").value="6";
+ document.getElementById("socialRewardBudget").value=Number.isInteger(max)&&max>0&&max<=100000?String(budget):"";
  const confirmation=document.getElementById("socialRewardAdvertiserConfirmation").checked;
  let url;try{url=new URL(accountUrl);}catch(_){socialRewardMessage("socialRewardCampaignFormStatus","Enter a valid HTTPS social media profile URL.");return;}
  const allowed={tiktok:["tiktok.com"],instagram:["instagram.com"],facebook:["facebook.com","fb.com"]};
  if(url.protocol!=="https:"||!allowed[platform]?.some(domain=>url.hostname===domain||url.hostname.endsWith("."+domain))){socialRewardMessage("socialRewardCampaignFormStatus","The URL must be an HTTPS profile link for the selected platform.");return;}
  if(!confirmation){socialRewardMessage("socialRewardCampaignFormStatus","Please confirm that you are authorised to promote this account.");return;}
- if(!Number.isFinite(reward)||!Number.isFinite(budget)||!Number.isInteger(max)||reward<=0||budget<reward*max){socialRewardMessage("socialRewardCampaignFormStatus","The total budget must cover the reward for every planned participant.");return;}
+ if(!Number.isInteger(max)||max<1||max>100000||budget!==max*10){socialRewardMessage("socialRewardCampaignFormStatus","Choose a valid number of follows. The campaign payment is fixed at ₦10 per follow.");return;}
  const button=document.getElementById("submitSocialRewardCampaign");button.disabled=true;button.textContent="Submitting...";
  const {error}=await supabaseClient.from("social_reward_campaigns").insert({advertiser_id:socialRewardsState.userId,platform,account_url:accountUrl,account_handle:handle,campaign_title:title,instructions,reward_per_member_ngn:reward,campaign_budget_ngn:budget,max_completions:max,status:"pending_review",funding_status:"awaiting_payment"});
  button.disabled=false;button.textContent="Submit campaign for review";
@@ -5376,7 +5379,7 @@ async function loadSocialRewardsAdmin(){
    const addPeriodCard=(label,row)=>{
     const card=socialRewardNode("article","social-reward-card");
     card.append(socialRewardNode("strong","",label));
-    [["Confirmed funds (gross)",row.funds],["Advertiser refunds paid",row.refunds],["Unconfirmed claims",row.unconfirmed],["Member rewards paid",row.paid],["Outstanding payouts",row.outstanding],["Tasks awaiting review",row.pending],["Funded campaign budgets",row.budgets],["Allocated commission*",row.commission],["Funded campaigns",row.campaigns]].forEach(([name,value])=>card.append(socialRewardNode("p","",name+": "+(name==="Funded campaigns"?String(value):socialRewardMoney(value)))));
+    [["Confirmed funds (gross)",row.funds],["Advertiser refunds paid",row.refunds],["Unconfirmed claims",row.unconfirmed],["Member rewards paid",row.paid],["Outstanding payouts",row.outstanding],["Tasks awaiting review",row.pending],["Funded campaign budgets",row.budgets],["Allocated MY Neighbour earnings*",row.commission],["Funded campaigns",row.campaigns]].forEach(([name,value])=>card.append(socialRewardNode("p","",name+": "+(name==="Funded campaigns"?String(value):socialRewardMoney(value)))));
     performanceHost.append(card);
    };
    if(!monthRows.length)performanceHost.append(socialRewardNode("div","home-feed-empty","No dated Social Rewards records were found for this reporting period."));
@@ -5429,7 +5432,7 @@ async function loadSocialRewardsAdmin(){
     ["Member rewards allocated to approved slots (calculated)",allocatedRewardSlots],
     ["Reward reserve for remaining participant slots",remainingRewardReserve],
     ["Participant slots remaining",remainingSlots],
-    ["Budget headroom after full reward pool and commission",budgetHeadroom],
+    ["Budget headroom after member rewards and MY Neighbour earnings",budgetHeadroom],
     ["Gross confirmed payments recorded",confirmed],
     ["Advertiser refunds paid",refunded],
     ["Net confirmed funding after refunds",netConfirmed],
@@ -5437,7 +5440,7 @@ async function loadSocialRewardsAdmin(){
     ["Member rewards already paid",paidForCampaign],
     ["Member rewards still payable",unpaid],
     ["Tasks awaiting approval (not payable yet)",pendingValue],
-    ["Allocated MY Neighbour commission",commission]
+    ["Allocated MY Neighbour earnings",commission]
    ];
    lines.forEach(([label,value])=>{const line=socialRewardNode("p","");line.append(socialRewardNode("span","social-reward-muted",label+": "),socialRewardNode("strong","",socialRewardMoney(value)));card.append(line);});
    const variance=netConfirmed-budget;
@@ -5551,12 +5554,10 @@ async function loadSocialRewardsAdmin(){
   const link=socialRewardNode("a","social-reward-inline-link","Open advertiser account");link.href=c.account_url;link.target="_blank";link.rel="noopener noreferrer";card.append(link);
   const actions=socialRewardNode("div","social-reward-actions");
   [["Approve campaign",true],["Reject campaign",false]].forEach(([label,approve])=>{const b=socialRewardNode("button","social-reward-button",label);b.type="button";b.addEventListener("click",async()=>{
-   let platformFee=Number(c.platform_fee_ngn||0);
+   const platformFee=Number(c.max_completions||0)*4;
    if(approve){
-    const feeInput=prompt("Set MY Neighbour's commission for this campaign (₦). The fee must fit inside the advertiser's total budget.",""+platformFee);
-    if(feeInput===null)return;
-    platformFee=Number(feeInput);
-    if(!Number.isFinite(platformFee)||platformFee<0){alert("Enter a valid non-negative commission amount.");return;}
+    if(Number(c.campaign_budget_ngn)!==Number(c.max_completions)*10||Number(c.reward_per_member_ngn)!==6||Number(c.platform_fee_ngn)!==platformFee){alert("This campaign does not match the fixed ₦10 / ₦6 / ₦4 pricing rules. It cannot be approved.");return;}
+    if(!confirm("Approve this campaign at the fixed rate? Advertiser pays ₦10 per follow, member receives ₦6 and MY Neighbour earns ₦4. Total advertiser payment: "+socialRewardMoney(Number(c.max_completions)*10)+". MY Neighbour earnings: "+socialRewardMoney(platformFee)+"."))return;
    }else if(!confirm("Reject this campaign? Campaigns with confirmed advertiser funding cannot be rejected through this action."))return;
    b.disabled=true;b.textContent=approve?"Approving...":"Rejecting...";
    const update=await supabaseClient.rpc("admin_review_social_reward_campaign",{p_campaign_id:c.id,p_approve:approve,p_platform_fee_ngn:platformFee});
@@ -5798,6 +5799,12 @@ function initSocialRewards(userId,profile){
  document.getElementById("refreshMySocialRewardCampaigns").addEventListener("click",loadMySocialRewardCampaigns);
  document.getElementById("refreshMySocialRewardTasks").addEventListener("click",loadMySocialRewardTasks);
  document.getElementById("socialRewardCampaignForm").addEventListener("submit",socialRewardSubmitCampaign);
+ document.getElementById("socialRewardMaxCompletions").addEventListener("input",()=>{
+  const max=Number(document.getElementById("socialRewardMaxCompletions").value);
+  document.getElementById("socialRewardPerMember").value="6";
+  document.getElementById("socialRewardBudget").value=Number.isInteger(max)&&max>0&&max<=100000?String(max*10):"";
+  socialRewardMessage("socialRewardCampaignFormStatus","");
+ });
  document.getElementById("socialRewardTaskForm").addEventListener("submit",socialRewardSubmitTask);
  document.getElementById("socialRewardMemberBankForm").addEventListener("submit",saveSocialRewardMemberBankAccount);
  document.getElementById("closeSocialRewardTaskDialog").addEventListener("click",()=>document.getElementById("socialRewardTaskDialog").hidden=true);
