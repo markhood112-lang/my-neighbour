@@ -1778,6 +1778,9 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <h4>Campaign availability controls</h4>
     <p class="social-reward-payout-note">Pause an active funded campaign to stop new task submissions and reward approvals. Resume is allowed only while funding remains confirmed and the participant limit has not been reached. Completed campaigns cannot be reopened.</p>
     <div id="socialRewardAdminCampaignControls" class="social-reward-list"></div>
+    <h4>Campaign cancellations and advertiser refunds</h4>
+    <p class="social-reward-payout-note">Cancellation and refund authorisation are Owner-only. Member task claims must be resolved and all earned rewards paid first. After authorisation, the actual advertiser bank transfer must be completed manually and its reference recorded here.</p>
+    <div id="socialRewardAdminRefunds" class="social-reward-list"></div>
     <h4>Campaigns awaiting review</h4><div id="socialRewardAdminCampaigns" class="social-reward-list"></div>
     <h4>Advertiser funding references</h4><div id="socialRewardAdminFunding" class="social-reward-list"></div>
     <h4>Member tasks awaiting review</h4><div id="socialRewardAdminSubmissions" class="social-reward-list"></div>
@@ -1788,7 +1791,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <p class="social-reward-payout-note">Recent campaign, advertiser funding, member task and payout changes. This record is read-only for members and staff. Filters apply to all events loaded so far. Load older activity to include earlier events; CSV export includes only the currently loaded events that match your filters.</p>
     <div class="social-reward-actions" style="align-items:end;flex-wrap:wrap">
       <label>Search activity<input id="socialRewardAuditSearch" type="search" maxlength="100" placeholder="Campaign, reference or record ID"></label>
-      <label>Record type<select id="socialRewardAuditType"><option value="">All record types</option><option value="social_reward_campaigns">Campaign</option><option value="social_reward_funding_records">Advertiser funding</option><option value="social_reward_submissions">Member task</option><option value="social_reward_ledger">Member reward</option></select></label>
+      <label>Record type<select id="socialRewardAuditType"><option value="">All record types</option><option value="social_reward_campaigns">Campaign</option><option value="social_reward_funding_records">Advertiser funding</option><option value="social_reward_submissions">Member task</option><option value="social_reward_ledger">Member reward</option><option value="social_reward_refund_records">Campaign refund</option></select></label>
       <label>Action<select id="socialRewardAuditAction"><option value="">All actions</option><option value="INSERT">Created</option><option value="UPDATE">Updated</option><option value="DELETE">Deleted</option></select></label>
       <label>From date<input id="socialRewardAuditFrom" type="date"></label>
       <label>To date<input id="socialRewardAuditTo" type="date"></label>
@@ -5226,14 +5229,15 @@ async function saveSocialRewardMemberBankAccount(event){
 }
 async function loadSocialRewardsAdmin(){
  if(!socialRewardsState.admin)return;
- const [campaigns,funding,submissions]=await Promise.all([
+ const [campaigns,funding,submissions,managedCampaigns,refunds]=await Promise.all([
   supabaseClient.from("social_reward_campaigns").select("*").eq("status","pending_review").order("created_at",{ascending:true}).limit(100),
   supabaseClient.from("social_reward_funding_records").select("*,social_reward_campaigns(campaign_title,campaign_budget_ngn,status)").eq("status","submitted").order("created_at",{ascending:true}).limit(100),
   supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,member_social_handle,proof_note,proof_url,reward_ngn,status,created_at").eq("status","pending_review").order("created_at",{ascending:true}).limit(100),
-  supabaseClient.from("social_reward_campaigns").select("id,campaign_title,platform,account_handle,status,funding_status,approved_completions,max_completions").in("status",["active","paused","completed"]).order("updated_at",{ascending:false}).limit(200)
+  supabaseClient.from("social_reward_campaigns").select("id,campaign_title,platform,account_handle,status,funding_status,approved_completions,max_completions").in("status",["active","paused","completed","cancelled"]).order("updated_at",{ascending:false}).limit(200),
+  supabaseClient.from("social_reward_refund_records").select("*").order("created_at",{ascending:false}).limit(100)
  ]);
- const cHost=document.getElementById("socialRewardAdminCampaigns"),managedHost=document.getElementById("socialRewardAdminCampaignControls"),fHost=document.getElementById("socialRewardAdminFunding"),sHost=document.getElementById("socialRewardAdminSubmissions"),pHost=document.getElementById("socialRewardAdminPayouts"),aHost=document.getElementById("socialRewardAdminAudit"),financeHost=document.getElementById("socialRewardAdminFinancialSummary"),reconcileHost=document.getElementById("socialRewardAdminCampaignReconciliation"),attentionHost=document.getElementById("socialRewardAdminAttention");
- cHost.replaceChildren();managedHost.replaceChildren();fHost.replaceChildren();sHost.replaceChildren();pHost.replaceChildren();aHost.replaceChildren();
+ const cHost=document.getElementById("socialRewardAdminCampaigns"),managedHost=document.getElementById("socialRewardAdminCampaignControls"),refundHost=document.getElementById("socialRewardAdminRefunds"),fHost=document.getElementById("socialRewardAdminFunding"),sHost=document.getElementById("socialRewardAdminSubmissions"),pHost=document.getElementById("socialRewardAdminPayouts"),aHost=document.getElementById("socialRewardAdminAudit"),financeHost=document.getElementById("socialRewardAdminFinancialSummary"),reconcileHost=document.getElementById("socialRewardAdminCampaignReconciliation"),attentionHost=document.getElementById("socialRewardAdminAttention");
+ cHost.replaceChildren();managedHost.replaceChildren();refundHost.replaceChildren();fHost.replaceChildren();sHost.replaceChildren();pHost.replaceChildren();aHost.replaceChildren();
  financeHost.replaceChildren();reconcileHost.replaceChildren();attentionHost.replaceChildren();
  const readAllSocialRewardRows=async(table,columns,filterColumn,filterValue)=>{
   const rows=[];let offset=0;
@@ -5469,8 +5473,54 @@ async function loadSocialRewardsAdmin(){
     await loadSocialRewardsAdmin();
    });
    const actions=socialRewardNode("div","social-reward-actions");actions.append(b);card.append(actions);
-  }else card.append(socialRewardNode("p","social-reward-small","This campaign has completed its approved participant limit and cannot be reopened."));
+  }else card.append(socialRewardNode("p","social-reward-small",c.status==="cancelled"?"This campaign is cancelled and cannot be reopened.":"This campaign has completed its approved participant limit and cannot be reopened."));
+  if(c.status==="paused"||c.status==="completed"){
+   const cancelButton=socialRewardNode("button","social-reward-button secondary","Cancel campaign and authorise refund");
+   cancelButton.type="button";
+   cancelButton.addEventListener("click",async()=>{
+    const amountText=prompt("Enter the refund amount in NGN. Enter 0 if no advertiser refund is due. The database will reject cancellation if member claims are pending or earned rewards remain unpaid.","0");
+    if(amountText===null)return;
+    const amount=Number(amountText);
+    if(!Number.isFinite(amount)||amount<0){alert("Enter a valid non-negative refund amount.");return;}
+    const reason=prompt("Enter the reason for cancelling this campaign (10 to 2,000 characters).","");
+    if(reason===null)return;
+    if(reason.trim().length<10||reason.trim().length>2000){alert("The cancellation reason must contain 10 to 2,000 characters.");return;}
+    if(!confirm("Only the active Owner can authorise this. Cancel the campaign and approve a refund of "+socialRewardMoney(amount)+"? Any approved refund still requires a separate manual bank transfer."))return;
+    cancelButton.disabled=true;cancelButton.textContent="Authorising...";
+    const result=await supabaseClient.rpc("owner_cancel_social_reward_campaign",{p_campaign_id:c.id,p_refund_amount_ngn:amount,p_reason:reason.trim()});
+    if(result.error){cancelButton.disabled=false;cancelButton.textContent="Cancel campaign and authorise refund";alert("Cancellation was not completed: "+result.error.message);return;}
+    alert(amount>0?"Campaign cancelled. Refund approved. The Owner must complete the bank transfer and record its reference.":"Campaign cancelled with no refund due.");
+    await loadSocialRewardsAdmin();
+   });
+   const actions=socialRewardNode("div","social-reward-actions");actions.append(cancelButton);card.append(actions);
+  }
   managedHost.append(card);
+ });
+ if(refunds.error)refundHost.append(socialRewardNode("div","home-feed-empty","Refund records could not be loaded."));
+ else if(!(refunds.data||[]).length)refundHost.append(socialRewardNode("div","home-feed-empty","No campaign cancellations or refunds have been recorded."));
+ else (refunds.data||[]).forEach(refund=>{
+  const card=socialRewardNode("article","social-reward-card");
+  card.append(socialRewardNode("strong","", "Campaign refund · "+socialRewardMoney(refund.refund_amount_ngn)));
+  card.append(socialRewardNode("p","social-reward-muted","Status: "+refund.status+" · Funded: "+socialRewardMoney(refund.funded_amount_ngn)+" · Member rewards paid: "+socialRewardMoney(refund.member_rewards_paid_ngn)));
+  card.append(socialRewardNode("p","social-reward-small","Reason: "+refund.reason+" · Campaign ID: "+refund.campaign_id));
+  if(refund.refund_reference)card.append(socialRewardNode("p","social-reward-small","Bank transfer reference: "+refund.refund_reference));
+  if(refund.status==="approved"&&Number(refund.refund_amount_ngn)>0){
+   const recordButton=socialRewardNode("button","social-reward-button","Record completed refund transfer");
+   recordButton.type="button";
+   recordButton.addEventListener("click",async()=>{
+    const reference=prompt("Enter the bank transfer reference after the refund has actually been sent to the advertiser.","");
+    if(reference===null)return;
+    if(reference.trim().length<3||reference.trim().length>200){alert("Enter a valid bank transfer reference.");return;}
+    if(!confirm("Confirm that "+socialRewardMoney(refund.refund_amount_ngn)+" was actually transferred to the advertiser? This only records the transfer; it does not send money."))return;
+    recordButton.disabled=true;recordButton.textContent="Recording...";
+    const result=await supabaseClient.rpc("owner_record_social_reward_campaign_refund",{p_refund_id:refund.id,p_transfer_reference:reference.trim()});
+    if(result.error){recordButton.disabled=false;recordButton.textContent="Record completed refund transfer";alert("Refund transfer was not recorded: "+result.error.message);return;}
+    await loadSocialRewardsAdmin();
+   });
+   const actions=socialRewardNode("div","social-reward-actions");actions.append(recordButton);card.append(actions);
+  }else if(refund.status==="no_refund")card.append(socialRewardNode("p","social-reward-small","No advertiser refund was due for this cancellation."));
+  else card.append(socialRewardNode("p","social-reward-small","Refund transfer recorded on "+(refund.paid_at?new Date(refund.paid_at).toLocaleString():"date unavailable")+"."));
+  refundHost.append(card);
  });
  if(campaigns.error)cHost.append(socialRewardNode("div","home-feed-empty","Campaign reviews could not be loaded."));
  else if(!(campaigns.data||[]).length)cHost.append(socialRewardNode("div","home-feed-empty","No campaigns awaiting review."));
