@@ -1756,7 +1756,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
       </form>
     </section>
     <h4>Social Rewards financial overview</h4>
-    <p class="social-reward-payout-note">Figures come from confirmed advertiser transfers and recorded reward entries. Commission is shown as allocated on funded campaigns; this is not a live bank balance or proof of available cash.</p>
+    <p class="social-reward-payout-note">Figures come from confirmed advertiser transfers and recorded reward entries. MY Neighbour earnings are shown as allocated on funded campaigns; this is not a live bank balance or proof of available cash.</p>
     <div id="socialRewardAdminFinancialSummary" class="social-reward-list"><div class="home-feed-empty">Loading financial summary...</div></div>
     <h4>Financial items needing attention</h4>
     <p class="social-reward-payout-note">A working checklist of campaigns with unconfirmed transfers, funding gaps, unpaid member rewards or tasks awaiting review.</p>
@@ -5067,7 +5067,7 @@ function socialRewardCampaignCard(campaign,mode){
  card.append(socialRewardNode("p","social-reward-account",campaign.account_handle+" · "+socialRewardPlatformLabel(campaign.platform)));
  card.append(socialRewardNode("p","",campaign.instructions));
  const meta=socialRewardNode("div","social-reward-meta");
- meta.append(socialRewardNode("strong","",socialRewardMoney(campaign.reward_per_member_ngn)+" per approved task"));
+ meta.append(socialRewardNode("strong","",socialRewardMoney(campaign.reward_per_member_ngn)+" per approved follow"));
  meta.append(socialRewardNode("span","",Math.max(0,Number(campaign.max_completions)-Number(campaign.approved_completions||0))+" places remaining"));
  if(mode==="mine")meta.append(socialRewardNode("span","","MY Neighbour earnings: "+socialRewardMoney(campaign.platform_fee_ngn)+" (₦4 per approved follow)"));
  card.append(meta);
@@ -5379,7 +5379,7 @@ async function loadSocialRewardsAdmin(){
    const addPeriodCard=(label,row)=>{
     const card=socialRewardNode("article","social-reward-card");
     card.append(socialRewardNode("strong","",label));
-    [["Confirmed funds (gross)",row.funds],["Advertiser refunds paid",row.refunds],["Unconfirmed claims",row.unconfirmed],["Member rewards paid",row.paid],["Outstanding payouts",row.outstanding],["Tasks awaiting review",row.pending],["Funded campaign budgets",row.budgets],["Allocated commission*",row.commission],["Funded campaigns",row.campaigns]].forEach(([name,value])=>card.append(socialRewardNode("p","",name+": "+(name==="Funded campaigns"?String(value):socialRewardMoney(value)))));
+    [["Confirmed funds (gross)",row.funds],["Advertiser refunds paid",row.refunds],["Unconfirmed claims",row.unconfirmed],["Member rewards paid",row.paid],["Outstanding payouts",row.outstanding],["Tasks awaiting review",row.pending],["Funded campaign budgets",row.budgets],["Allocated MY Neighbour earnings*",row.commission],["Funded campaigns",row.campaigns]].forEach(([name,value])=>card.append(socialRewardNode("p","",name+": "+(name==="Funded campaigns"?String(value):socialRewardMoney(value)))));
     performanceHost.append(card);
    };
    if(!monthRows.length)performanceHost.append(socialRewardNode("div","home-feed-empty","No dated Social Rewards records were found for this reporting period."));
@@ -5432,7 +5432,7 @@ async function loadSocialRewardsAdmin(){
     ["Member rewards allocated to approved slots (calculated)",allocatedRewardSlots],
     ["Reward reserve for remaining participant slots",remainingRewardReserve],
     ["Participant slots remaining",remainingSlots],
-    ["Budget headroom after full reward pool and commission",budgetHeadroom],
+    ["Budget headroom after member rewards and MY Neighbour earnings",budgetHeadroom],
     ["Gross confirmed payments recorded",confirmed],
     ["Advertiser refunds paid",refunded],
     ["Net confirmed funding after refunds",netConfirmed],
@@ -5440,7 +5440,7 @@ async function loadSocialRewardsAdmin(){
     ["Member rewards already paid",paidForCampaign],
     ["Member rewards still payable",unpaid],
     ["Tasks awaiting approval (not payable yet)",pendingValue],
-    ["Allocated MY Neighbour commission",commission]
+    ["Allocated MY Neighbour earnings",commission]
    ];
    lines.forEach(([label,value])=>{const line=socialRewardNode("p","");line.append(socialRewardNode("span","social-reward-muted",label+": "),socialRewardNode("strong","",socialRewardMoney(value)));card.append(line);});
    const variance=netConfirmed-budget;
