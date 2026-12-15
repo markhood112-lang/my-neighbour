@@ -1790,6 +1790,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
       <label>From date<input id="socialRewardAuditFrom" type="date"></label>
       <label>To date<input id="socialRewardAuditTo" type="date"></label>
       <button type="button" class="social-reward-button secondary" id="clearSocialRewardAuditFilters">Clear audit filters</button>
+      <button type="button" class="social-reward-button secondary" id="exportSocialRewardAudit">Export visible audit CSV</button>
     </div>
     <p id="socialRewardAuditFilterStatus" class="social-reward-payout-note" role="status">Loading activity history...</p>
     <div id="socialRewardAdminAudit" class="social-reward-list"><div class="home-feed-empty">Loading activity history...</div></div>
@@ -5494,6 +5495,9 @@ async function loadSocialRewardsAdmin(){
   events.forEach(event=>{
    const details=event.details||{},actor=actors.get(event.actor_id),card=socialRewardNode("article","social-reward-card");
    card.dataset.auditType=event.table_name;card.dataset.auditAction=event.action;card.dataset.auditDate=String(event.event_at||"").slice(0,10);
+   card.dataset.auditEventAt=String(event.event_at||"");
+   card.dataset.auditRecordId=String(event.record_id||"");
+   card.dataset.auditActor=actorLabel;
    const actorLabel=actor?(actor.full_name||actor.username||"Staff")+(actor.username?" (@"+actor.username+")":""):(event.actor_id?"Staff account unavailable":"System");
    card.append(socialRewardNode("strong","",(labels[event.table_name]||event.table_name)+" · "+String(event.action||"").toLowerCase()));
    card.append(socialRewardNode("p","",new Date(event.event_at).toLocaleString()+" · By "+actorLabel));
@@ -5529,6 +5533,16 @@ async function loadSocialRewardsAdmin(){
  [searchInput,typeInput,actionInput,fromInput,toInput].forEach(input=>{if(input)input.addEventListener(input===searchInput?"input":"change",applyAuditFilters);});
  const clearAudit=document.getElementById("clearSocialRewardAuditFilters");
  if(clearAudit)clearAudit.onclick=()=>{[searchInput,typeInput,actionInput,fromInput,toInput].forEach(input=>{if(input)input.value="";});applyAuditFilters();};
+ const exportAudit=document.getElementById("exportSocialRewardAudit");
+ if(exportAudit)exportAudit.onclick=()=>{
+  const rows=[["event_at","actor","record_type","action","record_id","summary"]];
+  auditCards.filter(card=>!card.hidden).forEach(card=>rows.push([card.dataset.auditEventAt,card.dataset.auditActor,card.dataset.auditType,card.dataset.auditAction,card.dataset.auditRecordId,card.querySelector("p:nth-of-type(2)")?.textContent||""]));
+  const csv=rows.map(row=>row.map(value=>{let cell=String(value??"");if(/^[=+\\-@\\t\\r]/.test(cell))cell="'"+cell;return '"'+cell.replace(/"/g,'""')+'"';}).join(",")).join("\\r\\n");
+  const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8;"});
+  const url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download="my-neighbour-social-rewards-audit-"+new Date().toISOString().slice(0,10)+".csv";
+  document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+ };
  if(loadMoreButton)loadMoreButton.onclick=loadAuditPage;
  await loadAuditPage();
  let availableRows=[],ledgerError=null,ledgerOffset=0;
