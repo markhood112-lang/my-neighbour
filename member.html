@@ -1771,6 +1771,9 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
       <button type="button" class="social-reward-button secondary" id="clearSocialRewardReportDates">Clear dates</button>
     </div>
     <p id="socialRewardReportDateStatus" class="social-reward-payout-note" role="status">Showing all dates.</p>
+    <h4>Monthly and yearly performance</h4>
+    <p class="social-reward-payout-note">Period totals are grouped by each record’s creation date. Campaign budgets and allocated commission are grouped by campaign creation date. The selected date filter applies.</p>
+    <div id="socialRewardPeriodPerformance" class="social-reward-list"><div class="home-feed-empty">Loading period performance...</div></div>
     <div id="socialRewardAdminCampaignReconciliation" class="social-reward-list"><div class="home-feed-empty">Loading campaign reconciliation...</div></div>
     <h4>Campaigns awaiting review</h4><div id="socialRewardAdminCampaigns" class="social-reward-list"></div>
     <h4>Advertiser funding references</h4><div id="socialRewardAdminFunding" class="social-reward-list"></div>
@@ -5296,6 +5299,41 @@ async function loadSocialRewardsAdmin(){
   const paidByCampaign=sumByCampaign(ledgerRows.data.filter(row=>row.entry_status==="paid"),"amount_ngn");
   const payableByCampaign=sumByCampaign(ledgerRows.data.filter(row=>row.entry_status==="available"),"amount_ngn");
   const pendingByCampaign=sumByCampaign(pendingTasks,"reward_ngn");
+  const periodBuckets=new Map();
+  const periodFor=dateValue=>{
+   const date=new Date(dateValue);
+   if(!Number.isFinite(date.getTime()))return null;
+   const monthKey=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");
+   if(!periodBuckets.has(monthKey))periodBuckets.set(monthKey,{key:monthKey,year:String(date.getFullYear()),funds:0,unconfirmed:0,paid:0,outstanding:0,pending:0,budgets:0,commission:0,campaigns:0});
+   return periodBuckets.get(monthKey);
+  };
+  confirmedFunding.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.funds+=Number(row.amount_ngn||0);});
+  unconfirmedFunding.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.unconfirmed+=Number(row.amount_ngn||0);});
+  ledgerRows.data.filter(row=>row.entry_status==="paid").forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.paid+=Number(row.amount_ngn||0);});
+  ledgerRows.data.filter(row=>row.entry_status==="available").forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.outstanding+=Number(row.amount_ngn||0);});
+  pendingTasks.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.pending+=Number(row.reward_ngn||0);});
+  allCampaigns.data.filter(row=>row.funding_status==="funded").forEach(row=>{const bucket=periodFor(row.created_at);if(bucket){bucket.budgets+=Number(row.campaign_budget_ngn||0);bucket.commission+=Number(row.platform_fee_ngn||0);bucket.campaigns+=1;}});
+  const monthRows=[...periodBuckets.values()].sort((a,b)=>a.key.localeCompare(b.key));
+  const yearBuckets=new Map();
+  monthRows.forEach(month=>{if(!yearBuckets.has(month.year))yearBuckets.set(month.year,{year:month.year,funds:0,unconfirmed:0,paid:0,outstanding:0,pending:0,budgets:0,commission:0,campaigns:0});const year=yearBuckets.get(month.year);["funds","unconfirmed","paid","outstanding","pending","budgets","commission","campaigns"].forEach(key=>year[key]+=month[key]);});
+  const performanceHost=document.getElementById("socialRewardPeriodPerformance");
+  if(performanceHost){
+   performanceHost.replaceChildren();
+   const addPeriodCard=(label,row)=>{
+    const card=socialRewardNode("article","social-reward-card");
+    card.append(socialRewardNode("strong","",label));
+    [["Confirmed funds",row.funds],["Unconfirmed claims",row.unconfirmed],["Member rewards paid",row.paid],["Outstanding payouts",row.outstanding],["Tasks awaiting review",row.pending],["Funded campaign budgets",row.budgets],["Allocated commission*",row.commission],["Funded campaigns",row.campaigns]].forEach(([name,value])=>card.append(socialRewardNode("p","",name+": "+(name==="Funded campaigns"?String(value):socialRewardMoney(value)))));
+    performanceHost.append(card);
+   };
+   if(!monthRows.length)performanceHost.append(socialRewardNode("div","home-feed-empty","No dated Social Rewards records were found for this reporting period."));
+   else{
+    performanceHost.append(socialRewardNode("strong","","Monthly totals"));
+    monthRows.forEach(row=>addPeriodCard(row.key,row));
+    performanceHost.append(socialRewardNode("strong","","Yearly totals"));
+    [...yearBuckets.values()].sort((a,b)=>a.year.localeCompare(b.year)).forEach(row=>addPeriodCard(row.year,row));
+    performanceHost.append(socialRewardNode("p","social-reward-payout-note","*Allocated commission and funded campaign budgets are grouped by campaign creation date, not the date funds cleared. All values are recorded application figures, not verified bank balances."));
+   }
+  }
   const attentionItems=[];
   allCampaigns.data.forEach(campaign=>{
    const confirmed=confirmedByCampaign.get(campaign.id)||0,claimed=claimedByCampaign.get(campaign.id)||0,unpaid=payableByCampaign.get(campaign.id)||0,pendingValue=pendingByCampaign.get(campaign.id)||0,budget=Number(campaign.campaign_budget_ngn||0);
