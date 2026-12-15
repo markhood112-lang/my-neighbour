@@ -71,6 +71,7 @@ drop trigger if exists social_reward_wallet_ledger_immutable on public.social_re
 create trigger social_reward_wallet_ledger_immutable
 before update or delete on public.social_reward_wallet_ledger
 for each row execute function private.prevent_social_reward_wallet_ledger_mutation();
+revoke all on function private.prevent_social_reward_wallet_ledger_mutation() from public, anon, authenticated;
 
 alter table public.member_posts
   add column if not exists social_reward_campaign_id uuid
