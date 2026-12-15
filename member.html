@@ -1760,6 +1760,9 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <h4>Manual member reward payouts</h4>
     <p class="social-reward-payout-note">Transfer the displayed amount to the member's saved bank account first. Then record the transfer reference here. This action records a payment; it does not send money.</p>
     <div id="socialRewardAdminPayouts" class="social-reward-list"><div class="home-feed-empty">Loading member payouts...</div></div>
+    <h4>Social Rewards activity history</h4>
+    <p class="social-reward-payout-note">Recent campaign, advertiser funding, member task and payout changes. This record is read-only for members and staff.</p>
+    <div id="socialRewardAdminAudit" class="social-reward-list"><div class="home-feed-empty">Loading activity history...</div></div>
   </section>
 
   <div id="socialRewardTaskDialog" class="social-reward-task-dialog" hidden>
@@ -5173,8 +5176,8 @@ async function loadSocialRewardsAdmin(){
   supabaseClient.from("social_reward_funding_records").select("*,social_reward_campaigns(campaign_title,campaign_budget_ngn,status)").eq("status","submitted").order("created_at",{ascending:true}).limit(100),
   supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,member_social_handle,proof_note,proof_url,reward_ngn,status,created_at").eq("status","pending_review").order("created_at",{ascending:true}).limit(100)
  ]);
- const cHost=document.getElementById("socialRewardAdminCampaigns"),fHost=document.getElementById("socialRewardAdminFunding"),sHost=document.getElementById("socialRewardAdminSubmissions"),pHost=document.getElementById("socialRewardAdminPayouts");
- cHost.replaceChildren();fHost.replaceChildren();sHost.replaceChildren();pHost.replaceChildren();
+ const cHost=document.getElementById("socialRewardAdminCampaigns"),fHost=document.getElementById("socialRewardAdminFunding"),sHost=document.getElementById("socialRewardAdminSubmissions"),pHost=document.getElementById("socialRewardAdminPayouts"),aHost=document.getElementById("socialRewardAdminAudit");
+ cHost.replaceChildren();fHost.replaceChildren();sHost.replaceChildren();pHost.replaceChildren();aHost.replaceChildren();
  if(campaigns.error)cHost.append(socialRewardNode("div","home-feed-empty","Campaign reviews could not be loaded."));
  else if(!(campaigns.data||[]).length)cHost.append(socialRewardNode("div","home-feed-empty","No campaigns awaiting review."));
  else (campaigns.data||[]).forEach(c=>{
@@ -5229,6 +5232,37 @@ async function loadSocialRewardsAdmin(){
   [["Approve and credit reward","approved"],["Reject task","rejected"]].forEach(([label,status])=>{const b=socialRewardNode("button","social-reward-button",label);b.type="button";b.addEventListener("click",async()=>{const note=prompt("Optional review note","");if(note===null)return;const update=await supabaseClient.from("social_reward_submissions").update({status,review_note:note.trim()||null,reviewed_by:socialRewardsState.userId,reviewed_at:new Date().toISOString()}).eq("id",t.id);if(update.error){alert("Task review failed: "+update.error.message);return;}await loadSocialRewardsAdmin();await loadMySocialRewardTasks();});actions.append(b);});
   card.append(actions);sHost.append(card);
  });
+ const audit=await supabaseClient.from("social_reward_audit_log").select("id,event_at,actor_id,table_name,record_id,action,details").order("event_at",{ascending:false}).order("id",{ascending:false}).limit(100);
+ if(audit.error)aHost.append(socialRewardNode("div","home-feed-empty","Activity history could not be loaded."));
+ else if(!(audit.data||[]).length)aHost.append(socialRewardNode("div","home-feed-empty","No Social Rewards activity has been recorded yet."));
+ else {
+  const actorIds=[...new Set((audit.data||[]).map(row=>row.actor_id).filter(Boolean))];
+  const actorResult=actorIds.length?await supabaseClient.from("member_profiles").select("user_id,full_name,username").in("user_id",actorIds):{data:[],error:null};
+  const actors=new Map((actorResult.data||[]).map(row=>[row.user_id,row]));
+  (audit.data||[]).forEach(event=>{
+   const details=event.details||{},actor=actors.get(event.actor_id),card=socialRewardNode("article","social-reward-card");
+   const labels={social_reward_campaigns:"Campaign",social_reward_funding_records:"Advertiser funding",social_reward_submissions:"Member task",social_reward_ledger:"Member reward"};
+   const heading=(labels[event.table_name]||event.table_name)+" · "+event.action.toLowerCase();
+   card.append(socialRewardNode("strong","",heading));
+   const actorLabel=actor?(actor.full_name||actor.username||"Staff")+(actor.username?" (@"+actor.username+")":""):"System";
+   card.append(socialRewardNode("p","",new Date(event.event_at).toLocaleString()+" · By "+actorLabel));
+   const summary=[];
+   if(details.campaign_title)summary.push(details.campaign_title);
+   if(details.platform)summary.push(socialRewardPlatformLabel(details.platform));
+   if(details.amount_ngn!==undefined)summary.push(socialRewardMoney(details.amount_ngn));
+   if(details.campaign_budget_ngn!==undefined)summary.push("Budget "+socialRewardMoney(details.campaign_budget_ngn));
+   if(details.status)summary.push("Status: "+details.status);
+   if(details.funding_status)summary.push("Funding: "+details.funding_status);
+   if(details.entry_status)summary.push("Reward: "+details.entry_status);
+   if(details.payment_reference)summary.push("Reference: "+details.payment_reference);
+   if(details.payout_reference)summary.push("Payout ref: "+details.payout_reference);
+   if(details.member_social_handle)summary.push("Member: "+details.member_social_handle);
+   card.append(socialRewardNode("p","",summary.join(" · ")||"Record updated"));
+   card.append(socialRewardNode("p","social-reward-muted","Record ID: "+event.record_id));
+   aHost.append(card);
+  });
+ }
+
  let availableRows=[],ledgerError=null,ledgerOffset=0;
  while(true){
   const page=await supabaseClient.from("social_reward_ledger").select("id,member_id,amount_ngn").eq("entry_status","available").order("created_at",{ascending:true}).order("id",{ascending:true}).range(ledgerOffset,ledgerOffset+999);
