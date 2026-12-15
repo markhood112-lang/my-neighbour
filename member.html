@@ -6,7 +6,21 @@
 <meta name="theme-color" content="#080808">
 
 <title>MY Neighbour | Community</title>
-<script>try{if(location.hash.toLowerCase()==="#inbox"&&sessionStorage.getItem("myNeighbourSelectedPrivateConversation"))document.documentElement.classList.add("private-chat-conversation-restoring");}catch(_){}</script>
+<script>
+try{
+ const pages=["home","marketplace","explore","community","chat","inbox","coin-admin","notifications","profile"];
+ const requested=location.hash.replace(/^#/,"").toLowerCase();
+ const saved=sessionStorage.getItem("myNeighbourLastMemberPage")||"";
+ const deepMessage=(new URLSearchParams(location.search).get("message")||"").trim().toLowerCase();
+ const page=/^[a-z0-9_]{3,20}$/.test(deepMessage)?"inbox":pages.includes(requested)?requested:pages.includes(saved)?saved:"home";
+ if(page!=="home"){
+  document.documentElement.classList.add("member-page-restoring","member-page-restoring-"+page);
+ }
+ if(page==="inbox"&&sessionStorage.getItem("myNeighbourSelectedPrivateConversation")){
+  document.documentElement.classList.add("private-chat-conversation-restoring");
+ }
+}catch(_){}
+</script>
 <style>
 :root{--red:#d71920;--red-dark:#b9141b;--ink:#202124;--muted:#6f7378;--line:#ececee;--soft:#fff4f4;--bg:#f6f7f9;--white:#fff}
 *{box-sizing:border-box}
@@ -1015,7 +1029,22 @@ body.inbox-page-open .mobile-nav,body.inbox-page-open .topbar{display:none!impor
 }
 
 
-/* Keep the current private conversation page visible from the first paint on refresh. */
+/* Restore the last active member section before the browser paints Home. */
+html.member-page-restoring .page-panel{display:none!important}
+html.member-page-restoring-marketplace #page-marketplace,
+html.member-page-restoring-explore #page-explore,
+html.member-page-restoring-community #page-community,
+html.member-page-restoring-chat #page-chat,
+html.member-page-restoring-notifications #page-notifications,
+html.member-page-restoring-profile #page-profile,
+html.member-page-restoring-coin-admin #page-coin-admin{display:block!important}
+html.member-page-restoring-inbox #page-inbox{display:flex!important}
+html.member-page-restoring-inbox .topbar,
+html.member-page-restoring-inbox .mobile-nav,
+html.member-page-restoring-inbox .sidebar{display:none!important}
+html.member-page-restoring-inbox .layout{display:block;max-width:none;margin:0;padding:0}
+
+/* Keep a selected private conversation full-screen from the first paint. */
 html.private-chat-conversation-restoring #page-home{display:none!important}
 html.private-chat-conversation-restoring #page-inbox{display:flex!important;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:30;flex-direction:column;gap:0;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden;background:#080808}
 html.private-chat-conversation-restoring .topbar,html.private-chat-conversation-restoring .mobile-nav,html.private-chat-conversation-restoring .sidebar{display:none!important}
