@@ -6040,10 +6040,12 @@ function restoreMemberPageFromUrl(event, options = {}){
     // Android/browser Back: the app stack is the source of truth.
     page = memberPageStack.length ? memberPageStack.pop() : "home";
   } else {
-    const requestedPage = window.location.hash.replace(/^#/, "").toLowerCase();
+    const rawHash = window.location.hash.replace(/^#/, "");
+    const requestedPage = rawHash.toLowerCase();
+    const isSharedPostLink = requestedPage.startsWith("post-");
     let savedPage = "";
     try { savedPage = sessionStorage.getItem(MEMBER_PAGE_STORAGE_KEY) || ""; } catch (_) {}
-    page = MEMBER_PAGES.includes(requestedPage) ? requestedPage
+    page = isSharedPostLink ? "home" : MEMBER_PAGES.includes(requestedPage) ? requestedPage
       : MEMBER_PAGES.includes(savedPage) ? savedPage : "home";
     if (!options.preserveStack) memberPageStack.length = 0;
   }
@@ -6051,7 +6053,8 @@ function restoreMemberPageFromUrl(event, options = {}){
   previousMemberPage = memberPageStack.length ? memberPageStack[memberPageStack.length-1] : "home";
   currentMemberPage = page;
   showPage(page, {history:false,scroll:false});
-  if (window.location.hash !== "#" + page) window.history.replaceState({ memberPage: page }, "", "#" + page);
+  const preserveSharedPostHash = !event && window.location.hash.replace(/^#/, "").toLowerCase().startsWith("post-");
+  if (!preserveSharedPostHash && window.location.hash !== "#" + page) window.history.replaceState({ memberPage: page }, "", "#" + page);
   if(options.releaseRestoration){
     document.documentElement.classList.remove("member-page-restoring");
     document.getElementById("memberPageFirstPaintRestore")?.remove();
