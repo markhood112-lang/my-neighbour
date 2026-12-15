@@ -1904,3 +1904,10 @@ button:hover,.btn:hover,.primary-btn:hover,.secondary-btn:hover,.icon-btn:hover,
 #socialRewardPublicPaymentInstructions{margin:12px 0;color:#d2c6c7;font-size:10px;line-height:1.6}
 .social-reward-bank-settings .social-reward-form{margin-top:10px}
 @media(max-width:620px){.social-reward-bank-row{align-items:flex-start;flex-direction:column;gap:4px}.social-reward-bank-row strong{text-align:left}}
+
+
+/* Social Rewards member bank details and manual payout queue */
+.social-reward-member-bank-card{margin:12px 0 18px;padding:16px;border:1px solid #594044;border-radius:14px;background:linear-gradient(145deg,#251719,#151515);box-shadow:0 8px 22px #0005}
+.social-reward-member-bank-card h3{margin:0 0 8px;color:#fff;font-size:14px}
+.social-reward-member-bank-card>p,.social-reward-payout-note{margin:6px 0 12px;color:#bbaeb0;font-size:10px;line-height:1.6}
+.social-reward-payout-note{margin-top:-5px}
