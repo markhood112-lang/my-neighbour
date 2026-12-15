@@ -3168,7 +3168,7 @@ async function loadHomeFeed(options={}){
   }else{
     list.replaceChildren(feedFragment);
   }
-  const sharedPostId=decodeURIComponent(String(window.location.hash||"").replace(/^#/, ""));
+  const sharedPostId=String(window.location.hash||"").slice(1);
   if(sharedPostId.startsWith("post-")){
     const sharedPost=document.getElementById(sharedPostId);
     if(sharedPost)sharedPost.scrollIntoView({behavior:"smooth",block:"start"});
