@@ -5358,7 +5358,7 @@ async function socialRewardSubmitCampaign(event){
  if(!confirmation){socialRewardMessage("socialRewardCampaignFormStatus","Please confirm that you are authorised to promote this account.");return;}
  if(!Number.isInteger(max)||max<1||max>100000){socialRewardMessage("socialRewardCampaignFormStatus","Choose between 1 and 100,000 follows.");return;}
  const button=document.getElementById("submitSocialRewardCampaign");button.disabled=true;button.textContent="Publishing...";
- const {data,error}=await supabaseClient.rpc("create_social_reward_wallet_campaign",{p_platform:platform,p_account_url:accountUrl,p_account_handle:handle,p_campaign_title:title,p_instructions:instructions,p_max_completions:max});
+ const {data,error}=await supabaseClient.rpc("create_social_reward_wallet_campaign",{p_platform:platform,p_account_url:accountUrl,p_account_handle:handle,p_campaign_title:title,p_instructions:instructions,p_max_completions:max,p_advertiser_authorised:confirmation});
  button.disabled=false;button.textContent="Publish campaign";
  if(error){socialRewardMessage("socialRewardCampaignFormStatus","Campaign was not published: "+error.message);return;}
  document.getElementById("socialRewardCampaignForm").reset();
