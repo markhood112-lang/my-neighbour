@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#080808">
-<script>document.documentElement.classList.add("member-page-restoring");</script>
+<script>document.documentElement.classList.add("member-page-restoring");try{if(location.hash.toLowerCase()==="#inbox"&&sessionStorage.getItem("myNeighbourSelectedPrivateConversation"))document.documentElement.classList.add("private-chat-conversation-restoring");}catch(_){}</script>
 <title>MY Neighbour | Community</title>
 <style>
 :root{--red:#d71920;--red-dark:#b9141b;--ink:#202124;--muted:#6f7378;--line:#ececee;--soft:#fff4f4;--bg:#f6f7f9;--white:#fff}
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg)}
-html.member-page-restoring body>*{visibility:hidden!important}
+html.member-page-restoring body>*{visibility:hidden!important}html.private-chat-conversation-restoring #page-inbox{visibility:hidden!important}
 button,input{font:inherit}
 button{cursor:pointer}
 .topbar{height:66px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:0 max(20px,calc((100vw - 1280px)/2));position:sticky;top:0;z-index:10}
@@ -1468,7 +1468,7 @@ body.inbox-page-open .mobile-nav,body.inbox-page-open .topbar{display:none!impor
   <div id="privateChatSection">
     <div class="chat-layout">
       <div class="chat-contacts">
-        <div class="chat-list-head"><strong>Your conversations</strong><button id="chatRefreshButton" type="button" aria-label="Refresh conversations">↻</button></div>
+        <div class="chat-list-head"><button id="chatRefreshButton" type="button" aria-label="Refresh conversations">↻</button></div>
         <div id="privateConversationList"><p class="chat-muted">Loading conversations...</p></div>
       </div>
       <div class="chat-window" id="privateChatWindow">
@@ -2330,6 +2330,7 @@ async function initPrivateChat(userId){
   if(currentMemberPage==="inbox"&&savedConversationId&&privateChatState.conversations.some(item=>item.conversation_id===savedConversationId)){
     await openPrivateConversation(savedConversationId);
   }
+  document.documentElement.classList.remove("private-chat-conversation-restoring");
   if(!privateChatState.presenceTimer){
     privateChatState.presenceTimer=setInterval(refreshPrivateChatPresence,30000);
     document.addEventListener("visibilitychange",()=>{
