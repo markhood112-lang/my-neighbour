@@ -1754,6 +1754,9 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
         <p class="social-reward-status" id="socialRewardBankAccountAdminStatus" role="status"></p>
       </form>
     </section>
+    <h4>Social Rewards financial overview</h4>
+    <p class="social-reward-payout-note">Figures come from confirmed advertiser transfers and recorded reward entries. Commission is shown as allocated on funded campaigns; this is not a live bank balance or proof of available cash.</p>
+    <div id="socialRewardAdminFinancialSummary" class="social-reward-list"><div class="home-feed-empty">Loading financial summary...</div></div>
     <h4>Campaigns awaiting review</h4><div id="socialRewardAdminCampaigns" class="social-reward-list"></div>
     <h4>Advertiser funding references</h4><div id="socialRewardAdminFunding" class="social-reward-list"></div>
     <h4>Member tasks awaiting review</h4><div id="socialRewardAdminSubmissions" class="social-reward-list"></div>
@@ -5176,8 +5179,51 @@ async function loadSocialRewardsAdmin(){
   supabaseClient.from("social_reward_funding_records").select("*,social_reward_campaigns(campaign_title,campaign_budget_ngn,status)").eq("status","submitted").order("created_at",{ascending:true}).limit(100),
   supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,member_social_handle,proof_note,proof_url,reward_ngn,status,created_at").eq("status","pending_review").order("created_at",{ascending:true}).limit(100)
  ]);
- const cHost=document.getElementById("socialRewardAdminCampaigns"),fHost=document.getElementById("socialRewardAdminFunding"),sHost=document.getElementById("socialRewardAdminSubmissions"),pHost=document.getElementById("socialRewardAdminPayouts"),aHost=document.getElementById("socialRewardAdminAudit");
+ const cHost=document.getElementById("socialRewardAdminCampaigns"),fHost=document.getElementById("socialRewardAdminFunding"),sHost=document.getElementById("socialRewardAdminSubmissions"),pHost=document.getElementById("socialRewardAdminPayouts"),aHost=document.getElementById("socialRewardAdminAudit"),financeHost=document.getElementById("socialRewardAdminFinancialSummary");
  cHost.replaceChildren();fHost.replaceChildren();sHost.replaceChildren();pHost.replaceChildren();aHost.replaceChildren();
+ financeHost.replaceChildren();
+ const readAllSocialRewardRows=async(table,columns,filterColumn,filterValue)=>{
+  const rows=[];let offset=0;
+  while(true){
+   let request=supabaseClient.from(table).select(columns).order("created_at",{ascending:true}).order("id",{ascending:true}).range(offset,offset+999);
+   if(filterColumn)request=request.eq(filterColumn,filterValue);
+   const page=await request;
+   if(page.error)return {data:null,error:page.error};
+   rows.push(...(page.data||[]));
+   if((page.data||[]).length<1000)break;
+   offset+=1000;
+  }
+  return {data:rows,error:null};
+ };
+ const [allCampaigns,confirmedFunding,ledgerRows]=await Promise.all([
+  readAllSocialRewardRows("social_reward_campaigns","id,campaign_budget_ngn,platform_fee_ngn,status,funding_status,created_at",null,null),
+  readAllSocialRewardRows("social_reward_funding_records","id,amount_ngn,status,created_at","status","confirmed"),
+  readAllSocialRewardRows("social_reward_ledger","id,amount_ngn,entry_status,created_at",null,null)
+ ]);
+ if(allCampaigns.error||confirmedFunding.error||ledgerRows.error){
+  financeHost.append(socialRewardNode("div","home-feed-empty","Financial summary could not be fully loaded. Refresh and try again."));
+ }else{
+  const received=confirmedFunding.data.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
+  const paid=ledgerRows.data.filter(row=>row.entry_status==="paid").reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
+  const payable=ledgerRows.data.filter(row=>row.entry_status==="available").reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
+  const fundedCampaigns=allCampaigns.data.filter(row=>row.funding_status==="funded");
+  const allocatedCommission=fundedCampaigns.reduce((sum,row)=>sum+Number(row.platform_fee_ngn||0),0);
+  const committedBudget=fundedCampaigns.reduce((sum,row)=>sum+Number(row.campaign_budget_ngn||0),0);
+  const metrics=[
+   ["Confirmed advertiser funds received",received],
+   ["Member rewards paid",paid],
+   ["Member payouts still outstanding",payable],
+   ["Commission allocated on funded campaigns",allocatedCommission],
+   ["Budgets of funded campaigns",committedBudget]
+  ];
+  metrics.forEach(([label,value])=>{
+   const card=socialRewardNode("article","social-reward-card");
+   card.append(socialRewardNode("p","social-reward-muted",label),socialRewardNode("strong","",socialRewardMoney(value)));
+   financeHost.append(card);
+  });
+  financeHost.append(socialRewardNode("p","social-reward-payout-note","Based on "+confirmedFunding.data.length+" confirmed funding records, "+fundedCampaigns.length+" funded campaigns and "+ledgerRows.data.length+" reward entries. Unconfirmed transfers are excluded."));
+ }
+
  if(campaigns.error)cHost.append(socialRewardNode("div","home-feed-empty","Campaign reviews could not be loaded."));
  else if(!(campaigns.data||[]).length)cHost.append(socialRewardNode("div","home-feed-empty","No campaigns awaiting review."));
  else (campaigns.data||[]).forEach(c=>{
