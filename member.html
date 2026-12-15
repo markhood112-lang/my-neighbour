@@ -1717,6 +1717,19 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
         <button type="button" class="social-reward-button secondary" id="copySocialRewardBankDetails">Copy bank details</button>
       </div>
     </div>
+    <section class="social-reward-card">
+      <h4>Advertiser wallet</h4>
+      <p>Your confirmed deposits are added to this wallet. Campaign costs are deducted automatically when you publish.</p>
+      <p><strong>Available balance: <span id="socialRewardAdvertiserWalletBalance">₦0.00</span></strong></p>
+      <form id="socialRewardWalletDepositForm" class="social-reward-form">
+        <label>Amount transferred (₦)<input id="socialRewardWalletDepositAmount" type="number" min="1" step="1" required></label>
+        <label>Bank transfer reference<input id="socialRewardWalletDepositReference" maxlength="200" required></label>
+        <label>Transfer note (optional)<textarea id="socialRewardWalletDepositNote" maxlength="1000" rows="2"></textarea></label>
+        <button type="submit" id="submitSocialRewardWalletDeposit">Submit deposit for confirmation</button>
+        <p id="socialRewardWalletDepositStatus" class="social-reward-status" role="status"></p>
+      </form>
+      <div id="socialRewardWalletDepositHistory" class="social-reward-list"></div>
+    </section>
     <form id="socialRewardCampaignForm" class="social-reward-form">
       <label>Social media platform
         <select id="socialRewardPlatform" required>
@@ -1732,9 +1745,9 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
         <label>Total campaign payment (₦)<input id="socialRewardBudget" type="number" min="10" step="10" readonly required></label>
         <label>Maximum approved follows<input id="socialRewardMaxCompletions" type="number" min="1" max="100000" step="1" required></label>
       </div>
-      <p class="social-reward-form-hint">Your total campaign payment is calculated automatically from the maximum number of approved follows. After approval, transfer the full campaign amount to the official MY Neighbour bank account displayed above. Submit your payment reference here; Admin will verify the deposit before activating your campaign. Never send money to a personal account or share your bank PIN or OTP.</p>
+      <p class="social-reward-form-hint">Your campaign cost is calculated at ₦10 per follow. Confirm that your wallet has enough funds before publishing. The full campaign cost is deducted automatically and the campaign is published immediately; no second campaign approval is required. Never share your bank PIN or OTP.</p>
       <label class="social-reward-confirm"><input id="socialRewardAdvertiserConfirmation" type="checkbox" required> I confirm that I control this account or am authorised to promote it, and that this campaign follows the written permissions and applicable rules for the selected platform.</label>
-      <button type="submit" id="submitSocialRewardCampaign">Submit campaign for review</button>
+      <button type="submit" id="submitSocialRewardCampaign">Publish campaign</button>
       <p id="socialRewardCampaignFormStatus" class="social-reward-status" role="status"></p>
     </form>
   </section>
@@ -1782,7 +1795,8 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <p class="social-reward-payout-note">Cancellation and refund authorisation are Owner-only. Admins can view the records but cannot authorise or record refunds. Member task claims must be resolved and all earned rewards paid first. After authorisation, the actual advertiser bank transfer must be completed manually and its reference recorded here.</p>
     <div id="socialRewardAdminRefunds" class="social-reward-list"></div>
     <h4>Campaigns awaiting review</h4><div id="socialRewardAdminCampaigns" class="social-reward-list"></div>
-    <h4>Advertiser funding references</h4><div id="socialRewardAdminFunding" class="social-reward-list"></div>
+    <h4>Advertiser wallet deposits awaiting confirmation</h4><div id="socialRewardAdminWalletDeposits" class="social-reward-list"></div>
+    <h4>Historical campaign funding references</h4><div id="socialRewardAdminFunding" class="social-reward-list"></div>
     <h4>Member tasks awaiting review</h4><div id="socialRewardAdminSubmissions" class="social-reward-list"></div>
     <h4>Manual member reward payouts</h4>
     <p class="social-reward-payout-note">Transfer the displayed amount to the member's saved bank account first. Then record the transfer reference here. This action records a payment; it does not send money.</p>
@@ -2920,7 +2934,7 @@ async function loadHomeFeed(options={}){
     loading.textContent="Loading community posts...";
     list.append(loading);
   }
-  let postQuery=supabaseClient.from("member_posts").select("id,author_id,content,media_paths,created_at,category").is("deleted_at",null);
+  let postQuery=supabaseClient.from("member_posts").select("id,author_id,content,media_paths,created_at,category,social_reward_campaign_id").is("deleted_at",null);
   if(options.authorId)postQuery=postQuery.eq("author_id",options.authorId);
   if(options.postId)postQuery=postQuery.eq("id",options.postId);
   if(options.category)postQuery=postQuery.eq("category",options.category);
@@ -2954,14 +2968,17 @@ async function loadHomeFeed(options={}){
   }
   const postIds=posts.map(post=>post.id);
   const authorIds=[...new Set(posts.map(post=>post.author_id).filter(Boolean))];
-  const [profileResult,likeResult,commentResult]=await Promise.all([
+  const campaignIds=[...new Set(posts.map(post=>post.social_reward_campaign_id).filter(Boolean))];
+  const [profileResult,likeResult,commentResult,campaignResult]=await Promise.all([
     supabaseClient.from("member_profiles").select("user_id,full_name,username,avatar_path,is_profile_locked,neighbourhood").in("user_id",authorIds),
     supabaseClient.from("member_post_likes").select("post_id,user_id").in("post_id",postIds),
-    supabaseClient.from("member_post_comments").select("id,post_id,author_id,content,created_at").in("post_id",postIds).order("created_at",{ascending:true})
+    supabaseClient.from("member_post_comments").select("id,post_id,author_id,content,created_at").in("post_id",postIds).order("created_at",{ascending:true}),
+    campaignIds.length?supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,max_completions,approved_completions,status,funding_status").in("id",campaignIds):Promise.resolve({data:[],error:null})
   ]);
   let profiles=profileResult.error?[]:(profileResult.data||[]);
   const likes=likeResult.error?[]:(likeResult.data||[]);
   const comments=commentResult.error?[]:(commentResult.data||[]);
+  const campaignById=new Map((campaignResult.data||[]).map(c=>[c.id,c]));
   const allAuthorIds=[...new Set([...authorIds,...comments.map(comment=>comment.author_id).filter(Boolean)])];
   const missingProfileIds=allAuthorIds.filter(id=>!profiles.some(profile=>profile.user_id===id));
   if(missingProfileIds.length){
@@ -3003,6 +3020,20 @@ async function loadHomeFeed(options={}){
     card.append(head);
     if(post.category){const categoryTag=document.createElement("span");categoryTag.className="home-feed-post-category";categoryTag.textContent=post.category;card.append(categoryTag);}
     if(post.content){const content=document.createElement("p");content.className="home-feed-post-content";content.textContent=post.content;card.append(content);}
+    if(post.social_reward_campaign_id){
+      const campaign=campaignById.get(post.social_reward_campaign_id);
+      if(campaign){
+        const campaignBox=document.createElement("section");campaignBox.className="social-reward-card";
+        campaignBox.append(socialRewardNode("span","social-reward-platform","Sponsored follow campaign · "+socialRewardPlatformLabel(campaign.platform)));
+        campaignBox.append(socialRewardNode("h4","",campaign.campaign_title));
+        campaignBox.append(socialRewardNode("p","",campaign.instructions));
+        campaignBox.append(socialRewardNode("p","social-reward-small",Math.max(0,Number(campaign.max_completions)-Number(campaign.approved_completions||0))+" places remaining"));
+        if(campaign.status==="active"&&campaign.funding_status==="funded"&&Number(campaign.approved_completions)<Number(campaign.max_completions)){
+          const participate=document.createElement("button");participate.type="button";participate.className="social-reward-button";participate.textContent="View campaign and participate";participate.addEventListener("click",()=>socialRewardOpenTask(campaign));campaignBox.append(participate);
+        }else campaignBox.append(socialRewardNode("span","social-reward-small","This campaign is no longer accepting participants."));
+        card.append(campaignBox);
+      }
+    }
     const mediaPaths=Array.isArray(post.media_paths)?post.media_paths:[];
     if(mediaPaths.length){
       const photoGrid=document.createElement("div");photoGrid.className="home-feed-post-photos";
@@ -5167,6 +5198,77 @@ async function loadMySocialRewardTasks(){
  rows.slice(0,100).forEach(r=>{const card=socialRewardNode("article","social-reward-card compact");card.append(socialRewardNode("strong","",socialRewardMoney(r.amount_ngn)),socialRewardNode("span","social-reward-status-pill",socialRewardStatusLabel(r.entry_status)),socialRewardNode("small","",new Date(r.created_at).toLocaleString()));if(r.entry_status==="paid"){if(r.paid_at)card.append(socialRewardNode("small","","Paid: "+new Date(r.paid_at).toLocaleString()));if(r.payout_reference)card.append(socialRewardNode("small","","Transfer reference: "+r.payout_reference));}ledgerHost.append(card);});
  if(rows.length>100)ledgerHost.append(socialRewardNode("p","social-reward-muted","Showing the latest 100 of "+rows.length+" reward entries. Your balance includes all entries."));
 }
+async function loadSocialRewardAdvertiserWallet(){
+ const balanceNode=document.getElementById("socialRewardAdvertiserWalletBalance");
+ const historyNode=document.getElementById("socialRewardWalletDepositHistory");
+ if(!balanceNode||!socialRewardsState.userId)return;
+ const [wallet,deposits]=await Promise.all([
+  supabaseClient.from("social_reward_advertiser_wallets").select("balance_ngn").eq("user_id",socialRewardsState.userId).maybeSingle(),
+  supabaseClient.from("social_reward_wallet_deposits").select("id,amount_ngn,status,payment_reference,review_note,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(10)
+ ]);
+ if(wallet.error){balanceNode.textContent="Unavailable";}else balanceNode.textContent=socialRewardMoney(wallet.data?.balance_ngn||0);
+ if(historyNode){
+  historyNode.replaceChildren();
+  if(deposits.error)historyNode.append(socialRewardNode("p","social-reward-small","Deposit history could not be loaded."));
+  else if(!(deposits.data||[]).length)historyNode.append(socialRewardNode("p","social-reward-small","No wallet deposits submitted yet."));
+  else deposits.data.forEach(d=>{
+   const item=socialRewardNode("article","social-reward-card compact");
+   item.append(socialRewardNode("strong","",socialRewardMoney(d.amount_ngn)),socialRewardNode("span","social-reward-status-pill",socialRewardStatusLabel(d.status)),socialRewardNode("small","",d.payment_reference+" · "+new Date(d.created_at).toLocaleString()));
+   if(d.review_note)item.append(socialRewardNode("small","",d.review_note));
+   historyNode.append(item);
+  });
+ }
+}
+async function socialRewardSubmitWalletDeposit(event){
+ event.preventDefault();
+ const amount=Number(document.getElementById("socialRewardWalletDepositAmount").value);
+ const reference=document.getElementById("socialRewardWalletDepositReference").value.trim();
+ const note=document.getElementById("socialRewardWalletDepositNote").value.trim();
+ const status=document.getElementById("socialRewardWalletDepositStatus");
+ if(!Number.isSafeInteger(amount)||amount<1||reference.length<3||reference.length>200){status.textContent="Enter a valid whole-naira amount and bank transfer reference.";return;}
+ const button=document.getElementById("submitSocialRewardWalletDeposit");button.disabled=true;button.textContent="Submitting...";
+ const {data,error}=await supabaseClient.rpc("submit_social_reward_wallet_deposit",{p_amount_ngn:amount,p_payment_reference:reference,p_transfer_note:note});
+ button.disabled=false;button.textContent="Submit deposit for confirmation";
+ if(error){status.textContent="Deposit could not be submitted: "+error.message;return;}
+ document.getElementById("socialRewardWalletDepositForm").reset();
+ status.textContent="Deposit submitted. Your wallet will be credited after Admin confirms the transfer.";
+ await loadSocialRewardAdvertiserWallet();
+}
+async function loadSocialRewardWalletAdmin(){
+ const host=document.getElementById("socialRewardAdminWalletDeposits");if(!host)return;
+ const {data,error}=await supabaseClient.from("social_reward_wallet_deposits").select("id,advertiser_id,amount_ngn,payment_reference,transfer_note,created_at").eq("status","submitted").order("created_at",{ascending:true}).limit(100);
+ host.replaceChildren();
+ if(error){host.append(socialRewardNode("div","home-feed-empty","Wallet deposits could not be loaded."));return;}
+ if(!(data||[]).length){host.append(socialRewardNode("div","home-feed-empty","No wallet deposits awaiting confirmation."));return;}
+ for(const deposit of data){
+  const card=socialRewardNode("article","social-reward-card");
+  card.append(socialRewardNode("strong","",socialRewardMoney(deposit.amount_ngn)+" · Bank transfer"));
+  card.append(socialRewardNode("p","", "Reference: "+deposit.payment_reference));
+  if(deposit.transfer_note)card.append(socialRewardNode("p","",deposit.transfer_note));
+  card.append(socialRewardNode("small","",new Date(deposit.created_at).toLocaleString()+" · Advertiser "+deposit.advertiser_id));
+  const actions=socialRewardNode("div","social-reward-actions");
+  const confirm=socialRewardNode("button","social-reward-button","Confirm transfer and credit wallet");confirm.type="button";
+  confirm.addEventListener("click",async()=>{
+   if(!confirmAction("Confirm that the bank transfer has arrived in the official MY Neighbour account. This will credit "+socialRewardMoney(deposit.amount_ngn)+" to the advertiser wallet."))return;
+   confirm.disabled=true;confirm.textContent="Confirming...";
+   const result=await supabaseClient.rpc("admin_confirm_social_reward_wallet_deposit",{p_deposit_id:deposit.id});
+   confirm.disabled=false;confirm.textContent="Confirm transfer and credit wallet";
+   if(result.error){alert("Deposit was not confirmed: "+result.error.message);return;}
+   await loadSocialRewardsAdmin();
+  });
+  const reject=socialRewardNode("button","social-reward-button secondary","Reject deposit");reject.type="button";
+  reject.addEventListener("click",async()=>{
+   const reason=prompt("Enter the reason for rejecting this deposit (at least 5 characters).","");if(reason===null)return;
+   reject.disabled=true;reject.textContent="Rejecting...";
+   const result=await supabaseClient.rpc("admin_reject_social_reward_wallet_deposit",{p_deposit_id:deposit.id,p_review_note:reason.trim()});
+   reject.disabled=false;reject.textContent="Reject deposit";
+   if(result.error){alert("Deposit was not rejected: "+result.error.message);return;}
+   await loadSocialRewardsAdmin();
+  });
+  actions.append(confirm,reject);card.append(actions);host.append(card);
+ }
+}
+
 async function socialRewardSubmitCampaign(event){
  event.preventDefault();
  const platform=document.getElementById("socialRewardPlatform").value;
@@ -5174,7 +5276,6 @@ async function socialRewardSubmitCampaign(event){
  const handle=document.getElementById("socialRewardAccountHandle").value.trim();
  const title=document.getElementById("socialRewardCampaignTitle").value.trim();
  const instructions=document.getElementById("socialRewardInstructions").value.trim();
- const reward=6;
  const max=Number(document.getElementById("socialRewardMaxCompletions").value);
  const budget=max*10;
  document.getElementById("socialRewardPerMember").value="6";
@@ -5184,14 +5285,15 @@ async function socialRewardSubmitCampaign(event){
  const allowed={tiktok:["tiktok.com"],instagram:["instagram.com"],facebook:["facebook.com","fb.com"]};
  if(url.protocol!=="https:"||!allowed[platform]?.some(domain=>url.hostname===domain||url.hostname.endsWith("."+domain))){socialRewardMessage("socialRewardCampaignFormStatus","The URL must be an HTTPS profile link for the selected platform.");return;}
  if(!confirmation){socialRewardMessage("socialRewardCampaignFormStatus","Please confirm that you are authorised to promote this account.");return;}
- if(!Number.isInteger(max)||max<1||max>100000||budget!==max*10){socialRewardMessage("socialRewardCampaignFormStatus","Choose a valid number of follows. The campaign payment is fixed at ₦10 per follow.");return;}
- const button=document.getElementById("submitSocialRewardCampaign");button.disabled=true;button.textContent="Submitting...";
- const {error}=await supabaseClient.from("social_reward_campaigns").insert({advertiser_id:socialRewardsState.userId,platform,account_url:accountUrl,account_handle:handle,campaign_title:title,instructions,reward_per_member_ngn:reward,campaign_budget_ngn:budget,max_completions:max,status:"pending_review",funding_status:"awaiting_payment"});
- button.disabled=false;button.textContent="Submit campaign for review";
- if(error){socialRewardMessage("socialRewardCampaignFormStatus","Campaign could not be submitted: "+error.message);return;}
+ if(!Number.isInteger(max)||max<1||max>100000){socialRewardMessage("socialRewardCampaignFormStatus","Choose between 1 and 100,000 follows.");return;}
+ const button=document.getElementById("submitSocialRewardCampaign");button.disabled=true;button.textContent="Publishing...";
+ const {data,error}=await supabaseClient.rpc("create_social_reward_wallet_campaign",{p_platform:platform,p_account_url:accountUrl,p_account_handle:handle,p_campaign_title:title,p_instructions:instructions,p_max_completions:max});
+ button.disabled=false;button.textContent="Publish campaign";
+ if(error){socialRewardMessage("socialRewardCampaignFormStatus","Campaign was not published: "+error.message);return;}
  document.getElementById("socialRewardCampaignForm").reset();
- socialRewardMessage("socialRewardCampaignFormStatus","Campaign submitted. It is awaiting admin review and funding confirmation.");
- socialRewardSetTab("my-campaigns");await loadMySocialRewardCampaigns();
+ socialRewardMessage("socialRewardCampaignFormStatus","Campaign published. "+socialRewardMoney(budget)+" was deducted from your wallet. Remaining balance: "+socialRewardMoney(data?.wallet_balance_ngn)+".");
+ socialRewardSetTab("my-campaigns");
+ await Promise.all([loadSocialRewardAdvertiserWallet(),loadMySocialRewardCampaigns(),loadSocialRewardCampaigns(),loadHomeFeed({silent:true})]);
 }
 async function socialRewardSubmitTask(event){
  event.preventDefault();
@@ -5231,6 +5333,7 @@ async function saveSocialRewardMemberBankAccount(event){
 }
 async function loadSocialRewardsAdmin(){
  if(!socialRewardsState.admin)return;
+ await loadSocialRewardWalletAdmin();
  const [campaigns,funding,submissions,managedCampaigns,refunds]=await Promise.all([
   supabaseClient.from("social_reward_campaigns").select("*").eq("status","pending_review").order("created_at",{ascending:true}).limit(100),
   supabaseClient.from("social_reward_funding_records").select("*,social_reward_campaigns(campaign_title,campaign_budget_ngn,status)").eq("status","submitted").order("created_at",{ascending:true}).limit(100),
@@ -5788,7 +5891,7 @@ async function saveSocialRewardBankAccount(event){
 }
 
 async function loadSocialRewards(){
- await Promise.all([loadSocialRewardCampaigns(),loadMySocialRewardCampaigns(),loadMySocialRewardTasks()]);
+ await Promise.all([loadSocialRewardCampaigns(),loadMySocialRewardCampaigns(),loadMySocialRewardTasks(),loadSocialRewardAdvertiserWallet()]);
  if(socialRewardsState.admin)await loadSocialRewardsAdmin();
 }
 function initSocialRewards(userId,profile){
@@ -5798,6 +5901,7 @@ function initSocialRewards(userId,profile){
  document.getElementById("refreshMySocialRewardCampaigns").addEventListener("click",loadMySocialRewardCampaigns);
  document.getElementById("refreshMySocialRewardTasks").addEventListener("click",loadMySocialRewardTasks);
  document.getElementById("socialRewardCampaignForm").addEventListener("submit",socialRewardSubmitCampaign);
+ document.getElementById("socialRewardWalletDepositForm").addEventListener("submit",socialRewardSubmitWalletDeposit);
  document.getElementById("socialRewardMaxCompletions").addEventListener("input",()=>{
   const max=Number(document.getElementById("socialRewardMaxCompletions").value);
   document.getElementById("socialRewardPerMember").value="6";
