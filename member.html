@@ -5451,7 +5451,7 @@ async function loadSocialRewardsAdmin(){
  if(!allSubmissions.error)allSubmissions.data=allSubmissions.data.filter(row=>inReportRange({created_at:(row.status==="pending_review"?row.created_at:(row.reviewed_at||row.created_at))}));
  if(!allRefunds.error)allRefunds.data=allRefunds.data.filter(row=>inReportRange({created_at:(row.status==="paid"?(row.paid_at||row.created_at):row.created_at)}));
  if(!walletLedgerRows.error)walletLedgerRows.data=walletLedgerRows.data.filter(inReportRange);
- if(!walletDeposits.error)walletDeposits.data=walletDeposits.data.filter(row=>inReportRange({created_at:(row.status==="confirmed"?(row.reviewed_at||row.created_at):row.created_at)}));
+ if(!walletDeposits.error)walletDeposits.data=walletDeposits.data.filter(row=>inReportRange({created_at:(row.status==="submitted"?row.created_at:(row.reviewed_at||row.created_at))}));
  if(!platformEarnings.error)platformEarnings.data=platformEarnings.data.filter(inReportRange);
  const relevantCampaignIds=new Set([
   ...campaignsCreatedInRange.map(row=>row.id),
@@ -5579,7 +5579,7 @@ async function loadSocialRewardsAdmin(){
   pendingTasks.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.pending+=Number(row.reward_ngn||0);});
   walletCampaignDebits.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.walletSpent+=Number(row.amount_ngn||0);});
   platformEarnings.data.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.earnedCommission+=Number(row.amount_ngn||0);});
-  campaignsCreatedInRange.filter(row=>row.funding_status==="funded").forEach(row=>{const bucket=periodFor(row.created_at);if(bucket){bucket.budgets+=Number(row.campaign_budget_ngn||0);bucket.commission+=Number(row.platform_fee_ngn||0);bucket.campaigns+=1;}});
+  campaignsCreatedInRange.filter(row=>["funded","partially_refunded","refunded"].includes(row.funding_status)).forEach(row=>{const bucket=periodFor(row.created_at);if(bucket){bucket.budgets+=Number(row.campaign_budget_ngn||0);bucket.commission+=Number(row.platform_fee_ngn||0);bucket.campaigns+=1;}});
   const monthRows=[...periodBuckets.values()].sort((a,b)=>a.key.localeCompare(b.key));
   const yearBuckets=new Map();
   monthRows.forEach(month=>{if(!yearBuckets.has(month.year))yearBuckets.set(month.year,{year:month.year,funds:0,refunds:0,unconfirmed:0,paid:0,outstanding:0,pending:0,budgets:0,commission:0,walletSpent:0,earnedCommission:0,campaigns:0});const year=yearBuckets.get(month.year);["funds","refunds","unconfirmed","paid","outstanding","pending","budgets","commission","walletSpent","earnedCommission","campaigns"].forEach(key=>year[key]+=month[key]);});
@@ -5833,7 +5833,7 @@ async function loadSocialRewardsAdmin(){
   card.append(actions);sHost.append(card);
  });
  const auditCards=[];
- const labels={social_reward_campaigns:"Campaign",social_reward_funding_records:"Advertiser funding",social_reward_submissions:"Member task",social_reward_ledger:"Member reward"};
+ const labels={social_reward_campaigns:"Campaign",social_reward_funding_records:"Advertiser funding",social_reward_wallet_deposits:"Advertiser wallet deposit",social_reward_submissions:"Member task",social_reward_ledger:"Member reward"};
  const searchInput=document.getElementById("socialRewardAuditSearch"),typeInput=document.getElementById("socialRewardAuditType"),actionInput=document.getElementById("socialRewardAuditAction"),fromInput=document.getElementById("socialRewardAuditFrom"),toInput=document.getElementById("socialRewardAuditTo"),statusNode=document.getElementById("socialRewardAuditFilterStatus"),loadMoreButton=document.getElementById("loadMoreSocialRewardAudit");
  let auditOffset=0,auditHasMore=true,auditLoading=false;
  const applyAuditFilters=()=>{
