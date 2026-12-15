@@ -2321,6 +2321,7 @@ async function initPrivateChat(userId){
     savedChatTab=sessionStorage.getItem("myNeighbourSelectedChatTab")||"";
     savedConversationId=sessionStorage.getItem("myNeighbourSelectedPrivateConversation")||"";
   }catch(_){}
+  try{sessionStorage.removeItem("myNeighbourSelectedChatTab");}catch(_){}
   if((currentMemberPage==="chat"&&savedChatTab==="private")||/^[a-z0-9_]{3,20}$/.test(requestedUsername)){
     showPage("inbox",{history:false,scroll:false});
   }
