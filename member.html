@@ -4989,6 +4989,7 @@ function socialRewardCampaignCard(campaign,mode){
  const meta=socialRewardNode("div","social-reward-meta");
  meta.append(socialRewardNode("strong","",socialRewardMoney(campaign.reward_per_member_ngn)+" per approved task"));
  meta.append(socialRewardNode("span","",Math.max(0,Number(campaign.max_completions)-Number(campaign.approved_completions||0))+" places remaining"));
+ if(mode==="mine")meta.append(socialRewardNode("span","",Number(campaign.platform_fee_ngn||0)>0?"MY Neighbour commission: "+socialRewardMoney(campaign.platform_fee_ngn):"MY Neighbour commission set during review"));
  card.append(meta);
  const actions=socialRewardNode("div","social-reward-actions");
  if(mode==="available"){
@@ -5040,7 +5041,7 @@ async function loadSocialRewardCampaigns(){
 }
 async function loadMySocialRewardCampaigns(){
  const host=document.getElementById("mySocialRewardCampaignList");if(!host)return;
- const {data,error}=await supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100);
+ const {data,error}=await supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,platform_fee_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100);
  host.replaceChildren();
  if(error){host.append(socialRewardNode("div","home-feed-empty","Your campaigns could not be loaded."));return;}
  socialRewardsState.myCampaigns=data||[];
@@ -5144,6 +5145,7 @@ async function loadSocialRewardsAdmin(){
   const actions=socialRewardNode("div","social-reward-actions");const confirm=socialRewardNode("button","social-reward-button","Confirm payment and activate if approved");confirm.type="button";confirm.addEventListener("click",async()=>{
    const campaignInfo=f.social_reward_campaigns;
    if(!campaignInfo){alert("Campaign details could not be loaded. Please refresh and review the payment.");return;}
+   if(campaignInfo.status==="rejected"){alert("This campaign was rejected. Do not confirm this payment; handle the advertiser refund separately.");return;}
    if(Number(f.amount_ngn)<Number(campaignInfo.campaign_budget_ngn)){alert("The submitted payment is below the full campaign budget of "+socialRewardMoney(campaignInfo.campaign_budget_ngn)+". Do not activate this campaign until the full amount is received.");return;}
    const update=await supabaseClient.from("social_reward_campaigns").update({funding_status:"funded",status:campaignInfo.status==="approved"?"active":campaignInfo.status}).eq("id",f.campaign_id);
    if(update.error){alert("Campaign funding could not be confirmed: "+update.error.message);return;}
