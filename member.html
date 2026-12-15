@@ -5124,11 +5124,22 @@ async function loadMySocialRewardCampaigns(){
  (fundingResult.data||[]).forEach(record=>{if(!fundingByCampaign.has(record.campaign_id))fundingByCampaign.set(record.campaign_id,record);});
  data.forEach(c=>{c.funding_record=fundingByCampaign.get(c.id)||null;host.append(socialRewardCampaignCard(c,"mine"));});
 }
+async function loadAllMySocialRewardLedgerRows(){
+ const rows=[],pageSize=1000;let offset=0;
+ while(true){
+  const page=await supabaseClient.from("social_reward_ledger").select("id,campaign_id,amount_ngn,entry_status,created_at,paid_at,payout_reference").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+pageSize-1);
+  if(page.error)return {data:null,error:page.error};
+  const batch=page.data||[];rows.push(...batch);
+  if(batch.length<pageSize)break;
+  offset+=batch.length;
+ }
+ return {data:rows,error:null};
+}
 async function loadMySocialRewardTasks(){
  const host=document.getElementById("mySocialRewardTaskList"),ledgerHost=document.getElementById("socialRewardLedgerList");if(!host||!ledgerHost)return;
  const [tasks,ledger]=await Promise.all([
   supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_social_handle,proof_note,status,reward_ngn,review_note,created_at").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100),
-  supabaseClient.from("social_reward_ledger").select("id,campaign_id,amount_ngn,entry_status,created_at,paid_at,payout_reference").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100)
+  loadAllMySocialRewardLedgerRows()
  ]);
  await loadSocialRewardMemberBankAccount();
  host.replaceChildren();ledgerHost.replaceChildren();
@@ -5140,7 +5151,8 @@ async function loadMySocialRewardTasks(){
  const available=rows.filter(r=>r.entry_status==="available").reduce((sum,r)=>sum+Number(r.amount_ngn||0),0);
  document.getElementById("socialRewardsBalance").textContent=socialRewardMoney(available);
  if(!rows.length){ledgerHost.append(socialRewardNode("div","home-feed-empty","No verified rewards yet."));return;}
- rows.forEach(r=>{const card=socialRewardNode("article","social-reward-card compact");card.append(socialRewardNode("strong","",socialRewardMoney(r.amount_ngn)),socialRewardNode("span","social-reward-status-pill",socialRewardStatusLabel(r.entry_status)),socialRewardNode("small","",new Date(r.created_at).toLocaleString()));if(r.entry_status==="paid"){if(r.paid_at)card.append(socialRewardNode("small","","Paid: "+new Date(r.paid_at).toLocaleString()));if(r.payout_reference)card.append(socialRewardNode("small","","Transfer reference: "+r.payout_reference));}ledgerHost.append(card);});
+ rows.slice(0,100).forEach(r=>{const card=socialRewardNode("article","social-reward-card compact");card.append(socialRewardNode("strong","",socialRewardMoney(r.amount_ngn)),socialRewardNode("span","social-reward-status-pill",socialRewardStatusLabel(r.entry_status)),socialRewardNode("small","",new Date(r.created_at).toLocaleString()));if(r.entry_status==="paid"){if(r.paid_at)card.append(socialRewardNode("small","","Paid: "+new Date(r.paid_at).toLocaleString()));if(r.payout_reference)card.append(socialRewardNode("small","","Transfer reference: "+r.payout_reference));}ledgerHost.append(card);});
+ if(rows.length>100)ledgerHost.append(socialRewardNode("p","social-reward-muted","Showing the latest 100 of "+rows.length+" reward entries. Your balance includes all entries."));
 }
 async function socialRewardSubmitCampaign(event){
  event.preventDefault();
