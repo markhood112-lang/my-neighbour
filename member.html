@@ -5017,10 +5017,7 @@ async function socialRewardSubmitFunding(campaign){
  if(amount===null)return;
  const parsed=Number(amount);
  if(!Number.isFinite(parsed)||parsed<=0){alert("Enter a valid payment amount.");return;}
- const method=prompt("Payment method: bank_transfer, paystack or flutterwave","bank_transfer");
- if(method===null)return;
- const normalized=method.trim().toLowerCase();
- if(!["bank_transfer","paystack","flutterwave"].includes(normalized)){alert("Choose bank_transfer, paystack or flutterwave.");return;}
+ const method="bank_transfer";
  const reference=prompt("Enter your payment reference. Do not enter your bank PIN or OTP.","");
  if(reference===null||!reference.trim())return;
  const {error}=await supabaseClient.from("social_reward_funding_records").insert({campaign_id:campaign.id,advertiser_id:socialRewardsState.userId,amount_ngn:parsed,payment_method:normalized,payment_reference:reference.trim(),status:"submitted"});
@@ -5146,7 +5143,15 @@ async function loadSocialRewardsAdmin(){
    const fr=await supabaseClient.from("social_reward_funding_records").update({status:"confirmed",reviewed_by:socialRewardsState.userId,reviewed_at:new Date().toISOString()}).eq("id",f.id);
    if(fr.error){alert("Campaign funding was updated, but the payment record still needs confirmation: "+fr.error.message);return;}
    await loadSocialRewardsAdmin();
-  });actions.append(confirm);card.append(actions);fHost.append(card);
+  });
+  const reject=socialRewardNode("button","social-reward-button secondary","Reject payment reference");reject.type="button";reject.addEventListener("click",async()=>{
+   const note=prompt("Reason for rejecting this payment reference","");
+   if(note===null)return;
+   const update=await supabaseClient.from("social_reward_funding_records").update({status:"rejected",reviewed_by:socialRewardsState.userId,reviewed_at:new Date().toISOString()}).eq("id",f.id);
+   if(update.error){alert("Payment reference could not be rejected: "+update.error.message);return;}
+   await loadSocialRewardsAdmin();
+  });
+  actions.append(confirm,reject);card.append(actions);fHost.append(card);
  });
  if(submissions.error)sHost.append(socialRewardNode("div","home-feed-empty","Task submissions could not be loaded."));
  else if(!(submissions.data||[]).length)sHost.append(socialRewardNode("div","home-feed-empty","No member tasks awaiting review."));
