@@ -5299,12 +5299,19 @@ async function loadSocialRewardWalletAdmin(){
  host.replaceChildren();
  if(error){host.append(socialRewardNode("div","home-feed-empty","Wallet deposits could not be loaded."));return;}
  if(!(data||[]).length){host.append(socialRewardNode("div","home-feed-empty","No wallet deposits awaiting confirmation."));return;}
+ const advertiserIds=[...new Set((data||[]).map(deposit=>deposit.advertiser_id).filter(Boolean))];
+ const profileResult=advertiserIds.length
+  ? await supabaseClient.from("member_profiles").select("user_id,full_name,username").in("user_id",advertiserIds)
+  : {data:[],error:null};
+ const advertiserProfiles=new Map((profileResult.data||[]).map(profile=>[profile.user_id,profile]));
  for(const deposit of data){
   const card=socialRewardNode("article","social-reward-card");
   card.append(socialRewardNode("strong","",socialRewardMoney(deposit.amount_ngn)+" · Bank transfer"));
   card.append(socialRewardNode("p","", "Reference: "+deposit.payment_reference));
   if(deposit.transfer_note)card.append(socialRewardNode("p","",deposit.transfer_note));
-  card.append(socialRewardNode("small","",new Date(deposit.created_at).toLocaleString()+" · Advertiser "+deposit.advertiser_id));
+  const advertiser=advertiserProfiles.get(deposit.advertiser_id)||{};
+  const advertiserLabel=advertiser.full_name|| (advertiser.username?"@"+advertiser.username:"Member account");
+  card.append(socialRewardNode("small","",new Date(deposit.created_at).toLocaleString()+" · Advertiser: "+advertiserLabel));
   const actions=socialRewardNode("div","social-reward-actions");
   const confirm=socialRewardNode("button","social-reward-button","Confirm transfer and credit wallet");confirm.type="button";
   confirm.addEventListener("click",async()=>{
