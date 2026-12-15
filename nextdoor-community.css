@@ -1892,3 +1892,15 @@ button:hover,.btn:hover,.primary-btn:hover,.secondary-btn:hover,.icon-btn:hover,
  .mobile-nav{overflow-x:auto;justify-content:flex-start;gap:0}
  .mobile-nav button{flex:0 0 auto;min-width:46px;padding-left:5px;padding-right:5px}
 }
+
+
+/* Social Rewards advertiser bank account and Owner settings */
+.social-reward-bank-card,.social-reward-bank-settings{margin:12px 0 16px;padding:16px;border:1px solid #594044;border-radius:14px;background:linear-gradient(145deg,#251719,#151515);box-shadow:0 8px 22px #0005}
+.social-reward-bank-card h3,.social-reward-bank-settings h4{margin:0 0 8px;color:#fff;font-size:14px}
+.social-reward-bank-card>p,.social-reward-bank-settings>p{margin:6px 0 12px;color:#bbaeb0;font-size:11px;line-height:1.55}
+.social-reward-bank-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #3b3031;font-size:11px}
+.social-reward-bank-row span{color:#bbaeb0}
+.social-reward-bank-row strong{color:#fff;text-align:right;overflow-wrap:anywhere}
+#socialRewardPublicPaymentInstructions{margin:12px 0;color:#d2c6c7;font-size:10px;line-height:1.6}
+.social-reward-bank-settings .social-reward-form{margin-top:10px}
+@media(max-width:620px){.social-reward-bank-row{align-items:flex-start;flex-direction:column;gap:4px}.social-reward-bank-row strong{text-align:left}}
