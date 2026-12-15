@@ -1775,6 +1775,9 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <p class="social-reward-payout-note">Period totals are grouped by each record’s creation date. Campaign budgets and allocated commission are grouped by campaign creation date. The selected date filter applies.</p>
     <div id="socialRewardPeriodPerformance" class="social-reward-list"><div class="home-feed-empty">Loading period performance...</div></div>
     <div id="socialRewardAdminCampaignReconciliation" class="social-reward-list"><div class="home-feed-empty">Loading campaign reconciliation...</div></div>
+    <h4>Campaign availability controls</h4>
+    <p class="social-reward-payout-note">Pause an active funded campaign to stop new task submissions and reward approvals. Resume is allowed only while funding remains confirmed and the participant limit has not been reached. Completed campaigns cannot be reopened.</p>
+    <div id="socialRewardAdminCampaignControls" class="social-reward-list"></div>
     <h4>Campaigns awaiting review</h4><div id="socialRewardAdminCampaigns" class="social-reward-list"></div>
     <h4>Advertiser funding references</h4><div id="socialRewardAdminFunding" class="social-reward-list"></div>
     <h4>Member tasks awaiting review</h4><div id="socialRewardAdminSubmissions" class="social-reward-list"></div>
@@ -5219,10 +5222,11 @@ async function loadSocialRewardsAdmin(){
  const [campaigns,funding,submissions]=await Promise.all([
   supabaseClient.from("social_reward_campaigns").select("*").eq("status","pending_review").order("created_at",{ascending:true}).limit(100),
   supabaseClient.from("social_reward_funding_records").select("*,social_reward_campaigns(campaign_title,campaign_budget_ngn,status)").eq("status","submitted").order("created_at",{ascending:true}).limit(100),
-  supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,member_social_handle,proof_note,proof_url,reward_ngn,status,created_at").eq("status","pending_review").order("created_at",{ascending:true}).limit(100)
+  supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,member_social_handle,proof_note,proof_url,reward_ngn,status,created_at").eq("status","pending_review").order("created_at",{ascending:true}).limit(100),
+  supabaseClient.from("social_reward_campaigns").select("id,campaign_title,platform,account_handle,status,funding_status,approved_completions,max_completions").in("status",["active","paused","completed"]).order("updated_at",{ascending:false}).limit(200)
  ]);
- const cHost=document.getElementById("socialRewardAdminCampaigns"),fHost=document.getElementById("socialRewardAdminFunding"),sHost=document.getElementById("socialRewardAdminSubmissions"),pHost=document.getElementById("socialRewardAdminPayouts"),aHost=document.getElementById("socialRewardAdminAudit"),financeHost=document.getElementById("socialRewardAdminFinancialSummary"),reconcileHost=document.getElementById("socialRewardAdminCampaignReconciliation"),attentionHost=document.getElementById("socialRewardAdminAttention");
- cHost.replaceChildren();fHost.replaceChildren();sHost.replaceChildren();pHost.replaceChildren();aHost.replaceChildren();
+ const cHost=document.getElementById("socialRewardAdminCampaigns"),managedHost=document.getElementById("socialRewardAdminCampaignControls"),fHost=document.getElementById("socialRewardAdminFunding"),sHost=document.getElementById("socialRewardAdminSubmissions"),pHost=document.getElementById("socialRewardAdminPayouts"),aHost=document.getElementById("socialRewardAdminAudit"),financeHost=document.getElementById("socialRewardAdminFinancialSummary"),reconcileHost=document.getElementById("socialRewardAdminCampaignReconciliation"),attentionHost=document.getElementById("socialRewardAdminAttention");
+ cHost.replaceChildren();managedHost.replaceChildren();fHost.replaceChildren();sHost.replaceChildren();pHost.replaceChildren();aHost.replaceChildren();
  financeHost.replaceChildren();reconcileHost.replaceChildren();attentionHost.replaceChildren();
  const readAllSocialRewardRows=async(table,columns,filterColumn,filterValue)=>{
   const rows=[];let offset=0;
@@ -5428,6 +5432,28 @@ async function loadSocialRewardsAdmin(){
   });
  }
 
+ if(managedCampaigns.error)managedHost.append(socialRewardNode("div","home-feed-empty","Campaign availability controls could not be loaded."));
+ else if(!(managedCampaigns.data||[]).length)managedHost.append(socialRewardNode("div","home-feed-empty","No active, paused or completed campaigns."));
+ else (managedCampaigns.data||[]).forEach(c=>{
+  const card=socialRewardNode("article","social-reward-card");
+  card.append(socialRewardNode("strong","",c.campaign_title),socialRewardNode("p","",socialRewardPlatformLabel(c.platform)+" · "+(c.account_handle||"Social account")));
+  card.append(socialRewardNode("p","social-reward-muted","Status: "+socialRewardStatusLabel(c.status)+" · Funding: "+socialRewardStatusLabel(c.funding_status)+" · Approved tasks: "+Number(c.approved_completions||0)+" / "+Number(c.max_completions||0)));
+  if(c.status==="active"||c.status==="paused"){
+   const action=c.status==="active"?"pause":"resume";
+   const b=socialRewardNode("button","social-reward-button"+(action==="resume"?" secondary":""),action==="pause"?"Pause campaign":"Resume campaign");
+   b.type="button";
+   b.addEventListener("click",async()=>{
+    const promptText=action==="pause"?"Pause this campaign now? New tasks and approvals will be blocked until it is resumed.":"Resume this campaign? It must still have confirmed funding and remaining participant places.";
+    if(!confirm(promptText))return;
+    b.disabled=true;b.textContent=action==="pause"?"Pausing...":"Resuming...";
+    const result=await supabaseClient.rpc("admin_set_social_reward_campaign_status",{p_campaign_id:c.id,p_action:action});
+    if(result.error){b.disabled=false;b.textContent=action==="pause"?"Pause campaign":"Resume campaign";alert("Campaign status was not changed: "+result.error.message);return;}
+    await loadSocialRewardsAdmin();
+   });
+   const actions=socialRewardNode("div","social-reward-actions");actions.append(b);card.append(actions);
+  }else card.append(socialRewardNode("p","social-reward-small","This campaign has completed its approved participant limit and cannot be reopened."));
+  managedHost.append(card);
+ });
  if(campaigns.error)cHost.append(socialRewardNode("div","home-feed-empty","Campaign reviews could not be loaded."));
  else if(!(campaigns.data||[]).length)cHost.append(socialRewardNode("div","home-feed-empty","No campaigns awaiting review."));
  else (campaigns.data||[]).forEach(c=>{
