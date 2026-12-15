@@ -64,6 +64,11 @@ begin
       using errcode = '23514';
   end if;
 
+  if v_campaign.advertiser_id = v_actor then
+    raise exception 'You cannot submit a task for your own campaign.'
+      using errcode = '42501';
+  end if;
+
   select count(*)::integer
     into v_reserved_slots
     from public.social_reward_submissions

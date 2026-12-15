@@ -113,8 +113,24 @@ begin
     select * into v_campaign
       from public.social_reward_campaigns
      where id = new.campaign_id;
-    if not found
-       or v_campaign.reward_per_member_ngn <> 6
+    if not found then
+      raise exception 'The campaign for this approved follow could not be found.'
+        using errcode = '23503';
+    end if;
+
+    -- Only campaigns paid for through the advertiser wallet earn the new
+    -- per-approved-follow platform ledger entry. Legacy funded campaigns
+    -- continue using their historical financial records.
+    if not exists (
+      select 1
+        from public.social_reward_wallet_ledger wl
+       where wl.campaign_id = new.campaign_id
+         and wl.transaction_type = 'campaign_debit'
+    ) then
+      return new;
+    end if;
+
+    if v_campaign.reward_per_member_ngn <> 6
        or v_campaign.platform_fee_ngn <> (v_campaign.max_completions::numeric * 4)
        or new.reward_ngn <> 6 then
       raise exception 'Cannot record platform earnings for a campaign outside the fixed ₦10/₦6/₦4 pricing rules.'

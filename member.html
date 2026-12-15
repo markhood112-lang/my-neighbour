@@ -5428,12 +5428,15 @@ async function loadSocialRewardsAdmin(){
   }
   return {data:rows,error:null};
  };
- const [allCampaigns,allFunding,ledgerRows,allSubmissions,allRefunds]=await Promise.all([
+ const [allCampaigns,allFunding,ledgerRows,allSubmissions,allRefunds,walletLedgerRows,walletDeposits,platformEarnings]=await Promise.all([
   readAllSocialRewardRows("social_reward_campaigns","id,campaign_title,platform,campaign_budget_ngn,reward_per_member_ngn,max_completions,approved_completions,platform_fee_ngn,status,funding_status,created_at",null,null),
-  readAllSocialRewardRows("social_reward_funding_records","id,campaign_id,amount_ngn,status,payment_reference,created_at",null,null),
+  readAllSocialRewardRows("social_reward_funding_records","id,campaign_id,amount_ngn,status,payment_reference,reviewed_at,created_at",null,null),
   readAllSocialRewardRows("social_reward_ledger","id,campaign_id,amount_ngn,entry_status,payout_reference,paid_at,created_at",null,null),
-  readAllSocialRewardRows("social_reward_submissions","id,campaign_id,reward_ngn,status,created_at",null,null),
-  readAllSocialRewardRows("social_reward_refund_records","id,campaign_id,refund_amount_ngn,status,refund_reference,paid_at,created_at",null,null)
+  readAllSocialRewardRows("social_reward_submissions","id,campaign_id,reward_ngn,status,reviewed_at,created_at",null,null),
+  readAllSocialRewardRows("social_reward_refund_records","id,campaign_id,refund_amount_ngn,status,refund_reference,paid_at,created_at",null,null),
+  readAllSocialRewardRows("social_reward_wallet_ledger","id,advertiser_id,transaction_type,amount_ngn,balance_after_ngn,deposit_id,campaign_id,created_at",null,null),
+  readAllSocialRewardRows("social_reward_wallet_deposits","id,advertiser_id,amount_ngn,status,payment_reference,reviewed_at,created_at",null,null),
+  readAllSocialRewardRows("social_reward_platform_earnings","id,campaign_id,submission_id,amount_ngn,created_at",null,null)
  ]);
  const reportFrom=document.getElementById("socialRewardReportFrom")?.value||"";
  const reportTo=document.getElementById("socialRewardReportTo")?.value||"";
@@ -5441,22 +5444,38 @@ async function loadSocialRewardsAdmin(){
  const reportEnd=reportTo?new Date(reportTo+"T23:59:59.999").getTime():null;
  const inReportRange=row=>{const time=new Date(row.created_at).getTime();return Number.isFinite(time)&&(!reportStart||time>=reportStart)&&(!reportEnd||time<=reportEnd);};
  if(reportStart&&reportEnd&&reportStart>reportEnd){financeHost.append(socialRewardNode("div","home-feed-empty","The report start date must be on or before the end date."));return;}
- if(!allCampaigns.error)allCampaigns.data=allCampaigns.data.filter(inReportRange);
- if(!allFunding.error)allFunding.data=allFunding.data.filter(inReportRange);
- if(!ledgerRows.error)ledgerRows.data=ledgerRows.data.filter(inReportRange);
- if(!allSubmissions.error)allSubmissions.data=allSubmissions.data.filter(inReportRange);
- if(!allRefunds.error)allRefunds.data=allRefunds.data.filter(row=>inReportRange({created_at:row.paid_at||row.created_at}));
+ const campaignsCreatedInRange=(allCampaigns.data||[]).filter(inReportRange);
+ if(!allFunding.error)allFunding.data=allFunding.data.filter(row=>inReportRange({created_at:(row.status==="submitted"?row.created_at:(row.reviewed_at||row.created_at))}));
+ if(!ledgerRows.error)ledgerRows.data=ledgerRows.data.filter(row=>inReportRange({created_at:(row.entry_status==="paid"?(row.paid_at||row.created_at):row.created_at)}));
+ if(!allSubmissions.error)allSubmissions.data=allSubmissions.data.filter(row=>inReportRange({created_at:(row.status==="pending_review"?row.created_at:(row.reviewed_at||row.created_at))}));
+ if(!allRefunds.error)allRefunds.data=allRefunds.data.filter(row=>inReportRange({created_at:(row.status==="paid"?(row.paid_at||row.created_at):row.created_at)}));
+ if(!walletLedgerRows.error)walletLedgerRows.data=walletLedgerRows.data.filter(inReportRange);
+ if(!walletDeposits.error)walletDeposits.data=walletDeposits.data.filter(row=>inReportRange({created_at:(row.status==="confirmed"?(row.reviewed_at||row.created_at):row.created_at)}));
+ if(!platformEarnings.error)platformEarnings.data=platformEarnings.data.filter(inReportRange);
+ const relevantCampaignIds=new Set([
+  ...campaignsCreatedInRange.map(row=>row.id),
+  ...allFunding.data.map(row=>row.campaign_id),
+  ...ledgerRows.data.map(row=>row.campaign_id),
+  ...allSubmissions.data.map(row=>row.campaign_id),
+  ...allRefunds.data.map(row=>row.campaign_id),
+  ...walletLedgerRows.data.filter(row=>row.campaign_id).map(row=>row.campaign_id),
+  ...platformEarnings.data.map(row=>row.campaign_id)
+ ]);
+ const reportCampaigns=(allCampaigns.data||[]).filter(row=>relevantCampaignIds.has(row.id));
  const dateStatus=document.getElementById("socialRewardReportDateStatus");
- if(dateStatus)dateStatus.textContent=reportFrom||reportTo?"Date filter: "+(reportFrom||"earliest available")+" to "+(reportTo||"latest available")+". All figures below use records created within this range.":"Showing all dates.";
+ if(dateStatus)dateStatus.textContent=reportFrom||reportTo?"Date filter: "+(reportFrom||"earliest available")+" to "+(reportTo||"latest available")+". Deposits, approvals and payouts use confirmation, review and payment dates where available; campaign budgets use campaign creation dates.":"Showing all dates.";
  const exportButton=document.getElementById("exportSocialRewardReport");
  if(exportButton)exportButton.onclick=()=>{
   const rows=[
-   ["record_type","record_id","campaign_id","campaign_title","platform","amount_ngn","status","created_at"],
-   ...allCampaigns.data.map(row=>["campaign",row.id,row.id,row.campaign_title,row.platform,row.campaign_budget_ngn,row.status+" / "+row.funding_status,row.created_at]),
-   ...allFunding.data.map(row=>["advertiser_funding",row.id,row.campaign_id,"","",row.amount_ngn,row.status,row.created_at]),
-   ...ledgerRows.data.map(row=>["member_reward",row.id,row.campaign_id,"","",row.amount_ngn,row.entry_status,row.created_at]),
-   ...allSubmissions.data.map(row=>["member_task",row.id,row.campaign_id,"","",row.reward_ngn,row.status,row.created_at]),
-   ...allRefunds.data.map(row=>["campaign_refund",row.id,row.campaign_id,"","",row.refund_amount_ngn,row.status,row.created_at])
+   ["record_type","record_id","campaign_id","campaign_title","platform","amount_ngn","status","event_at"],
+   ...reportCampaigns.map(row=>["campaign",row.id,row.id,row.campaign_title,row.platform,row.campaign_budget_ngn,row.status+" / "+row.funding_status,row.created_at]),
+   ...allFunding.data.map(row=>["advertiser_funding",row.id,row.campaign_id,"","",row.amount_ngn,row.status,row.reviewed_at||row.created_at]),
+   ...walletDeposits.data.map(row=>["advertiser_wallet_deposit",row.id,"","","",row.amount_ngn,row.status,row.reviewed_at||row.created_at]),
+   ...walletLedgerRows.data.map(row=>["advertiser_wallet_"+row.transaction_type,row.id,row.campaign_id||"","","",row.amount_ngn,row.transaction_type,row.created_at]),
+   ...ledgerRows.data.map(row=>["member_reward",row.id,row.campaign_id,"","",row.amount_ngn,row.entry_status,row.entry_status==="paid"?(row.paid_at||row.created_at):row.created_at]),
+   ...platformEarnings.data.map(row=>["my_neighbour_earning",row.id,row.campaign_id,"","",row.amount_ngn,"earned",row.created_at]),
+   ...allSubmissions.data.map(row=>["member_task",row.id,row.campaign_id,"","",row.reward_ngn,row.status,row.reviewed_at||row.created_at]),
+   ...allRefunds.data.map(row=>["campaign_refund",row.id,row.campaign_id,"","",row.refund_amount_ngn,row.status,row.paid_at||row.created_at])
   ];
   const csv=rows.map(row=>row.map(value=>{let cell=String(value??"");if(/^[=+\-@\t\r]/.test(cell))cell="'"+cell;return '"'+cell.replace(/"/g,'""')+'"';}).join(",")).join("\r\n");
   const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8;"});
@@ -5464,21 +5483,26 @@ async function loadSocialRewardsAdmin(){
   link.href=url;link.download="my-neighbour-social-rewards-"+(reportFrom||"all")+"-to-"+(reportTo||"all")+".csv";
   document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
  };
- if(allCampaigns.error||allFunding.error||ledgerRows.error||allSubmissions.error||allRefunds.error){
+ if(allCampaigns.error||allFunding.error||ledgerRows.error||allSubmissions.error||allRefunds.error||walletLedgerRows.error||walletDeposits.error||platformEarnings.error){
   financeHost.append(socialRewardNode("div","home-feed-empty","Financial summary could not be fully loaded. Refresh and try again."));
  }else{
   const confirmedFunding=allFunding.data.filter(row=>["confirmed","partially_refunded","refunded"].includes(row.status));
   const unconfirmedFunding=allFunding.data.filter(row=>row.status==="submitted");
+  const confirmedWalletDeposits=walletDeposits.data.filter(row=>row.status==="confirmed");
+  const unconfirmedWalletDeposits=walletDeposits.data.filter(row=>row.status==="submitted");
+  const walletCampaignDebits=walletLedgerRows.data.filter(row=>row.transaction_type==="campaign_debit");
   const refundsPaid=allRefunds.data.filter(row=>row.status==="paid");
-  const received=confirmedFunding.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
+  const received=confirmedFunding.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0)+confirmedWalletDeposits.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
   const refunded=refundsPaid.reduce((sum,row)=>sum+Number(row.refund_amount_ngn||0),0);
   const netReceived=received-refunded;
-  const claimedTransfers=unconfirmedFunding.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
+  const claimedTransfers=unconfirmedFunding.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0)+unconfirmedWalletDeposits.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
+  const walletSpent=walletCampaignDebits.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
+  const earnedCommission=platformEarnings.data.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
   const paid=ledgerRows.data.filter(row=>row.entry_status==="paid").reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
   const payable=ledgerRows.data.filter(row=>row.entry_status==="available").reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
   const pendingTasks=allSubmissions.data.filter(row=>row.status==="pending_review");
   const pendingTaskValue=pendingTasks.reduce((sum,row)=>sum+Number(row.reward_ngn||0),0);
-  const fundedCampaigns=allCampaigns.data.filter(row=>["funded","partially_refunded","refunded"].includes(row.funding_status));
+  const fundedCampaigns=campaignsCreatedInRange.filter(row=>["funded","partially_refunded","refunded"].includes(row.funding_status));
   const allocatedCommission=fundedCampaigns.reduce((sum,row)=>sum+Number(row.platform_fee_ngn||0),0);
   const committedBudget=fundedCampaigns.reduce((sum,row)=>sum+Number(row.campaign_budget_ngn||0),0);
   const metrics=[
@@ -5486,11 +5510,14 @@ async function loadSocialRewardsAdmin(){
    ["Advertiser refunds actually paid",refunded],
    ["Net advertiser funds after recorded refunds",netReceived],
    ["Unconfirmed advertiser transfers (claimed)",claimedTransfers],
+   ["Confirmed advertiser wallet deposits",confirmedWalletDeposits.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0)],
+   ["Advertiser wallet funds spent on published campaigns",walletSpent],
    ["Member rewards paid",paid],
    ["Member payouts still outstanding",payable],
    ["Member task claims awaiting approval (not payable yet)",pendingTaskValue],
-   ["Commission allocated on funded campaigns",allocatedCommission],
-   ["Budgets of funded campaigns",committedBudget]
+   ["MY Neighbour commission allocated for campaign targets",allocatedCommission],
+   ["MY Neighbour commission actually earned on approved follows",earnedCommission],
+   ["Budgets of campaigns created in this period",committedBudget]
   ];
   metrics.forEach(([label,value])=>{
    const card=socialRewardNode("article","social-reward-card");
@@ -5523,6 +5550,8 @@ async function loadSocialRewardsAdmin(){
   financeHost.append(socialRewardNode("p","social-reward-payout-note","Based on "+confirmedFunding.length+" confirmed and "+unconfirmedFunding.length+" unconfirmed funding references, "+fundedCampaigns.length+" funded campaigns, "+ledgerRows.data.length+" reward entries and "+pendingTasks.length+" tasks awaiting review. Claimed transfers are not counted as money received. Unapproved task claims are not counted as member payout liabilities."));
   const sumByCampaign=(rows,amountField)=>rows.reduce((map,row)=>{const key=row.campaign_id;map.set(key,(map.get(key)||0)+Number(row[amountField]||0));return map;},new Map());
   const confirmedByCampaign=sumByCampaign(confirmedFunding,"amount_ngn");
+  const walletDebitedByCampaign=sumByCampaign(walletCampaignDebits,"amount_ngn");
+  const earnedCommissionByCampaign=sumByCampaign(platformEarnings.data,"amount_ngn");
   const refundedByCampaign=sumByCampaign(refundsPaid,"refund_amount_ngn");
   const claimedByCampaign=sumByCampaign(unconfirmedFunding,"amount_ngn");
   const paidByCampaign=sumByCampaign(ledgerRows.data.filter(row=>row.entry_status==="paid"),"amount_ngn");
@@ -5533,26 +5562,30 @@ async function loadSocialRewardsAdmin(){
    const date=new Date(dateValue);
    if(!Number.isFinite(date.getTime()))return null;
    const monthKey=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");
-   if(!periodBuckets.has(monthKey))periodBuckets.set(monthKey,{key:monthKey,year:String(date.getFullYear()),funds:0,refunds:0,unconfirmed:0,paid:0,outstanding:0,pending:0,budgets:0,commission:0,campaigns:0});
+   if(!periodBuckets.has(monthKey))periodBuckets.set(monthKey,{key:monthKey,year:String(date.getFullYear()),funds:0,refunds:0,unconfirmed:0,paid:0,outstanding:0,pending:0,budgets:0,commission:0,walletSpent:0,earnedCommission:0,campaigns:0});
    return periodBuckets.get(monthKey);
   };
-  confirmedFunding.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.funds+=Number(row.amount_ngn||0);});
+  confirmedFunding.forEach(row=>{const bucket=periodFor(row.reviewed_at||row.created_at);if(bucket)bucket.funds+=Number(row.amount_ngn||0);});
+  confirmedWalletDeposits.forEach(row=>{const bucket=periodFor(row.reviewed_at||row.created_at);if(bucket)bucket.funds+=Number(row.amount_ngn||0);});
   unconfirmedFunding.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.unconfirmed+=Number(row.amount_ngn||0);});
+  unconfirmedWalletDeposits.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.unconfirmed+=Number(row.amount_ngn||0);});
   refundsPaid.forEach(row=>{const bucket=periodFor(row.paid_at||row.created_at);if(bucket)bucket.refunds+=Number(row.refund_amount_ngn||0);});
-  ledgerRows.data.filter(row=>row.entry_status==="paid").forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.paid+=Number(row.amount_ngn||0);});
+  ledgerRows.data.filter(row=>row.entry_status==="paid").forEach(row=>{const bucket=periodFor(row.paid_at||row.created_at);if(bucket)bucket.paid+=Number(row.amount_ngn||0);});
   ledgerRows.data.filter(row=>row.entry_status==="available").forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.outstanding+=Number(row.amount_ngn||0);});
   pendingTasks.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.pending+=Number(row.reward_ngn||0);});
-  allCampaigns.data.filter(row=>row.funding_status==="funded").forEach(row=>{const bucket=periodFor(row.created_at);if(bucket){bucket.budgets+=Number(row.campaign_budget_ngn||0);bucket.commission+=Number(row.platform_fee_ngn||0);bucket.campaigns+=1;}});
+  walletCampaignDebits.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.walletSpent+=Number(row.amount_ngn||0);});
+  platformEarnings.data.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.earnedCommission+=Number(row.amount_ngn||0);});
+  campaignsCreatedInRange.filter(row=>row.funding_status==="funded").forEach(row=>{const bucket=periodFor(row.created_at);if(bucket){bucket.budgets+=Number(row.campaign_budget_ngn||0);bucket.commission+=Number(row.platform_fee_ngn||0);bucket.campaigns+=1;}});
   const monthRows=[...periodBuckets.values()].sort((a,b)=>a.key.localeCompare(b.key));
   const yearBuckets=new Map();
-  monthRows.forEach(month=>{if(!yearBuckets.has(month.year))yearBuckets.set(month.year,{year:month.year,funds:0,refunds:0,unconfirmed:0,paid:0,outstanding:0,pending:0,budgets:0,commission:0,campaigns:0});const year=yearBuckets.get(month.year);["funds","refunds","unconfirmed","paid","outstanding","pending","budgets","commission","campaigns"].forEach(key=>year[key]+=month[key]);});
+  monthRows.forEach(month=>{if(!yearBuckets.has(month.year))yearBuckets.set(month.year,{year:month.year,funds:0,refunds:0,unconfirmed:0,paid:0,outstanding:0,pending:0,budgets:0,commission:0,walletSpent:0,earnedCommission:0,campaigns:0});const year=yearBuckets.get(month.year);["funds","refunds","unconfirmed","paid","outstanding","pending","budgets","commission","walletSpent","earnedCommission","campaigns"].forEach(key=>year[key]+=month[key]);});
   const performanceHost=document.getElementById("socialRewardPeriodPerformance");
   if(performanceHost){
    performanceHost.replaceChildren();
    const addPeriodCard=(label,row)=>{
     const card=socialRewardNode("article","social-reward-card");
     card.append(socialRewardNode("strong","",label));
-    [["Confirmed funds (gross)",row.funds],["Advertiser refunds paid",row.refunds],["Unconfirmed claims",row.unconfirmed],["Member rewards paid",row.paid],["Outstanding payouts",row.outstanding],["Tasks awaiting review",row.pending],["Funded campaign budgets",row.budgets],["Allocated MY Neighbour earnings*",row.commission],["Funded campaigns",row.campaigns]].forEach(([name,value])=>card.append(socialRewardNode("p","",name+": "+(name==="Funded campaigns"?String(value):socialRewardMoney(value)))));
+    [["Confirmed funds (gross)",row.funds],["Advertiser refunds paid",row.refunds],["Unconfirmed claims",row.unconfirmed],["Member rewards paid",row.paid],["Outstanding payouts",row.outstanding],["Tasks awaiting review",row.pending],["Wallet campaign debits",row.walletSpent],["Funded campaign budgets",row.budgets],["Commission allocated*",row.commission],["Commission actually earned",row.earnedCommission],["Funded campaigns",row.campaigns]].forEach(([name,value])=>card.append(socialRewardNode("p","",name+": "+(name==="Funded campaigns"?String(value):socialRewardMoney(value)))));
     performanceHost.append(card);
    };
    if(!monthRows.length)performanceHost.append(socialRewardNode("div","home-feed-empty","No dated Social Rewards records were found for this reporting period."));
@@ -5561,11 +5594,11 @@ async function loadSocialRewardsAdmin(){
     monthRows.forEach(row=>addPeriodCard(row.key,row));
     performanceHost.append(socialRewardNode("strong","","Yearly totals"));
     [...yearBuckets.values()].sort((a,b)=>a.year.localeCompare(b.year)).forEach(row=>addPeriodCard(row.year,row));
-    performanceHost.append(socialRewardNode("p","social-reward-payout-note","*Allocated commission and funded campaign budgets are grouped by campaign creation date, not the date funds cleared. All values are recorded application figures, not verified bank balances."));
+    performanceHost.append(socialRewardNode("p","social-reward-payout-note","*Allocated commission and campaign budgets are grouped by campaign creation date. Actual commission is grouped by the approved-follow earning entry date. Wallet deposits and member payouts use their recorded confirmation and payment dates. All figures are application records, not independently verified bank balances."));
    }
   }
   const attentionItems=[];
-  allCampaigns.data.forEach(campaign=>{
+  reportCampaigns.forEach(campaign=>{
    const confirmed=confirmedByCampaign.get(campaign.id)||0,claimed=claimedByCampaign.get(campaign.id)||0,unpaid=payableByCampaign.get(campaign.id)||0,pendingValue=pendingByCampaign.get(campaign.id)||0,budget=Number(campaign.campaign_budget_ngn||0);
    const issues=[];
    if(claimed>0)issues.push("Unconfirmed advertiser transfer: "+socialRewardMoney(claimed));
@@ -5591,9 +5624,9 @@ async function loadSocialRewardsAdmin(){
    card.append(socialRewardNode("p","social-reward-muted","Owner-approved refund. Complete the manual bank transfer and record its reference."));
    attentionHost.append(card);
   });
-  if(!allCampaigns.data.length)reconcileHost.append(socialRewardNode("div","home-feed-empty","No campaigns are recorded yet."));
-  else allCampaigns.data.forEach(campaign=>{
-   const budget=Number(campaign.campaign_budget_ngn||0),confirmed=confirmedByCampaign.get(campaign.id)||0,refunded=refundedByCampaign.get(campaign.id)||0,netConfirmed=confirmed-refunded,claimed=claimedByCampaign.get(campaign.id)||0,paidForCampaign=paidByCampaign.get(campaign.id)||0,unpaid=payableByCampaign.get(campaign.id)||0,pendingValue=pendingByCampaign.get(campaign.id)||0,commission=Number(campaign.platform_fee_ngn||0);
+  if(!reportCampaigns.length)reconcileHost.append(socialRewardNode("div","home-feed-empty","No campaigns or campaign transactions were recorded in this reporting period."));
+  else reportCampaigns.forEach(campaign=>{
+   const budget=Number(campaign.campaign_budget_ngn||0),confirmed=confirmedByCampaign.get(campaign.id)||0,walletDebited=walletDebitedByCampaign.get(campaign.id)||0,refunded=refundedByCampaign.get(campaign.id)||0,netConfirmed=confirmed-refunded,claimed=claimedByCampaign.get(campaign.id)||0,paidForCampaign=paidByCampaign.get(campaign.id)||0,unpaid=payableByCampaign.get(campaign.id)||0,pendingValue=pendingByCampaign.get(campaign.id)||0,commission=Number(campaign.platform_fee_ngn||0),earned=earnedCommissionByCampaign.get(campaign.id)||0;
    const reward=Number(campaign.reward_per_member_ngn||0),maxSlots=Number(campaign.max_completions||0),approvedSlots=Number(campaign.approved_completions||0);
    const plannedRewardPool=reward*maxSlots,remainingSlots=Math.max(0,maxSlots-approvedSlots),remainingRewardReserve=reward*remainingSlots,allocatedRewardSlots=reward*approvedSlots,budgetHeadroom=budget-plannedRewardPool-commission;
    const card=socialRewardNode("article","social-reward-card");
@@ -5606,14 +5639,16 @@ async function loadSocialRewardsAdmin(){
     ["Reward reserve for remaining participant slots",remainingRewardReserve],
     ["Participant slots remaining",remainingSlots],
     ["Budget headroom after member rewards and MY Neighbour earnings",budgetHeadroom],
-    ["Gross confirmed payments recorded",confirmed],
+    ["Gross confirmed legacy campaign payments",confirmed],
+    ["Advertiser wallet amount debited for this campaign",walletDebited],
     ["Advertiser refunds paid",refunded],
     ["Net confirmed funding after refunds",netConfirmed],
     ["Unconfirmed transfer claims",claimed],
     ["Member rewards already paid",paidForCampaign],
     ["Member rewards still payable",unpaid],
     ["Tasks awaiting approval (not payable yet)",pendingValue],
-    ["Allocated MY Neighbour earnings",commission]
+    ["MY Neighbour commission allocated for full target",commission],
+    ["MY Neighbour commission actually earned on approved follows",earned]
    ];
    lines.forEach(([label,value])=>{const line=socialRewardNode("p","");line.append(socialRewardNode("span","social-reward-muted",label+": "),socialRewardNode("strong","",socialRewardMoney(value)));card.append(line);});
    const variance=netConfirmed-budget;
@@ -5630,12 +5665,22 @@ async function loadSocialRewardsAdmin(){
     details.append(group);
    };
    const campaignFunding=allFunding.data.filter(row=>row.campaign_id===campaign.id);
+   const campaignWalletTransactions=walletLedgerRows.data.filter(row=>row.campaign_id===campaign.id);
+   const campaignPlatformEarnings=platformEarnings.data.filter(row=>row.campaign_id===campaign.id);
    const campaignLedger=ledgerRows.data.filter(row=>row.campaign_id===campaign.id);
    const campaignTasks=allSubmissions.data.filter(row=>row.campaign_id===campaign.id);
    addRecordGroup("Advertiser funding records",campaignFunding,row=>{
     const item=socialRewardNode("p","social-reward-muted",socialRewardMoney(row.amount_ngn)+" · "+row.status+" · "+new Date(row.created_at).toLocaleString());
     if(row.payment_reference)item.append(document.createTextNode(" · Reference: "+row.payment_reference));
     item.append(document.createTextNode(" · Record: "+row.id));return item;
+   });
+   addRecordGroup("Advertiser wallet campaign transactions",campaignWalletTransactions,row=>{
+    const item=socialRewardNode("p","social-reward-muted",socialRewardMoney(row.amount_ngn)+" · "+row.transaction_type+" · "+new Date(row.created_at).toLocaleString());
+    item.append(document.createTextNode(" · Balance after: "+socialRewardMoney(row.balance_after_ngn)+" · Record: "+row.id));return item;
+   });
+   addRecordGroup("MY Neighbour earned commission records",campaignPlatformEarnings,row=>{
+    const item=socialRewardNode("p","social-reward-muted",socialRewardMoney(row.amount_ngn)+" · Approved follow · "+new Date(row.created_at).toLocaleString());
+    item.append(document.createTextNode(" · Submission: "+row.submission_id+" · Record: "+row.id));return item;
    });
    addRecordGroup("Member reward records",campaignLedger,row=>{
     const item=socialRewardNode("p","social-reward-muted",socialRewardMoney(row.amount_ngn)+" · "+row.entry_status+" · "+new Date(row.created_at).toLocaleString());
@@ -5811,8 +5856,8 @@ async function loadSocialRewardsAdmin(){
    card.dataset.auditType=event.table_name;card.dataset.auditAction=event.action;card.dataset.auditDate=String(event.event_at||"").slice(0,10);
    card.dataset.auditEventAt=String(event.event_at||"");
    card.dataset.auditRecordId=String(event.record_id||"");
-   card.dataset.auditActor=actorLabel;
    const actorLabel=actor?(actor.full_name||actor.username||"Staff")+(actor.username?" (@"+actor.username+")":""):(event.actor_id?"Staff account unavailable":"System");
+   card.dataset.auditActor=actorLabel;
    card.append(socialRewardNode("strong","",(labels[event.table_name]||event.table_name)+" · "+String(event.action||"").toLowerCase()));
    card.append(socialRewardNode("p","",new Date(event.event_at).toLocaleString()+" · By "+actorLabel));
    const summary=[];

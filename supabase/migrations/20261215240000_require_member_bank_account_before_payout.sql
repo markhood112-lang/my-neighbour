@@ -54,9 +54,8 @@ begin
 
   select count(*)::integer,
          count(distinct l.member_id)::integer,
-         min(l.member_id),
          coalesce(sum(l.amount_ngn), 0)
-    into v_locked_count, v_member_count, v_member_id, v_total
+    into v_locked_count, v_member_count, v_total
     from public.social_reward_ledger as l
    where l.id = any(p_entry_ids)
      and l.entry_status = 'available';
@@ -70,6 +69,16 @@ begin
     raise exception 'A payout batch must contain rewards for exactly one member.'
       using errcode = '22023';
   end if;
+
+  -- PostgreSQL 17 does not define min(uuid); select the sole member after
+  -- the distinct-member count above has proved that exactly one exists.
+  select l.member_id
+    into v_member_id
+    from public.social_reward_ledger as l
+   where l.id = any(p_entry_ids)
+     and l.entry_status = 'available'
+   order by l.member_id
+   limit 1;
 
   -- Lock the saved bank-account row so it cannot be changed or removed mid-payout.
   select a.user_id
