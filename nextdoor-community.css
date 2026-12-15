@@ -1642,3 +1642,53 @@ body.private-chat-conversation-open #page-chat.active>.section-head{display:none
 #page-chat.active #privateChatSection .chat-contacts > .chat-search-box{
   display:none!important;
 }
+
+
+/* Dedicated Inbox full-screen layout; private chat controls stay intact after moving off Chat. */
+body.inbox-page-open .topbar,
+body.inbox-page-open .mobile-nav{display:none!important}
+#page-inbox.active{
+  position:fixed!important;inset:0!important;z-index:200!important;
+  display:flex!important;flex-direction:column!important;
+  width:100vw!important;max-width:none!important;height:100vh!important;height:100dvh!important;
+  min-height:0!important;margin:0!important;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)!important;
+  overflow:hidden!important;border:0!important;border-radius:0!important;
+  background:#080808!important;color:#f5f5f5!important;
+}
+#page-inbox.active>.inbox-page-heading{display:flex!important;align-items:center!important;flex:0 0 auto!important;gap:12px!important;margin:0!important;padding:10px 14px!important;border:0!important;border-bottom:1px solid #30343a!important;border-radius:0!important;background:#111b21!important}
+#page-inbox.active>.inbox-page-heading h2{margin:0!important;color:#fff!important;font-size:17px!important}
+#page-inbox.active>.inbox-page-heading p{margin:3px 0 0!important;color:#bdc5ca!important;font-size:11px!important}
+#page-inbox.active>.inbox-page-heading .chat-page-close{display:grid!important;place-items:center!important;flex:0 0 38px!important;width:38px!important;height:38px!important;border:0!important;border-radius:50%!important;background:#242424!important;color:#fff!important;font-size:24px!important}
+#page-inbox.active #privateChatSection{display:flex!important;flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;padding:0!important}
+#page-inbox.active #privateChatSection .chat-layout{display:grid!important;grid-template-columns:minmax(250px,320px) minmax(0,1fr)!important;gap:0!important;height:100%!important;min-height:0!important;margin:0!important}
+#page-inbox.active #privateChatSection .chat-contacts{min-height:0!important;max-height:none!important;overflow-y:auto!important;border:0!important;border-right:1px solid #30343a!important;border-radius:0!important;box-shadow:none!important}
+#page-inbox.active #privateChatSection .chat-window{min-width:0!important;min-height:0!important;height:100%!important;overflow:hidden!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#0b141a!important}
+#page-inbox.active #privateChatSection .chat-conversation-head{display:flex!important;align-items:center!important;gap:12px!important;min-height:68px!important;padding:10px 16px!important;background:#202c33!important;border-bottom:1px solid #34434b!important}
+#page-inbox.active #privateChatSection .private-chat-back{display:grid!important;place-items:center!important;flex:0 0 38px!important;width:38px!important;height:38px!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#f2f5f6!important;font-size:25px!important}
+#page-inbox.active #privateChatSection .private-chat-contact-title{display:flex!important;flex:1!important;min-width:0!important;flex-direction:column!important;gap:3px!important}
+#page-inbox.active #privateChatSection .chat-conversation-head strong{font-size:15px!important;font-weight:700!important;color:#fff!important}
+#page-inbox.active #privateChatSection .chat-conversation-head small{font-size:11px!important;color:#bdc5ca!important}
+#page-inbox.active #privateChatSection .chat-messages{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;overflow-y:auto!important;padding:18px clamp(12px,3vw,30px)!important;background-color:#0b141a!important;background-image:radial-gradient(rgba(255,255,255,.035) .7px,transparent .7px)!important;background-size:20px 20px!important}
+#page-inbox.active #privateChatSection .chat-bubble{max-width:min(78%,620px)!important;padding:9px 12px!important;border:0!important;border-radius:9px!important;background:#202c33!important}
+#page-inbox.active #privateChatSection .chat-bubble.mine{background:#005c4b!important;border:0!important}
+#page-inbox.active #privateChatSection .chat-bubble p{font-size:14px!important;color:#f2f5f6!important}
+#page-inbox.active #privateChatSection .chat-bubble small{color:#b7c3c9!important}
+#page-inbox.active #privateChatSection .chat-private-stickers{flex:0 0 auto!important;padding:8px 12px!important;border:0!important;background:#172229!important}
+#page-inbox.active #privateChatSection .chat-compose{display:flex!important;flex:0 0 auto!important;gap:8px!important;padding:10px 12px calc(10px + env(safe-area-inset-bottom))!important;border:0!important;background:#172229!important}
+#page-inbox.active #privateChatSection .chat-compose input{flex:1!important;min-width:0!important;min-height:46px!important;border:0!important;border-radius:24px!important;background:#2a3942!important;color:#fff!important;font-size:14px!important}
+#page-inbox.active #privateChatSection .chat-compose button{min-width:62px!important;min-height:44px!important;border:0!important;border-radius:22px!important;background:#d71920!important;color:#fff!important}
+#page-inbox.active #privateChatSection .chat-request-actions,
+#page-inbox.active #privateChatSection .chat-cost-note{flex:0 0 auto!important;background:#172229!important}
+body.private-chat-conversation-open #page-inbox.active>.inbox-page-heading,
+body.private-chat-conversation-open #page-inbox.active #privateChatSection .chat-contacts{display:none!important}
+body.private-chat-conversation-open #page-inbox.active #privateChatSection{display:flex!important;flex-direction:column!important;overflow:hidden!important}
+body.private-chat-conversation-open #page-inbox.active #privateChatSection .chat-layout{display:block!important;flex:1 1 auto!important;min-height:0!important;height:100%!important}
+body.private-chat-conversation-open #page-inbox.active #privateChatSection .chat-window{display:flex!important;width:100%!important;height:100%!important;min-height:0!important}
+@media(max-width:760px){
+  #page-inbox.active>.inbox-page-heading{min-height:54px!important;padding:7px 10px!important}
+  #page-inbox.active #privateChatSection .chat-layout{display:block!important;height:100%!important}
+  #page-inbox.active #privateChatSection .chat-contacts{max-height:none!important;border-right:0!important}
+  #page-inbox.active #privateChatSection .chat-window{height:100%!important;min-height:0!important}
+  #page-inbox.active #privateChatSection .chat-messages{padding:14px 10px!important}
+  #page-inbox.active #privateChatSection .chat-bubble{max-width:88%!important}
+}
