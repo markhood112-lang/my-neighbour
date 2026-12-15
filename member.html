@@ -5236,8 +5236,8 @@ async function loadSocialRewardsAdmin(){
    ...ledgerRows.data.map(row=>["member_reward",row.id,row.campaign_id,"","",row.amount_ngn,row.entry_status,row.created_at]),
    ...allSubmissions.data.map(row=>["member_task",row.id,row.campaign_id,"","",row.reward_ngn,row.status,row.created_at])
   ];
-  const csv=rows.map(row=>row.map(value=>{let cell=String(value??"");if(/^[=+@\\-\\t\\r]/.test(cell))cell="'"+cell;return '"'+cell.replace(/"/g,'""')+'"';}).join(",")).join("\\r\\n");
-  const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8;"});
+  const csv=rows.map(row=>row.map(value=>{let cell=String(value??"");if(/^[=+\-@\t\r]/.test(cell))cell="'"+cell;return '"'+cell.replace(/"/g,'""')+'"';}).join(",")).join("\r\n");
+  const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8;"});
   const url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download="my-neighbour-social-rewards-"+(reportFrom||"all")+"-to-"+(reportTo||"all")+".csv";
   document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
