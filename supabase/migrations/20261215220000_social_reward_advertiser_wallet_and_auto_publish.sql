@@ -255,4 +255,10 @@ grant execute on function public.admin_confirm_social_reward_wallet_deposit(uuid
 grant execute on function public.admin_reject_social_reward_wallet_deposit(uuid,text) to authenticated;
 grant execute on function public.create_social_reward_wallet_campaign(text,text,text,text,text,integer) to authenticated;
 
-grant select on public.social_reward_advertiser_wallets, public.social_reward_wallet_deposits, public.social_reward_wallet_ledger to authenticated;
+-- Explicitly remove all direct table privileges from browser roles. Wallet changes
+-- must go through the SECURITY DEFINER RPCs below; RLS remains defense in depth.
+revoke all privileges on table public.social_reward_advertiser_wallets,
+  public.social_reward_wallet_deposits, public.social_reward_wallet_ledger
+  from public, anon, authenticated;
+grant select on public.social_reward_advertiser_wallets,
+  public.social_reward_wallet_deposits, public.social_reward_wallet_ledger to authenticated;
