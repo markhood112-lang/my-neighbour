@@ -1077,6 +1077,39 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 #page-profile #profileSettingsPanel .privacy-settings{margin:0!important}
 #page-profile #profileSettingsPanel #profileSignOutButton{margin:18px auto 8px!important}
 @media(max-width:560px){#page-profile .profile-tabs{margin-top:14px!important}#page-profile .profile-subpage{margin-left:0!important;margin-right:0!important;padding:13px!important}}
+
+/* Keep the Inbox label visible inside its header button on mobile and desktop. */
+#headerInboxButton{
+  width:auto!important;
+  min-width:78px!important;
+  height:42px!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:6px!important;
+  padding:0 10px!important;
+  border:1px solid #713035!important;
+  border-radius:22px!important;
+  background:#241316!important;
+  color:#fff!important;
+  font-size:12px!important;
+  font-weight:750!important;
+  white-space:nowrap!important;
+}
+#headerInboxButton svg{
+  width:21px!important;
+  height:21px!important;
+  flex:0 0 21px!important;
+  display:block!important;
+}
+#headerInboxButton span{
+  display:inline!important;
+  visibility:visible!important;
+  opacity:1!important;
+  color:#fff!important;
+  font-size:12px!important;
+  line-height:1!important;
+}
 </style>
 
 <link rel="stylesheet" href="nextdoor-community.css?v=motion2">
