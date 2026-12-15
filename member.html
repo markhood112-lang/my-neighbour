@@ -1728,12 +1728,11 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
       <label>Campaign title<input id="socialRewardCampaignTitle" required minlength="5" maxlength="120" placeholder="Follow our official account"></label>
       <label>Instructions for members<textarea id="socialRewardInstructions" required minlength="10" maxlength="2000" rows="3" placeholder="Explain the campaign and how members should complete the task."></textarea></label>
       <div class="social-reward-form-grid">
-        <label>Member reward per approved follow (₦)<input id="socialRewardPerMember" type="number" value="6" readonly required></label>
+        <input id="socialRewardPerMember" type="hidden" value="6">
         <label>Total campaign payment (₦)<input id="socialRewardBudget" type="number" min="10" step="10" readonly required></label>
         <label>Maximum approved follows<input id="socialRewardMaxCompletions" type="number" min="1" max="100000" step="1" required></label>
-        <p class="social-reward-form-hint" id="socialRewardPriceBreakdown">Fixed rate: advertiser pays ₦10 per approved follow; member receives ₦6; MY Neighbour earns ₦4.</p>
       </div>
-      <p class="social-reward-form-hint">The price is fixed at ₦10 per approved follow: ₦6 goes to the member and ₦4 is MY Neighbour’s service earnings. The total payment is calculated automatically from your maximum number of approved follows. After approval, transfer the full campaign amount to the official MY Neighbour bank account displayed above. Submit your payment reference here; Admin will verify the deposit before activating your campaign. Never send money to a personal account or share your bank PIN or OTP.</p>
+      <p class="social-reward-form-hint">Your total campaign payment is calculated automatically from the maximum number of approved follows. After approval, transfer the full campaign amount to the official MY Neighbour bank account displayed above. Submit your payment reference here; Admin will verify the deposit before activating your campaign. Never send money to a personal account or share your bank PIN or OTP.</p>
       <label class="social-reward-confirm"><input id="socialRewardAdvertiserConfirmation" type="checkbox" required> I confirm that I control this account or am authorised to promote it, and that this campaign follows the written permissions and applicable rules for the selected platform.</label>
       <button type="submit" id="submitSocialRewardCampaign">Submit campaign for review</button>
       <p id="socialRewardCampaignFormStatus" class="social-reward-status" role="status"></p>
@@ -5067,9 +5066,9 @@ function socialRewardCampaignCard(campaign,mode){
  card.append(socialRewardNode("p","social-reward-account",campaign.account_handle+" · "+socialRewardPlatformLabel(campaign.platform)));
  card.append(socialRewardNode("p","",campaign.instructions));
  const meta=socialRewardNode("div","social-reward-meta");
- meta.append(socialRewardNode("strong","",socialRewardMoney(campaign.reward_per_member_ngn)+" per approved follow"));
+ if(mode!=="mine")meta.append(socialRewardNode("strong","",socialRewardMoney(campaign.reward_per_member_ngn)+" per approved follow"));
  meta.append(socialRewardNode("span","",Math.max(0,Number(campaign.max_completions)-Number(campaign.approved_completions||0))+" places remaining"));
- if(mode==="mine")meta.append(socialRewardNode("span","","MY Neighbour earnings: "+socialRewardMoney(campaign.platform_fee_ngn)+" (₦4 per approved follow)"));
+ 
  card.append(meta);
  const actions=socialRewardNode("div","social-reward-actions");
  if(mode==="available"){
