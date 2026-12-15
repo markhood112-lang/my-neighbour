@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#080808">
 
 <title>MY Neighbour | Community</title>
+<script>try{if(location.hash.toLowerCase()==="#inbox"&&sessionStorage.getItem("myNeighbourSelectedPrivateConversation"))document.documentElement.classList.add("private-chat-conversation-restoring");}catch(_){}</script>
 <style>
 :root{--red:#d71920;--red-dark:#b9141b;--ink:#202124;--muted:#6f7378;--line:#ececee;--soft:#fff4f4;--bg:#f6f7f9;--white:#fff}
 *{box-sizing:border-box}
@@ -1012,6 +1013,13 @@ body.inbox-page-open .mobile-nav,body.inbox-page-open .topbar{display:none!impor
  #page-inbox .chat-window{flex:1 1 auto;min-height:0}
  #page-inbox .chat-messages{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto}
 }
+
+
+/* Keep the current private conversation page visible from the first paint on refresh. */
+html.private-chat-conversation-restoring #page-home{display:none!important}
+html.private-chat-conversation-restoring #page-inbox{display:flex!important;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:30;flex-direction:column;gap:0;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden;background:#080808}
+html.private-chat-conversation-restoring .topbar,html.private-chat-conversation-restoring .mobile-nav,html.private-chat-conversation-restoring .sidebar{display:none!important}
+html.private-chat-conversation-restoring .layout{display:block;max-width:none;margin:0;padding:0}
 
 </style>
 
