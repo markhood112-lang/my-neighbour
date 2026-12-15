@@ -1829,3 +1829,66 @@ button:hover,.btn:hover,.primary-btn:hover,.secondary-btn:hover,.icon-btn:hover,
   animation:none!important
  }
 }
+
+/* MY Neighbour Social Rewards */
+.social-rewards-page{max-width:980px;margin:0 auto;padding:12px 0 90px;color:#f4eeee}
+.social-rewards-heading{display:flex;align-items:stretch;justify-content:space-between;gap:16px;padding:22px;border:1px solid #493033;border-radius:18px;background:linear-gradient(135deg,#251416,#121212 70%);box-shadow:0 16px 38px #0008,inset 0 1px #ffffff12}
+.social-rewards-eyebrow{margin:0 0 7px;color:#f06b70;font-size:10px;font-weight:800;letter-spacing:1.4px}
+.social-rewards-heading h2{margin:0;color:#fff;font-size:25px}
+.social-rewards-heading p{max-width:550px;margin:8px 0 0;color:#c6babb;font-size:12px;line-height:1.6}
+.social-rewards-balance{min-width:170px;align-self:center;padding:15px;border:1px solid #4b3437;border-radius:14px;background:#171112;text-align:right}
+.social-rewards-balance span,.social-rewards-balance small{display:block;color:#bbaeb0;font-size:10px}
+.social-rewards-balance strong{display:block;margin:6px 0;color:#72dc9a;font-size:24px}
+.social-rewards-tabs{display:flex;gap:7px;overflow-x:auto;padding:15px 0 10px}
+.social-rewards-tabs button,.social-rewards-panel-head button{flex:0 0 auto;border:1px solid #393333;border-radius:10px;background:#191717;color:#cfc5c6;padding:10px 13px;font-size:11px;font-weight:750}
+.social-rewards-tabs button.active{border-color:#a43a40;background:#3a1c20;color:#fff}
+.social-rewards-panel{padding-top:10px}
+.social-rewards-panel[hidden],.social-rewards-admin[hidden],.social-reward-task-dialog[hidden]{display:none!important}
+.social-rewards-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 14px}
+.social-rewards-panel-head h3{margin:0;color:#fff;font-size:16px}
+.social-rewards-panel-head p{margin:5px 0 0;color:#a99fa0;font-size:11px;line-height:1.5}
+.social-reward-list{display:grid;gap:10px}
+.social-reward-card{padding:15px;border:1px solid #383132;border-radius:14px;background:linear-gradient(145deg,#202020,#151515);box-shadow:0 8px 20px #0005}
+.social-reward-card.compact{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.social-reward-card-top,.social-reward-meta,.social-reward-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.social-reward-platform,.social-reward-status-pill{display:inline-flex;align-items:center;padding:5px 9px;border-radius:20px;background:#332024;color:#ffb4b7;font-size:10px;font-weight:750}
+.social-reward-status-pill{background:#242424;color:#d6cdce}
+.social-reward-card h4{margin:10px 0 5px;color:#fff;font-size:15px}
+.social-reward-card p{margin:7px 0;color:#bcb3b4;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.social-reward-card .social-reward-account{color:#f08b90}
+.social-reward-meta{justify-content:flex-start;margin:12px 0;color:#d4cacc;font-size:11px}
+.social-reward-meta strong{color:#78dfa0}
+.social-reward-meta span,.social-reward-small,.social-reward-card small{color:#a99fa0;font-size:10px}
+.social-reward-actions{justify-content:flex-start;margin-top:12px}
+.social-reward-button,.social-reward-form>button[type=submit]{border:1px solid #c51f27;border-radius:9px;background:#d71920;color:#fff;padding:10px 13px;font-size:11px;font-weight:800;text-decoration:none;cursor:pointer}
+.social-reward-button.secondary{border-color:#544043;background:#24191b;color:#f3dfe0}
+.social-reward-button:disabled,.social-reward-form button:disabled{opacity:.6;cursor:wait}
+.social-reward-inline-link{display:inline-block;margin-top:5px;color:#ff8b90;font-size:11px}
+.social-reward-form{display:grid;gap:12px;padding:17px;border:1px solid #3c3032;border-radius:15px;background:#171515}
+.social-reward-form label{display:grid;gap:6px;color:#e8dfe0;font-size:11px;font-weight:700}
+.social-reward-form input,.social-reward-form select,.social-reward-form textarea{width:100%;min-height:42px;border:1px solid #494143;border-radius:9px;background:#101010;color:#fff;padding:10px 11px;font:inherit;font-size:12px}
+.social-reward-form textarea{resize:vertical}
+.social-reward-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.social-reward-form-hint,.social-reward-footnote{color:#a99fa0;font-size:10px;line-height:1.6}
+.social-reward-confirm{display:flex!important;grid-template-columns:auto 1fr!important;align-items:flex-start;line-height:1.5}
+.social-reward-confirm input{width:17px;height:17px;min-height:17px;accent-color:#d71920}
+.social-reward-status{min-height:15px;margin:0;color:#ffb7ba;font-size:11px}
+.social-rewards-admin{margin-top:24px;padding:17px;border:1px solid #594044;border-radius:15px;background:#171112}
+.social-rewards-admin h4{margin:20px 0 10px;color:#f2dfe0;font-size:13px}
+.social-rewards-ledger-wrap{margin-top:20px}
+.social-reward-task-dialog{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:#000b}
+.social-reward-task-dialog form{position:relative;width:min(100%,520px);max-height:90dvh;overflow:auto}
+.social-reward-dialog-close{position:absolute;right:10px;top:8px;border:0;background:transparent;color:#fff;font-size:26px}
+.social-reward-task-dialog h3{margin:0;color:#fff}
+.social-reward-task-dialog>form>p{color:#c5babc;font-size:11px}
+@media(max-width:620px){
+ .social-rewards-page{padding:4px 0 100px}
+ .social-rewards-heading{padding:17px;flex-direction:column}
+ .social-rewards-heading h2{font-size:21px}
+ .social-rewards-balance{width:100%;text-align:left}
+ .social-reward-form-grid{grid-template-columns:1fr}
+ .social-rewards-panel-head{align-items:flex-start}
+ .social-rewards-panel-head button{padding:9px}
+ .mobile-nav{overflow-x:auto;justify-content:flex-start;gap:0}
+ .mobile-nav button{flex:0 0 auto;min-width:46px;padding-left:5px;padding-right:5px}
+}
