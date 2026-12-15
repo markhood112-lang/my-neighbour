@@ -1074,6 +1074,11 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 #page-profile .profile-subpage-back{display:inline-flex!important;align-items:center!important;gap:7px!important;margin:0 0 14px!important;padding:9px 12px!important;border:1px solid #444!important;border-radius:8px!important;background:#222!important;color:#fff!important;font-size:12px!important;font-weight:700!important}
 #page-profile .profile-subpage-title{margin:0 0 14px!important;color:#fff!important;font-size:17px!important}
 #page-profile #profileAboutPanel .profile-details{padding-top:8px!important}
+#page-profile .profile-own-posts{margin:18px 12px 20px!important;padding:14px!important;border:1px solid #333!important;border-radius:13px!important;background:#151515!important;color:#fff!important}
+#page-profile .profile-own-posts-title{margin:0 0 12px!important;color:#fff!important;font-size:16px!important;font-weight:800!important}
+#page-profile .profile-own-posts-list{display:grid;gap:12px!important}
+#page-profile .profile-own-posts-list .home-feed-empty{padding:14px!important;border:1px solid #343640!important;border-radius:10px!important;color:#c5c5ca!important;text-align:center!important}
+@media(max-width:560px){#page-profile .profile-own-posts{margin-left:0!important;margin-right:0!important;padding:12px!important}}
 #page-profile #profileSettingsPanel .privacy-settings{margin:0!important}
 #page-profile #profileSettingsPanel #profileSignOutButton{margin:18px auto 8px!important}
 @media(max-width:560px){#page-profile .profile-tabs{margin-top:14px!important}#page-profile .profile-subpage{margin-left:0!important;margin-right:0!important;padding:13px!important}}
@@ -1612,6 +1617,10 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <button type="button" class="profile-tab" id="profileAboutTab">About</button>
     <button type="button" class="profile-tab" id="profileSettingsTab">Profile Settings</button>
   </div></div></div>
+  <section class="profile-own-posts" id="profileOwnPostsSection" aria-label="My posts">
+    <h3 class="profile-own-posts-title">My Posts</h3>
+    <div id="profileOwnPostsList" class="profile-own-posts-list"><div class="home-feed-empty">Loading your posts...</div></div>
+  </section>
   <section class="profile-subpage" id="profileAboutPanel" hidden aria-labelledby="profileAboutTab">
     <button type="button" class="profile-subpage-back" id="profileAboutBack">← Back to Profile</button>
     <h3 class="profile-subpage-title">About</h3>
@@ -2034,7 +2043,7 @@ async function loadMyUniversalListings(){
  if(!user){host.textContent="Sign in to view your listings.";return;}
  const configs=Object.entries(universalListingConfigs);
  const results=await Promise.all(configs.map(async([category,config])=>{
-  const result=await supabaseClient.from(config.table).select("id,title,status,created_at,review_note").eq("owner_id",user.id).order("created_at",{ascending:false}).limit(30);
+  const result=await supabaseClient.from(config.table).select("id,title,status,created_at,review_note").eq("owner_id",user.id).order("created_at",{ascending:false}).limit(Math.min(Math.max(Number(options.limit)||30,1),1000));
   return {category,result};
  }));
  host.replaceChildren();
@@ -2744,6 +2753,7 @@ async function loadHomeFeed(options={}){
     list.append(loading);
   }
   let postQuery=supabaseClient.from("member_posts").select("id,author_id,content,media_paths,created_at,category").is("deleted_at",null);
+  if(options.authorId)postQuery=postQuery.eq("author_id",options.authorId);
   if(options.postId)postQuery=postQuery.eq("id",options.postId);
   if(options.category)postQuery=postQuery.eq("category",options.category);
   if(options.neighbourhoodOnly){
@@ -2770,7 +2780,7 @@ async function loadHomeFeed(options={}){
     list.replaceChildren();
     const empty=document.createElement("div");
     empty.className="home-feed-empty";
-    empty.textContent="No posts yet. Be the first to share an update with your community.";
+    empty.textContent=options.emptyMessage||"No posts yet. Be the first to share an update with your community.";
     list.append(empty);
     return;
   }
@@ -5715,6 +5725,10 @@ restoreMemberPageFromUrl();
     publicProfileLink.href="member-profile.html?username="+encodeURIComponent(username);
     publicProfileLink.hidden=false;
   }
+  const ownPostsList=document.getElementById("profileOwnPostsList");
+  if(ownPostsList&&user&&user.id){
+    loadHomeFeed({listId:"profileOwnPostsList",authorId:user.id,limit:1000,emptyMessage:"No post made yet."});
+  }
   document.getElementById("profilePhone").textContent=(profile&&profile.phone_e164)||"Not added";
   const dobValue=profile&&profile.date_of_birth?String(profile.date_of_birth):"";
   document.getElementById("profileDateOfBirth").textContent=dobValue?dobValue.split("-").reverse().join("/"):"Not available";
@@ -5920,16 +5934,19 @@ document.addEventListener("keydown", function(event) {
   const aboutPage=document.getElementById("profileAboutPanel");
   const settingsPage=document.getElementById("profileSettingsPanel");
   const profileTop=document.querySelector("#page-profile .profile-top");
+  const profilePosts=document.getElementById("profileOwnPostsSection");
   const aboutBack=document.getElementById("profileAboutBack");
   const settingsBack=document.getElementById("profileSettingsBack");
   if(!aboutButton||!settingsButton||!aboutPage||!settingsPage||!profileTop)return;
   function showProfileHome(){
     profileTop.hidden=false;
+    if(profilePosts)profilePosts.hidden=false;
     aboutPage.hidden=true;
     settingsPage.hidden=true;
   }
   function openProfileSubpage(page){
     profileTop.hidden=true;
+    if(profilePosts)profilePosts.hidden=true;
     aboutPage.hidden=page!=="about";
     settingsPage.hidden=page!=="settings";
     window.scrollTo({top:0,behavior:"instant"});
