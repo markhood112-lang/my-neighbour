@@ -3168,6 +3168,11 @@ async function loadHomeFeed(options={}){
   }else{
     list.replaceChildren(feedFragment);
   }
+  const sharedPostId=decodeURIComponent(String(window.location.hash||"").replace(/^#/, ""));
+  if(sharedPostId.startsWith("post-")){
+    const sharedPost=document.getElementById(sharedPostId);
+    if(sharedPost)sharedPost.scrollIntoView({behavior:"smooth",block:"start"});
+  }
 }
 
 function initHomeFeed(userId,profile,meta){
