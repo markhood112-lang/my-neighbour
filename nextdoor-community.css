@@ -1721,3 +1721,64 @@ body.private-chat-conversation-open #page-inbox.active #privateChatSection .chat
 }
 
 /* Publish the complete Profile About and Profile Settings update together. */
+
+
+
+/* MY Neighbour 3D visual system — presentation only */
+:root{
+ --mn-3d-bg:#08090d;--mn-3d-panel:#17191f;--mn-3d-panel-hi:#22252d;
+ --mn-3d-edge:#3a3d46;--mn-3d-red:#d71920;--mn-3d-glow:rgba(215,25,32,.24);
+ --mn-3d-shadow:0 18px 38px rgba(0,0,0,.42),0 5px 12px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08);
+}
+html{background:var(--mn-3d-bg)}
+body{background:radial-gradient(ellipse at 50% -15%,rgba(215,25,32,.12),transparent 42%),linear-gradient(145deg,#08090d,#101116 58%,#090a0e)!important}
+.topbar,.mobile-nav,.sidebar,.page-panel,.card,.feed-card,.post-card,.market-card,.listing-card,.chat-contacts,.chat-window,.profile-card,.notification-card,.coin-card,.modal-content,.auth-card,.profile-screen,.details,.profile-hero{
+ box-shadow:var(--mn-3d-shadow)!important;
+}
+.topbar{background:linear-gradient(180deg,#252830 0%,#15171d 100%)!important;border-bottom:1px solid #454852!important;box-shadow:0 8px 22px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.1)!important}
+.sidebar,.page-panel,.card,.feed-card,.post-card,.market-card,.listing-card,.notification-card,.coin-card,.modal-content,.auth-card,.profile-screen{
+ background:linear-gradient(145deg,#242730 0%,#17191f 54%,#111319 100%)!important;
+ border:1px solid rgba(255,255,255,.1)!important;
+ border-bottom-color:rgba(0,0,0,.7)!important;
+ border-radius:18px!important;
+}
+.card,.feed-card,.post-card,.market-card,.listing-card,.notification-card,.coin-card,.auth-card,.profile-screen{
+ position:relative;isolation:isolate;
+}
+.card::before,.feed-card::before,.post-card::before,.market-card::before,.listing-card::before,.notification-card::before,.coin-card::before,.auth-card::before,.profile-screen::before{
+ content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+ background:linear-gradient(135deg,rgba(255,255,255,.075),transparent 34%,transparent 72%,rgba(0,0,0,.18));
+}
+button,.btn,.primary-btn,.secondary-btn,.icon-btn,.profile-tab,.nav-item,.mobile-nav a,.action-btn,.chat-send-btn,.sticker-button{
+ border:1px solid rgba(255,255,255,.15)!important;
+ box-shadow:0 5px 0 rgba(0,0,0,.42),0 9px 18px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.18)!important;
+ transition:transform .16s ease,box-shadow .16s ease,filter .16s ease!important;
+}
+button:hover,.btn:hover,.primary-btn:hover,.secondary-btn:hover,.icon-btn:hover,.profile-tab:hover,.nav-item:hover,.mobile-nav a:hover,.action-btn:hover,.chat-send-btn:hover,.sticker-button:hover{
+ transform:translateY(-2px)!important;filter:brightness(1.12);
+ box-shadow:0 7px 0 rgba(0,0,0,.42),0 13px 22px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.2)!important;
+}
+button:active,.btn:active,.primary-btn:active,.secondary-btn:active,.icon-btn:active,.profile-tab:active,.nav-item:active,.mobile-nav a:active,.action-btn:active,.chat-send-btn:active,.sticker-button:active{
+ transform:translateY(3px)!important;box-shadow:0 1px 0 rgba(0,0,0,.5),inset 0 2px 5px rgba(0,0,0,.25)!important;
+}
+input,select,textarea,.search-wrap,.chat-compose,.chat-input-wrap{
+ background:linear-gradient(180deg,#111319,#20232b)!important;color:#f7f7f8!important;
+ border:1px solid #4a4e59!important;border-top-color:#626775!important;
+ border-radius:11px!important;box-shadow:inset 0 3px 7px rgba(0,0,0,.42),0 1px 0 rgba(255,255,255,.06)!important;
+}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(215,25,32,.58)!important;outline-offset:2px}
+.icon-btn,.user-chip,.profile-avatar,.avatar,.member-avatar,.chat-avatar,.nav-icon{
+ box-shadow:0 5px 12px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.22)!important;
+}
+.mobile-nav{background:linear-gradient(180deg,#252830,#111319)!important;border-top:1px solid #454852!important;box-shadow:0 -8px 24px rgba(0,0,0,.5)!important}
+.profile-top,.profile-details,.privacy-settings,.chat-header,.chat-contacts,.chat-window,.marketplace-toolbar,.section-heading{
+ background:linear-gradient(145deg,#242730,#15171d)!important;border-color:#414550!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 18px rgba(0,0,0,.28)!important;
+}
+.chat-bubble{box-shadow:0 5px 12px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.1)!important}
+.chat-bubble.sent{background:linear-gradient(145deg,#a9151c,#650b10)!important;border:1px solid rgba(255,255,255,.13)!important}
+.chat-bubble.received{background:linear-gradient(145deg,#30343e,#1a1d24)!important;border:1px solid rgba(255,255,255,.1)!important}
+a{transition:color .15s ease,filter .15s ease}
+a:hover{filter:brightness(1.2)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
