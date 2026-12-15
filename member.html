@@ -1779,7 +1779,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <p class="social-reward-payout-note">Pause an active funded campaign to stop new task submissions. Tasks already submitted before pausing can still be reviewed. Resume is allowed only while funding remains confirmed and the participant limit has not been reached. Cancellation and refund authorisation are Owner-only.</p>
     <div id="socialRewardAdminCampaignControls" class="social-reward-list"></div>
     <h4>Campaign cancellations and advertiser refunds</h4>
-    <p class="social-reward-payout-note">Cancellation and refund authorisation are Owner-only. Member task claims must be resolved and all earned rewards paid first. After authorisation, the actual advertiser bank transfer must be completed manually and its reference recorded here.</p>
+    <p class="social-reward-payout-note">Cancellation and refund authorisation are Owner-only. Admins can view the records but cannot authorise or record refunds. Member task claims must be resolved and all earned rewards paid first. After authorisation, the actual advertiser bank transfer must be completed manually and its reference recorded here.</p>
     <div id="socialRewardAdminRefunds" class="social-reward-list"></div>
     <h4>Campaigns awaiting review</h4><div id="socialRewardAdminCampaigns" class="social-reward-list"></div>
     <h4>Advertiser funding references</h4><div id="socialRewardAdminFunding" class="social-reward-list"></div>
@@ -5488,7 +5488,7 @@ async function loadSocialRewardsAdmin(){
    });
    const actions=socialRewardNode("div","social-reward-actions");actions.append(b);card.append(actions);
   }else card.append(socialRewardNode("p","social-reward-small",c.status==="cancelled"?"This campaign is cancelled and cannot be reopened.":"This campaign has completed its approved participant limit and cannot be reopened."));
-  if(c.status==="approved"||c.status==="paused"||c.status==="completed"){
+  if(socialRewardsState.role==="owner"&&(c.status==="approved"||c.status==="paused"||c.status==="completed")){
    const cancelButton=socialRewardNode("button","social-reward-button secondary","Cancel campaign and authorise refund");
    cancelButton.type="button";
    cancelButton.addEventListener("click",async()=>{
@@ -5518,7 +5518,7 @@ async function loadSocialRewardsAdmin(){
   card.append(socialRewardNode("p","social-reward-muted","Status: "+refund.status+" · Funded: "+socialRewardMoney(refund.funded_amount_ngn)+" · Member rewards paid: "+socialRewardMoney(refund.member_rewards_paid_ngn)));
   card.append(socialRewardNode("p","social-reward-small","Reason: "+refund.reason+" · Campaign ID: "+refund.campaign_id));
   if(refund.refund_reference)card.append(socialRewardNode("p","social-reward-small","Bank transfer reference: "+refund.refund_reference));
-  if(refund.status==="approved"&&Number(refund.refund_amount_ngn)>0){
+  if(socialRewardsState.role==="owner"&&refund.status==="approved"&&Number(refund.refund_amount_ngn)>0){
    const recordButton=socialRewardNode("button","social-reward-button","Record completed refund transfer");
    recordButton.type="button";
    recordButton.addEventListener("click",async()=>{
