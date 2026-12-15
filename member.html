@@ -4999,8 +4999,12 @@ function socialRewardCampaignCard(campaign,mode){
   actions.append(visit,submit);
  }else if(mode==="mine"){
   actions.append(socialRewardNode("span","social-reward-small","Funding: "+socialRewardStatusLabel(campaign.funding_status)));
-  if(campaign.status==="approved"&&campaign.funding_status==="awaiting_payment"){
-   const fund=socialRewardNode("button","social-reward-button secondary","Submit payment reference");fund.type="button";fund.addEventListener("click",()=>socialRewardSubmitFunding(campaign));actions.append(fund);
+  const fundingRecord=campaign.funding_record;
+  if(fundingRecord?.status==="submitted")actions.append(socialRewardNode("span","social-reward-small","Payment reference awaiting review"));
+  else if(fundingRecord?.status==="confirmed")actions.append(socialRewardNode("span","social-reward-small","Payment confirmed"));
+  else if(fundingRecord?.status==="rejected"&&fundingRecord.review_note)actions.append(socialRewardNode("span","social-reward-small","Payment rejected: "+fundingRecord.review_note));
+  if(campaign.status==="approved"&&campaign.funding_status==="awaiting_payment"&&fundingRecord?.status!=="submitted"&&fundingRecord?.status!=="confirmed"){
+   const fund=socialRewardNode("button","social-reward-button secondary",fundingRecord?.status==="rejected"?"Resubmit payment reference":"Submit payment reference");fund.type="button";fund.addEventListener("click",()=>socialRewardSubmitFunding(campaign));actions.append(fund);
   }
  }
  card.append(actions);return card;
@@ -5041,7 +5045,10 @@ async function loadMySocialRewardCampaigns(){
  if(error){host.append(socialRewardNode("div","home-feed-empty","Your campaigns could not be loaded."));return;}
  socialRewardsState.myCampaigns=data||[];
  if(!data?.length){host.append(socialRewardNode("div","home-feed-empty","You have not submitted a campaign yet."));return;}
- data.forEach(c=>host.append(socialRewardCampaignCard(c,"mine")));
+ const fundingResult=await supabaseClient.from("social_reward_funding_records").select("campaign_id,status,review_note,created_at").in("campaign_id",data.map(c=>c.id)).order("created_at",{ascending:false});
+ const fundingByCampaign=new Map();
+ (fundingResult.data||[]).forEach(record=>{if(!fundingByCampaign.has(record.campaign_id))fundingByCampaign.set(record.campaign_id,record);});
+ data.forEach(c=>{c.funding_record=fundingByCampaign.get(c.id)||null;host.append(socialRewardCampaignCard(c,"mine"));});
 }
 async function loadMySocialRewardTasks(){
  const host=document.getElementById("mySocialRewardTaskList"),ledgerHost=document.getElementById("socialRewardLedgerList");if(!host||!ledgerHost)return;
@@ -5147,7 +5154,7 @@ async function loadSocialRewardsAdmin(){
   const reject=socialRewardNode("button","social-reward-button secondary","Reject payment reference");reject.type="button";reject.addEventListener("click",async()=>{
    const note=prompt("Reason for rejecting this payment reference","");
    if(note===null)return;
-   const update=await supabaseClient.from("social_reward_funding_records").update({status:"rejected",reviewed_by:socialRewardsState.userId,reviewed_at:new Date().toISOString()}).eq("id",f.id);
+   const update=await supabaseClient.from("social_reward_funding_records").update({status:"rejected",review_note:note.trim()||null,reviewed_by:socialRewardsState.userId,reviewed_at:new Date().toISOString()}).eq("id",f.id);
    if(update.error){alert("Payment reference could not be rejected: "+update.error.message);return;}
    await loadSocialRewardsAdmin();
   });
