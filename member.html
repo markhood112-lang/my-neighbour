@@ -1710,7 +1710,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
         <label>Total campaign budget (₦)<input id="socialRewardBudget" type="number" min="1" step="0.01" required></label>
         <label>Maximum participants<input id="socialRewardMaxCompletions" type="number" min="1" max="100000" step="1" required></label>
       </div>
-      <p class="social-reward-form-hint">The campaign budget must cover every planned member reward. After approval, contact MY Neighbour Admin for official payment instructions. Do not send money to a personal account. Campaigns remain unavailable until the full budget is received and confirmed.</p>
+      <p class="social-reward-form-hint">The campaign budget must cover all planned member rewards plus MY Neighbour’s service commission, which Admin sets during review. After approval, contact MY Neighbour Admin for official payment instructions. Do not send money to a personal account. Campaigns remain unavailable until the full budget is received and confirmed.</p>
       <label class="social-reward-confirm"><input id="socialRewardAdvertiserConfirmation" type="checkbox" required> I confirm that I control this account or am authorised to promote it, and that this campaign follows the written permissions and applicable rules for the selected platform.</label>
       <button type="submit" id="submitSocialRewardCampaign">Submit campaign for review</button>
       <p id="socialRewardCampaignFormStatus" class="social-reward-status" role="status"></p>
@@ -5118,7 +5118,19 @@ async function loadSocialRewardsAdmin(){
   const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",c.campaign_title),socialRewardNode("p","",socialRewardPlatformLabel(c.platform)+" · "+c.account_handle+" · "+socialRewardMoney(c.campaign_budget_ngn)));
   const link=socialRewardNode("a","social-reward-inline-link","Open advertiser account");link.href=c.account_url;link.target="_blank";link.rel="noopener noreferrer";card.append(link);
   const actions=socialRewardNode("div","social-reward-actions");
-  [["Approve campaign","approved"],["Reject campaign","rejected"]].forEach(([label,status])=>{const b=socialRewardNode("button","social-reward-button",label);b.type="button";b.addEventListener("click",async()=>{const update=await supabaseClient.from("social_reward_campaigns").update({status:c.funding_status==="funded"?"active":"approved",reviewed_by:socialRewardsState.userId,reviewed_at:new Date().toISOString()}).eq("id",c.id);if(update.error){alert("Campaign review failed: "+update.error.message);return;}await loadSocialRewardsAdmin();});actions.append(b);});
+  [["Approve campaign","approved"],["Reject campaign","rejected"]].forEach(([label,status])=>{const b=socialRewardNode("button","social-reward-button",label);b.type="button";b.addEventListener("click",async()=>{
+   let platformFee=Number(c.platform_fee_ngn||0);
+   if(status==="approved"){
+    const feeInput=prompt("Set MY Neighbour's commission for this campaign (₦). The fee must fit inside the advertiser's total budget.",""+platformFee);
+    if(feeInput===null)return;
+    platformFee=Number(feeInput);
+    const rewardBudget=Number(c.reward_per_member_ngn)*Number(c.max_completions);
+    if(!Number.isFinite(platformFee)||platformFee<0||Number(c.campaign_budget_ngn)<rewardBudget+platformFee){alert("The campaign budget must cover all member rewards plus MY Neighbour's commission. Ask the advertiser to increase the budget if necessary.");return;}
+   }
+   const update=await supabaseClient.from("social_reward_campaigns").update({status:status==="approved"?(c.funding_status==="funded"?"active":"approved"):status,platform_fee_ngn:platformFee,reviewed_by:socialRewardsState.userId,reviewed_at:new Date().toISOString()}).eq("id",c.id);
+   if(update.error){alert("Campaign review failed: "+update.error.message);return;}
+   await loadSocialRewardsAdmin();
+  });actions.append(b);});
   card.append(actions);cHost.append(card);
  });
  if(funding.error)fHost.append(socialRewardNode("div","home-feed-empty","Funding references could not be loaded."));
