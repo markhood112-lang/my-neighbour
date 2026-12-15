@@ -1414,11 +1414,8 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
 <div id="ownerPublicRoomControls" hidden><h3>Owner: create a public room</h3><div class="public-chat-admin-form"><input id="ownerPublicRoomName" maxlength="60" placeholder="Room name"><input id="ownerPublicRoomDescription" maxlength="500" placeholder="Room description"><button type="button" class="chat-action-button" id="ownerCreatePublicRoom">Create room</button></div><p id="ownerPublicRoomMessage" role="status"></p><h3>Room requests awaiting review</h3><div id="publicChatRoomRequests"><p class="chat-muted">Loading requests...</p></div></div>
 <h3>Member reports</h3><div id="publicChatReports"><p class="chat-muted">Loading reports...</p></div><h3>Suspension appeals</h3><div id="publicChatAppeals"><p class="chat-muted">Loading appeals...</p></div></section>
 </div></div><div id="privateChatSection" hidden>
-  <div class="section-head"><div><h2>Private Chat</h2><p>Message other active MY Neighbour members after they accept your request.</p></div></div>
-
   <div class="chat-layout">
     <div class="chat-contacts">
-      <div class="chat-search-box"><label for="chatMemberSearch">Find a member</label><div class="chat-search-row"><input id="chatMemberSearch" type="search" placeholder="Name, username or membership number"><button id="chatSearchButton" type="button">Search</button></div><p id="chatSearchMessage" role="status"></p><div id="chatSearchResults"></div></div>
       <div class="chat-list-head"><strong>Your conversations</strong><button id="chatRefreshButton" type="button" aria-label="Refresh conversations">↻</button></div>
       <div id="privateConversationList"><p class="chat-muted">Loading conversations...</p></div>
     </div>
@@ -2260,8 +2257,6 @@ async function initPublicChat(userId,role){
 async function initPrivateChat(userId){
   privateChatState.userId=userId;
 
-  document.getElementById("chatSearchButton").addEventListener("click",searchPrivateChatMembers);
-  document.getElementById("chatMemberSearch").addEventListener("keydown",event=>{if(event.key==="Enter")searchPrivateChatMembers();});
   document.getElementById("chatRefreshButton").addEventListener("click",async()=>{
     await loadPrivateChatOverview();
     if(privateChatState.activeConversationId)await openPrivateConversation(privateChatState.activeConversationId);
@@ -2290,15 +2285,6 @@ async function initPrivateChat(userId){
     document.addEventListener("visibilitychange",()=>{
       if(document.visibilityState==="visible")refreshPrivateChatPresence();
     });
-  }
-  if(/^[a-z0-9_]{3,20}$/.test(requestedUsername)){
-    showPage("chat");
-    document.getElementById("publicChatSection").hidden=true;
-    document.getElementById("privateChatSection").hidden=false;
-    document.getElementById("privateChatTab").classList.add("active");
-    document.getElementById("publicChatTab").classList.remove("active");
-    document.getElementById("chatMemberSearch").value=requestedUsername;
-    await searchPrivateChatMembers();
   }
 }
 
