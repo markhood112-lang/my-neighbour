@@ -5105,7 +5105,7 @@ async function loadMySocialRewardTasks(){
  const available=rows.filter(r=>r.entry_status==="available").reduce((sum,r)=>sum+Number(r.amount_ngn||0),0);
  document.getElementById("socialRewardsBalance").textContent=socialRewardMoney(available);
  if(!rows.length){ledgerHost.append(socialRewardNode("div","home-feed-empty","No verified rewards yet."));return;}
- rows.forEach(r=>{const card=socialRewardNode("article","social-reward-card compact");card.append(socialRewardNode("strong","",socialRewardMoney(r.amount_ngn)),socialRewardNode("span","social-reward-status-pill",socialRewardStatusLabel(r.entry_status)),socialRewardNode("small","",new Date(r.created_at).toLocaleString()));ledgerHost.append(card);});
+ rows.forEach(r=>{const card=socialRewardNode("article","social-reward-card compact");card.append(socialRewardNode("strong","",socialRewardMoney(r.amount_ngn)),socialRewardNode("span","social-reward-status-pill",socialRewardStatusLabel(r.entry_status)),socialRewardNode("small","",new Date(r.created_at).toLocaleString()));if(r.entry_status==="paid"){if(r.paid_at)card.append(socialRewardNode("small","","Paid: "+new Date(r.paid_at).toLocaleString()));if(r.payout_reference)card.append(socialRewardNode("small","","Transfer reference: "+r.payout_reference));}ledgerHost.append(card);});
 }
 async function socialRewardSubmitCampaign(event){
  event.preventDefault();
@@ -5168,11 +5168,10 @@ async function saveSocialRewardMemberBankAccount(event){
 }
 async function loadSocialRewardsAdmin(){
  if(!socialRewardsState.admin)return;
- const [campaigns,funding,submissions,availableLedger]=await Promise.all([
+ const [campaigns,funding,submissions]=await Promise.all([
   supabaseClient.from("social_reward_campaigns").select("*").eq("status","pending_review").order("created_at",{ascending:true}).limit(100),
   supabaseClient.from("social_reward_funding_records").select("*,social_reward_campaigns(campaign_title,campaign_budget_ngn,status)").eq("status","submitted").order("created_at",{ascending:true}).limit(100),
-  supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,member_social_handle,proof_note,proof_url,reward_ngn,status,created_at").eq("status","pending_review").order("created_at",{ascending:true}).limit(100),
-  supabaseClient.from("social_reward_ledger").select("member_id,amount_ngn,created_at").eq("entry_status","available").order("created_at",{ascending:true}).limit(1000)
+  supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,member_social_handle,proof_note,proof_url,reward_ngn,status,created_at").eq("status","pending_review").order("created_at",{ascending:true}).limit(100)
  ]);
  const cHost=document.getElementById("socialRewardAdminCampaigns"),fHost=document.getElementById("socialRewardAdminFunding"),sHost=document.getElementById("socialRewardAdminSubmissions"),pHost=document.getElementById("socialRewardAdminPayouts");
  cHost.replaceChildren();fHost.replaceChildren();sHost.replaceChildren();pHost.replaceChildren();
@@ -5230,10 +5229,18 @@ async function loadSocialRewardsAdmin(){
   [["Approve and credit reward","approved"],["Reject task","rejected"]].forEach(([label,status])=>{const b=socialRewardNode("button","social-reward-button",label);b.type="button";b.addEventListener("click",async()=>{const note=prompt("Optional review note","");if(note===null)return;const update=await supabaseClient.from("social_reward_submissions").update({status,review_note:note.trim()||null,reviewed_by:socialRewardsState.userId,reviewed_at:new Date().toISOString()}).eq("id",t.id);if(update.error){alert("Task review failed: "+update.error.message);return;}await loadSocialRewardsAdmin();await loadMySocialRewardTasks();});actions.append(b);});
   card.append(actions);sHost.append(card);
  });
- if(availableLedger.error)pHost.append(socialRewardNode("div","home-feed-empty","Available member balances could not be loaded."));
+ let availableRows=[],ledgerError=null,ledgerOffset=0;
+ while(true){
+  const page=await supabaseClient.from("social_reward_ledger").select("id,member_id,amount_ngn").eq("entry_status","available").order("created_at",{ascending:true}).range(ledgerOffset,ledgerOffset+999);
+  if(page.error){ledgerError=page.error;break;}
+  availableRows.push(...(page.data||[]));
+  if((page.data||[]).length<1000)break;
+  ledgerOffset+=1000;
+ }
+ if(ledgerError)pHost.append(socialRewardNode("div","home-feed-empty","Available member balances could not be loaded."));
  else {
-  const totals=new Map();(availableLedger.data||[]).forEach(row=>{const current=totals.get(row.member_id)||0;totals.set(row.member_id,current+Number(row.amount_ngn||0));});
-  const memberIds=[...totals.keys()];
+  const entriesByMember=new Map();availableRows.forEach(row=>{const entries=entriesByMember.get(row.member_id)||[];entries.push(row);entriesByMember.set(row.member_id,entries);});
+  const memberIds=[...entriesByMember.keys()];
   if(!memberIds.length)pHost.append(socialRewardNode("div","home-feed-empty","No member rewards are awaiting manual payout."));
   else {
    const [banks,profiles]=await Promise.all([
@@ -5243,7 +5250,7 @@ async function loadSocialRewardsAdmin(){
    const bankById=new Map((banks.data||[]).map(row=>[row.user_id,row]));
    const profileById=new Map((profiles.data||[]).map(row=>[row.user_id,row]));
    memberIds.forEach(memberId=>{
-    const amount=totals.get(memberId),bank=bankById.get(memberId),profile=profileById.get(memberId);
+    const entries=entriesByMember.get(memberId),amount=entries.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0),entryIds=entries.map(row=>row.id),bank=bankById.get(memberId),profile=profileById.get(memberId);
     const card=socialRewardNode("article","social-reward-card");
     card.append(socialRewardNode("strong","",socialRewardMoney(amount)+" · "+(profile?.full_name||profile?.username||"Member")));
     card.append(socialRewardNode("p","",profile?.username?"@"+profile.username:"Member ID: "+memberId));
@@ -5251,13 +5258,14 @@ async function loadSocialRewardsAdmin(){
     else card.append(socialRewardNode("p","","Member has not saved a payout bank account yet."));
     const pay=socialRewardNode("button","social-reward-button","Record manual transfer");pay.type="button";pay.disabled=!bank;
     pay.addEventListener("click",async()=>{
-     const reference=prompt("Enter the bank transfer reference after you have sent "+socialRewardMoney(amount)+" to "+bank.account_name+". This does not send money.","");
+     const reference=prompt("Enter the bank transfer reference after you have sent exactly "+socialRewardMoney(amount)+" to "+bank.account_name+". This does not send money.","");
      if(reference===null||!reference.trim())return;
-     if(!confirm("Confirm that you have already transferred "+socialRewardMoney(amount)+" to "+bank.account_name+" ("+bank.bank_name+" "+bank.account_number+")."))return;
-     const result=await supabaseClient.from("social_reward_ledger").update({entry_status:"paid",payout_reference:reference.trim(),paid_at:new Date().toISOString(),paid_by:socialRewardsState.userId}).eq("member_id",memberId).eq("entry_status","available").select("id,amount_ngn");
-     if(result.error){alert("Payout could not be recorded: "+result.error.message);return;}
+     if(!confirm("Confirm that you have already transferred exactly "+socialRewardMoney(amount)+" to "+bank.account_name+" ("+bank.bank_name+" "+bank.account_number+"). Only the reward entries shown in this payout will be marked paid."))return;
+     pay.disabled=true;pay.textContent="Recording...";
+     const result=await supabaseClient.from("social_reward_ledger").update({entry_status:"paid",payout_reference:reference.trim(),paid_at:new Date().toISOString(),paid_by:socialRewardsState.userId}).in("id",entryIds).eq("entry_status","available").select("id,amount_ngn");
+     if(result.error){pay.disabled=false;pay.textContent="Record manual transfer";alert("Payout could not be recorded: "+result.error.message);return;}
      const paidRows=result.data||[];
-     if(!paidRows.length){alert("No available rewards were found. Refresh the payout queue.");return;}
+     if(paidRows.length!==entryIds.length){pay.disabled=false;pay.textContent="Record manual transfer";alert("Only "+paidRows.length+" of "+entryIds.length+" reward entries were marked paid. Refresh the payout queue and reconcile the bank transfer before trying again.");await loadSocialRewardsAdmin();return;}
      const paidTotal=paidRows.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
      alert("Manual payout recorded: "+socialRewardMoney(paidTotal)+" across "+paidRows.length+" reward entries.");
      await loadSocialRewardsAdmin();await loadMySocialRewardTasks();
