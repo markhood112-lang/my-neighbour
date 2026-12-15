@@ -3005,7 +3005,7 @@ async function loadHomeFeed(options={}){
     const displayName=author.is_profile_locked&&!isOwn
       ? (author.username?"@"+author.username:"MY Neighbour Member")
       : (author.full_name||author.username||(isOwn&&homeFeedOwnProfile&&homeFeedOwnProfile.full_name)||"MY Neighbour Member");
-    const card=document.createElement("article");card.className="home-feed-post";card.dataset.postId=post.id;
+    const card=document.createElement("article");card.className="home-feed-post";card.dataset.postId=post.id;card.id="post-"+post.id;
     const head=document.createElement("div");head.className="home-feed-post-head";
     const avatar=document.createElement("span");avatar.className="home-feed-post-avatar";avatar.textContent=homeFeedInitials(displayName);
     if(author.avatar_path){
