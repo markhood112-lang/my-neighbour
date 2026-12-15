@@ -439,10 +439,9 @@ function initials(name){
   async function loadProfilePosts(username, isOwnProfile, locked){
     const status=document.getElementById("memberProfilePostsStatus");
     const list=document.getElementById("memberProfilePostList");
-    if(locked&&!isOwnProfile){
-      status.textContent="This member’s posts are private.";
-      return;
-    }
+    // Always ask the database for posts. The server checks auth.uid() against
+    // the post owner, so a member can see their own posts even if the
+    // browser-side profile-owner lookup is unavailable.
     list.replaceChildren();
     let offset=0;
     const pageSize=100;
@@ -497,7 +496,9 @@ function initials(name){
         offset+=posts.length;
         if(posts.length<pageSize)break;
       }
-      status.textContent=loaded?loaded+" post"+(loaded===1?"":"s"):"No post made yet.";
+      status.textContent=loaded
+        ?loaded+" post"+(loaded===1?"":"s")
+        :(locked&&!isOwnProfile?"This member’s posts are private.":"No post made yet.");
     }catch(error){
       console.error("Could not load member profile posts",error);
       status.textContent="Posts could not be loaded. Please refresh and try again.";
