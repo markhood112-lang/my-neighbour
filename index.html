@@ -156,6 +156,15 @@ button:hover,.header-link:hover{transform:translateY(-2px);filter:brightness(1.0
 button:active{transform:translateY(1px)}
 @media(prefers-reduced-motion:reduce){header,main,main>section,main>div{animation:none!important}button,.header-link{transition:none!important}}
 
+
+/* MN_VISIBLE_MOTION_V2 — signup and sign-in motion */
+@keyframes mnAuthFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes mnAuthGlow{0%,100%{box-shadow:0 12px 28px rgba(0,0,0,.3),0 0 0 rgba(215,25,32,0)}50%{box-shadow:0 14px 32px rgba(0,0,0,.34),0 0 20px rgba(215,25,32,.22)}}
+.logo{animation:mnAuthFloat 3s ease-in-out infinite}
+.auth-card{animation:mnAuthGlow 4s ease-in-out infinite}
+.submit-btn{animation:mnAuthGlow 3.8s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.logo,.auth-card,.submit-btn{animation:none!important}}
+
 </style>
 
 <!-- Supabase library -->
