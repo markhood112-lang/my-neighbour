@@ -145,7 +145,7 @@ select
   c.max_completions,
   c.approved_completions,
   c.campaign_budget_ngn,
-  c.campaign_budget_ngn as advertiser_funded_ngn,
+  wl.amount_ngn as advertiser_funded_ngn,
   coalesce(r.member_rewards_earned_ngn,0) as member_rewards_earned_ngn,
   coalesce(r.member_rewards_paid_ngn,0) as member_rewards_paid_ngn,
   coalesce(e.platform_earnings_ngn,0) as my_neighbour_earned_ngn,
@@ -154,6 +154,8 @@ select
     - coalesce(r.member_rewards_earned_ngn,0)
     - coalesce(e.platform_earnings_ngn,0) as approved_follow_reconciliation_difference_ngn
 from public.social_reward_campaigns c
+join public.social_reward_wallet_ledger wl
+  on wl.campaign_id = c.id and wl.transaction_type = 'campaign_debit'
 left join lateral (
   select
     coalesce(sum(l.amount_ngn),0) as member_rewards_earned_ngn,
