@@ -1782,7 +1782,16 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <p class="social-reward-payout-note">Transfer the displayed amount to the member's saved bank account first. Then record the transfer reference here. This action records a payment; it does not send money.</p>
     <div id="socialRewardAdminPayouts" class="social-reward-list"><div class="home-feed-empty">Loading member payouts...</div></div>
     <h4>Social Rewards activity history</h4>
-    <p class="social-reward-payout-note">Recent campaign, advertiser funding, member task and payout changes. This record is read-only for members and staff.</p>
+    <p class="social-reward-payout-note">Recent campaign, advertiser funding, member task and payout changes. This record is read-only for members and staff. Filters below apply to the latest 100 events loaded.</p>
+    <div class="social-reward-actions" style="align-items:end;flex-wrap:wrap">
+      <label>Search activity<input id="socialRewardAuditSearch" type="search" maxlength="100" placeholder="Campaign, reference or record ID"></label>
+      <label>Record type<select id="socialRewardAuditType"><option value="">All record types</option><option value="social_reward_campaigns">Campaign</option><option value="social_reward_funding_records">Advertiser funding</option><option value="social_reward_submissions">Member task</option><option value="social_reward_ledger">Member reward</option></select></label>
+      <label>Action<select id="socialRewardAuditAction"><option value="">All actions</option><option value="INSERT">Created</option><option value="UPDATE">Updated</option><option value="DELETE">Deleted</option></select></label>
+      <label>From date<input id="socialRewardAuditFrom" type="date"></label>
+      <label>To date<input id="socialRewardAuditTo" type="date"></label>
+      <button type="button" class="social-reward-button secondary" id="clearSocialRewardAuditFilters">Clear audit filters</button>
+    </div>
+    <p id="socialRewardAuditFilterStatus" class="social-reward-payout-note" role="status">Showing latest activity.</p>
     <div id="socialRewardAdminAudit" class="social-reward-list"><div class="home-feed-empty">Loading activity history...</div></div>
   </section>
 
@@ -5465,12 +5474,15 @@ async function loadSocialRewardsAdmin(){
   const actorIds=[...new Set((audit.data||[]).map(row=>row.actor_id).filter(Boolean))];
   const actorResult=actorIds.length?await supabaseClient.from("member_profiles").select("user_id,full_name,username").in("user_id",actorIds):{data:[],error:null};
   const actors=new Map((actorResult.data||[]).map(row=>[row.user_id,row]));
+  const auditCards=[];
+  const labels={social_reward_campaigns:"Campaign",social_reward_funding_records:"Advertiser funding",social_reward_submissions:"Member task",social_reward_ledger:"Member reward"};
   (audit.data||[]).forEach(event=>{
    const details=event.details||{},actor=actors.get(event.actor_id),card=socialRewardNode("article","social-reward-card");
-   const labels={social_reward_campaigns:"Campaign",social_reward_funding_records:"Advertiser funding",social_reward_submissions:"Member task",social_reward_ledger:"Member reward"};
-   const heading=(labels[event.table_name]||event.table_name)+" · "+event.action.toLowerCase();
-   card.append(socialRewardNode("strong","",heading));
-   const actorLabel=actor?(actor.full_name||actor.username||"Staff")+(actor.username?" (@"+actor.username+")":""):"System";
+   card.dataset.auditType=event.table_name;
+   card.dataset.auditAction=event.action;
+   card.dataset.auditDate=String(event.event_at||"").slice(0,10);
+   const actorLabel=actor?(actor.full_name||actor.username||"Staff")+(actor.username?" (@"+actor.username+")":""):(event.actor_id?"Staff account unavailable":"System");
+   card.append(socialRewardNode("strong","",(labels[event.table_name]||event.table_name)+" · "+String(event.action||"").toLowerCase()));
    card.append(socialRewardNode("p","",new Date(event.event_at).toLocaleString()+" · By "+actorLabel));
    const summary=[];
    if(details.campaign_title)summary.push(details.campaign_title);
@@ -5483,12 +5495,33 @@ async function loadSocialRewardsAdmin(){
    if(details.payment_reference)summary.push("Reference: "+details.payment_reference);
    if(details.payout_reference)summary.push("Payout ref: "+details.payout_reference);
    if(details.member_social_handle)summary.push("Member: "+details.member_social_handle);
+   const searchable=[event.table_name,event.action,event.record_id,actorLabel,...summary].join(" ").toLowerCase();
+   card.dataset.auditSearch=searchable;
    card.append(socialRewardNode("p","",summary.join(" · ")||"Record updated"));
    card.append(socialRewardNode("p","social-reward-muted","Record ID: "+event.record_id));
-   aHost.append(card);
+   auditCards.push(card);
   });
+  const searchInput=document.getElementById("socialRewardAuditSearch"),typeInput=document.getElementById("socialRewardAuditType"),actionInput=document.getElementById("socialRewardAuditAction"),fromInput=document.getElementById("socialRewardAuditFrom"),toInput=document.getElementById("socialRewardAuditTo"),statusNode=document.getElementById("socialRewardAuditFilterStatus");
+  const applyAuditFilters=()=>{
+   const search=(searchInput?.value||"").trim().toLowerCase(),type=typeInput?.value||"",action=actionInput?.value||"",from=fromInput?.value||"",to=toInput?.value||"";
+   if(from&&to&&from>to){if(statusNode)statusNode.textContent="The start date must be on or before the end date.";auditCards.forEach(card=>card.hidden=true);return;}
+   let shown=0;
+   auditCards.forEach(card=>{
+    const date=card.dataset.auditDate||"";
+    const visible=(!search||card.dataset.auditSearch.includes(search))&&(!type||card.dataset.auditType===type)&&(!action||card.dataset.auditAction===action)&&(!from||date>=from)&&(!to||date<=to);
+    card.hidden=!visible;if(visible)shown++;
+   });
+   if(statusNode)statusNode.textContent="Showing "+shown+" of "+auditCards.length+" loaded events. The list contains the latest 100 events.";
+   const empty=aHost.querySelector("[data-audit-empty='true']");
+   if(shown===0&&!empty){const node=socialRewardNode("div","home-feed-empty","No loaded audit events match these filters.");node.dataset.auditEmpty="true";aHost.append(node);}
+   else if(shown>0&&empty)empty.remove();
+  };
+  auditCards.forEach(card=>aHost.append(card));
+  [searchInput,typeInput,actionInput,fromInput,toInput].forEach(input=>{if(input)input.addEventListener(input===searchInput?"input":"change",applyAuditFilters);});
+  const clearAudit=document.getElementById("clearSocialRewardAuditFilters");
+  if(clearAudit)clearAudit.onclick=()=>{[searchInput,typeInput,actionInput,fromInput,toInput].forEach(input=>{if(input)input.value="";});applyAuditFilters();};
+  applyAuditFilters();
  }
-
  let availableRows=[],ledgerError=null,ledgerOffset=0;
  while(true){
   const page=await supabaseClient.from("social_reward_ledger").select("id,member_id,amount_ngn").eq("entry_status","available").order("created_at",{ascending:true}).order("id",{ascending:true}).range(ledgerOffset,ledgerOffset+999);
