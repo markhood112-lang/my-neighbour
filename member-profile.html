@@ -432,9 +432,9 @@ function initials(name){
     document.getElementById("phoneDetail").hidden=false;
   }
 
-  await loadProfilePosts(profile.username, isOwnProfile, locked);
   document.getElementById("profileStatus").hidden=true;
   document.getElementById("profileContent").hidden=false;
+  loadProfilePosts(profile.username, isOwnProfile, locked);
 
   async function loadProfilePosts(username, isOwnProfile, locked){
     const status=document.getElementById("memberProfilePostsStatus");
