@@ -5576,9 +5576,13 @@ async function loadSocialRewardsAdmin(){
     pay.addEventListener("click",async()=>{
      const reference=prompt("Enter the bank transfer reference after you have sent exactly "+socialRewardMoney(amount)+" to "+bank.account_name+". This does not send money.","");
      if(reference===null||!reference.trim())return;
+     const cleanReference=reference.trim();
+     const duplicate=await supabaseClient.from("social_reward_ledger").select("id").eq("entry_status","paid").eq("payout_reference",cleanReference).limit(1);
+     if(duplicate.error){alert("Could not check whether this transfer reference was already used. Nothing was changed. Please try again.");return;}
+     if((duplicate.data||[]).length){alert("This transfer reference is already recorded on another paid reward. Check the bank statement and enter the correct unique reference. Nothing was changed.");return;}
      if(!confirm("Confirm that you have already transferred exactly "+socialRewardMoney(amount)+" to "+bank.account_name+" ("+bank.bank_name+" "+bank.account_number+"). Only the reward entries shown in this payout will be marked paid."))return;
      pay.disabled=true;pay.textContent="Recording...";
-     const result=await supabaseClient.from("social_reward_ledger").update({entry_status:"paid",payout_reference:reference.trim(),paid_at:new Date().toISOString(),paid_by:socialRewardsState.userId}).in("id",entryIds).eq("entry_status","available").select("id,amount_ngn");
+     const result=await supabaseClient.from("social_reward_ledger").update({entry_status:"paid",payout_reference:cleanReference,paid_at:new Date().toISOString(),paid_by:socialRewardsState.userId}).in("id",entryIds).eq("entry_status","available").select("id,amount_ngn");
      if(result.error){pay.disabled=false;pay.textContent="Record manual transfer";alert("Payout could not be recorded: "+result.error.message);return;}
      const paidRows=result.data||[];
      if(paidRows.length!==entryIds.length){pay.disabled=false;pay.textContent="Record manual transfer";alert("Only "+paidRows.length+" of "+entryIds.length+" reward entries were marked paid. Refresh the payout queue and reconcile the bank transfer before trying again.");await loadSocialRewardsAdmin();return;}
