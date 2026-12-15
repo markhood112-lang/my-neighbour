@@ -15,6 +15,20 @@ try{
  const page=/^[a-z0-9_]{3,20}$/.test(deepMessage)?"inbox":pages.includes(requested)?requested:pages.includes(saved)?saved:"home";
  if(page!=="home"){
   document.documentElement.classList.add("member-page-restoring","member-page-restoring-"+page);
+  const restoreStyle=document.createElement("style");
+  restoreStyle.id="memberPageFirstPaintRestore";
+  restoreStyle.textContent=`
+   html.member-page-restoring .page-panel{display:none!important}
+   html.member-page-restoring-marketplace #page-marketplace,
+   html.member-page-restoring-explore #page-explore,
+   html.member-page-restoring-community #page-community,
+   html.member-page-restoring-chat #page-chat,
+   html.member-page-restoring-notifications #page-notifications,
+   html.member-page-restoring-profile #page-profile,
+   html.member-page-restoring-coin-admin #page-coin-admin{display:block!important}
+   html.member-page-restoring-inbox #page-inbox{display:flex!important}
+  `;
+  document.head.appendChild(restoreStyle);
  }
  if(page==="inbox"&&sessionStorage.getItem("myNeighbourSelectedPrivateConversation")){
   document.documentElement.classList.add("private-chat-conversation-restoring");
@@ -4849,7 +4863,10 @@ function restoreMemberPageFromUrl(event, options = {}){
   currentMemberPage = page;
   showPage(page, {history:false,scroll:false});
   if (window.location.hash !== "#" + page) window.history.replaceState({ memberPage: page }, "", "#" + page);
-  document.documentElement.classList.remove("member-page-restoring");
+  if(options.releaseRestoration){
+    document.documentElement.classList.remove("member-page-restoring");
+    document.getElementById("memberPageFirstPaintRestore")?.remove();
+  }
 }
 
 window.addEventListener("popstate", event=>restoreMemberPageFromUrl(event));
@@ -5525,7 +5542,7 @@ restoreMemberPageFromUrl();
   initPublicChat(user.id,profile&&profile.role?String(profile.role).toLowerCase():"member");
   // Re-check access after the member role is known without clearing
   // navigation history created while the account request was loading.
-  restoreMemberPageFromUrl(null, {preserveStack:true});
+  restoreMemberPageFromUrl(null, {preserveStack:true,releaseRestoration:true});
   const name=(profile&&profile.full_name)||meta.full_name||"MY Neighbour Member";
   const username=(profile&&profile.username)||meta.username;
   const area=(profile&&profile.neighbourhood)||meta.neighbourhood||"Neighbourhood not added";
