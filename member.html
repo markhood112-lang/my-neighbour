@@ -1791,8 +1791,9 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
       <label>To date<input id="socialRewardAuditTo" type="date"></label>
       <button type="button" class="social-reward-button secondary" id="clearSocialRewardAuditFilters">Clear audit filters</button>
     </div>
-    <p id="socialRewardAuditFilterStatus" class="social-reward-payout-note" role="status">Showing latest activity.</p>
+    <p id="socialRewardAuditFilterStatus" class="social-reward-payout-note" role="status">Loading activity history...</p>
     <div id="socialRewardAdminAudit" class="social-reward-list"><div class="home-feed-empty">Loading activity history...</div></div>
+    <button type="button" class="social-reward-button secondary" id="loadMoreSocialRewardAudit" hidden>Load older activity</button>
   </section>
 
   <div id="socialRewardTaskDialog" class="social-reward-task-dialog" hidden>
@@ -5467,20 +5468,32 @@ async function loadSocialRewardsAdmin(){
   [["Approve and credit reward","approved"],["Reject task","rejected"]].forEach(([label,status])=>{const b=socialRewardNode("button","social-reward-button",label);b.type="button";b.addEventListener("click",async()=>{const note=prompt("Optional review note","");if(note===null)return;const update=await supabaseClient.from("social_reward_submissions").update({status,review_note:note.trim()||null,reviewed_by:socialRewardsState.userId,reviewed_at:new Date().toISOString()}).eq("id",t.id);if(update.error){alert("Task review failed: "+update.error.message);return;}await loadSocialRewardsAdmin();await loadMySocialRewardTasks();});actions.append(b);});
   card.append(actions);sHost.append(card);
  });
- const audit=await supabaseClient.from("social_reward_audit_log").select("id,event_at,actor_id,table_name,record_id,action,details").order("event_at",{ascending:false}).order("id",{ascending:false}).limit(100);
- if(audit.error)aHost.append(socialRewardNode("div","home-feed-empty","Activity history could not be loaded."));
- else if(!(audit.data||[]).length)aHost.append(socialRewardNode("div","home-feed-empty","No Social Rewards activity has been recorded yet."));
- else {
-  const actorIds=[...new Set((audit.data||[]).map(row=>row.actor_id).filter(Boolean))];
+ const auditCards=[];
+ const labels={social_reward_campaigns:"Campaign",social_reward_funding_records:"Advertiser funding",social_reward_submissions:"Member task",social_reward_ledger:"Member reward"};
+ const searchInput=document.getElementById("socialRewardAuditSearch"),typeInput=document.getElementById("socialRewardAuditType"),actionInput=document.getElementById("socialRewardAuditAction"),fromInput=document.getElementById("socialRewardAuditFrom"),toInput=document.getElementById("socialRewardAuditTo"),statusNode=document.getElementById("socialRewardAuditFilterStatus"),loadMoreButton=document.getElementById("loadMoreSocialRewardAudit");
+ let auditOffset=0,auditHasMore=true,auditLoading=false;
+ const applyAuditFilters=()=>{
+  const search=(searchInput?.value||"").trim().toLowerCase(),type=typeInput?.value||"",action=actionInput?.value||"",from=fromInput?.value||"",to=toInput?.value||"";
+  if(from&&to&&from>to){if(statusNode)statusNode.textContent="The start date must be on or before the end date.";auditCards.forEach(card=>card.hidden=true);return;}
+  let shown=0;
+  auditCards.forEach(card=>{
+   const date=card.dataset.auditDate||"";
+   const visible=(!search||card.dataset.auditSearch.includes(search))&&(!type||card.dataset.auditType===type)&&(!action||card.dataset.auditAction===action)&&(!from||date>=from)&&(!to||date<=to);
+   card.hidden=!visible;if(visible)shown++;
+  });
+  if(statusNode)statusNode.textContent="Showing "+shown+" matching events from "+auditCards.length+" loaded audit records"+(auditHasMore?". More older records are available.":". All available records have been loaded.");
+  const empty=aHost.querySelector("[data-audit-empty='true']");
+  if(shown===0&&auditCards.length&&!empty){const node=socialRewardNode("div","home-feed-empty","No loaded audit events match these filters. Try loading older activity.");node.dataset.auditEmpty="true";aHost.append(node);}
+  else if(shown>0&&empty)empty.remove();
+ };
+ const appendAuditEvents=async events=>{
+  const actorIds=[...new Set(events.map(row=>row.actor_id).filter(Boolean))];
   const actorResult=actorIds.length?await supabaseClient.from("member_profiles").select("user_id,full_name,username").in("user_id",actorIds):{data:[],error:null};
+  if(actorResult.error)console.warn("Social Rewards audit actor names could not be loaded:",actorResult.error.message);
   const actors=new Map((actorResult.data||[]).map(row=>[row.user_id,row]));
-  const auditCards=[];
-  const labels={social_reward_campaigns:"Campaign",social_reward_funding_records:"Advertiser funding",social_reward_submissions:"Member task",social_reward_ledger:"Member reward"};
-  (audit.data||[]).forEach(event=>{
+  events.forEach(event=>{
    const details=event.details||{},actor=actors.get(event.actor_id),card=socialRewardNode("article","social-reward-card");
-   card.dataset.auditType=event.table_name;
-   card.dataset.auditAction=event.action;
-   card.dataset.auditDate=String(event.event_at||"").slice(0,10);
+   card.dataset.auditType=event.table_name;card.dataset.auditAction=event.action;card.dataset.auditDate=String(event.event_at||"").slice(0,10);
    const actorLabel=actor?(actor.full_name||actor.username||"Staff")+(actor.username?" (@"+actor.username+")":""):(event.actor_id?"Staff account unavailable":"System");
    card.append(socialRewardNode("strong","",(labels[event.table_name]||event.table_name)+" · "+String(event.action||"").toLowerCase()));
    card.append(socialRewardNode("p","",new Date(event.event_at).toLocaleString()+" · By "+actorLabel));
@@ -5495,33 +5508,29 @@ async function loadSocialRewardsAdmin(){
    if(details.payment_reference)summary.push("Reference: "+details.payment_reference);
    if(details.payout_reference)summary.push("Payout ref: "+details.payout_reference);
    if(details.member_social_handle)summary.push("Member: "+details.member_social_handle);
-   const searchable=[event.table_name,event.action,event.record_id,actorLabel,...summary].join(" ").toLowerCase();
-   card.dataset.auditSearch=searchable;
+   card.dataset.auditSearch=[event.table_name,event.action,event.record_id,actorLabel,...summary].join(" ").toLowerCase();
    card.append(socialRewardNode("p","",summary.join(" · ")||"Record updated"));
    card.append(socialRewardNode("p","social-reward-muted","Record ID: "+event.record_id));
-   auditCards.push(card);
+   auditCards.push(card);aHost.append(card);
   });
-  const searchInput=document.getElementById("socialRewardAuditSearch"),typeInput=document.getElementById("socialRewardAuditType"),actionInput=document.getElementById("socialRewardAuditAction"),fromInput=document.getElementById("socialRewardAuditFrom"),toInput=document.getElementById("socialRewardAuditTo"),statusNode=document.getElementById("socialRewardAuditFilterStatus");
-  const applyAuditFilters=()=>{
-   const search=(searchInput?.value||"").trim().toLowerCase(),type=typeInput?.value||"",action=actionInput?.value||"",from=fromInput?.value||"",to=toInput?.value||"";
-   if(from&&to&&from>to){if(statusNode)statusNode.textContent="The start date must be on or before the end date.";auditCards.forEach(card=>card.hidden=true);return;}
-   let shown=0;
-   auditCards.forEach(card=>{
-    const date=card.dataset.auditDate||"";
-    const visible=(!search||card.dataset.auditSearch.includes(search))&&(!type||card.dataset.auditType===type)&&(!action||card.dataset.auditAction===action)&&(!from||date>=from)&&(!to||date<=to);
-    card.hidden=!visible;if(visible)shown++;
-   });
-   if(statusNode)statusNode.textContent="Showing "+shown+" of "+auditCards.length+" loaded events. The list contains the latest 100 events.";
-   const empty=aHost.querySelector("[data-audit-empty='true']");
-   if(shown===0&&!empty){const node=socialRewardNode("div","home-feed-empty","No loaded audit events match these filters.");node.dataset.auditEmpty="true";aHost.append(node);}
-   else if(shown>0&&empty)empty.remove();
-  };
-  auditCards.forEach(card=>aHost.append(card));
-  [searchInput,typeInput,actionInput,fromInput,toInput].forEach(input=>{if(input)input.addEventListener(input===searchInput?"input":"change",applyAuditFilters);});
-  const clearAudit=document.getElementById("clearSocialRewardAuditFilters");
-  if(clearAudit)clearAudit.onclick=()=>{[searchInput,typeInput,actionInput,fromInput,toInput].forEach(input=>{if(input)input.value="";});applyAuditFilters();};
-  applyAuditFilters();
- }
+ };
+ const loadAuditPage=async()=>{
+  if(auditLoading||!auditHasMore)return;
+  auditLoading=true;if(loadMoreButton){loadMoreButton.disabled=true;loadMoreButton.textContent="Loading...";}
+  const page=await supabaseClient.from("social_reward_audit_log").select("id,event_at,actor_id,table_name,record_id,action,details").order("event_at",{ascending:false}).order("id",{ascending:false}).range(auditOffset,auditOffset+99);
+  if(page.error){if(statusNode)statusNode.textContent="Older activity could not be loaded. Please try again.";auditLoading=false;if(loadMoreButton){loadMoreButton.disabled=false;loadMoreButton.textContent="Retry loading older activity";}return;}
+  const events=page.data||[];
+  auditOffset+=events.length;auditHasMore=events.length===100;
+  if(events.length)await appendAuditEvents(events);
+  else if(!auditCards.length)aHost.append(socialRewardNode("div","home-feed-empty","No Social Rewards activity has been recorded yet."));
+  if(loadMoreButton){loadMoreButton.hidden=!auditHasMore;loadMoreButton.disabled=false;loadMoreButton.textContent="Load older activity";}
+  auditLoading=false;applyAuditFilters();
+ };
+ [searchInput,typeInput,actionInput,fromInput,toInput].forEach(input=>{if(input)input.addEventListener(input===searchInput?"input":"change",applyAuditFilters);});
+ const clearAudit=document.getElementById("clearSocialRewardAuditFilters");
+ if(clearAudit)clearAudit.onclick=()=>{[searchInput,typeInput,actionInput,fromInput,toInput].forEach(input=>{if(input)input.value="";});applyAuditFilters();};
+ if(loadMoreButton)loadMoreButton.onclick=loadAuditPage;
+ await loadAuditPage();
  let availableRows=[],ledgerError=null,ledgerOffset=0;
  while(true){
   const page=await supabaseClient.from("social_reward_ledger").select("id,member_id,amount_ngn").eq("entry_status","available").order("created_at",{ascending:true}).order("id",{ascending:true}).range(ledgerOffset,ledgerOffset+999);
