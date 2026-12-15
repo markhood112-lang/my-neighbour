@@ -240,7 +240,7 @@ begin
   ) values (
     v_actor,p_platform,'follow',v_url,v_handle,v_title,v_instructions,
     6,v_budget,p_max_completions::bigint*4,p_max_completions,
-    0,'active','funded',true,clock_timestamp()
+    0,'active','funded',p_advertiser_authorised,clock_timestamp()
   ) returning id into v_campaign_id;
   insert into public.member_posts(author_id,content,media_paths,category,social_reward_campaign_id)
   values(v_actor,v_title||E'\n'||v_instructions,'{}','Professional Services',v_campaign_id)
