@@ -1695,6 +1695,17 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 
   <section class="social-rewards-panel" data-social-rewards-panel="advertise" hidden>
     <div class="social-rewards-panel-head"><div><h3>Advertise your social account</h3><p>Submit a campaign for Owner/Admin review. Campaigns are not published until approved and funded.</p></div></div>
+    <div class="social-reward-bank-card" id="socialRewardAdvertiserBankCard" aria-live="polite">
+      <h3>Official MY Neighbour payment account</h3>
+      <p id="socialRewardBankAccountMessage">Loading official payment details...</p>
+      <div id="socialRewardAdvertiserBankDetails" hidden>
+        <div class="social-reward-bank-row"><span>Bank name</span><strong id="socialRewardPublicBankName"></strong></div>
+        <div class="social-reward-bank-row"><span>Account name</span><strong id="socialRewardPublicAccountName"></strong></div>
+        <div class="social-reward-bank-row"><span>Account number</span><strong id="socialRewardPublicAccountNumber"></strong></div>
+        <p id="socialRewardPublicPaymentInstructions"></p>
+        <button type="button" class="social-reward-button secondary" id="copySocialRewardBankDetails">Copy bank details</button>
+      </div>
+    </div>
     <form id="socialRewardCampaignForm" class="social-reward-form">
       <label>Social media platform
         <select id="socialRewardPlatform" required>
@@ -1710,7 +1721,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
         <label>Total campaign budget (₦)<input id="socialRewardBudget" type="number" min="1" step="0.01" required></label>
         <label>Maximum participants<input id="socialRewardMaxCompletions" type="number" min="1" max="100000" step="1" required></label>
       </div>
-      <p class="social-reward-form-hint">The campaign budget must cover all planned member rewards plus MY Neighbour’s service commission, which Admin sets during review. After approval, contact MY Neighbour Admin for official payment instructions. Do not send money to a personal account. Campaigns remain unavailable until the full budget is received and confirmed.</p>
+      <p class="social-reward-form-hint">The campaign budget must cover all planned member rewards plus MY Neighbour’s service commission, which Admin sets during review. After approval, transfer the full campaign amount to the official MY Neighbour bank account displayed above. Submit your payment reference here; Admin will verify the deposit before activating your campaign. Never send money to a personal account or share your bank PIN or OTP.</p>
       <label class="social-reward-confirm"><input id="socialRewardAdvertiserConfirmation" type="checkbox" required> I confirm that I control this account or am authorised to promote it, and that this campaign follows the written permissions and applicable rules for the selected platform.</label>
       <button type="submit" id="submitSocialRewardCampaign">Submit campaign for review</button>
       <p id="socialRewardCampaignFormStatus" class="social-reward-status" role="status"></p>
@@ -1719,6 +1730,19 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 
   <section class="social-rewards-admin" id="socialRewardsAdminPanel" hidden>
     <div class="social-rewards-panel-head"><div><h3>Owner / Admin review</h3><p>Review campaigns, confirm advertiser funding and verify member task submissions.</p></div><button type="button" id="refreshSocialRewardsAdmin">Refresh reviews</button></div>
+    <section class="social-reward-bank-settings">
+      <h4>Official advertiser payment account</h4>
+      <p>Set the dedicated MY Neighbour bank account shown to advertisers. Keep it inactive until the details have been checked.</p>
+      <form id="socialRewardBankAccountForm" class="social-reward-form">
+        <label>Bank name<input id="socialRewardAdminBankName" maxlength="80" required placeholder="e.g. Access Bank"></label>
+        <label>Account name<input id="socialRewardAdminAccountName" maxlength="120" required placeholder="Registered MY Neighbour business name"></label>
+        <label>10-digit account number<input id="socialRewardAdminAccountNumber" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" minlength="10" required placeholder="0123456789"></label>
+        <label>Payment instructions<textarea id="socialRewardAdminPaymentInstructions" maxlength="500" rows="2" placeholder="Instructions shown to advertisers"></textarea></label>
+        <label class="social-reward-confirm"><input type="checkbox" id="socialRewardAdminBankActive"> Show this account to advertisers</label>
+        <button type="submit" class="social-reward-button" id="saveSocialRewardBankAccount">Save payment account</button>
+        <p class="social-reward-status" id="socialRewardBankAccountAdminStatus" role="status"></p>
+      </form>
+    </section>
     <h4>Campaigns awaiting review</h4><div id="socialRewardAdminCampaigns" class="social-reward-list"></div>
     <h4>Advertiser funding references</h4><div id="socialRewardAdminFunding" class="social-reward-list"></div>
     <h4>Member tasks awaiting review</h4><div id="socialRewardAdminSubmissions" class="social-reward-list"></div>
@@ -1738,7 +1762,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     </form>
   </div>
 
-  <p class="social-reward-footnote">Task completion and rewards are reviewed. Bank withdrawals will be enabled after MY Neighbour's payout provider and business settlement arrangements are configured.</p>
+  <p class="social-reward-footnote">Task completion and rewards are reviewed manually. MY Neighbour Admin handles member bank transfers and records each completed payout.</p>
 </section>
 
 </main>
@@ -5172,6 +5196,49 @@ async function loadSocialRewardsAdmin(){
   card.append(actions);sHost.append(card);
  });
 }
+async function loadSocialRewardBankAccount(){
+ const message=document.getElementById("socialRewardBankAccountMessage");
+ const details=document.getElementById("socialRewardAdvertiserBankDetails");
+ const {data,error}=await supabaseClient.from("social_reward_bank_account").select("bank_name,account_name,account_number,payment_instructions,is_active").eq("singleton",true).maybeSingle();
+ if(error||!data){if(message)message.textContent="Official advertiser payment details have not been configured yet. Please check again later.";return;}
+ if(socialRewardsState.admin){
+  document.getElementById("socialRewardAdminBankName").value=data.bank_name||"";
+  document.getElementById("socialRewardAdminAccountName").value=data.account_name||"";
+  document.getElementById("socialRewardAdminAccountNumber").value=data.account_number||"";
+  document.getElementById("socialRewardAdminPaymentInstructions").value=data.payment_instructions||"";
+  document.getElementById("socialRewardAdminBankActive").checked=!!data.is_active;
+ }
+ if(!data.is_active||!data.bank_name||!data.account_name||!/^\\d{10}$/.test(data.account_number||"")){if(message)message.textContent="Official advertiser payment details are not available yet. MY Neighbour Admin is configuring the account.";return;}
+ document.getElementById("socialRewardPublicBankName").textContent=data.bank_name;
+ document.getElementById("socialRewardPublicAccountName").textContent=data.account_name;
+ document.getElementById("socialRewardPublicAccountNumber").textContent=data.account_number;
+ document.getElementById("socialRewardPublicPaymentInstructions").textContent=data.payment_instructions||"";
+ if(message)message.textContent="Transfer campaign payments only to this verified MY Neighbour account.";
+ if(details)details.hidden=false;
+ const copyButton=document.getElementById("copySocialRewardBankDetails");
+ if(copyButton)copyButton.addEventListener("click",async()=>{
+  const text="MY Neighbour advertiser payment account\\nBank: "+data.bank_name+"\\nAccount name: "+data.account_name+"\\nAccount number: "+data.account_number+(data.payment_instructions?"\\nInstructions: "+data.payment_instructions:"");
+  try{await navigator.clipboard.writeText(text);copyButton.textContent="Copied";setTimeout(()=>copyButton.textContent="Copy bank details",1800);}catch(_){if(message)message.textContent="Copy is unavailable on this device. You can copy the account details manually."}
+ });
+}
+async function saveSocialRewardBankAccount(event){
+ event.preventDefault();
+ if(!socialRewardsState.admin)return;
+ const bankName=document.getElementById("socialRewardAdminBankName").value.trim();
+ const accountName=document.getElementById("socialRewardAdminAccountName").value.trim();
+ const accountNumber=document.getElementById("socialRewardAdminAccountNumber").value.trim();
+ const instructions=document.getElementById("socialRewardAdminPaymentInstructions").value.trim();
+ const isActive=document.getElementById("socialRewardAdminBankActive").checked;
+ const status=document.getElementById("socialRewardBankAccountAdminStatus");
+ if(!bankName||!accountName||!/^\\d{10}$/.test(accountNumber)){status.textContent="Enter a bank name, account name and valid 10-digit account number.";return;}
+ const button=document.getElementById("saveSocialRewardBankAccount");button.disabled=true;button.textContent="Saving...";
+ const {error}=await supabaseClient.from("social_reward_bank_account").upsert({singleton:true,bank_name:bankName,account_name:accountName,account_number:accountNumber,payment_instructions:instructions,is_active:isActive,updated_by:socialRewardsState.userId},{onConflict:"singleton"});
+ button.disabled=false;button.textContent="Save payment account";
+ if(error){status.textContent="Payment account could not be saved: "+error.message;return;}
+ status.textContent=isActive?"Payment account saved and displayed to advertisers.":"Payment account saved but hidden from advertisers.";
+ await loadSocialRewardBankAccount();
+}
+
 async function loadSocialRewards(){
  await Promise.all([loadSocialRewardCampaigns(),loadMySocialRewardCampaigns(),loadMySocialRewardTasks()]);
  if(socialRewardsState.admin)await loadSocialRewardsAdmin();
@@ -5185,7 +5252,8 @@ function initSocialRewards(userId,profile){
  document.getElementById("socialRewardCampaignForm").addEventListener("submit",socialRewardSubmitCampaign);
  document.getElementById("socialRewardTaskForm").addEventListener("submit",socialRewardSubmitTask);
  document.getElementById("closeSocialRewardTaskDialog").addEventListener("click",()=>document.getElementById("socialRewardTaskDialog").hidden=true);
- if(socialRewardsState.admin){document.getElementById("socialRewardsAdminPanel").hidden=false;document.getElementById("refreshSocialRewardsAdmin").addEventListener("click",loadSocialRewardsAdmin);}
+ if(socialRewardsState.admin){document.getElementById("socialRewardsAdminPanel").hidden=false;document.getElementById("refreshSocialRewardsAdmin").addEventListener("click",loadSocialRewardsAdmin);document.getElementById("socialRewardBankAccountForm").addEventListener("submit",saveSocialRewardBankAccount);}
+ loadSocialRewardBankAccount();
  loadSocialRewards();
 }
 
