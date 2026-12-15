@@ -1719,3 +1719,5 @@ body.private-chat-conversation-open #page-inbox.active #privateChatSection .chat
   #page-profile .profile-tabs{margin-left:12px!important;margin-right:12px!important}
   #page-profile #profileSettingsPanel{padding-left:12px!important;padding-right:12px!important}
 }
+
+/* Publish the complete Profile About and Profile Settings update together. */
