@@ -5467,7 +5467,9 @@ async function loadSocialRewardsAdmin(){
   const reject=socialRewardNode("button","social-reward-button secondary","Reject payment reference");reject.type="button";reject.addEventListener("click",async()=>{
    const note=prompt("Reason for rejecting this payment reference","");
    if(note===null)return;
-   const update=await supabaseClient.from("social_reward_funding_records").update({status:"rejected",review_note:note.trim()||null,reviewed_by:socialRewardsState.userId,reviewed_at:new Date().toISOString()}).eq("id",f.id);
+   reject.disabled=true;reject.textContent="Rejecting...";
+   const update=await supabaseClient.rpc("admin_reject_social_reward_funding",{p_funding_record_id:f.id,p_review_note:note.trim()||null});
+   reject.disabled=false;reject.textContent="Reject payment reference";
    if(update.error){alert("Payment reference could not be rejected: "+update.error.message);return;}
    await loadSocialRewardsAdmin();
   });
