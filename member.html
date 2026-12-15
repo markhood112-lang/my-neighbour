@@ -5101,7 +5101,7 @@ async function socialRewardSubmitFunding(campaign){
  const amount=prompt("Enter the amount you paid for this campaign (₦)",String(campaign.campaign_budget_ngn));
  if(amount===null)return;
  const parsed=Number(amount);
- if(!Number.isFinite(parsed)||parsed<=0){alert("Enter a valid payment amount.");return;}
+ if(!Number.isFinite(parsed)||parsed!==Number(campaign.campaign_budget_ngn)){alert("The transfer amount must exactly match this campaign total of "+socialRewardMoney(campaign.campaign_budget_ngn)+".");return;}
  const method="bank_transfer";
  const reference=prompt("Enter your payment reference. Do not enter your bank PIN or OTP.","");
  if(reference===null||!reference.trim())return;
