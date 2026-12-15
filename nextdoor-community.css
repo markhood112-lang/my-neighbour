@@ -1635,3 +1635,10 @@ body.private-chat-conversation-open #page-chat.active #privateChatSection .chat-
 
 /* In the one-to-one view, the contact header replaces the general Chat heading. */
 body.private-chat-conversation-open #page-chat.active>.section-head{display:none!important}
+
+
+/* Private Chat: remove the introductory heading and member-search panel only. */
+#page-chat.active #privateChatSection > .section-head,
+#page-chat.active #privateChatSection .chat-contacts > .chat-search-box{
+  display:none!important;
+}
