@@ -1066,16 +1066,17 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 
 
 /* Profile column sections: keep member information separate from account settings. */
-#page-profile .profile-tabs{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin:0 12px 14px!important;padding:5px!important;border:1px solid #303036!important;border-radius:13px!important;background:#111!important}
-#page-profile .profile-tab{min-height:44px!important;padding:10px 12px!important;border:1px solid transparent!important;border-radius:9px!important;background:transparent!important;color:#aaa!important;font-size:13px!important;font-weight:750!important;cursor:pointer!important}
-#page-profile .profile-tab.active{color:#fff!important;background:#281012!important;border-color:#713035!important;box-shadow:inset 0 -2px 0 #d71920!important}
-#page-profile .profile-tab:focus-visible{outline:2px solid #e45b61!important;outline-offset:2px!important}
-#page-profile .profile-tab-panel[hidden]{display:none!important}
-#page-profile #profileAboutPanel .profile-top{margin-left:12px!important;margin-right:12px!important}
-#page-profile #profileSettingsPanel{padding:0 12px 18px!important}
+#page-profile #page-profile .profile-tabs{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin:16px 0 0!important;padding:5px!important;border:1px solid #303036!important;border-radius:13px!important;background:#111!important}
+#page-profile .profile-tab{min-height:44px!important;padding:10px 12px!important;border:1px solid #713035!important;border-radius:9px!important;background:#1a1a1a!important;color:#eee!important;font-size:13px!important;font-weight:750!important;cursor:pointer!important}
+#page-profile .profile-tab:active,#page-profile .profile-tab:focus-visible{outline:2px solid #e45b61!important;outline-offset:2px!important;background:#281012!important}
+#page-profile .profile-subpage[hidden],#page-profile .profile-top[hidden]{display:none!important}
+#page-profile .profile-subpage{margin:18px 12px 0!important;padding:16px!important;border:1px solid #333!important;border-radius:13px!important;background:#151515!important;color:#fff!important}
+#page-profile .profile-subpage-back{display:inline-flex!important;align-items:center!important;gap:7px!important;margin:0 0 14px!important;padding:9px 12px!important;border:1px solid #444!important;border-radius:8px!important;background:#222!important;color:#fff!important;font-size:12px!important;font-weight:700!important}
+#page-profile .profile-subpage-title{margin:0 0 14px!important;color:#fff!important;font-size:17px!important}
+#page-profile #profileAboutPanel .profile-details{padding-top:8px!important}
 #page-profile #profileSettingsPanel .privacy-settings{margin:0!important}
 #page-profile #profileSettingsPanel #profileSignOutButton{margin:18px auto 8px!important}
-@media(max-width:560px){#page-profile .profile-tabs{margin-left:12px!important;margin-right:12px!important}#page-profile #profileSettingsPanel{padding-left:12px!important;padding-right:12px!important}}
+@media(max-width:560px){#page-profile .profile-tabs{margin-top:14px!important}#page-profile .profile-subpage{margin-left:0!important;margin-right:0!important;padding:13px!important}}
 </style>
 
 <link rel="stylesheet" href="nextdoor-community.css">
@@ -1573,14 +1574,19 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     </section>
     <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="notification-toolbar"><button type="button" id="refreshMemberNotifications">Refresh</button><button type="button" id="markAllMemberNotificationsRead">Mark all as read</button><button type="button" id="clearAllMemberNotifications">Clear inbox</button></div><p class="notification-status" id="memberNotificationStatus" role="status" aria-live="polite">Loading notifications...</p><div class="notification-list" id="memberNotificationList"></div><section class="notification-preferences"><h3>Notification preferences</h3><p>Choose which types of phone or browser alerts MY Neighbour can send.</p><div class="notification-push-control"><button type="button" id="enableMemberPush">Enable phone/browser alerts</button><button type="button" id="disableMemberPush" hidden>Turn off push alerts</button><p class="notification-status" id="memberPushStatus" role="status" aria-live="polite">Push alerts are off.</p></div><label class="notification-preference"><span>Private chat updates</span><input type="checkbox" id="notificationPrefChat" checked></label><label class="notification-preference"><span>Announcements</span><input type="checkbox" id="notificationPrefAnnouncements" checked></label><label class="notification-preference"><span>Marketplace updates</span><input type="checkbox" id="notificationPrefMarketplace" checked></label><label class="notification-preference"><span>Job updates</span><input type="checkbox" id="notificationPrefJobs" checked></label><label class="notification-preference"><span>Account and social updates</span><input type="checkbox" id="notificationPrefAccount" checked></label><label class="notification-preference"><span>Neighbourhood community updates</span><input type="checkbox" id="notificationPrefCommunity" checked></label><label class="notification-preference"><span>Safety alerts</span><input type="checkbox" id="notificationPrefSafety" checked></label><button type="button" id="saveMemberNotificationPreferences">Save preferences</button><p class="notification-status" id="memberNotificationPreferenceStatus" role="status"></p></section></section>
     <section class="page-panel" id="page-profile"><button type="button" id="closeProfilePage" class="profile-page-close" aria-label="Go back">←</button><div class="profile-page-title">Profile</div><div class="profile-card">
-  <div class="profile-tabs" role="tablist" aria-label="Profile sections">
-    <button type="button" class="profile-tab active" id="profileAboutTab" role="tab" aria-selected="true" aria-controls="profileAboutPanel">About</button>
-    <button type="button" class="profile-tab" id="profileSettingsTab" role="tab" aria-selected="false" aria-controls="profileSettingsPanel">Profile Settings</button>
-  </div>
-  <div class="profile-tab-panel" id="profileAboutPanel" role="tabpanel" aria-labelledby="profileAboutTab">
-  <div class="profile-top"><div class="cover-photo-wrap"><div class="cover-photo-image" id="profileCoverPhoto" role="img" aria-label="Profile cover photo"></div></div><div class="avatar" id="profileAvatar">M</div><div class="photo-controls"><label class="photo-upload-label" id="profilePhotoLabel" for="profilePhotoInput">Change profile photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-help" id="profilePhotoHelp"></p></div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a></div></div><div class="profile-details"><div class="detail"><span class="profile-detail-icon" aria-hidden="true">☎</span><div class="profile-detail-copy"><label>Phone number</label><strong id="profilePhone">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">▦</span><div class="profile-detail-copy"><label>Date of birth</label><strong id="profileDateOfBirth">Not available</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">♙</span><div class="profile-detail-copy"><label>Sex</label><strong id="profileSex">Not available</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">⌖</span><div class="profile-detail-copy"><label>Neighbourhood</label><strong id="profileArea">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">▣</span><div class="profile-detail-copy"><label>Membership number</label><strong id="profileMembershipNumber">Not assigned yet</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">✓</span><div class="profile-detail-copy"><label>Account status</label><strong id="profileMembershipStatus">Status unavailable</strong></div></div></div>
-  </div>
-  <div class="profile-tab-panel" id="profileSettingsPanel" role="tabpanel" aria-labelledby="profileSettingsTab" hidden>
+  <div class="profile-top"><div class="cover-photo-wrap"><div class="cover-photo-image" id="profileCoverPhoto" role="img" aria-label="Profile cover photo"></div></div><div class="avatar" id="profileAvatar">M</div><div class="photo-controls"><label class="photo-upload-label" id="profilePhotoLabel" for="profilePhotoInput">Change profile photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-help" id="profilePhotoHelp"></p></div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a>
+  <div class="profile-tabs" aria-label="Profile sections">
+    <button type="button" class="profile-tab" id="profileAboutTab">About</button>
+    <button type="button" class="profile-tab" id="profileSettingsTab">Profile Settings</button>
+  </div></div></div>
+  <section class="profile-subpage" id="profileAboutPanel" hidden aria-labelledby="profileAboutTab">
+    <button type="button" class="profile-subpage-back" id="profileAboutBack">← Back to Profile</button>
+    <h3 class="profile-subpage-title">About</h3>
+    <div class="profile-details"><div class="detail"><span class="profile-detail-icon" aria-hidden="true">☎</span><div class="profile-detail-copy"><label>Phone number</label><strong id="profilePhone">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">▦</span><div class="profile-detail-copy"><label>Date of birth</label><strong id="profileDateOfBirth">Not available</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">♙</span><div class="profile-detail-copy"><label>Sex</label><strong id="profileSex">Not available</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">⌖</span><div class="profile-detail-copy"><label>Neighbourhood</label><strong id="profileArea">Not added</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">▣</span><div class="profile-detail-copy"><label>Membership number</label><strong id="profileMembershipNumber">Not assigned yet</strong></div></div><div class="detail"><span class="profile-detail-icon" aria-hidden="true">✓</span><div class="profile-detail-copy"><label>Account status</label><strong id="profileMembershipStatus">Status unavailable</strong></div></div></div>
+  </section>
+  <section class="profile-subpage" id="profileSettingsPanel" hidden aria-labelledby="profileSettingsTab">
+    <button type="button" class="profile-subpage-back" id="profileSettingsBack">← Back to Profile</button>
+    <h3 class="profile-subpage-title">Profile Settings</h3>
 <div class="privacy-settings">
   <h3>Profile privacy</h3>
   <p>Your date of birth is visible only to you. Your membership number is public. Your phone number is shown to other members only when you enable it.</p>
@@ -1603,8 +1609,8 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
   <p class="privacy-message" id="privacySaveMessage" role="status" aria-live="polite"></p>
 </div>
 <button class="nav-btn" id="profileSignOutButton" type="button"><span class="nav-emoji">⇥</span>Sign Out</button>
-  </div>
-</div></div></section>
+  </section>
+</div></section>
   </main>
 </div>
 <nav class="mobile-nav" aria-label="Main navigation">
@@ -5876,23 +5882,30 @@ document.addEventListener("keydown", function(event) {
 
 <script>
 (function(){
-  const aboutTab=document.getElementById("profileAboutTab");
-  const settingsTab=document.getElementById("profileSettingsTab");
-  const aboutPanel=document.getElementById("profileAboutPanel");
-  const settingsPanel=document.getElementById("profileSettingsPanel");
-  if(!aboutTab||!settingsTab||!aboutPanel||!settingsPanel)return;
-  function selectProfileSection(section){
-    const showAbout=section==="about";
-    aboutPanel.hidden=!showAbout;
-    settingsPanel.hidden=showAbout;
-    aboutTab.classList.toggle("active",showAbout);
-    settingsTab.classList.toggle("active",!showAbout);
-    aboutTab.setAttribute("aria-selected",String(showAbout));
-    settingsTab.setAttribute("aria-selected",String(!showAbout));
+  const aboutButton=document.getElementById("profileAboutTab");
+  const settingsButton=document.getElementById("profileSettingsTab");
+  const aboutPage=document.getElementById("profileAboutPanel");
+  const settingsPage=document.getElementById("profileSettingsPanel");
+  const profileTop=document.querySelector("#page-profile .profile-top");
+  const aboutBack=document.getElementById("profileAboutBack");
+  const settingsBack=document.getElementById("profileSettingsBack");
+  if(!aboutButton||!settingsButton||!aboutPage||!settingsPage||!profileTop)return;
+  function showProfileHome(){
+    profileTop.hidden=false;
+    aboutPage.hidden=true;
+    settingsPage.hidden=true;
   }
-  aboutTab.addEventListener("click",()=>selectProfileSection("about"));
-  settingsTab.addEventListener("click",()=>selectProfileSection("settings"));
-  selectProfileSection("about");
+  function openProfileSubpage(page){
+    profileTop.hidden=true;
+    aboutPage.hidden=page!=="about";
+    settingsPage.hidden=page!=="settings";
+    window.scrollTo({top:0,behavior:"instant"});
+  }
+  aboutButton.addEventListener("click",()=>openProfileSubpage("about"));
+  settingsButton.addEventListener("click",()=>openProfileSubpage("settings"));
+  aboutBack?.addEventListener("click",showProfileHome);
+  settingsBack?.addEventListener("click",showProfileHome);
+  showProfileHome();
 })();
 </script>
 </body>
