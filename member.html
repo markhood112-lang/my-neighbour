@@ -5537,8 +5537,8 @@ async function loadSocialRewardsAdmin(){
  if(exportAudit)exportAudit.onclick=()=>{
   const rows=[["event_at","actor","record_type","action","record_id","summary"]];
   auditCards.filter(card=>!card.hidden).forEach(card=>rows.push([card.dataset.auditEventAt,card.dataset.auditActor,card.dataset.auditType,card.dataset.auditAction,card.dataset.auditRecordId,card.querySelector("p:nth-of-type(2)")?.textContent||""]));
-  const csv=rows.map(row=>row.map(value=>{let cell=String(value??"");if(/^[=+\\-@\\t\\r]/.test(cell))cell="'"+cell;return '"'+cell.replace(/"/g,'""')+'"';}).join(",")).join("\\r\\n");
-  const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8;"});
+  const csv=rows.map(row=>row.map(value=>{let cell=String(value??"");if(/^[=+@\-\t\r]/.test(cell))cell="'"+cell;return '"'+cell.replace(/"/g,'""')+'"';}).join(",")).join("\r\n");
+  const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8;"});
   const url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download="my-neighbour-social-rewards-audit-"+new Date().toISOString().slice(0,10)+".csv";
   document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
