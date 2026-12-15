@@ -1767,6 +1767,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
       <label>To date<input id="socialRewardReportTo" type="date"></label>
       <button type="button" class="social-reward-button" id="applySocialRewardReportDates">Apply date filter</button>
       <button type="button" class="social-reward-button secondary" id="exportSocialRewardReport">Download CSV report</button>
+      <button type="button" class="social-reward-button secondary" id="printSocialRewardReport">Print financial statement</button>
       <button type="button" class="social-reward-button secondary" id="clearSocialRewardReportDates">Clear dates</button>
     </div>
     <p id="socialRewardReportDateStatus" class="social-reward-payout-note" role="status">Showing all dates.</p>
@@ -5270,6 +5271,24 @@ async function loadSocialRewardsAdmin(){
    card.append(socialRewardNode("p","social-reward-muted",label),socialRewardNode("strong","",socialRewardMoney(value)));
    financeHost.append(card);
   });
+  const printButton=document.getElementById("printSocialRewardReport");
+  if(printButton)printButton.onclick=()=>{
+   const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+   const campaignRows=allCampaigns.data.map(campaign=>{
+    const confirmed=confirmedByCampaign.get(campaign.id)||0;
+    const claimed=claimedByCampaign.get(campaign.id)||0;
+    const campaignPaid=paidByCampaign.get(campaign.id)||0;
+    const campaignPayable=payableByCampaign.get(campaign.id)||0;
+    const campaignPending=pendingByCampaign.get(campaign.id)||0;
+    return "<tr><td>"+escapeHtml(campaign.campaign_title)+"</td><td>"+escapeHtml(campaign.platform)+"</td><td>"+socialRewardMoney(campaign.campaign_budget_ngn)+"</td><td>"+socialRewardMoney(confirmed)+"</td><td>"+socialRewardMoney(claimed)+"</td><td>"+socialRewardMoney(campaignPaid)+"</td><td>"+socialRewardMoney(campaignPayable)+"</td><td>"+socialRewardMoney(campaignPending)+"</td></tr>";
+   }).join("");
+   const metricRows=metrics.map(([label,value])=>"<tr><th>"+escapeHtml(label)+"</th><td>"+socialRewardMoney(value)+"</td></tr>").join("");
+   const printWindow=window.open("","_blank");
+   if(!printWindow){alert("Please allow pop-ups to print the financial statement.");return;}
+   printWindow.document.write("<!doctype html><html><head><title>MY Neighbour Social Rewards Financial Statement</title><meta charset='utf-8'><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1,h2{margin-bottom:8px}p{color:#555}.meta{margin-bottom:22px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#f1f1f1}.note{font-size:12px;color:#555}@media print{body{margin:12mm}button{display:none}}</style></head><body><h1>MY Neighbour</h1><h2>Social Rewards Financial Statement</h2><p class='meta'>Reporting period: "+escapeHtml(reportFrom||"All available dates")+" to "+escapeHtml(reportTo||"Latest available")+"<br>Generated: "+escapeHtml(new Date().toLocaleString())+"</p><h2>Financial summary</h2><table><tbody>"+metricRows+"</tbody></table><h2>Campaign reconciliation</h2><table><thead><tr><th>Campaign</th><th>Platform</th><th>Budget</th><th>Confirmed funding</th><th>Unconfirmed claims</th><th>Rewards paid</th><th>Rewards outstanding</th><th>Tasks pending review</th></tr></thead><tbody>"+campaignRows+"</tbody></table><p class='note'>This statement is generated from MY Neighbour database records. It is not a bank statement, does not independently verify bank transfers or cash balances, and pending task claims are not approved payout liabilities. Manual payout records indicate entries marked paid in the application; they do not independently prove bank settlement.</p><button onclick='window.print()'>Print</button></body></html>");
+   printWindow.document.close();printWindow.focus();
+   setTimeout(()=>printWindow.print(),300);
+  };
   financeHost.append(socialRewardNode("p","social-reward-payout-note","Based on "+confirmedFunding.length+" confirmed and "+unconfirmedFunding.length+" unconfirmed funding references, "+fundedCampaigns.length+" funded campaigns, "+ledgerRows.data.length+" reward entries and "+pendingTasks.length+" tasks awaiting review. Claimed transfers are not counted as money received. Unapproved task claims are not counted as member payout liabilities."));
   const sumByCampaign=(rows,amountField)=>rows.reduce((map,row)=>{const key=row.campaign_id;map.set(key,(map.get(key)||0)+Number(row[amountField]||0));return map;},new Map());
   const confirmedByCampaign=sumByCampaign(confirmedFunding,"amount_ngn");
