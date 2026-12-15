@@ -148,6 +148,7 @@ select
   wl.amount_ngn as advertiser_funded_ngn,
   coalesce(r.member_rewards_earned_ngn,0) as member_rewards_earned_ngn,
   coalesce(r.member_rewards_paid_ngn,0) as member_rewards_paid_ngn,
+  coalesce(r.member_rewards_outstanding_ngn,0) as member_rewards_outstanding_ngn,
   coalesce(e.platform_earnings_ngn,0) as my_neighbour_earned_ngn,
   (c.max_completions - c.approved_completions)::numeric * 10 as unearned_unapproved_slots_ngn,
   (c.approved_completions::numeric * 10)
@@ -159,7 +160,8 @@ join public.social_reward_wallet_ledger wl
 left join lateral (
   select
     coalesce(sum(l.amount_ngn),0) as member_rewards_earned_ngn,
-    coalesce(sum(l.amount_ngn) filter (where l.entry_status='paid'),0) as member_rewards_paid_ngn
+    coalesce(sum(l.amount_ngn) filter (where l.entry_status='paid'),0) as member_rewards_paid_ngn,
+    coalesce(sum(l.amount_ngn) filter (where l.entry_status='available'),0) as member_rewards_outstanding_ngn
   from public.social_reward_ledger l
   where l.campaign_id=c.id
 ) r on true
