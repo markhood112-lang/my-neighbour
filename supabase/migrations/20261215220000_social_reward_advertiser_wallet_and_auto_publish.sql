@@ -80,6 +80,11 @@ create unique index if not exists member_posts_social_reward_campaign_unique
   on public.member_posts(social_reward_campaign_id)
   where social_reward_campaign_id is not null;
 
+-- Persist the advertiser's authorisation acknowledgement for audit review.
+alter table public.social_reward_campaigns
+  add column if not exists advertiser_authorised boolean not null default false,
+  add column if not exists advertiser_authorised_at timestamptz;
+
 -- Advertisers can no longer insert unfunded campaigns directly from the browser.
 drop policy if exists "Active members can submit social reward campaigns" on public.social_reward_campaigns;
 
@@ -183,7 +188,8 @@ create or replace function public.create_social_reward_wallet_campaign(
   p_account_handle text,
   p_campaign_title text,
   p_instructions text,
-  p_max_completions integer
+  p_max_completions integer,
+  p_advertiser_authorised boolean
 )
 returns jsonb
 language plpgsql
@@ -202,6 +208,9 @@ declare
   v_instructions text := btrim(coalesce(p_instructions,''));
 begin
   if v_actor is null then raise exception 'Sign in before creating a campaign.' using errcode='42501'; end if;
+  if p_advertiser_authorised is distinct from true then
+    raise exception 'Confirm that you are authorised to promote this account before publishing.' using errcode='42501';
+  end if;
   if not exists(select 1 from public.member_profiles mp where mp.user_id=v_actor and lower(coalesce(mp.membership_status,''))='active') then
     raise exception 'Only active members can create campaigns.' using errcode='42501';
   end if;
@@ -227,11 +236,11 @@ begin
   insert into public.social_reward_campaigns(
     advertiser_id,platform,action_type,account_url,account_handle,campaign_title,instructions,
     reward_per_member_ngn,campaign_budget_ngn,platform_fee_ngn,max_completions,
-    approved_completions,status,funding_status
+    approved_completions,status,funding_status,advertiser_authorised,advertiser_authorised_at
   ) values (
     v_actor,p_platform,'follow',v_url,v_handle,v_title,v_instructions,
     6,v_budget,p_max_completions::bigint*4,p_max_completions,
-    0,'active','funded'
+    0,'active','funded',true,clock_timestamp()
   ) returning id into v_campaign_id;
   insert into public.member_posts(author_id,content,media_paths,category,social_reward_campaign_id)
   values(v_actor,v_title||E'\n'||v_instructions,'{}','Professional Services',v_campaign_id)
@@ -249,7 +258,7 @@ $$;
 revoke all on function public.submit_social_reward_wallet_deposit(bigint,text,text) from public, anon;
 revoke all on function public.admin_confirm_social_reward_wallet_deposit(uuid) from public, anon;
 revoke all on function public.admin_reject_social_reward_wallet_deposit(uuid,text) from public, anon;
-revoke all on function public.create_social_reward_wallet_campaign(text,text,text,text,text,integer) from public, anon;
+revoke all on function public.create_social_reward_wallet_campaign(text,text,text,text,text,integer,boolean) from public, anon;
 grant execute on function public.submit_social_reward_wallet_deposit(bigint,text,text) to authenticated;
 grant execute on function public.admin_confirm_social_reward_wallet_deposit(uuid) to authenticated;
 grant execute on function public.admin_reject_social_reward_wallet_deposit(uuid,text) to authenticated;
