@@ -5205,10 +5205,10 @@ async function loadSocialRewardsAdmin(){
    if(!campaignInfo){alert("Campaign details could not be loaded. Please refresh and review the payment.");return;}
    if(campaignInfo.status==="rejected"){alert("This campaign was rejected. Do not confirm this payment; handle the advertiser refund separately.");return;}
    if(Number(f.amount_ngn)<Number(campaignInfo.campaign_budget_ngn)){alert("The submitted payment is below the full campaign budget of "+socialRewardMoney(campaignInfo.campaign_budget_ngn)+". Do not activate this campaign until the full amount is received.");return;}
-   const update=await supabaseClient.from("social_reward_campaigns").update({funding_status:"funded",status:campaignInfo.status==="approved"?"active":campaignInfo.status}).eq("id",f.campaign_id);
-   if(update.error){alert("Campaign funding could not be confirmed: "+update.error.message);return;}
-   const fr=await supabaseClient.from("social_reward_funding_records").update({status:"confirmed",reviewed_by:socialRewardsState.userId,reviewed_at:new Date().toISOString()}).eq("id",f.id);
-   if(fr.error){alert("Campaign funding was updated, but the payment record still needs confirmation: "+fr.error.message);return;}
+   confirm.disabled=true;confirm.textContent="Confirming...";
+   const result=await supabaseClient.rpc("admin_confirm_social_reward_funding",{p_funding_record_id:f.id});
+   confirm.disabled=false;confirm.textContent="Confirm payment and activate if approved";
+   if(result.error){alert("Payment confirmation failed: "+result.error.message);return;}
    await loadSocialRewardsAdmin();
   });
   const reject=socialRewardNode("button","social-reward-button secondary","Reject payment reference");reject.type="button";reject.addEventListener("click",async()=>{
