@@ -5241,7 +5241,7 @@ async function loadSocialRewardAdvertiserWallet(){
  const [wallet,deposits,transactions]=await Promise.all([
   supabaseClient.from("social_reward_advertiser_wallets").select("balance_ngn").eq("user_id",socialRewardsState.userId).maybeSingle(),
   supabaseClient.from("social_reward_wallet_deposits").select("id,amount_ngn,status,payment_reference,review_note,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(10),
-  supabaseClient.from("social_reward_wallet_ledger").select("id,transaction_type,amount_ngn,balance_after_ngn,deposit_id,campaign_id,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(50)
+  supabaseClient.from("social_reward_wallet_ledger").select("id,transaction_type,amount_ngn,balance_after_ngn,deposit_id,campaign_id,created_at,social_reward_wallet_deposits(payment_reference),social_reward_campaigns(campaign_title)").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(50)
  ]);
  if(wallet.error){balanceNode.textContent="Unavailable";socialRewardWalletAvailableBalance=0;}else{socialRewardWalletAvailableBalance=Number(wallet.data?.balance_ngn||0);balanceNode.textContent=socialRewardMoney(socialRewardWalletAvailableBalance);}
  updateSocialRewardCampaignFundingGate();
@@ -5270,8 +5270,10 @@ async function loadSocialRewardAdvertiserWallet(){
     socialRewardNode("small","", "Balance after transaction: "+socialRewardMoney(tx.balance_after_ngn)),
     socialRewardNode("small","",new Date(tx.created_at).toLocaleString())
    );
-   if(tx.deposit_id)item.append(socialRewardNode("small","", "Deposit record: "+tx.deposit_id));
-   if(tx.campaign_id)item.append(socialRewardNode("small","", "Campaign record: "+tx.campaign_id));
+   const depositReference=tx.social_reward_wallet_deposits?.payment_reference;
+   const campaignTitle=tx.social_reward_campaigns?.campaign_title;
+   if(depositReference)item.append(socialRewardNode("small","", "Bank reference: "+depositReference));
+   if(campaignTitle)item.append(socialRewardNode("small","", "Campaign: "+campaignTitle));
    transactionNode.append(item);
   });
  }
