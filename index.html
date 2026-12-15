@@ -143,6 +143,19 @@ button,.submit-btn{box-shadow:0 6px 0 #650b10,0 12px 20px rgba(0,0,0,.32),inset 
 button:active,.submit-btn:active{transform:translateY(4px)!important;box-shadow:0 2px 0 #650b10,inset 0 2px 5px rgba(0,0,0,.25)!important}
 footer{color:#b9bbc2!important}
 
+
+
+/* Subtle page and form entrance motion */
+@keyframes mnPageEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes mnSoftAppear{from{opacity:0;transform:translateY(8px) scale(.992)}to{opacity:1;transform:translateY(0) scale(1)}}
+header{animation:mnPageEnter .4s ease-out both}
+main{animation:mnPageEnter .55s ease-out both}
+main>section,main>div{animation:mnSoftAppear .5s ease-out .08s both}
+button,.header-link{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+button:hover,.header-link:hover{transform:translateY(-2px);filter:brightness(1.08)}
+button:active{transform:translateY(1px)}
+@media(prefers-reduced-motion:reduce){header,main,main>section,main>div{animation:none!important}button,.header-link{transition:none!important}}
+
 </style>
 
 <!-- Supabase library -->
