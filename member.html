@@ -5192,9 +5192,10 @@ async function socialRewardSubmitTask(event){
  const proofUrl=document.getElementById("socialRewardProofUrl").value.trim();
  if(proofUrl){try{const u=new URL(proofUrl);if(u.protocol!=="https:")throw new Error();}catch(_){socialRewardMessage("socialRewardTaskFormStatus","The proof link must use HTTPS.");return;}}
  const button=document.getElementById("submitSocialRewardTask");button.disabled=true;button.textContent="Sending...";
- const {error}=await supabaseClient.from("social_reward_submissions").insert({campaign_id:campaignId,member_id:socialRewardsState.userId,member_social_handle:handle,proof_note:note,proof_url:proofUrl||null,reward_ngn:campaign.reward_per_member_ngn,status:"pending_review"});
+ const {data:submissionResult,error}=await supabaseClient.rpc("submit_social_reward_task",{p_campaign_id:campaignId,p_member_social_handle:handle,p_proof_note:note,p_proof_url:proofUrl||null});
  button.disabled=false;button.textContent="Send for verification";
- if(error){socialRewardMessage("socialRewardTaskFormStatus",error.code==="23505"?"You have already submitted this campaign.":"Your task could not be submitted: "+error.message);return;}
+ if(error){socialRewardMessage("socialRewardTaskFormStatus",error.code==="23505"?"You have already submitted this campaign.":error.message||"Your task could not be submitted.");return;}
+ if(!submissionResult?.submission_id){socialRewardMessage("socialRewardTaskFormStatus","The task submission could not be confirmed. Please refresh and check your task list.");return;}
  document.getElementById("socialRewardTaskForm").reset();document.getElementById("socialRewardTaskDialog").hidden=true;
  socialRewardSetTab("my-tasks");await loadMySocialRewardTasks();
 }
