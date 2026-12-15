@@ -1689,6 +1689,17 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 
   <section class="social-rewards-panel" data-social-rewards-panel="my-tasks" hidden>
     <div class="social-rewards-panel-head"><div><h3>My tasks and earnings</h3><p>See your task reviews and verified rewards.</p></div><button type="button" id="refreshMySocialRewardTasks">Refresh</button></div>
+    <section class="social-reward-member-bank-card">
+      <h3>Your Nigerian payout bank account</h3>
+      <p>Only you and authorised MY Neighbour Owner/Admin staff can view these details. Admin uses them to pay your approved rewards manually.</p>
+      <form id="socialRewardMemberBankForm" class="social-reward-form">
+        <label>Bank name<input id="socialRewardMemberBankName" maxlength="80" required placeholder="e.g. First Bank"></label>
+        <label>Account name<input id="socialRewardMemberAccountName" maxlength="120" required placeholder="Name registered with your bank"></label>
+        <label>10-digit account number<input id="socialRewardMemberAccountNumber" inputmode="numeric" pattern="[0-9]{10}" minlength="10" maxlength="10" required placeholder="0123456789"></label>
+        <button type="submit" class="social-reward-button" id="saveSocialRewardMemberBank">Save bank account</button>
+        <p class="social-reward-status" id="socialRewardMemberBankStatus" role="status"></p>
+      </form>
+    </section>
     <div id="mySocialRewardTaskList" class="social-reward-list"><div class="home-feed-empty">Loading your tasks...</div></div>
     <div class="social-rewards-ledger-wrap"><h3>Reward history</h3><div id="socialRewardLedgerList" class="social-reward-list"><div class="home-feed-empty">Loading reward history...</div></div></div>
   </section>
@@ -1746,6 +1757,9 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <h4>Campaigns awaiting review</h4><div id="socialRewardAdminCampaigns" class="social-reward-list"></div>
     <h4>Advertiser funding references</h4><div id="socialRewardAdminFunding" class="social-reward-list"></div>
     <h4>Member tasks awaiting review</h4><div id="socialRewardAdminSubmissions" class="social-reward-list"></div>
+    <h4>Manual member reward payouts</h4>
+    <p class="social-reward-payout-note">Transfer the displayed amount to the member's saved bank account first. Then record the transfer reference here. This action records a payment; it does not send money.</p>
+    <div id="socialRewardAdminPayouts" class="social-reward-list"><div class="home-feed-empty">Loading member payouts...</div></div>
   </section>
 
   <div id="socialRewardTaskDialog" class="social-reward-task-dialog" hidden>
@@ -5081,6 +5095,7 @@ async function loadMySocialRewardTasks(){
   supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_social_handle,proof_note,status,reward_ngn,review_note,created_at").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100),
   supabaseClient.from("social_reward_ledger").select("id,campaign_id,amount_ngn,entry_status,created_at,paid_at,payout_reference").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100)
  ]);
+ await loadSocialRewardMemberBankAccount();
  host.replaceChildren();ledgerHost.replaceChildren();
  if(tasks.error){host.append(socialRewardNode("div","home-feed-empty","Your tasks could not be loaded."));}
  else if(!(tasks.data||[]).length){host.append(socialRewardNode("div","home-feed-empty","You have not submitted any tasks yet."));}
@@ -5132,15 +5147,35 @@ async function socialRewardSubmitTask(event){
  document.getElementById("socialRewardTaskForm").reset();document.getElementById("socialRewardTaskDialog").hidden=true;
  socialRewardSetTab("my-tasks");await loadMySocialRewardTasks();
 }
+async function loadSocialRewardMemberBankAccount(){
+ const {data,error}=await supabaseClient.from("social_reward_member_bank_accounts").select("bank_name,account_name,account_number").eq("user_id",socialRewardsState.userId).maybeSingle();
+ if(error){socialRewardMessage("socialRewardMemberBankStatus","Bank details could not be loaded. Please try again.");return;}
+ document.getElementById("socialRewardMemberBankName").value=data?.bank_name||"";
+ document.getElementById("socialRewardMemberAccountName").value=data?.account_name||"";
+ document.getElementById("socialRewardMemberAccountNumber").value=data?.account_number||"";
+}
+async function saveSocialRewardMemberBankAccount(event){
+ event.preventDefault();
+ const bankName=document.getElementById("socialRewardMemberBankName").value.trim();
+ const accountName=document.getElementById("socialRewardMemberAccountName").value.trim();
+ const accountNumber=document.getElementById("socialRewardMemberAccountNumber").value.trim();
+ const status=document.getElementById("socialRewardMemberBankStatus");
+ if(!bankName||!accountName||!/^\\d{10}$/.test(accountNumber)){status.textContent="Enter your bank name, account name and valid 10-digit account number.";return;}
+ const button=document.getElementById("saveSocialRewardMemberBank");button.disabled=true;button.textContent="Saving...";
+ const {error}=await supabaseClient.from("social_reward_member_bank_accounts").upsert({user_id:socialRewardsState.userId,bank_name:bankName,account_name:accountName,account_number:accountNumber,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+ button.disabled=false;button.textContent="Save bank account";
+ status.textContent=error?"Bank account could not be saved: "+error.message:"Your payout bank account has been saved securely.";
+}
 async function loadSocialRewardsAdmin(){
  if(!socialRewardsState.admin)return;
- const [campaigns,funding,submissions]=await Promise.all([
+ const [campaigns,funding,submissions,availableLedger]=await Promise.all([
   supabaseClient.from("social_reward_campaigns").select("*").eq("status","pending_review").order("created_at",{ascending:true}).limit(100),
   supabaseClient.from("social_reward_funding_records").select("*,social_reward_campaigns(campaign_title,campaign_budget_ngn,status)").eq("status","submitted").order("created_at",{ascending:true}).limit(100),
-  supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,member_social_handle,proof_note,proof_url,reward_ngn,status,created_at").eq("status","pending_review").order("created_at",{ascending:true}).limit(100)
+  supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,member_social_handle,proof_note,proof_url,reward_ngn,status,created_at").eq("status","pending_review").order("created_at",{ascending:true}).limit(100),
+  supabaseClient.from("social_reward_ledger").select("member_id,amount_ngn,created_at").eq("entry_status","available").order("created_at",{ascending:true}).limit(1000)
  ]);
- const cHost=document.getElementById("socialRewardAdminCampaigns"),fHost=document.getElementById("socialRewardAdminFunding"),sHost=document.getElementById("socialRewardAdminSubmissions");
- cHost.replaceChildren();fHost.replaceChildren();sHost.replaceChildren();
+ const cHost=document.getElementById("socialRewardAdminCampaigns"),fHost=document.getElementById("socialRewardAdminFunding"),sHost=document.getElementById("socialRewardAdminSubmissions"),pHost=document.getElementById("socialRewardAdminPayouts");
+ cHost.replaceChildren();fHost.replaceChildren();sHost.replaceChildren();pHost.replaceChildren();
  if(campaigns.error)cHost.append(socialRewardNode("div","home-feed-empty","Campaign reviews could not be loaded."));
  else if(!(campaigns.data||[]).length)cHost.append(socialRewardNode("div","home-feed-empty","No campaigns awaiting review."));
  else (campaigns.data||[]).forEach(c=>{
@@ -5195,6 +5230,40 @@ async function loadSocialRewardsAdmin(){
   [["Approve and credit reward","approved"],["Reject task","rejected"]].forEach(([label,status])=>{const b=socialRewardNode("button","social-reward-button",label);b.type="button";b.addEventListener("click",async()=>{const note=prompt("Optional review note","");if(note===null)return;const update=await supabaseClient.from("social_reward_submissions").update({status,review_note:note.trim()||null,reviewed_by:socialRewardsState.userId,reviewed_at:new Date().toISOString()}).eq("id",t.id);if(update.error){alert("Task review failed: "+update.error.message);return;}await loadSocialRewardsAdmin();await loadMySocialRewardTasks();});actions.append(b);});
   card.append(actions);sHost.append(card);
  });
+ if(availableLedger.error)pHost.append(socialRewardNode("div","home-feed-empty","Available member balances could not be loaded."));
+ else {
+  const totals=new Map();(availableLedger.data||[]).forEach(row=>{const current=totals.get(row.member_id)||0;totals.set(row.member_id,current+Number(row.amount_ngn||0));});
+  const memberIds=[...totals.keys()];
+  if(!memberIds.length)pHost.append(socialRewardNode("div","home-feed-empty","No member rewards are awaiting manual payout."));
+  else {
+   const [banks,profiles]=await Promise.all([
+    supabaseClient.from("social_reward_member_bank_accounts").select("user_id,bank_name,account_name,account_number").in("user_id",memberIds),
+    supabaseClient.from("member_profiles").select("user_id,full_name,username").in("user_id",memberIds)
+   ]);
+   const bankById=new Map((banks.data||[]).map(row=>[row.user_id,row]));
+   const profileById=new Map((profiles.data||[]).map(row=>[row.user_id,row]));
+   memberIds.forEach(memberId=>{
+    const amount=totals.get(memberId),bank=bankById.get(memberId),profile=profileById.get(memberId);
+    const card=socialRewardNode("article","social-reward-card");
+    card.append(socialRewardNode("strong","",socialRewardMoney(amount)+" · "+(profile?.full_name||profile?.username||"Member")));
+    card.append(socialRewardNode("p","",profile?.username?"@"+profile.username:"Member ID: "+memberId));
+    if(bank)card.append(socialRewardNode("p","","Bank: "+bank.bank_name+" · Account name: "+bank.account_name+" · Account number: "+bank.account_number));
+    else card.append(socialRewardNode("p","","Member has not saved a payout bank account yet."));
+    const pay=socialRewardNode("button","social-reward-button","Record manual transfer");pay.type="button";pay.disabled=!bank;
+    pay.addEventListener("click",async()=>{
+     const reference=prompt("Enter the bank transfer reference after you have sent "+socialRewardMoney(amount)+" to "+bank.account_name+". This does not send money.","");
+     if(reference===null||!reference.trim())return;
+     if(!confirm("Confirm that you have already transferred "+socialRewardMoney(amount)+" to "+bank.account_name+" ("+bank.bank_name+" "+bank.account_number+")."))return;
+     const result=await supabaseClient.rpc("admin_pay_social_rewards",{p_member_id:memberId,p_payout_reference:reference.trim()});
+     if(result.error){alert("Payout could not be recorded: "+result.error.message);return;}
+     const paid=Array.isArray(result.data)?result.data[0]:result.data;
+     alert("Manual payout recorded: "+socialRewardMoney(paid?.total_paid||amount)+".");
+     await loadSocialRewardsAdmin();await loadMySocialRewardTasks();
+    });
+    card.append(pay);pHost.append(card);
+   });
+  }
+ }
 }
 async function loadSocialRewardBankAccount(){
  const message=document.getElementById("socialRewardBankAccountMessage");
@@ -5251,6 +5320,7 @@ function initSocialRewards(userId,profile){
  document.getElementById("refreshMySocialRewardTasks").addEventListener("click",loadMySocialRewardTasks);
  document.getElementById("socialRewardCampaignForm").addEventListener("submit",socialRewardSubmitCampaign);
  document.getElementById("socialRewardTaskForm").addEventListener("submit",socialRewardSubmitTask);
+ document.getElementById("socialRewardMemberBankForm").addEventListener("submit",saveSocialRewardMemberBankAccount);
  document.getElementById("closeSocialRewardTaskDialog").addEventListener("click",()=>document.getElementById("socialRewardTaskDialog").hidden=true);
  if(socialRewardsState.admin){document.getElementById("socialRewardsAdminPanel").hidden=false;document.getElementById("refreshSocialRewardsAdmin").addEventListener("click",loadSocialRewardsAdmin);document.getElementById("socialRewardBankAccountForm").addEventListener("submit",saveSocialRewardBankAccount);}
  loadSocialRewardBankAccount();
