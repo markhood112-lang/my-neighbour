@@ -21,6 +21,8 @@ begin
        or new.campaign_budget_ngn is distinct from old.campaign_budget_ngn
        or new.platform_fee_ngn is distinct from old.platform_fee_ngn
        or new.max_completions is distinct from old.max_completions
+       or new.advertiser_authorised is distinct from old.advertiser_authorised
+       or new.advertiser_authorised_at is distinct from old.advertiser_authorised_at
      ) then
     raise exception 'A published campaign cannot be edited. Its details, budget and follow target are locked.'
       using errcode = '23514';
