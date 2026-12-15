@@ -5528,7 +5528,7 @@ async function loadSocialRewardsAdmin(){
   const printButton=document.getElementById("printSocialRewardReport");
   if(printButton)printButton.onclick=()=>{
    const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-   const campaignRows=allCampaigns.data.map(campaign=>{
+   const campaignRows=reportCampaigns.map(campaign=>{
     const confirmed=confirmedByCampaign.get(campaign.id)||0;
     const walletDebited=walletDebitedByCampaign.get(campaign.id)||0;
     const commission=Number(campaign.platform_fee_ngn||0);
