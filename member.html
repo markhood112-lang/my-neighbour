@@ -5146,6 +5146,7 @@ async function loadMySocialRewardTasks(){
  if(tasks.error){host.append(socialRewardNode("div","home-feed-empty","Your tasks could not be loaded."));}
  else if(!(tasks.data||[]).length){host.append(socialRewardNode("div","home-feed-empty","You have not submitted any tasks yet."));}
  else (tasks.data||[]).forEach(t=>{const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",socialRewardStatusLabel(t.status)),socialRewardNode("p","",t.member_social_handle+" · "+socialRewardMoney(t.reward_ngn)),socialRewardNode("p","",t.proof_note));if(t.review_note)card.append(socialRewardNode("small","",t.review_note));host.append(card);});
+ if(!tasks.error&&(tasks.data||[]).length===100)host.append(socialRewardNode("p","social-reward-muted","Showing up to your latest 100 task submissions."));
  if(ledger.error){ledgerHost.append(socialRewardNode("div","home-feed-empty","Reward history could not be loaded."));return;}
  const rows=ledger.data||[];
  const available=rows.filter(r=>r.entry_status==="available").reduce((sum,r)=>sum+Number(r.amount_ngn||0),0);
