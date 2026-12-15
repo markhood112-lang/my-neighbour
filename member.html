@@ -5216,10 +5216,10 @@ async function loadSocialRewardBankAccount(){
  if(message)message.textContent="Transfer campaign payments only to this verified MY Neighbour account.";
  if(details)details.hidden=false;
  const copyButton=document.getElementById("copySocialRewardBankDetails");
- if(copyButton)copyButton.addEventListener("click",async()=>{
+ if(copyButton)copyButton.onclick=async()=>{
   const text="MY Neighbour advertiser payment account\\nBank: "+data.bank_name+"\\nAccount name: "+data.account_name+"\\nAccount number: "+data.account_number+(data.payment_instructions?"\\nInstructions: "+data.payment_instructions:"");
   try{await navigator.clipboard.writeText(text);copyButton.textContent="Copied";setTimeout(()=>copyButton.textContent="Copy bank details",1800);}catch(_){if(message)message.textContent="Copy is unavailable on this device. You can copy the account details manually."}
- });
+ };
 }
 async function saveSocialRewardBankAccount(event){
  event.preventDefault();
