@@ -1710,7 +1710,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
         <label>Total campaign budget (₦)<input id="socialRewardBudget" type="number" min="1" step="0.01" required></label>
         <label>Maximum participants<input id="socialRewardMaxCompletions" type="number" min="1" max="100000" step="1" required></label>
       </div>
-      <p class="social-reward-form-hint">The campaign budget must cover every planned member reward. MY Neighbour will show payment instructions after campaign review; campaigns remain unavailable until funding is confirmed.</p>
+      <p class="social-reward-form-hint">The campaign budget must cover every planned member reward. After approval, contact MY Neighbour Admin for official payment instructions. Do not send money to a personal account. Campaigns remain unavailable until the full budget is received and confirmed.</p>
       <label class="social-reward-confirm"><input id="socialRewardAdvertiserConfirmation" type="checkbox" required> I confirm that I control this account or am authorised to promote it, and that this campaign follows the written permissions and applicable rules for the selected platform.</label>
       <button type="submit" id="submitSocialRewardCampaign">Submit campaign for review</button>
       <p id="socialRewardCampaignFormStatus" class="social-reward-status" role="status"></p>
@@ -4999,7 +4999,7 @@ function socialRewardCampaignCard(campaign,mode){
   actions.append(visit,submit);
  }else if(mode==="mine"){
   actions.append(socialRewardNode("span","social-reward-small","Funding: "+socialRewardStatusLabel(campaign.funding_status)));
-  if(campaign.status==="pending_review"||campaign.funding_status==="awaiting_payment"){
+  if(campaign.status==="approved"&&campaign.funding_status==="awaiting_payment"){
    const fund=socialRewardNode("button","social-reward-button secondary","Submit payment reference");fund.type="button";fund.addEventListener("click",()=>socialRewardSubmitFunding(campaign));actions.append(fund);
   }
  }
