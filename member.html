@@ -5125,9 +5125,9 @@ async function loadMySocialRewardCampaigns(){
  data.forEach(c=>{c.funding_record=fundingByCampaign.get(c.id)||null;host.append(socialRewardCampaignCard(c,"mine"));});
 }
 async function loadAllMySocialRewardLedgerRows(){
- const rows=[],pageSize=1000;let offset=0;
+ const rows=[],pageSize=1000;let offset=0;const snapshotAt=new Date().toISOString();
  while(true){
-  const page=await supabaseClient.from("social_reward_ledger").select("id,campaign_id,amount_ngn,entry_status,created_at,paid_at,payout_reference").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+pageSize-1);
+  const page=await supabaseClient.from("social_reward_ledger").select("id,campaign_id,amount_ngn,entry_status,created_at,paid_at,payout_reference").eq("member_id",socialRewardsState.userId).lte("created_at",snapshotAt).order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+pageSize-1);
   if(page.error)return {data:null,error:page.error};
   const batch=page.data||[];rows.push(...batch);
   if(batch.length<pageSize)break;
