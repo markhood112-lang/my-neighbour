@@ -27,9 +27,17 @@ $$;
 
 drop trigger if exists social_reward_campaign_no_cancel_after_publish
   on public.social_reward_campaigns;
+drop trigger if exists social_reward_campaign_no_delete_after_publish
+  on public.social_reward_campaigns;
 
+-- Keep the event triggers separate so UPDATE OF column filtering is unambiguous.
 create trigger social_reward_campaign_no_cancel_after_publish
-before update of status or delete on public.social_reward_campaigns
+before update of status on public.social_reward_campaigns
+for each row
+execute function private.prevent_published_social_reward_campaign_cancellation();
+
+create trigger social_reward_campaign_no_delete_after_publish
+before delete on public.social_reward_campaigns
 for each row
 execute function private.prevent_published_social_reward_campaign_cancellation();
 
