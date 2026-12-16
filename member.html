@@ -1147,6 +1147,29 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
   font-size:12px!important;
   line-height:1!important;
 }
+
+/* Stack the dashboard Profile photo with its label directly underneath. */
+#sidebarProfileButton{
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:5px!important;
+  min-height:78px!important;
+  padding:9px 8px!important;
+  text-align:center!important;
+}
+#sidebarProfileButton .sidebar-profile-avatar{
+  width:44px!important;
+  height:44px!important;
+  flex:0 0 44px!important;
+  margin:0!important;
+}
+#sidebarProfileButton .sidebar-profile-label{
+  display:block!important;
+  width:100%!important;
+  text-align:center!important;
+  line-height:1.2!important;
+}
 </style>
 
 <link rel="stylesheet" href="nextdoor-community.css?v=socialrewards1">
@@ -1174,7 +1197,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <button class="nav-btn" data-page="chat"><span class="nav-emoji">▤</span>Chat</button>
     <button class="nav-btn" data-page="coin-admin" id="coinAdminNav" hidden><span class="nav-emoji">🪙</span>Coin Administration</button>
     <button class="nav-btn" data-page="notifications"><span class="nav-emoji">♧</span>Notifications <span id="notificationNavUnreadBadge" hidden></span></button>
-    <button class="nav-btn" data-page="profile"><span class="nav-emoji avatar sidebar-profile-avatar" id="sidebarProfileAvatar" aria-hidden="true"><span id="sidebarProfileAvatarInitials">M</span><img id="sidebarProfileAvatarImage" alt="" hidden></span><span class="sidebar-profile-label">Profile</span></button>
+    <button class="nav-btn" id="sidebarProfileButton" data-page="profile"><span class="nav-emoji avatar sidebar-profile-avatar" id="sidebarProfileAvatar" aria-hidden="true"><span id="sidebarProfileAvatarInitials">M</span><img id="sidebarProfileAvatarImage" alt="" hidden></span><span class="sidebar-profile-label">Profile</span></button>
     <details class="sidebar-category-drawer"><summary><span class="nav-emoji">▦</span>Browse categories</summary><div class="sidebar-category-list">
       <button type="button" data-sidebar-category="Agriculture & Farming">Agriculture & Farming</button>
       <button type="button" data-sidebar-category="Women & Family">Women & Family</button>
