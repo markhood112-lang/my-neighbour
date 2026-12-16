@@ -6930,11 +6930,23 @@ restoreMemberPageFromUrl();
     const {data:signedData,error:signedError}=await supabaseClient.storage.from("member-avatars").createSignedUrl(path,3600);
     if(signedError||!signedData||!signedData.signedUrl)return;
     const url=signedData.signedUrl;
-    [document.getElementById("topAvatar"),document.getElementById("profileAvatar")].forEach(element=>{
-      element.classList.add("has-photo");
-      element.style.backgroundImage='url("'+url.replace(/"/g,"%22")+'")';
-      element.textContent="";
-    });
+    const topAvatar=document.getElementById("topAvatar");
+    const topAvatarImage=document.getElementById("topAvatarImage");
+    const topAvatarInitials=document.getElementById("topAvatarInitials");
+    if(topAvatar){
+      topAvatar.classList.add("has-photo");
+      topAvatar.style.backgroundImage='url("'+url.replace(/"/g,"%22")+'")';
+    }
+    if(topAvatarImage){
+      topAvatarImage.src=url;
+      topAvatarImage.hidden=false;
+    }
+    if(topAvatarInitials)topAvatarInitials.hidden=true;
+    const profileAvatar=document.getElementById("profileAvatar");
+    if(profileAvatar){
+      profileAvatar.classList.add("has-photo");
+      profileAvatar.style.backgroundImage='url("'+url.replace(/"/g,"%22")+'")';
+    }
     const sidebarAvatar=document.getElementById("sidebarProfileAvatar");
     const sidebarAvatarImage=document.getElementById("sidebarProfileAvatarImage");
     if(sidebarAvatar&&sidebarAvatarImage){
