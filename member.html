@@ -1162,7 +1162,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <button class="nav-btn" data-page="chat"><span class="nav-emoji">▤</span>Chat</button>
     <button class="nav-btn" data-page="coin-admin" id="coinAdminNav" hidden><span class="nav-emoji">🪙</span>Coin Administration</button>
     <button class="nav-btn" data-page="notifications"><span class="nav-emoji">♧</span>Notifications <span id="notificationNavUnreadBadge" hidden></span></button>
-    <button class="nav-btn" data-page="profile"><span class="nav-emoji avatar sidebar-profile-avatar" id="sidebarProfileAvatar" aria-hidden="true">M<img id="sidebarProfileAvatarImage" alt="" hidden></span><span class="sidebar-profile-label">Profile</span></button>
+    <button class="nav-btn" data-page="profile"><span class="nav-emoji avatar sidebar-profile-avatar" id="sidebarProfileAvatar" aria-hidden="true"><span id="sidebarProfileAvatarInitials">M</span><img id="sidebarProfileAvatarImage" alt="" hidden></span><span class="sidebar-profile-label">Profile</span></button>
     <details class="sidebar-category-drawer"><summary><span class="nav-emoji">▦</span>Browse categories</summary><div class="sidebar-category-list">
       <button type="button" data-sidebar-category="Agriculture & Farming">Agriculture & Farming</button>
       <button type="button" data-sidebar-category="Women & Family">Women & Family</button>
@@ -1633,7 +1633,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     </section>
     <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="notification-toolbar"><button type="button" id="refreshMemberNotifications">Refresh</button><button type="button" id="markAllMemberNotificationsRead">Mark all as read</button><button type="button" id="clearAllMemberNotifications">Clear inbox</button></div><p class="notification-status" id="memberNotificationStatus" role="status" aria-live="polite">Loading notifications...</p><div class="notification-list" id="memberNotificationList"></div><section class="notification-preferences"><h3>Notification preferences</h3><p>Choose which types of phone or browser alerts MY Neighbour can send.</p><div class="notification-push-control"><button type="button" id="enableMemberPush">Enable phone/browser alerts</button><button type="button" id="disableMemberPush" hidden>Turn off push alerts</button><p class="notification-status" id="memberPushStatus" role="status" aria-live="polite">Push alerts are off.</p></div><label class="notification-preference"><span>Private chat updates</span><input type="checkbox" id="notificationPrefChat" checked></label><label class="notification-preference"><span>Announcements</span><input type="checkbox" id="notificationPrefAnnouncements" checked></label><label class="notification-preference"><span>Marketplace updates</span><input type="checkbox" id="notificationPrefMarketplace" checked></label><label class="notification-preference"><span>Job updates</span><input type="checkbox" id="notificationPrefJobs" checked></label><label class="notification-preference"><span>Account and social updates</span><input type="checkbox" id="notificationPrefAccount" checked></label><label class="notification-preference"><span>Neighbourhood community updates</span><input type="checkbox" id="notificationPrefCommunity" checked></label><label class="notification-preference"><span>Safety alerts</span><input type="checkbox" id="notificationPrefSafety" checked></label><button type="button" id="saveMemberNotificationPreferences">Save preferences</button><p class="notification-status" id="memberNotificationPreferenceStatus" role="status"></p></section></section>
     <section class="page-panel" id="page-profile"><button type="button" id="closeProfilePage" class="profile-page-close" aria-label="Go back">←</button><div class="profile-page-title">Profile</div><div class="profile-card">
-  <div class="profile-top"><div class="cover-photo-wrap"><div class="cover-photo-image" id="profileCoverPhoto" role="img" aria-label="Profile cover photo"></div></div><div class="avatar" id="profileAvatar">M</div><div class="photo-controls"><label class="photo-upload-label" id="profilePhotoLabel" for="profilePhotoInput">Change profile photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-help" id="profilePhotoHelp"></p></div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a>
+  <div class="profile-top"><div class="cover-photo-wrap"><div class="cover-photo-image" id="profileCoverPhoto" role="img" aria-label="Profile cover photo"></div><div class="cover-controls"><label class="cover-upload-label" id="profileCoverLabel" for="profileCoverInput">Change cover photo</label><input id="profileCoverInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="cover-help" id="profileCoverHelp" role="status" aria-live="polite"></p></div></div><div class="avatar" id="profileAvatar">M</div><div class="photo-controls"><label class="photo-upload-label" id="profilePhotoLabel" for="profilePhotoInput">Change profile photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-help" id="profilePhotoHelp"></p></div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a>
   <div class="profile-tabs" aria-label="Profile sections">
     <button type="button" class="profile-tab" id="profileAboutTab">About</button>
     <button type="button" class="profile-tab" id="profileSettingsTab">Profile Settings</button>
@@ -6800,7 +6800,7 @@ restoreMemberPageFromUrl();
   try {
     const result=await supabaseClient
       .from("member_profiles")
-      .select("membership_number,full_name,username,date_of_birth,sex,neighbourhood,phone_e164,membership_status,role,is_profile_locked,show_phone,hide_online_status,hide_last_seen,avatar_path,cover_path,avatar_changed_at")
+      .select("membership_number,full_name,username,date_of_birth,sex,neighbourhood,phone_e164,membership_status,role,is_profile_locked,show_phone,hide_online_status,hide_last_seen,avatar_path,cover_path,avatar_changed_at,cover_changed_at")
       .eq("user_id",user.id)
       .maybeSingle();
     if(result.error) profileLoadStatus="error";
@@ -6843,11 +6843,14 @@ restoreMemberPageFromUrl();
   document.getElementById("topName").textContent=name.split(/\s+/)[0];
   document.getElementById("topAvatar").textContent=mark;
   document.getElementById("profileAvatar").textContent=mark;
-  document.getElementById("sidebarProfileAvatar").textContent=mark;
+  document.getElementById("sidebarProfileAvatarInitials").textContent=mark;
   document.getElementById("profileName").textContent=name;
   const photoInput=document.getElementById("profilePhotoInput");
   const photoLabel=document.getElementById("profilePhotoLabel");
   const photoHelp=document.getElementById("profilePhotoHelp");
+  const coverInput=document.getElementById("profileCoverInput");
+  const coverLabel=document.getElementById("profileCoverLabel");
+  const coverHelp=document.getElementById("profileCoverHelp");
   const sevenDaysMs=7*24*60*60*1000;
   let photoNextAllowed=0;
   function updatePhotoChangeLimit(changedAt){
@@ -6888,13 +6891,32 @@ restoreMemberPageFromUrl();
       sidebarAvatar.classList.add("has-photo");
     }
   }
+  let coverNextAllowed=0;
+  function updateCoverChangeLimit(changedAt){
+    coverNextAllowed=changedAt?new Date(changedAt).getTime()+sevenDaysMs:0;
+    const waiting=coverNextAllowed>Date.now();
+    coverInput.disabled=waiting;
+    coverLabel.classList.toggle("disabled",waiting);
+    coverHelp.textContent="";
+  }
+  let coverHelpTimer=null;
+  coverLabel.addEventListener("click",event=>{
+    if(coverInput.disabled&&coverNextAllowed>Date.now()){
+      event.preventDefault();
+      coverHelp.textContent="You can change your cover photo again on "+new Date(coverNextAllowed).toLocaleString()+".";
+      if(coverHelpTimer)clearTimeout(coverHelpTimer);
+      coverHelpTimer=setTimeout(()=>{coverHelp.textContent="";coverHelpTimer=null;},3500);
+    }
+  });
+  updateCoverChangeLimit(profile&&profile.cover_changed_at);
   async function displayCoverPhoto(path){
-    if(!path)return;
+    if(!path)return false;
     const {data:signedData,error:signedError}=await supabaseClient.storage.from("member-covers").createSignedUrl(path,3600);
-    if(signedError||!signedData||!signedData.signedUrl)return;
+    if(signedError||!signedData||!signedData.signedUrl)return false;
     const cover=document.getElementById("profileCoverPhoto");
     cover.style.backgroundImage='url("'+signedData.signedUrl.replace(/"/g,"%22")+'")';
     cover.classList.add("has-photo");
+    return true;
   }
   const profileImagesReady=Promise.all([
     profile&&profile.avatar_path?displayAvatarPhoto(profile.avatar_path):Promise.resolve(),
@@ -6947,6 +6969,52 @@ restoreMemberPageFromUrl();
     updatePhotoChangeLimit(profile.avatar_changed_at);
     photoHelp.textContent="Your profile photo has been updated.";
     photoInput.value="";
+  });
+  coverInput.addEventListener("change",async()=>{
+    const file=coverInput.files&&coverInput.files[0];
+    if(!file)return;
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+      coverHelp.textContent="Choose a JPEG, PNG or WebP image.";
+      coverInput.value="";
+      return;
+    }
+    if(file.size>3*1024*1024){
+      coverHelp.textContent="That image is larger than 3 MB. Choose a smaller cover photo.";
+      coverInput.value="";
+      return;
+    }
+    coverInput.disabled=true;
+    coverLabel.classList.add("disabled");
+    coverLabel.textContent="Uploading cover photo...";
+    coverHelp.textContent="Please keep this page open while your cover photo uploads.";
+    const extension=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
+    const newPath=user.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2)+"."+extension;
+    const {error:uploadError}=await supabaseClient.storage.from("member-covers").upload(newPath,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+    if(uploadError){
+      coverLabel.textContent="Change cover photo";
+      coverHelp.textContent="Cover photo upload failed. Please try again.";
+      coverInput.value="";
+      updateCoverChangeLimit(profile&&profile.cover_changed_at);
+      return;
+    }
+    const oldPath=profile&&profile.cover_path;
+    const {data:updatedRows,error:updateError}=await supabaseClient.from("member_profiles").update({cover_path:newPath}).eq("user_id",user.id).select("cover_path,cover_changed_at");
+    if(updateError||!updatedRows||updatedRows.length!==1){
+      await supabaseClient.storage.from("member-covers").remove([newPath]);
+      coverLabel.textContent="Change cover photo";
+      coverHelp.textContent=updateError&&updateError.message?updateError.message:"Could not save your cover photo. Please try again.";
+      coverInput.value="";
+      updateCoverChangeLimit(profile&&profile.cover_changed_at);
+      return;
+    }
+    profile.cover_path=newPath;
+    profile.cover_changed_at=updatedRows[0].cover_changed_at;
+    if(oldPath)await supabaseClient.storage.from("member-covers").remove([oldPath]);
+    const displayed=await displayCoverPhoto(newPath);
+    coverLabel.textContent="Change cover photo";
+    updateCoverChangeLimit(profile.cover_changed_at);
+    coverHelp.textContent=displayed?"Your cover photo has been updated.":"Your cover photo was saved, but could not be displayed. Please refresh the page.";
+    coverInput.value="";
   });
   document.getElementById("profileUsername").textContent=username?"@"+username:"MY Neighbour member";
   const publicProfileLink=document.getElementById("publicProfileLink");
