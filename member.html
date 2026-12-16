@@ -2929,6 +2929,11 @@ function homeFeedMessage(target,message){
 }
 
 async function loadHomeFeed(options={}){
+  // Shared post URLs must fetch the exact post, even when it is older than the latest feed page.
+  if(!options.silent&&!options.postId){
+    const sharedPostMatch=String(window.location.hash||"").match(/^#post-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
+    if(sharedPostMatch)options={...options,postId:sharedPostMatch[1]};
+  }
   const list=document.getElementById(options.listId||"homeFeedList");
   if(!list)return;
   if(!options.silent){
