@@ -1002,21 +1002,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
  #page-profile .profile-top h2{font-size:21px}
  #page-profile .profile-details{border-radius:0 0 13px 13px!important}
  #page-profile .profile-details .detail{min-height:70px!important;padding:12px 14px!important}
- #page-profile .profile-detail-ico<script>
-(function(){
-  function syncTopPhoto(){
-    var side=document.getElementById('sidebarProfileAvatarImage');
-    var top=document.getElementById('topAvatarImage');
-    var topInit=document.getElementById('topAvatarInitials');
-    if(side && side.src && top){ top.src=side.src; top.hidden=false; if(topInit) topInit.hidden=true; }
-    var prof=document.getElementById('profileAvatar');
-    var pimg=prof?prof.querySelector('img'):null;
-    if(pimg && pimg.src && top && top.hidden){ top.src=pimg.src; top.hidden=false; if(topInit) topInit.hidden=true; }
-  }
-  new MutationObserver(syncTopPhoto).observe(document.body,{childList:true,subtree:true,attributes:true});
-  setInterval(syncTopPhoto,1000); syncTopPhoto();
-})();
- </script>n{width:35px;height:35px;flex-basis:35px}
+ #page-profile .profile-detail-icon{width:35px;height:35px;flex-basis:35px}
  #page-profile .privacy-settings{padding:15px!important;border-radius:14px!important}
  #page-profile .privacy-option{align-items:center;gap:10px}
  #page-profile #profileSignOutButton{width:100%;justify-content:center}
@@ -7333,28 +7319,7 @@ document.addEventListener("keydown", function(event) {
 #page-profile .profile-top>.photo-controls{position:relative!important;z-index:3!important;margin:-4px 0 0!important;}
 @media(max-width:560px){#page-profile .profile-top>.cover-photo-wrap{height:210px!important;}#page-profile .profile-top>.avatar{margin-top:66px!important;}}
 </style>
-<script>
-(function(){
-  function syncProfileIcon(){
-    var p=document.getElementById('profileAvatar'); if(!p) return;
-    var img=p.querySelector('img');
-    var src=img?img.src:'';
-    var bg=p.style.backgroundImage||getComputedStyle(p).backgroundImage;
-    document.querySelectorAll('.sidebar-profile-avatar, .user-chip .avatar, .top-actions .avatar').forEach(function(a){
-      if(src){
-        var i=a.querySelector('img');
-        if(!i){i=document.createElement('img');a.appendChild(i);}
-        i.src=src; i.hidden=false; i.alt='My Profile';
-      } else if(bg && bg!=='none'){
-        a.style.backgroundImage=bg; a.style.backgroundSize='cover'; a.style.backgroundPosition='center';
-      }
-    });
-    document.querySelectorAll('.sidebar-profile-label').forEach(function(l){l.textContent='My Profile';});
-  }
-  new MutationObserver(syncProfileIcon).observe(document.body,{childList:true,subtree:true,attributes:true});
-  document.addEventListener('DOMContentLoaded',syncProfileIcon); syncProfileIcon();
-})();
-</script>
+
  <script>
 (function(){
   function syncTopPhoto(){
