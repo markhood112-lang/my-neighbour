@@ -29,8 +29,12 @@ begin
     raise exception 'Choose a campaign and enter your social account handle.'
       using errcode = '22023';
   end if;
-  if char_length(v_handle) > 100 or char_length(v_note) > 2000 then
-    raise exception 'The social handle must be 100 characters or fewer and the proof note 2,000 characters or fewer.'
+  if char_length(v_handle) < 2 or char_length(v_handle) > 80 then
+    raise exception 'The social handle must be between 2 and 80 characters.'
+      using errcode = '22023';
+  end if;
+  if char_length(v_note) < 10 or char_length(v_note) > 2000 then
+    raise exception 'The proof details must be between 10 and 2,000 characters.'
       using errcode = '22023';
   end if;
   if v_url is not null and (char_length(v_url) > 2048 or v_url !~* '^https://') then
