@@ -52,7 +52,7 @@ button{cursor:pointer}
 .side-label{font-size:10px;letter-spacing:1px;font-weight:800;color:#9a9a9a;padding:10px 10px 8px}
 .nav-btn{width:100%;border:0;background:transparent;border-radius:9px;padding:11px 10px;display:flex;align-items:center;gap:11px;text-align:left;color:#505258;font-size:13px;margin:2px 0}
 .nav-btn:hover,.nav-btn.active{background:var(--soft);color:var(--red);font-weight:700}
-.nav-btn .nav-emoji{width:20px;text-align:center;font-size:16px}.nav-btn .sidebar-profile-avatar{width:24px;height:24px;flex:0 0 24px;font-size:10px}
+.nav-btn .nav-emoji{width:20px;text-align:center;font-size:16px}.nav-btn .sidebar-profile-avatar{width:24px;height:24px;flex:0 0 24px;font-size:10px;position:relative;overflow:hidden}.sidebar-profile-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}.sidebar-profile-avatar img[hidden]{display:none}.sidebar-profile-label{display:inline-block;visibility:visible;opacity:1}
 .sidebar-note{margin:15px 4px 2px;padding:12px;background:#fafafa;border-radius:10px;color:#777;font-size:11px;line-height:1.5}
 .content{min-width:0}
 .floating-ai-button{position:fixed;right:20px;bottom:28px;z-index:9999;width:48px;height:48px;border:2px solid #fff;border-radius:50%;background:#d71920;color:#fff;box-shadow:0 5px 20px rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;gap:1px;flex-direction:column;font-size:9px;font-weight:800;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.floating-ai-button .floating-ai-star{font-size:19px;line-height:19px}.floating-ai-button:active{cursor:grabbing;transform:scale(.97)}.floating-ai-button:focus-visible{outline:3px solid #fff;outline-offset:3px}@media(max-width:560px){.floating-ai-button{right:15px;bottom:92px;width:46px;height:46px}}
@@ -1162,7 +1162,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <button class="nav-btn" data-page="chat"><span class="nav-emoji">▤</span>Chat</button>
     <button class="nav-btn" data-page="coin-admin" id="coinAdminNav" hidden><span class="nav-emoji">🪙</span>Coin Administration</button>
     <button class="nav-btn" data-page="notifications"><span class="nav-emoji">♧</span>Notifications <span id="notificationNavUnreadBadge" hidden></span></button>
-    <button class="nav-btn" data-page="profile"><span class="nav-emoji avatar sidebar-profile-avatar" id="sidebarProfileAvatar" aria-hidden="true">M</span>Profile</button>
+    <button class="nav-btn" data-page="profile"><span class="nav-emoji avatar sidebar-profile-avatar" id="sidebarProfileAvatar" aria-hidden="true">M<img id="sidebarProfileAvatarImage" alt="" hidden></span><span class="sidebar-profile-label">Profile</span></button>
     <details class="sidebar-category-drawer"><summary><span class="nav-emoji">▦</span>Browse categories</summary><div class="sidebar-category-list">
       <button type="button" data-sidebar-category="Agriculture & Farming">Agriculture & Farming</button>
       <button type="button" data-sidebar-category="Women & Family">Women & Family</button>
@@ -6875,11 +6875,18 @@ restoreMemberPageFromUrl();
     const {data:signedData,error:signedError}=await supabaseClient.storage.from("member-avatars").createSignedUrl(path,3600);
     if(signedError||!signedData||!signedData.signedUrl)return;
     const url=signedData.signedUrl;
-    [document.getElementById("topAvatar"),document.getElementById("profileAvatar"),document.getElementById("sidebarProfileAvatar")].forEach(element=>{
+    [document.getElementById("topAvatar"),document.getElementById("profileAvatar")].forEach(element=>{
       element.classList.add("has-photo");
       element.style.backgroundImage='url("'+url.replace(/"/g,"%22")+'")';
       element.textContent="";
     });
+    const sidebarAvatar=document.getElementById("sidebarProfileAvatar");
+    const sidebarAvatarImage=document.getElementById("sidebarProfileAvatarImage");
+    if(sidebarAvatar&&sidebarAvatarImage){
+      sidebarAvatarImage.src=url;
+      sidebarAvatarImage.hidden=false;
+      sidebarAvatar.classList.add("has-photo");
+    }
   }
   async function displayCoverPhoto(path){
     if(!path)return;
