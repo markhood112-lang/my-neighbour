@@ -7302,5 +7302,27 @@ document.addEventListener("keydown", function(event) {
 #page-profile .profile-top>.photo-controls{position:relative!important;z-index:3!important;margin:-4px 0 0!important;}
 @media(max-width:560px){#page-profile .profile-top>.cover-photo-wrap{height:210px!important;}#page-profile .profile-top>.avatar{margin-top:66px!important;}}
 </style>
+<script>
+(function(){
+  function syncProfileIcon(){
+    var p=document.getElementById('profileAvatar'); if(!p) return;
+    var img=p.querySelector('img');
+    var src=img?img.src:'';
+    var bg=p.style.backgroundImage||getComputedStyle(p).backgroundImage;
+    document.querySelectorAll('.sidebar-profile-avatar, .user-chip .avatar, .top-actions .avatar').forEach(function(a){
+      if(src){
+        var i=a.querySelector('img');
+        if(!i){i=document.createElement('img');a.appendChild(i);}
+        i.src=src; i.hidden=false; i.alt='My Profile';
+      } else if(bg && bg!=='none'){
+        a.style.backgroundImage=bg; a.style.backgroundSize='cover'; a.style.backgroundPosition='center';
+      }
+    });
+    document.querySelectorAll('.sidebar-profile-label').forEach(function(l){l.textContent='My Profile';});
+  }
+  new MutationObserver(syncProfileIcon).observe(document.body,{childList:true,subtree:true,attributes:true});
+  document.addEventListener('DOMContentLoaded',syncProfileIcon); syncProfileIcon();
+})();
+</script>
 </body>
 </html>
