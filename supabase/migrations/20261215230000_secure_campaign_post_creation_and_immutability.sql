@@ -23,15 +23,20 @@ language plpgsql
 set search_path = pg_catalog
 as $$
 begin
+  if tg_op = 'DELETE' then
+    if old.social_reward_campaign_id is not null then
+      raise exception 'Campaign posts cannot be deleted.'
+        using errcode = '23514';
+    end if;
+    return old;
+  end if;
+
   if old.social_reward_campaign_id is not null
      or new.social_reward_campaign_id is not null then
-    raise exception 'Campaign posts cannot be edited, deleted, or linked through normal post updates.'
+    raise exception 'Campaign posts cannot be edited or linked through normal post updates.'
       using errcode = '23514';
   end if;
 
-  if tg_op = 'DELETE' then
-    return old;
-  end if;
   return new;
 end;
 $$;
