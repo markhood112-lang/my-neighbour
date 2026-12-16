@@ -5286,9 +5286,12 @@ async function socialRewardSubmitWalletDeposit(event){
  const status=document.getElementById("socialRewardWalletDepositStatus");
  if(!Number.isSafeInteger(amount)||amount<1||reference.length<3||reference.length>200){status.textContent="Enter a valid whole-naira amount and bank transfer reference.";return;}
  const button=document.getElementById("submitSocialRewardWalletDeposit");button.disabled=true;button.textContent="Submitting...";
- const {data,error}=await supabaseClient.rpc("submit_social_reward_wallet_deposit",{p_amount_ngn:amount,p_payment_reference:reference,p_transfer_note:note});
+ let result;
+ try{result=await supabaseClient.rpc("submit_social_reward_wallet_deposit",{p_amount_ngn:amount,p_payment_reference:reference,p_transfer_note:note});}
+ catch(error){button.disabled=false;button.textContent="Submit deposit for confirmation";status.textContent="The request could not be confirmed because of a connection problem. Check your deposit history before submitting again. "+String(error?.message||"");return;}
+ const {data,error}=result;
  button.disabled=false;button.textContent="Submit deposit for confirmation";
- if(error){status.textContent="Deposit could not be submitted: "+error.message;return;}
+ if(error){status.textContent="Deposit could not be submitted: "+error.message+" Check your deposit history before trying again.";return;}
  document.getElementById("socialRewardWalletDepositForm").reset();
  status.textContent="Deposit submitted. Your wallet will be credited after Admin confirms the transfer.";
  await loadSocialRewardAdvertiserWallet();
@@ -5366,7 +5369,10 @@ async function socialRewardSubmitCampaign(event){
   savedRequest={payload:requestPayload,requestId:crypto.randomUUID()};
   try{localStorage.setItem(requestStorageKey,JSON.stringify(savedRequest));}catch(_){}
  }
- const {data,error}=await supabaseClient.rpc("create_social_reward_wallet_campaign",{p_platform:platform,p_account_url:accountUrl,p_account_handle:handle,p_campaign_title:title,p_instructions:instructions,p_max_completions:max,p_advertiser_authorised:confirmation,p_request_id:savedRequest.requestId});
+ let result;
+ try{result=await supabaseClient.rpc("create_social_reward_wallet_campaign",{p_platform:platform,p_account_url:accountUrl,p_account_handle:handle,p_campaign_title:title,p_instructions:instructions,p_max_completions:max,p_advertiser_authorised:confirmation,p_request_id:savedRequest.requestId});}
+ catch(error){button.disabled=false;button.textContent="Publish campaign";socialRewardMessage("socialRewardCampaignFormStatus","The connection interrupted the request. Your request ID has been saved; retry with the same campaign details and the system will check whether it already published before charging again. "+String(error?.message||""));return;}
+ const {data,error}=result;
  button.disabled=false;button.textContent="Publish campaign";
  if(error){socialRewardMessage("socialRewardCampaignFormStatus","Campaign was not published or confirmed: "+error.message+" If you retry with the same details, the system will check the original request before charging again.");return;}
  try{localStorage.removeItem(requestStorageKey);}catch(_){}
