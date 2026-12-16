@@ -844,6 +844,25 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
  #page-home .home-feed-composer-actions{align-items:flex-start}
 }
 
+/* Feed composer: more writing room with a compact publishing toolbar. */
+#page-home .home-feed-composer{padding:12px}
+#page-home .home-feed-composer>label{margin-bottom:6px}
+#page-home .home-feed-composer textarea{min-height:170px;padding:12px 13px;line-height:1.6}
+#page-home #homeFeedPostCategory{display:block;width:100%;min-height:35px;margin-top:0;padding:6px 10px;border:1px solid #393940;border-radius:9px;background:#202025;color:#f2f2f2;font-size:11px}
+#page-home .home-feed-photo-tools{gap:7px;margin-top:7px}
+#page-home .home-feed-photo-picker{padding:6px 10px;font-size:10px}
+#page-home .home-feed-photo-tools>span{font-size:9px}
+#page-home .home-feed-composer-actions{margin-top:7px;padding-top:7px}
+#page-home .home-feed-composer-actions button{min-width:70px;padding:7px 13px;font-size:10px}
+#page-home .home-feed-message{min-height:12px;margin:5px 0 0;font-size:10px}
+@media(max-width:600px){
+ #page-home .home-feed-composer{padding:10px}
+ #page-home .home-feed-composer textarea{min-height:180px;padding:11px 12px}
+ #page-home .home-feed-photo-tools{flex-wrap:wrap;gap:6px}
+ #page-home .home-feed-composer-actions{margin-top:6px;padding-top:6px}
+}
+
+
 
 /* Chat interface visual refresh — existing chat, request, moderation and coin logic unchanged. */
 #page-chat{min-width:0}
