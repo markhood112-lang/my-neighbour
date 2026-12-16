@@ -5833,7 +5833,7 @@ async function loadSocialRewardsAdmin(){
   card.append(actions);sHost.append(card);
  });
  const auditCards=[];
- const labels={social_reward_campaigns:"Campaign",social_reward_funding_records:"Advertiser funding",social_reward_wallet_deposits:"Advertiser wallet deposit",social_reward_submissions:"Member task",social_reward_ledger:"Member reward"};
+ const labels={social_reward_campaigns:"Campaign",social_reward_funding_records:"Advertiser funding",social_reward_wallet_deposits:"Advertiser wallet deposit",social_reward_wallet_ledger:"Advertiser wallet transaction",social_reward_submissions:"Member task",social_reward_ledger:"Member reward"};
  const searchInput=document.getElementById("socialRewardAuditSearch"),typeInput=document.getElementById("socialRewardAuditType"),actionInput=document.getElementById("socialRewardAuditAction"),fromInput=document.getElementById("socialRewardAuditFrom"),toInput=document.getElementById("socialRewardAuditTo"),statusNode=document.getElementById("socialRewardAuditFilterStatus"),loadMoreButton=document.getElementById("loadMoreSocialRewardAudit");
  let auditOffset=0,auditHasMore=true,auditLoading=false;
  const applyAuditFilters=()=>{
@@ -5876,6 +5876,10 @@ async function loadSocialRewardsAdmin(){
    if(details.refund_amount_ngn!==undefined)summary.push("Refund: "+socialRewardMoney(details.refund_amount_ngn));
    if(details.refund_reference)summary.push("Refund reference: "+details.refund_reference);
    if(details.payout_reference)summary.push("Payout ref: "+details.payout_reference);
+   if(details.transaction_type)summary.push("Transaction: "+(details.transaction_type==="deposit_credit"?"Deposit credit":details.transaction_type==="campaign_debit"?"Campaign debit":details.transaction_type));
+   if(details.balance_after_ngn!==undefined)summary.push("Wallet balance after: "+socialRewardMoney(details.balance_after_ngn));
+   if(details.deposit_id)summary.push("Deposit ID: "+details.deposit_id);
+   if(details.campaign_id)summary.push("Campaign ID: "+details.campaign_id);
    if(details.member_social_handle)summary.push("Member: "+details.member_social_handle);
    card.dataset.auditSearch=[event.table_name,event.action,event.record_id,actorLabel,...summary].join(" ").toLowerCase();
    card.append(socialRewardNode("p","",summary.join(" · ")||"Record updated"));
