@@ -80,6 +80,13 @@ create unique index if not exists member_posts_social_reward_campaign_unique
   on public.member_posts(social_reward_campaign_id)
   where social_reward_campaign_id is not null;
 
+-- Idempotency key prevents duplicate campaign creation and wallet debits on client retries.
+alter table public.social_reward_campaigns
+  add column if not exists advertiser_request_id uuid;
+create unique index if not exists social_reward_campaigns_advertiser_request_unique
+  on public.social_reward_campaigns(advertiser_id, advertiser_request_id)
+  where advertiser_request_id is not null;
+
 -- Persist the advertiser's authorisation acknowledgement for audit review.
 alter table public.social_reward_campaigns
   add column if not exists advertiser_authorised boolean not null default false,
@@ -189,7 +196,8 @@ create or replace function public.create_social_reward_wallet_campaign(
   p_campaign_title text,
   p_instructions text,
   p_max_completions integer,
-  p_advertiser_authorised boolean
+  p_advertiser_authorised boolean,
+  p_request_id uuid
 )
 returns jsonb
 language plpgsql
@@ -202,18 +210,42 @@ declare
   v_balance bigint;
   v_campaign_id uuid;
   v_post_id uuid;
+  v_existing public.social_reward_campaigns%rowtype;
   v_url text := btrim(coalesce(p_account_url,''));
   v_handle text := btrim(coalesce(p_account_handle,''));
   v_title text := btrim(coalesce(p_campaign_title,''));
   v_instructions text := btrim(coalesce(p_instructions,''));
 begin
   if v_actor is null then raise exception 'Sign in before creating a campaign.' using errcode='42501'; end if;
+  if p_request_id is null then
+    raise exception 'A campaign request ID is required. Please retry publishing.' using errcode='22023';
+  end if;
   if p_advertiser_authorised is distinct from true then
     raise exception 'Confirm that you are authorised to promote this account before publishing.' using errcode='42501';
   end if;
   if not exists(select 1 from public.member_profiles mp where mp.user_id=v_actor and lower(coalesce(mp.membership_status,''))='active') then
     raise exception 'Only active members can create campaigns.' using errcode='42501';
   end if;
+
+  -- Return the original result when a client retries the same request after a lost response.
+  select * into v_existing
+    from public.social_reward_campaigns
+   where advertiser_id=v_actor and advertiser_request_id=p_request_id;
+  if found then
+    if v_existing.platform is distinct from p_platform
+       or v_existing.account_url is distinct from v_url
+       or v_existing.account_handle is distinct from v_handle
+       or v_existing.campaign_title is distinct from v_title
+       or v_existing.instructions is distinct from v_instructions
+       or v_existing.max_completions is distinct from p_max_completions
+       or v_existing.advertiser_authorised is distinct from p_advertiser_authorised then
+      raise exception 'This request ID was already used for different campaign details. Start a new campaign request.' using errcode='23505';
+    end if;
+    select id into v_post_id from public.member_posts where social_reward_campaign_id=v_existing.id;
+    select balance_ngn into v_balance from public.social_reward_advertiser_wallets where user_id=v_actor;
+    return jsonb_build_object('campaign_id',v_existing.id,'post_id',v_post_id,'status',v_existing.status,'funding_status',v_existing.funding_status,'debited_ngn',v_existing.campaign_budget_ngn,'wallet_balance_ngn',coalesce(v_balance,0),'replayed',true);
+  end if;
+
   if p_platform is null
      or p_platform not in ('tiktok','instagram','facebook')
      or p_max_completions is null
@@ -236,11 +268,12 @@ begin
   insert into public.social_reward_campaigns(
     advertiser_id,platform,action_type,account_url,account_handle,campaign_title,instructions,
     reward_per_member_ngn,campaign_budget_ngn,platform_fee_ngn,max_completions,
-    approved_completions,status,funding_status,advertiser_authorised,advertiser_authorised_at
+    approved_completions,status,funding_status,advertiser_authorised,advertiser_authorised_at,
+    advertiser_request_id
   ) values (
     v_actor,p_platform,'follow',v_url,v_handle,v_title,v_instructions,
     6,v_budget,p_max_completions::bigint*4,p_max_completions,
-    0,'active','funded',p_advertiser_authorised,clock_timestamp()
+    0,'active','funded',p_advertiser_authorised,clock_timestamp(),p_request_id
   ) returning id into v_campaign_id;
   insert into public.member_posts(author_id,content,media_paths,category,social_reward_campaign_id)
   values(v_actor,v_title||E'\n'||v_instructions,'{}','Professional Services',v_campaign_id)
@@ -258,7 +291,7 @@ $$;
 revoke all on function public.submit_social_reward_wallet_deposit(bigint,text,text) from public, anon;
 revoke all on function public.admin_confirm_social_reward_wallet_deposit(uuid) from public, anon;
 revoke all on function public.admin_reject_social_reward_wallet_deposit(uuid,text) from public, anon;
-revoke all on function public.create_social_reward_wallet_campaign(text,text,text,text,text,integer,boolean) from public, anon;
+revoke all on function public.create_social_reward_wallet_campaign(text,text,text,text,text,integer,boolean,uuid) from public, anon;
 grant execute on function public.submit_social_reward_wallet_deposit(bigint,text,text) to authenticated;
 grant execute on function public.admin_confirm_social_reward_wallet_deposit(uuid) to authenticated;
 grant execute on function public.admin_reject_social_reward_wallet_deposit(uuid,text) to authenticated;
