@@ -1717,6 +1717,23 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
         <button type="button" class="social-reward-button secondary" id="copySocialRewardBankDetails">Copy bank details</button>
       </div>
     </div>
+    <section class="social-reward-card">
+      <h4>Advertiser wallet</h4>
+      <p>Your confirmed deposits are added to this wallet. Campaign costs are deducted automatically when you publish.</p>
+      <p><strong>Available balance: <span id="socialRewardAdvertiserWalletBalance">₦0.00</span></strong></p>
+      <form id="socialRewardWalletDepositForm" class="social-reward-form">
+        <label>Amount transferred (₦)<input id="socialRewardWalletDepositAmount" type="number" min="1" step="1" required></label>
+        <label>Bank transfer reference<input id="socialRewardWalletDepositReference" maxlength="200" required></label>
+        <label>Transfer note (optional)<textarea id="socialRewardWalletDepositNote" maxlength="1000" rows="2"></textarea></label>
+        <button type="submit" id="submitSocialRewardWalletDeposit">Submit deposit for confirmation</button>
+        <p id="socialRewardWalletDepositStatus" class="social-reward-status" role="status"></p>
+      </form>
+      <h5>Deposit requests</h5>
+      <div id="socialRewardWalletDepositHistory" class="social-reward-list"></div>
+      <h5>Wallet transactions</h5>
+      <p class="social-reward-small">A record of every confirmed deposit and campaign payment.</p>
+      <div id="socialRewardWalletTransactionHistory" class="social-reward-list"></div>
+    </section>
     <form id="socialRewardCampaignForm" class="social-reward-form">
       <label>Social media platform
         <select id="socialRewardPlatform" required>
@@ -1732,17 +1749,17 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
         <label>Total campaign payment (₦)<input id="socialRewardBudget" type="number" min="10" step="10" readonly required></label>
         <label>Maximum approved follows<input id="socialRewardMaxCompletions" type="number" min="1" max="100000" step="1" required></label>
       </div>
-      <p class="social-reward-form-hint">Your total campaign payment is calculated automatically from the maximum number of approved follows. After approval, transfer the full campaign amount to the official MY Neighbour bank account displayed above. Submit your payment reference here; Admin will verify the deposit before activating your campaign. Never send money to a personal account or share your bank PIN or OTP.</p>
+      <p class="social-reward-form-hint" id="socialRewardCampaignFundingHint">Pay into your MY Neighbour advertiser wallet first. Your campaign can only be submitted after Admin confirms your bank transfer. The confirmed wallet balance must cover the full campaign cost.</p>
       <label class="social-reward-confirm"><input id="socialRewardAdvertiserConfirmation" type="checkbox" required> I confirm that I control this account or am authorised to promote it, and that this campaign follows the written permissions and applicable rules for the selected platform.</label>
-      <button type="submit" id="submitSocialRewardCampaign">Submit campaign for review</button>
+      <button type="submit" id="submitSocialRewardCampaign" disabled>Publish campaign</button>
       <p id="socialRewardCampaignFormStatus" class="social-reward-status" role="status"></p>
     </form>
   </section>
 
   <section class="social-rewards-admin" id="socialRewardsAdminPanel" hidden>
-    <div class="social-rewards-panel-head"><div><h3>Owner / Admin review</h3><p>Review campaigns, confirm advertiser funding and verify member task submissions.</p></div><button type="button" id="refreshSocialRewardsAdmin">Refresh reviews</button></div>
+    <div class="social-rewards-panel-head"><div><h3>Owner / Admin review</h3><p>Confirm advertiser wallet deposits and verify member task submissions. Wallet-funded campaigns publish automatically.</p></div><button type="button" id="refreshSocialRewardsAdmin">Refresh reviews</button></div>
     <section class="social-reward-bank-settings">
-      <h4>Official advertiser payment account</h4>
+      <h4>Official MY Neighbour wallet deposit account</h4>
       <p>Set the dedicated MY Neighbour bank account shown to advertisers. Keep it inactive until the details have been checked.</p>
       <form id="socialRewardBankAccountForm" class="social-reward-form">
         <label>Bank name<input id="socialRewardAdminBankName" maxlength="80" required placeholder="e.g. Access Bank"></label>
@@ -1781,8 +1798,9 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <h4>Campaign cancellations and advertiser refunds</h4>
     <p class="social-reward-payout-note">Cancellation and refund authorisation are Owner-only. Admins can view the records but cannot authorise or record refunds. Member task claims must be resolved and all earned rewards paid first. After authorisation, the actual advertiser bank transfer must be completed manually and its reference recorded here.</p>
     <div id="socialRewardAdminRefunds" class="social-reward-list"></div>
-    <h4>Campaigns awaiting review</h4><div id="socialRewardAdminCampaigns" class="social-reward-list"></div>
-    <h4>Advertiser funding references</h4><div id="socialRewardAdminFunding" class="social-reward-list"></div>
+    <h4>Legacy campaigns awaiting review</h4><p class="social-reward-payout-note">New wallet-funded campaigns publish automatically after the wallet debit succeeds. This queue is retained only for older campaigns created under the previous process.</p><div id="socialRewardAdminCampaigns" class="social-reward-list"></div>
+    <h4>Advertiser wallet deposits awaiting confirmation</h4><div id="socialRewardAdminWalletDeposits" class="social-reward-list"></div>
+    <h4>Historical campaign funding references</h4><div id="socialRewardAdminFunding" class="social-reward-list"></div>
     <h4>Member tasks awaiting review</h4><div id="socialRewardAdminSubmissions" class="social-reward-list"></div>
     <h4>Manual member reward payouts</h4>
     <p class="social-reward-payout-note">Transfer the displayed amount to the member's saved bank account first. Then record the transfer reference here. This action records a payment; it does not send money.</p>
@@ -1791,7 +1809,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <p class="social-reward-payout-note">Recent campaign, advertiser funding, member task and payout changes. This record is read-only for members and staff. Filters apply to all events loaded so far. Load older activity to include earlier events; CSV export includes only the currently loaded events that match your filters.</p>
     <div class="social-reward-actions" style="align-items:end;flex-wrap:wrap">
       <label>Search activity<input id="socialRewardAuditSearch" type="search" maxlength="100" placeholder="Campaign, reference or record ID"></label>
-      <label>Record type<select id="socialRewardAuditType"><option value="">All record types</option><option value="social_reward_campaigns">Campaign</option><option value="social_reward_funding_records">Advertiser funding</option><option value="social_reward_submissions">Member task</option><option value="social_reward_ledger">Member reward</option><option value="social_reward_refund_records">Campaign refund</option></select></label>
+      <label>Record type<select id="socialRewardAuditType"><option value="">All record types</option><option value="social_reward_campaigns">Campaign</option><option value="social_reward_funding_records">Advertiser funding</option><option value="social_reward_submissions">Member task</option><option value="social_reward_ledger">Member reward</option><option value="social_reward_refund_records">Campaign refund</option><option value="social_reward_wallet_deposits">Wallet deposit</option><option value="social_reward_wallet_ledger">Wallet transaction</option></select></label>
       <label>Action<select id="socialRewardAuditAction"><option value="">All actions</option><option value="INSERT">Created</option><option value="UPDATE">Updated</option><option value="DELETE">Deleted</option></select></label>
       <label>From date<input id="socialRewardAuditFrom" type="date"></label>
       <label>To date<input id="socialRewardAuditTo" type="date"></label>
@@ -2911,6 +2929,11 @@ function homeFeedMessage(target,message){
 }
 
 async function loadHomeFeed(options={}){
+  // Shared post URLs must fetch the exact post, even when it is older than the latest feed page.
+  if(!options.silent&&!options.postId){
+    const sharedPostMatch=String(window.location.hash||"").match(/^#post-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
+    if(sharedPostMatch)options={...options,postId:sharedPostMatch[1]};
+  }
   const list=document.getElementById(options.listId||"homeFeedList");
   if(!list)return;
   if(!options.silent){
@@ -2920,7 +2943,7 @@ async function loadHomeFeed(options={}){
     loading.textContent="Loading community posts...";
     list.append(loading);
   }
-  let postQuery=supabaseClient.from("member_posts").select("id,author_id,content,media_paths,created_at,category").is("deleted_at",null);
+  let postQuery=supabaseClient.from("member_posts").select("id,author_id,content,media_paths,created_at,category,social_reward_campaign_id").is("deleted_at",null);
   if(options.authorId)postQuery=postQuery.eq("author_id",options.authorId);
   if(options.postId)postQuery=postQuery.eq("id",options.postId);
   if(options.category)postQuery=postQuery.eq("category",options.category);
@@ -2954,14 +2977,17 @@ async function loadHomeFeed(options={}){
   }
   const postIds=posts.map(post=>post.id);
   const authorIds=[...new Set(posts.map(post=>post.author_id).filter(Boolean))];
-  const [profileResult,likeResult,commentResult]=await Promise.all([
+  const campaignIds=[...new Set(posts.map(post=>post.social_reward_campaign_id).filter(Boolean))];
+  const [profileResult,likeResult,commentResult,campaignResult]=await Promise.all([
     supabaseClient.from("member_profiles").select("user_id,full_name,username,avatar_path,is_profile_locked,neighbourhood").in("user_id",authorIds),
     supabaseClient.from("member_post_likes").select("post_id,user_id").in("post_id",postIds),
-    supabaseClient.from("member_post_comments").select("id,post_id,author_id,content,created_at").in("post_id",postIds).order("created_at",{ascending:true})
+    supabaseClient.from("member_post_comments").select("id,post_id,author_id,content,created_at").in("post_id",postIds).order("created_at",{ascending:true}),
+    campaignIds.length?supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,max_completions,approved_completions,status,funding_status").in("id",campaignIds):Promise.resolve({data:[],error:null})
   ]);
   let profiles=profileResult.error?[]:(profileResult.data||[]);
   const likes=likeResult.error?[]:(likeResult.data||[]);
   const comments=commentResult.error?[]:(commentResult.data||[]);
+  const campaignById=new Map((campaignResult.data||[]).map(c=>[c.id,c]));
   const allAuthorIds=[...new Set([...authorIds,...comments.map(comment=>comment.author_id).filter(Boolean)])];
   const missingProfileIds=allAuthorIds.filter(id=>!profiles.some(profile=>profile.user_id===id));
   if(missingProfileIds.length){
@@ -2988,7 +3014,7 @@ async function loadHomeFeed(options={}){
     const displayName=author.is_profile_locked&&!isOwn
       ? (author.username?"@"+author.username:"MY Neighbour Member")
       : (author.full_name||author.username||(isOwn&&homeFeedOwnProfile&&homeFeedOwnProfile.full_name)||"MY Neighbour Member");
-    const card=document.createElement("article");card.className="home-feed-post";card.dataset.postId=post.id;
+    const card=document.createElement("article");card.className="home-feed-post";card.dataset.postId=post.id;card.id="post-"+post.id;
     const head=document.createElement("div");head.className="home-feed-post-head";
     const avatar=document.createElement("span");avatar.className="home-feed-post-avatar";avatar.textContent=homeFeedInitials(displayName);
     if(author.avatar_path){
@@ -3003,6 +3029,20 @@ async function loadHomeFeed(options={}){
     card.append(head);
     if(post.category){const categoryTag=document.createElement("span");categoryTag.className="home-feed-post-category";categoryTag.textContent=post.category;card.append(categoryTag);}
     if(post.content){const content=document.createElement("p");content.className="home-feed-post-content";content.textContent=post.content;card.append(content);}
+    if(post.social_reward_campaign_id){
+      const campaign=campaignById.get(post.social_reward_campaign_id);
+      if(campaign){
+        const campaignBox=document.createElement("section");campaignBox.className="social-reward-card";
+        campaignBox.append(socialRewardNode("span","social-reward-platform","Sponsored follow campaign · "+socialRewardPlatformLabel(campaign.platform)));
+        campaignBox.append(socialRewardNode("h4","",campaign.campaign_title));
+        campaignBox.append(socialRewardNode("p","",campaign.instructions));
+        campaignBox.append(socialRewardNode("p","social-reward-small",Math.max(0,Number(campaign.max_completions)-Number(campaign.approved_completions||0))+" places remaining"));
+        if(campaign.status==="active"&&campaign.funding_status==="funded"&&Number(campaign.approved_completions)<Number(campaign.max_completions)){
+          const participate=document.createElement("button");participate.type="button";participate.className="social-reward-button";participate.textContent="View campaign and participate";participate.addEventListener("click",()=>socialRewardOpenTask(campaign));campaignBox.append(participate);
+        }else campaignBox.append(socialRewardNode("span","social-reward-small","This campaign is no longer accepting participants."));
+        card.append(campaignBox);
+      }
+    }
     const mediaPaths=Array.isArray(post.media_paths)?post.media_paths:[];
     if(mediaPaths.length){
       const photoGrid=document.createElement("div");photoGrid.className="home-feed-post-photos";
@@ -3046,8 +3086,19 @@ async function loadHomeFeed(options={}){
       likeButton.disabled=false;
     });
     actions.append(likeButton,likeCount);
+    const shareButton=document.createElement("button");shareButton.type="button";shareButton.textContent="↗ Share";
+    shareButton.addEventListener("click",async()=>{
+      const shareUrl=window.location.origin+window.location.pathname+"#post-"+encodeURIComponent(post.id);
+      const shareData={title:"MY Neighbour community post",text:post.content||"See this post on MY Neighbour",url:shareUrl};
+      try{
+        if(navigator.share){await navigator.share(shareData);}
+        else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(shareUrl);shareButton.textContent="Link copied";}
+        else{window.prompt("Copy this post link:",shareUrl);}
+      }catch(error){if(error?.name!=="AbortError")homeFeedMessage("homeFeedComposerMessage","This post could not be shared. Please try again.");}
+    });
+    actions.append(shareButton);
     
-    if(isOwn){
+    if(isOwn&&!post.social_reward_campaign_id){
       const editButton=document.createElement("button");editButton.type="button";editButton.textContent="Edit";
       const deleteButton=document.createElement("button");deleteButton.type="button";deleteButton.textContent="Delete";
       actions.append(editButton,deleteButton);
@@ -3125,6 +3176,11 @@ async function loadHomeFeed(options={}){
     });
   }else{
     list.replaceChildren(feedFragment);
+  }
+  const sharedPostId=String(window.location.hash||"").slice(1);
+  if(sharedPostId.startsWith("post-")){
+    const sharedPost=document.getElementById(sharedPostId);
+    if(sharedPost)sharedPost.scrollIntoView({behavior:"smooth",block:"start"});
   }
 }
 
@@ -5167,6 +5223,126 @@ async function loadMySocialRewardTasks(){
  rows.slice(0,100).forEach(r=>{const card=socialRewardNode("article","social-reward-card compact");card.append(socialRewardNode("strong","",socialRewardMoney(r.amount_ngn)),socialRewardNode("span","social-reward-status-pill",socialRewardStatusLabel(r.entry_status)),socialRewardNode("small","",new Date(r.created_at).toLocaleString()));if(r.entry_status==="paid"){if(r.paid_at)card.append(socialRewardNode("small","","Paid: "+new Date(r.paid_at).toLocaleString()));if(r.payout_reference)card.append(socialRewardNode("small","","Transfer reference: "+r.payout_reference));}ledgerHost.append(card);});
  if(rows.length>100)ledgerHost.append(socialRewardNode("p","social-reward-muted","Showing the latest 100 of "+rows.length+" reward entries. Your balance includes all entries."));
 }
+let socialRewardWalletAvailableBalance=0;
+function updateSocialRewardCampaignFundingGate(){
+ const max=Number(document.getElementById("socialRewardMaxCompletions")?.value||0);
+ const required=Number.isInteger(max)&&max>0&&max<=100000?max*10:0;
+ const button=document.getElementById("submitSocialRewardCampaign");
+ const hint=document.getElementById("socialRewardCampaignFundingHint");
+ const funded=required>0&&socialRewardWalletAvailableBalance>=required;
+ if(button)button.disabled=!funded;
+ if(hint){
+  if(!socialRewardWalletAvailableBalance)hint.textContent="Pay into your MY Neighbour advertiser wallet first. Your campaign can only be submitted after Admin confirms your bank transfer.";
+  else if(!required)hint.textContent="Enter your follow target to check the required payment against your confirmed wallet balance.";
+  else if(!funded)hint.textContent="Your confirmed wallet balance is "+socialRewardMoney(socialRewardWalletAvailableBalance)+". You need "+socialRewardMoney(required)+"; please deposit the difference and wait for Admin confirmation.";
+  else hint.textContent="Your confirmed wallet balance covers this campaign. You can now submit it for immediate publication.";
+ }
+}
+async function loadSocialRewardAdvertiserWallet(){
+ const balanceNode=document.getElementById("socialRewardAdvertiserWalletBalance");
+ const historyNode=document.getElementById("socialRewardWalletDepositHistory");
+ const transactionNode=document.getElementById("socialRewardWalletTransactionHistory");
+ if(!balanceNode||!socialRewardsState.userId)return;
+ const [wallet,deposits,transactions]=await Promise.all([
+  supabaseClient.from("social_reward_advertiser_wallets").select("balance_ngn").eq("user_id",socialRewardsState.userId).maybeSingle(),
+  supabaseClient.from("social_reward_wallet_deposits").select("id,amount_ngn,status,payment_reference,review_note,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(10),
+  supabaseClient.from("social_reward_wallet_ledger").select("id,transaction_type,amount_ngn,balance_after_ngn,deposit_id,campaign_id,created_at,social_reward_wallet_deposits(payment_reference),social_reward_campaigns(campaign_title)").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(50)
+ ]);
+ if(wallet.error){balanceNode.textContent="Unavailable";socialRewardWalletAvailableBalance=0;}else{socialRewardWalletAvailableBalance=Number(wallet.data?.balance_ngn||0);balanceNode.textContent=socialRewardMoney(socialRewardWalletAvailableBalance);}
+ updateSocialRewardCampaignFundingGate();
+ if(historyNode){
+  historyNode.replaceChildren();
+  if(deposits.error)historyNode.append(socialRewardNode("p","social-reward-small","Deposit history could not be loaded."));
+  else if(!(deposits.data||[]).length)historyNode.append(socialRewardNode("p","social-reward-small","No wallet deposits submitted yet."));
+  else deposits.data.forEach(d=>{
+   const item=socialRewardNode("article","social-reward-card compact");
+   item.append(socialRewardNode("strong","",socialRewardMoney(d.amount_ngn)),socialRewardNode("span","social-reward-status-pill",socialRewardStatusLabel(d.status)),socialRewardNode("small","",d.payment_reference+" · "+new Date(d.created_at).toLocaleString()));
+   if(d.review_note)item.append(socialRewardNode("small","",d.review_note));
+   historyNode.append(item);
+  });
+ }
+ if(transactionNode){
+  transactionNode.replaceChildren();
+  if(transactions.error)transactionNode.append(socialRewardNode("p","social-reward-small","Wallet transactions could not be loaded."));
+  else if(!(transactions.data||[]).length)transactionNode.append(socialRewardNode("p","social-reward-small","No confirmed wallet transactions yet."));
+  else transactions.data.forEach(tx=>{
+   const isCredit=tx.transaction_type==="deposit_credit";
+   const item=socialRewardNode("article","social-reward-card compact");
+   const label=isCredit?"Deposit credited":"Campaign payment";
+   const amount=(isCredit?"+":"−")+socialRewardMoney(tx.amount_ngn);
+   item.append(
+    socialRewardNode("strong","",label+" · "+amount),
+    socialRewardNode("small","", "Balance after transaction: "+socialRewardMoney(tx.balance_after_ngn)),
+    socialRewardNode("small","",new Date(tx.created_at).toLocaleString())
+   );
+   const depositReference=tx.social_reward_wallet_deposits?.payment_reference;
+   const campaignTitle=tx.social_reward_campaigns?.campaign_title;
+   if(depositReference)item.append(socialRewardNode("small","", "Bank reference: "+depositReference));
+   if(campaignTitle)item.append(socialRewardNode("small","", "Campaign: "+campaignTitle));
+   transactionNode.append(item);
+  });
+ }
+}
+async function socialRewardSubmitWalletDeposit(event){
+ event.preventDefault();
+ const amount=Number(document.getElementById("socialRewardWalletDepositAmount").value);
+ const reference=document.getElementById("socialRewardWalletDepositReference").value.trim();
+ const note=document.getElementById("socialRewardWalletDepositNote").value.trim();
+ const status=document.getElementById("socialRewardWalletDepositStatus");
+ if(!Number.isSafeInteger(amount)||amount<1||reference.length<3||reference.length>200){status.textContent="Enter a valid whole-naira amount and bank transfer reference.";return;}
+ const button=document.getElementById("submitSocialRewardWalletDeposit");button.disabled=true;button.textContent="Submitting...";
+ let result;
+ try{result=await supabaseClient.rpc("submit_social_reward_wallet_deposit",{p_amount_ngn:amount,p_payment_reference:reference,p_transfer_note:note});}
+ catch(error){button.disabled=false;button.textContent="Submit deposit for confirmation";status.textContent="The request could not be confirmed because of a connection problem. Check your deposit history before submitting again. "+String(error?.message||"");return;}
+ const {data,error}=result;
+ button.disabled=false;button.textContent="Submit deposit for confirmation";
+ if(error){status.textContent="Deposit could not be submitted: "+error.message+" Check your deposit history before trying again.";return;}
+ document.getElementById("socialRewardWalletDepositForm").reset();
+ status.textContent="Deposit submitted. Your wallet will be credited after Admin confirms the transfer.";
+ await loadSocialRewardAdvertiserWallet();
+}
+async function loadSocialRewardWalletAdmin(){
+ const host=document.getElementById("socialRewardAdminWalletDeposits");if(!host)return;
+ const {data,error}=await supabaseClient.from("social_reward_wallet_deposits").select("id,advertiser_id,amount_ngn,payment_reference,transfer_note,created_at").eq("status","submitted").order("created_at",{ascending:true}).limit(100);
+ host.replaceChildren();
+ if(error){host.append(socialRewardNode("div","home-feed-empty","Wallet deposits could not be loaded."));return;}
+ if(!(data||[]).length){host.append(socialRewardNode("div","home-feed-empty","No wallet deposits awaiting confirmation."));return;}
+ const advertiserIds=[...new Set((data||[]).map(deposit=>deposit.advertiser_id).filter(Boolean))];
+ const profileResult=advertiserIds.length
+  ? await supabaseClient.from("member_profiles").select("user_id,full_name,username").in("user_id",advertiserIds)
+  : {data:[],error:null};
+ const advertiserProfiles=new Map((profileResult.data||[]).map(profile=>[profile.user_id,profile]));
+ for(const deposit of data){
+  const card=socialRewardNode("article","social-reward-card");
+  card.append(socialRewardNode("strong","",socialRewardMoney(deposit.amount_ngn)+" · Bank transfer"));
+  card.append(socialRewardNode("p","", "Reference: "+deposit.payment_reference));
+  if(deposit.transfer_note)card.append(socialRewardNode("p","",deposit.transfer_note));
+  const advertiser=advertiserProfiles.get(deposit.advertiser_id)||{};
+  const advertiserLabel=advertiser.full_name|| (advertiser.username?"@"+advertiser.username:"Member account");
+  card.append(socialRewardNode("small","",new Date(deposit.created_at).toLocaleString()+" · Advertiser: "+advertiserLabel));
+  const actions=socialRewardNode("div","social-reward-actions");
+  const confirm=socialRewardNode("button","social-reward-button","Confirm transfer and credit wallet");confirm.type="button";
+  confirm.addEventListener("click",async()=>{
+   if(!window.confirm("Confirm that the bank transfer has arrived in the official MY Neighbour account. This will credit "+socialRewardMoney(deposit.amount_ngn)+" to the advertiser wallet."))return;
+   confirm.disabled=true;confirm.textContent="Confirming...";
+   const result=await supabaseClient.rpc("admin_confirm_social_reward_wallet_deposit",{p_deposit_id:deposit.id});
+   confirm.disabled=false;confirm.textContent="Confirm transfer and credit wallet";
+   if(result.error){alert("Deposit was not confirmed: "+result.error.message);return;}
+   await loadSocialRewardsAdmin();
+  });
+  const reject=socialRewardNode("button","social-reward-button secondary","Reject deposit");reject.type="button";
+  reject.addEventListener("click",async()=>{
+   const reason=prompt("Enter the reason for rejecting this deposit (at least 5 characters).","");if(reason===null)return;
+   reject.disabled=true;reject.textContent="Rejecting...";
+   const result=await supabaseClient.rpc("admin_reject_social_reward_wallet_deposit",{p_deposit_id:deposit.id,p_review_note:reason.trim()});
+   reject.disabled=false;reject.textContent="Reject deposit";
+   if(result.error){alert("Deposit was not rejected: "+result.error.message);return;}
+   await loadSocialRewardsAdmin();
+  });
+  actions.append(confirm,reject);card.append(actions);host.append(card);
+ }
+}
+
 async function socialRewardSubmitCampaign(event){
  event.preventDefault();
  const platform=document.getElementById("socialRewardPlatform").value;
@@ -5174,9 +5350,13 @@ async function socialRewardSubmitCampaign(event){
  const handle=document.getElementById("socialRewardAccountHandle").value.trim();
  const title=document.getElementById("socialRewardCampaignTitle").value.trim();
  const instructions=document.getElementById("socialRewardInstructions").value.trim();
- const reward=6;
  const max=Number(document.getElementById("socialRewardMaxCompletions").value);
  const budget=max*10;
+ if(!Number.isInteger(max)||max<1||max>100000||socialRewardWalletAvailableBalance<budget){
+  socialRewardMessage("socialRewardCampaignFormStatus","You must first pay into your advertiser wallet and wait for Admin to confirm the transfer. Your confirmed balance must cover the full campaign cost.");
+  await loadSocialRewardAdvertiserWallet();
+  return;
+ }
  document.getElementById("socialRewardPerMember").value="6";
  document.getElementById("socialRewardBudget").value=Number.isInteger(max)&&max>0&&max<=100000?String(budget):"";
  const confirmation=document.getElementById("socialRewardAdvertiserConfirmation").checked;
@@ -5184,14 +5364,27 @@ async function socialRewardSubmitCampaign(event){
  const allowed={tiktok:["tiktok.com"],instagram:["instagram.com"],facebook:["facebook.com","fb.com"]};
  if(url.protocol!=="https:"||!allowed[platform]?.some(domain=>url.hostname===domain||url.hostname.endsWith("."+domain))){socialRewardMessage("socialRewardCampaignFormStatus","The URL must be an HTTPS profile link for the selected platform.");return;}
  if(!confirmation){socialRewardMessage("socialRewardCampaignFormStatus","Please confirm that you are authorised to promote this account.");return;}
- if(!Number.isInteger(max)||max<1||max>100000||budget!==max*10){socialRewardMessage("socialRewardCampaignFormStatus","Choose a valid number of follows. The campaign payment is fixed at ₦10 per follow.");return;}
- const button=document.getElementById("submitSocialRewardCampaign");button.disabled=true;button.textContent="Submitting...";
- const {error}=await supabaseClient.from("social_reward_campaigns").insert({advertiser_id:socialRewardsState.userId,platform,account_url:accountUrl,account_handle:handle,campaign_title:title,instructions,reward_per_member_ngn:reward,campaign_budget_ngn:budget,max_completions:max,status:"pending_review",funding_status:"awaiting_payment"});
- button.disabled=false;button.textContent="Submit campaign for review";
- if(error){socialRewardMessage("socialRewardCampaignFormStatus","Campaign could not be submitted: "+error.message);return;}
+ if(!Number.isInteger(max)||max<1||max>100000){socialRewardMessage("socialRewardCampaignFormStatus","Choose between 1 and 100,000 follows.");return;}
+ const button=document.getElementById("submitSocialRewardCampaign");button.disabled=true;button.textContent="Publishing...";
+ const requestPayload=JSON.stringify({platform,accountUrl,handle,title,instructions,max,confirmation});
+ const requestStorageKey="myNeighbourSocialRewardCampaignRequest";
+ let savedRequest=null;
+ try{savedRequest=JSON.parse(localStorage.getItem(requestStorageKey)||"null");}catch(_){}
+ if(!savedRequest||savedRequest.payload!==requestPayload||!savedRequest.requestId){
+  savedRequest={payload:requestPayload,requestId:crypto.randomUUID()};
+  try{localStorage.setItem(requestStorageKey,JSON.stringify(savedRequest));}catch(_){}
+ }
+ let result;
+ try{result=await supabaseClient.rpc("create_social_reward_wallet_campaign",{p_platform:platform,p_account_url:accountUrl,p_account_handle:handle,p_campaign_title:title,p_instructions:instructions,p_max_completions:max,p_advertiser_authorised:confirmation,p_request_id:savedRequest.requestId});}
+ catch(error){button.disabled=false;button.textContent="Publish campaign";socialRewardMessage("socialRewardCampaignFormStatus","The connection interrupted the request. Your request ID has been saved; retry with the same campaign details and the system will check whether it already published before charging again. "+String(error?.message||""));return;}
+ const {data,error}=result;
+ button.disabled=false;button.textContent="Publish campaign";
+ if(error){socialRewardMessage("socialRewardCampaignFormStatus","Campaign was not published or confirmed: "+error.message+" If you retry with the same details, the system will check the original request before charging again.");return;}
+ try{localStorage.removeItem(requestStorageKey);}catch(_){}
  document.getElementById("socialRewardCampaignForm").reset();
- socialRewardMessage("socialRewardCampaignFormStatus","Campaign submitted. It is awaiting admin review and funding confirmation.");
- socialRewardSetTab("my-campaigns");await loadMySocialRewardCampaigns();
+ socialRewardMessage("socialRewardCampaignFormStatus","Campaign published. "+socialRewardMoney(budget)+" was deducted from your wallet. Remaining balance: "+socialRewardMoney(data?.wallet_balance_ngn)+".");
+ socialRewardSetTab("my-campaigns");
+ await Promise.all([loadSocialRewardAdvertiserWallet(),loadMySocialRewardCampaigns(),loadSocialRewardCampaigns(),loadHomeFeed({silent:true})]);
 }
 async function socialRewardSubmitTask(event){
  event.preventDefault();
@@ -5231,6 +5424,7 @@ async function saveSocialRewardMemberBankAccount(event){
 }
 async function loadSocialRewardsAdmin(){
  if(!socialRewardsState.admin)return;
+ await loadSocialRewardWalletAdmin();
  const [campaigns,funding,submissions,managedCampaigns,refunds]=await Promise.all([
   supabaseClient.from("social_reward_campaigns").select("*").eq("status","pending_review").order("created_at",{ascending:true}).limit(100),
   supabaseClient.from("social_reward_funding_records").select("*,social_reward_campaigns(campaign_title,campaign_budget_ngn,status)").eq("status","submitted").order("created_at",{ascending:true}).limit(100),
@@ -5254,35 +5448,55 @@ async function loadSocialRewardsAdmin(){
   }
   return {data:rows,error:null};
  };
- const [allCampaigns,allFunding,ledgerRows,allSubmissions,allRefunds]=await Promise.all([
+ const [allCampaigns,allFunding,ledgerRows,allSubmissions,allRefunds,walletLedgerRows,walletDeposits,platformEarnings]=await Promise.all([
   readAllSocialRewardRows("social_reward_campaigns","id,campaign_title,platform,campaign_budget_ngn,reward_per_member_ngn,max_completions,approved_completions,platform_fee_ngn,status,funding_status,created_at",null,null),
-  readAllSocialRewardRows("social_reward_funding_records","id,campaign_id,amount_ngn,status,payment_reference,created_at",null,null),
+  readAllSocialRewardRows("social_reward_funding_records","id,campaign_id,amount_ngn,status,payment_reference,reviewed_at,created_at",null,null),
   readAllSocialRewardRows("social_reward_ledger","id,campaign_id,amount_ngn,entry_status,payout_reference,paid_at,created_at",null,null),
-  readAllSocialRewardRows("social_reward_submissions","id,campaign_id,reward_ngn,status,created_at",null,null),
-  readAllSocialRewardRows("social_reward_refund_records","id,campaign_id,refund_amount_ngn,status,refund_reference,paid_at,created_at",null,null)
+  readAllSocialRewardRows("social_reward_submissions","id,campaign_id,reward_ngn,status,reviewed_at,created_at",null,null),
+  readAllSocialRewardRows("social_reward_refund_records","id,campaign_id,refund_amount_ngn,status,refund_reference,paid_at,created_at",null,null),
+  readAllSocialRewardRows("social_reward_wallet_ledger","id,advertiser_id,transaction_type,amount_ngn,balance_after_ngn,deposit_id,campaign_id,created_at",null,null),
+  readAllSocialRewardRows("social_reward_wallet_deposits","id,advertiser_id,amount_ngn,status,payment_reference,reviewed_at,created_at",null,null),
+  readAllSocialRewardRows("social_reward_platform_earnings","id,campaign_id,submission_id,amount_ngn,created_at",null,null)
  ]);
+ [allCampaigns,allFunding,ledgerRows,allSubmissions,allRefunds,walletLedgerRows,walletDeposits,platformEarnings].forEach(result=>{if(!Array.isArray(result.data))result.data=[];});
  const reportFrom=document.getElementById("socialRewardReportFrom")?.value||"";
  const reportTo=document.getElementById("socialRewardReportTo")?.value||"";
  const reportStart=reportFrom?new Date(reportFrom+"T00:00:00").getTime():null;
  const reportEnd=reportTo?new Date(reportTo+"T23:59:59.999").getTime():null;
  const inReportRange=row=>{const time=new Date(row.created_at).getTime();return Number.isFinite(time)&&(!reportStart||time>=reportStart)&&(!reportEnd||time<=reportEnd);};
  if(reportStart&&reportEnd&&reportStart>reportEnd){financeHost.append(socialRewardNode("div","home-feed-empty","The report start date must be on or before the end date."));return;}
- if(!allCampaigns.error)allCampaigns.data=allCampaigns.data.filter(inReportRange);
- if(!allFunding.error)allFunding.data=allFunding.data.filter(inReportRange);
- if(!ledgerRows.error)ledgerRows.data=ledgerRows.data.filter(inReportRange);
- if(!allSubmissions.error)allSubmissions.data=allSubmissions.data.filter(inReportRange);
- if(!allRefunds.error)allRefunds.data=allRefunds.data.filter(row=>inReportRange({created_at:row.paid_at||row.created_at}));
+ const campaignsCreatedInRange=(allCampaigns.data||[]).filter(inReportRange);
+ if(!allFunding.error)allFunding.data=allFunding.data.filter(row=>inReportRange({created_at:(row.status==="submitted"?row.created_at:(row.reviewed_at||row.created_at))}));
+ if(!ledgerRows.error)ledgerRows.data=ledgerRows.data.filter(row=>inReportRange({created_at:(row.entry_status==="paid"?(row.paid_at||row.created_at):row.created_at)}));
+ if(!allSubmissions.error)allSubmissions.data=allSubmissions.data.filter(row=>inReportRange({created_at:(row.status==="pending_review"?row.created_at:(row.reviewed_at||row.created_at))}));
+ if(!allRefunds.error)allRefunds.data=allRefunds.data.filter(row=>inReportRange({created_at:(row.status==="paid"?(row.paid_at||row.created_at):row.created_at)}));
+ if(!walletLedgerRows.error)walletLedgerRows.data=walletLedgerRows.data.filter(inReportRange);
+ if(!walletDeposits.error)walletDeposits.data=walletDeposits.data.filter(row=>inReportRange({created_at:(row.status==="submitted"?row.created_at:(row.reviewed_at||row.created_at))}));
+ if(!platformEarnings.error)platformEarnings.data=platformEarnings.data.filter(inReportRange);
+ const relevantCampaignIds=new Set([
+  ...campaignsCreatedInRange.map(row=>row.id),
+  ...allFunding.data.map(row=>row.campaign_id),
+  ...ledgerRows.data.map(row=>row.campaign_id),
+  ...allSubmissions.data.map(row=>row.campaign_id),
+  ...allRefunds.data.map(row=>row.campaign_id),
+  ...walletLedgerRows.data.filter(row=>row.campaign_id).map(row=>row.campaign_id),
+  ...platformEarnings.data.map(row=>row.campaign_id)
+ ]);
+ const reportCampaigns=(allCampaigns.data||[]).filter(row=>relevantCampaignIds.has(row.id));
  const dateStatus=document.getElementById("socialRewardReportDateStatus");
- if(dateStatus)dateStatus.textContent=reportFrom||reportTo?"Date filter: "+(reportFrom||"earliest available")+" to "+(reportTo||"latest available")+". All figures below use records created within this range.":"Showing all dates.";
+ if(dateStatus)dateStatus.textContent=reportFrom||reportTo?"Date filter: "+(reportFrom||"earliest available")+" to "+(reportTo||"latest available")+". Deposits, approvals and payouts use confirmation, review and payment dates where available; campaign budgets use campaign creation dates.":"Showing all dates.";
  const exportButton=document.getElementById("exportSocialRewardReport");
  if(exportButton)exportButton.onclick=()=>{
   const rows=[
-   ["record_type","record_id","campaign_id","campaign_title","platform","amount_ngn","status","created_at"],
-   ...allCampaigns.data.map(row=>["campaign",row.id,row.id,row.campaign_title,row.platform,row.campaign_budget_ngn,row.status+" / "+row.funding_status,row.created_at]),
-   ...allFunding.data.map(row=>["advertiser_funding",row.id,row.campaign_id,"","",row.amount_ngn,row.status,row.created_at]),
-   ...ledgerRows.data.map(row=>["member_reward",row.id,row.campaign_id,"","",row.amount_ngn,row.entry_status,row.created_at]),
-   ...allSubmissions.data.map(row=>["member_task",row.id,row.campaign_id,"","",row.reward_ngn,row.status,row.created_at]),
-   ...allRefunds.data.map(row=>["campaign_refund",row.id,row.campaign_id,"","",row.refund_amount_ngn,row.status,row.created_at])
+   ["record_type","record_id","campaign_id","campaign_title","platform","amount_ngn","status","event_at"],
+   ...reportCampaigns.map(row=>["campaign",row.id,row.id,row.campaign_title,row.platform,row.campaign_budget_ngn,row.status+" / "+row.funding_status,row.created_at]),
+   ...allFunding.data.map(row=>["advertiser_funding",row.id,row.campaign_id,"","",row.amount_ngn,row.status,row.reviewed_at||row.created_at]),
+   ...walletDeposits.data.map(row=>["advertiser_wallet_deposit",row.id,"","","",row.amount_ngn,row.status,row.reviewed_at||row.created_at]),
+   ...walletLedgerRows.data.map(row=>["advertiser_wallet_"+row.transaction_type,row.id,row.campaign_id||"","","",row.amount_ngn,row.transaction_type,row.created_at]),
+   ...ledgerRows.data.map(row=>["member_reward",row.id,row.campaign_id,"","",row.amount_ngn,row.entry_status,row.entry_status==="paid"?(row.paid_at||row.created_at):row.created_at]),
+   ...platformEarnings.data.map(row=>["my_neighbour_earning",row.id,row.campaign_id,"","",row.amount_ngn,"earned",row.created_at]),
+   ...allSubmissions.data.map(row=>["member_task",row.id,row.campaign_id,"","",row.reward_ngn,row.status,row.reviewed_at||row.created_at]),
+   ...allRefunds.data.map(row=>["campaign_refund",row.id,row.campaign_id,"","",row.refund_amount_ngn,row.status,row.paid_at||row.created_at])
   ];
   const csv=rows.map(row=>row.map(value=>{let cell=String(value??"");if(/^[=+\-@\t\r]/.test(cell))cell="'"+cell;return '"'+cell.replace(/"/g,'""')+'"';}).join(",")).join("\r\n");
   const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8;"});
@@ -5290,21 +5504,26 @@ async function loadSocialRewardsAdmin(){
   link.href=url;link.download="my-neighbour-social-rewards-"+(reportFrom||"all")+"-to-"+(reportTo||"all")+".csv";
   document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
  };
- if(allCampaigns.error||allFunding.error||ledgerRows.error||allSubmissions.error||allRefunds.error){
+ if(allCampaigns.error||allFunding.error||ledgerRows.error||allSubmissions.error||allRefunds.error||walletLedgerRows.error||walletDeposits.error||platformEarnings.error){
   financeHost.append(socialRewardNode("div","home-feed-empty","Financial summary could not be fully loaded. Refresh and try again."));
  }else{
   const confirmedFunding=allFunding.data.filter(row=>["confirmed","partially_refunded","refunded"].includes(row.status));
   const unconfirmedFunding=allFunding.data.filter(row=>row.status==="submitted");
+  const confirmedWalletDeposits=walletDeposits.data.filter(row=>row.status==="confirmed");
+  const unconfirmedWalletDeposits=walletDeposits.data.filter(row=>row.status==="submitted");
+  const walletCampaignDebits=walletLedgerRows.data.filter(row=>row.transaction_type==="campaign_debit");
   const refundsPaid=allRefunds.data.filter(row=>row.status==="paid");
-  const received=confirmedFunding.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
+  const received=confirmedFunding.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0)+confirmedWalletDeposits.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
   const refunded=refundsPaid.reduce((sum,row)=>sum+Number(row.refund_amount_ngn||0),0);
   const netReceived=received-refunded;
-  const claimedTransfers=unconfirmedFunding.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
+  const claimedTransfers=unconfirmedFunding.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0)+unconfirmedWalletDeposits.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
+  const walletSpent=walletCampaignDebits.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
+  const earnedCommission=platformEarnings.data.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
   const paid=ledgerRows.data.filter(row=>row.entry_status==="paid").reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
   const payable=ledgerRows.data.filter(row=>row.entry_status==="available").reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
   const pendingTasks=allSubmissions.data.filter(row=>row.status==="pending_review");
   const pendingTaskValue=pendingTasks.reduce((sum,row)=>sum+Number(row.reward_ngn||0),0);
-  const fundedCampaigns=allCampaigns.data.filter(row=>["funded","partially_refunded","refunded"].includes(row.funding_status));
+  const fundedCampaigns=campaignsCreatedInRange.filter(row=>["funded","partially_refunded","refunded"].includes(row.funding_status));
   const allocatedCommission=fundedCampaigns.reduce((sum,row)=>sum+Number(row.platform_fee_ngn||0),0);
   const committedBudget=fundedCampaigns.reduce((sum,row)=>sum+Number(row.campaign_budget_ngn||0),0);
   const metrics=[
@@ -5312,11 +5531,14 @@ async function loadSocialRewardsAdmin(){
    ["Advertiser refunds actually paid",refunded],
    ["Net advertiser funds after recorded refunds",netReceived],
    ["Unconfirmed advertiser transfers (claimed)",claimedTransfers],
+   ["Confirmed advertiser wallet deposits",confirmedWalletDeposits.reduce((sum,row)=>sum+Number(row.amount_ngn||0),0)],
+   ["Advertiser wallet funds spent on published campaigns",walletSpent],
    ["Member rewards paid",paid],
    ["Member payouts still outstanding",payable],
    ["Member task claims awaiting approval (not payable yet)",pendingTaskValue],
-   ["Commission allocated on funded campaigns",allocatedCommission],
-   ["Budgets of funded campaigns",committedBudget]
+   ["MY Neighbour commission allocated for campaign targets",allocatedCommission],
+   ["MY Neighbour commission earned on approved follows (wallet-funded campaigns)",earnedCommission],
+   ["Budgets of campaigns created in this period",committedBudget]
   ];
   metrics.forEach(([label,value])=>{
    const card=socialRewardNode("article","social-reward-card");
@@ -5326,10 +5548,13 @@ async function loadSocialRewardsAdmin(){
   const printButton=document.getElementById("printSocialRewardReport");
   if(printButton)printButton.onclick=()=>{
    const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-   const campaignRows=allCampaigns.data.map(campaign=>{
+   const campaignRows=reportCampaigns.map(campaign=>{
     const confirmed=confirmedByCampaign.get(campaign.id)||0;
+    const walletDebited=walletDebitedByCampaign.get(campaign.id)||0;
+    const commission=Number(campaign.platform_fee_ngn||0);
+    const earned=earnedCommissionByCampaign.get(campaign.id)||0;
     const refunded=refundedByCampaign.get(campaign.id)||0;
-    const netConfirmed=confirmed-refunded;
+    const netConfirmed=confirmed+walletDebited-refunded;
     const claimed=claimedByCampaign.get(campaign.id)||0;
     const campaignPaid=paidByCampaign.get(campaign.id)||0;
     const campaignPayable=payableByCampaign.get(campaign.id)||0;
@@ -5337,18 +5562,20 @@ async function loadSocialRewardsAdmin(){
     const rewardPool=Number(campaign.reward_per_member_ngn||0)*Number(campaign.max_completions||0);
     const remainingReserve=Number(campaign.reward_per_member_ngn||0)*Math.max(0,Number(campaign.max_completions||0)-Number(campaign.approved_completions||0));
     const remainingSlots=Math.max(0,Number(campaign.max_completions||0)-Number(campaign.approved_completions||0));
-    return "<tr><td>"+escapeHtml(campaign.campaign_title)+"</td><td>"+escapeHtml(campaign.platform)+"</td><td>"+socialRewardMoney(campaign.campaign_budget_ngn)+"</td><td>"+socialRewardMoney(rewardPool)+"</td><td>"+socialRewardMoney(remainingReserve)+"</td><td>"+remainingSlots+"</td><td>"+socialRewardMoney(confirmed)+"</td><td>"+socialRewardMoney(refunded)+"</td><td>"+socialRewardMoney(netConfirmed)+"</td><td>"+socialRewardMoney(claimed)+"</td><td>"+socialRewardMoney(campaignPaid)+"</td><td>"+socialRewardMoney(campaignPayable)+"</td><td>"+socialRewardMoney(campaignPending)+"</td></tr>";
+    return "<tr><td>"+escapeHtml(campaign.campaign_title)+"</td><td>"+escapeHtml(campaign.platform)+"</td><td>"+socialRewardMoney(campaign.campaign_budget_ngn)+"</td><td>"+socialRewardMoney(rewardPool)+"</td><td>"+socialRewardMoney(remainingReserve)+"</td><td>"+remainingSlots+"</td><td>"+socialRewardMoney(confirmed)+"</td><td>"+socialRewardMoney(walletDebited)+"</td><td>"+socialRewardMoney(refunded)+"</td><td>"+socialRewardMoney(netConfirmed)+"</td><td>"+socialRewardMoney(claimed)+"</td><td>"+socialRewardMoney(campaignPaid)+"</td><td>"+socialRewardMoney(campaignPayable)+"</td><td>"+socialRewardMoney(campaignPending)+"</td><td>"+socialRewardMoney(commission)+"</td><td>"+socialRewardMoney(earned)+"</td></tr>";
    }).join("");
    const metricRows=metrics.map(([label,value])=>"<tr><th>"+escapeHtml(label)+"</th><td>"+socialRewardMoney(value)+"</td></tr>").join("");
    const printWindow=window.open("","_blank");
    if(!printWindow){alert("Please allow pop-ups to print the financial statement.");return;}
-   printWindow.document.write("<!doctype html><html><head><title>MY Neighbour Social Rewards Financial Statement</title><meta charset='utf-8'><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1,h2{margin-bottom:8px}p{color:#555}.meta{margin-bottom:22px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#f1f1f1}.note{font-size:12px;color:#555}@media print{body{margin:12mm}button{display:none}}</style></head><body><h1>MY Neighbour</h1><h2>Social Rewards Financial Statement</h2><p class='meta'>Reporting period: "+escapeHtml(reportFrom||"All available dates")+" to "+escapeHtml(reportTo||"Latest available")+"<br>Generated: "+escapeHtml(new Date().toLocaleString())+"</p><h2>Financial summary</h2><table><tbody>"+metricRows+"</tbody></table><h2>Campaign reconciliation</h2><table><thead><tr><th>Campaign</th><th>Platform</th><th>Budget</th><th>Planned reward pool</th><th>Remaining reward reserve</th><th>Slots remaining</th><th>Gross confirmed funding</th><th>Refunds paid</th><th>Net confirmed funding</th><th>Unconfirmed claims</th><th>Rewards paid</th><th>Rewards outstanding</th><th>Tasks pending review</th></tr></thead><tbody>"+campaignRows+"</tbody></table><p class='note'>This statement is generated from MY Neighbour database records. It is not a bank statement, does not independently verify bank transfers or cash balances, and pending task claims are not approved payout liabilities. Manual payout records indicate entries marked paid in the application; they do not independently prove bank settlement.</p><button onclick='window.print()'>Print</button></body></html>");
+   printWindow.document.write("<!doctype html><html><head><title>MY Neighbour Social Rewards Financial Statement</title><meta charset='utf-8'><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1,h2{margin-bottom:8px}p{color:#555}.meta{margin-bottom:22px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#f1f1f1}.note{font-size:12px;color:#555}@media print{body{margin:12mm}button{display:none}}</style></head><body><h1>MY Neighbour</h1><h2>Social Rewards Financial Statement</h2><p class='meta'>Reporting period: "+escapeHtml(reportFrom||"All available dates")+" to "+escapeHtml(reportTo||"Latest available")+"<br>Generated: "+escapeHtml(new Date().toLocaleString())+"</p><h2>Financial summary</h2><table><tbody>"+metricRows+"</tbody></table><h2>Campaign reconciliation</h2><table><thead><tr><th>Campaign</th><th>Platform</th><th>Budget</th><th>Planned reward pool</th><th>Remaining reward reserve</th><th>Slots remaining</th><th>Gross confirmed legacy funding</th><th>Wallet campaign debit</th><th>Refunds paid</th><th>Net recorded campaign funding</th><th>Unconfirmed claims</th><th>Rewards paid</th><th>Rewards outstanding</th><th>Tasks pending review</th><th>Commission allocated</th><th>Commission earned (wallet campaigns)</th></tr></thead><tbody>"+campaignRows+"</tbody></table><p class='note'>This statement is generated from MY Neighbour database records. It is not a bank statement, does not independently verify bank transfers or cash balances, and pending task claims are not approved payout liabilities. Manual payout records indicate entries marked paid in the application; they do not independently prove bank settlement.</p><button onclick='window.print()'>Print</button></body></html>");
    printWindow.document.close();printWindow.focus();
    setTimeout(()=>printWindow.print(),300);
   };
-  financeHost.append(socialRewardNode("p","social-reward-payout-note","Based on "+confirmedFunding.length+" confirmed and "+unconfirmedFunding.length+" unconfirmed funding references, "+fundedCampaigns.length+" funded campaigns, "+ledgerRows.data.length+" reward entries and "+pendingTasks.length+" tasks awaiting review. Claimed transfers are not counted as money received. Unapproved task claims are not counted as member payout liabilities."));
+  financeHost.append(socialRewardNode("p","social-reward-payout-note","Based on "+confirmedFunding.length+" confirmed legacy campaign payments, "+confirmedWalletDeposits.length+" confirmed wallet deposits, "+unconfirmedFunding.length+" unconfirmed legacy references and "+unconfirmedWalletDeposits.length+" unconfirmed wallet deposits; "+walletCampaignDebits.length+" wallet campaign debits; "+platformEarnings.data.length+" earned commission entries; "+ledgerRows.data.length+" member reward entries; and "+pendingTasks.length+" tasks awaiting review. Claimed transfers are not counted as money received. Unapproved task claims are not approved payout liabilities."));
   const sumByCampaign=(rows,amountField)=>rows.reduce((map,row)=>{const key=row.campaign_id;map.set(key,(map.get(key)||0)+Number(row[amountField]||0));return map;},new Map());
   const confirmedByCampaign=sumByCampaign(confirmedFunding,"amount_ngn");
+  const walletDebitedByCampaign=sumByCampaign(walletCampaignDebits,"amount_ngn");
+  const earnedCommissionByCampaign=sumByCampaign(platformEarnings.data,"amount_ngn");
   const refundedByCampaign=sumByCampaign(refundsPaid,"refund_amount_ngn");
   const claimedByCampaign=sumByCampaign(unconfirmedFunding,"amount_ngn");
   const paidByCampaign=sumByCampaign(ledgerRows.data.filter(row=>row.entry_status==="paid"),"amount_ngn");
@@ -5359,26 +5586,30 @@ async function loadSocialRewardsAdmin(){
    const date=new Date(dateValue);
    if(!Number.isFinite(date.getTime()))return null;
    const monthKey=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");
-   if(!periodBuckets.has(monthKey))periodBuckets.set(monthKey,{key:monthKey,year:String(date.getFullYear()),funds:0,refunds:0,unconfirmed:0,paid:0,outstanding:0,pending:0,budgets:0,commission:0,campaigns:0});
+   if(!periodBuckets.has(monthKey))periodBuckets.set(monthKey,{key:monthKey,year:String(date.getFullYear()),funds:0,refunds:0,unconfirmed:0,paid:0,outstanding:0,pending:0,budgets:0,commission:0,walletSpent:0,earnedCommission:0,campaigns:0});
    return periodBuckets.get(monthKey);
   };
-  confirmedFunding.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.funds+=Number(row.amount_ngn||0);});
+  confirmedFunding.forEach(row=>{const bucket=periodFor(row.reviewed_at||row.created_at);if(bucket)bucket.funds+=Number(row.amount_ngn||0);});
+  confirmedWalletDeposits.forEach(row=>{const bucket=periodFor(row.reviewed_at||row.created_at);if(bucket)bucket.funds+=Number(row.amount_ngn||0);});
   unconfirmedFunding.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.unconfirmed+=Number(row.amount_ngn||0);});
+  unconfirmedWalletDeposits.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.unconfirmed+=Number(row.amount_ngn||0);});
   refundsPaid.forEach(row=>{const bucket=periodFor(row.paid_at||row.created_at);if(bucket)bucket.refunds+=Number(row.refund_amount_ngn||0);});
-  ledgerRows.data.filter(row=>row.entry_status==="paid").forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.paid+=Number(row.amount_ngn||0);});
+  ledgerRows.data.filter(row=>row.entry_status==="paid").forEach(row=>{const bucket=periodFor(row.paid_at||row.created_at);if(bucket)bucket.paid+=Number(row.amount_ngn||0);});
   ledgerRows.data.filter(row=>row.entry_status==="available").forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.outstanding+=Number(row.amount_ngn||0);});
   pendingTasks.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.pending+=Number(row.reward_ngn||0);});
-  allCampaigns.data.filter(row=>row.funding_status==="funded").forEach(row=>{const bucket=periodFor(row.created_at);if(bucket){bucket.budgets+=Number(row.campaign_budget_ngn||0);bucket.commission+=Number(row.platform_fee_ngn||0);bucket.campaigns+=1;}});
+  walletCampaignDebits.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.walletSpent+=Number(row.amount_ngn||0);});
+  platformEarnings.data.forEach(row=>{const bucket=periodFor(row.created_at);if(bucket)bucket.earnedCommission+=Number(row.amount_ngn||0);});
+  campaignsCreatedInRange.filter(row=>["funded","partially_refunded","refunded"].includes(row.funding_status)).forEach(row=>{const bucket=periodFor(row.created_at);if(bucket){bucket.budgets+=Number(row.campaign_budget_ngn||0);bucket.commission+=Number(row.platform_fee_ngn||0);bucket.campaigns+=1;}});
   const monthRows=[...periodBuckets.values()].sort((a,b)=>a.key.localeCompare(b.key));
   const yearBuckets=new Map();
-  monthRows.forEach(month=>{if(!yearBuckets.has(month.year))yearBuckets.set(month.year,{year:month.year,funds:0,refunds:0,unconfirmed:0,paid:0,outstanding:0,pending:0,budgets:0,commission:0,campaigns:0});const year=yearBuckets.get(month.year);["funds","refunds","unconfirmed","paid","outstanding","pending","budgets","commission","campaigns"].forEach(key=>year[key]+=month[key]);});
+  monthRows.forEach(month=>{if(!yearBuckets.has(month.year))yearBuckets.set(month.year,{year:month.year,funds:0,refunds:0,unconfirmed:0,paid:0,outstanding:0,pending:0,budgets:0,commission:0,walletSpent:0,earnedCommission:0,campaigns:0});const year=yearBuckets.get(month.year);["funds","refunds","unconfirmed","paid","outstanding","pending","budgets","commission","walletSpent","earnedCommission","campaigns"].forEach(key=>year[key]+=month[key]);});
   const performanceHost=document.getElementById("socialRewardPeriodPerformance");
   if(performanceHost){
    performanceHost.replaceChildren();
    const addPeriodCard=(label,row)=>{
     const card=socialRewardNode("article","social-reward-card");
     card.append(socialRewardNode("strong","",label));
-    [["Confirmed funds (gross)",row.funds],["Advertiser refunds paid",row.refunds],["Unconfirmed claims",row.unconfirmed],["Member rewards paid",row.paid],["Outstanding payouts",row.outstanding],["Tasks awaiting review",row.pending],["Funded campaign budgets",row.budgets],["Allocated MY Neighbour earnings*",row.commission],["Funded campaigns",row.campaigns]].forEach(([name,value])=>card.append(socialRewardNode("p","",name+": "+(name==="Funded campaigns"?String(value):socialRewardMoney(value)))));
+    [["Confirmed funds (gross)",row.funds],["Advertiser refunds paid",row.refunds],["Unconfirmed claims",row.unconfirmed],["Member rewards paid",row.paid],["Outstanding payouts",row.outstanding],["Tasks awaiting review",row.pending],["Wallet campaign debits",row.walletSpent],["Funded campaign budgets",row.budgets],["Commission allocated*",row.commission],["Commission earned on wallet-funded campaigns",row.earnedCommission],["Funded campaigns",row.campaigns]].forEach(([name,value])=>card.append(socialRewardNode("p","",name+": "+(name==="Funded campaigns"?String(value):socialRewardMoney(value)))));
     performanceHost.append(card);
    };
    if(!monthRows.length)performanceHost.append(socialRewardNode("div","home-feed-empty","No dated Social Rewards records were found for this reporting period."));
@@ -5387,16 +5618,16 @@ async function loadSocialRewardsAdmin(){
     monthRows.forEach(row=>addPeriodCard(row.key,row));
     performanceHost.append(socialRewardNode("strong","","Yearly totals"));
     [...yearBuckets.values()].sort((a,b)=>a.year.localeCompare(b.year)).forEach(row=>addPeriodCard(row.year,row));
-    performanceHost.append(socialRewardNode("p","social-reward-payout-note","*Allocated commission and funded campaign budgets are grouped by campaign creation date, not the date funds cleared. All values are recorded application figures, not verified bank balances."));
+    performanceHost.append(socialRewardNode("p","social-reward-payout-note","*Allocated commission and campaign budgets are grouped by campaign creation date. Actual commission is grouped by the approved-follow earning entry date. Wallet deposits and member payouts use their recorded confirmation and payment dates. All figures are application records, not independently verified bank balances."));
    }
   }
   const attentionItems=[];
-  allCampaigns.data.forEach(campaign=>{
-   const confirmed=confirmedByCampaign.get(campaign.id)||0,claimed=claimedByCampaign.get(campaign.id)||0,unpaid=payableByCampaign.get(campaign.id)||0,pendingValue=pendingByCampaign.get(campaign.id)||0,budget=Number(campaign.campaign_budget_ngn||0);
+  reportCampaigns.forEach(campaign=>{
+   const confirmed=confirmedByCampaign.get(campaign.id)||0,walletDebited=walletDebitedByCampaign.get(campaign.id)||0,recordedFunding=confirmed+walletDebited,claimed=claimedByCampaign.get(campaign.id)||0,unpaid=payableByCampaign.get(campaign.id)||0,pendingValue=pendingByCampaign.get(campaign.id)||0,budget=Number(campaign.campaign_budget_ngn||0);
    const issues=[];
    if(claimed>0)issues.push("Unconfirmed advertiser transfer: "+socialRewardMoney(claimed));
-   if(campaign.funding_status!=="funded"&&campaign.status!=="rejected")issues.push("Awaiting funding confirmation; recorded "+socialRewardMoney(confirmed)+" of "+socialRewardMoney(budget));
-   else if(campaign.funding_status==="funded"&&confirmed<budget)issues.push("Recorded confirmed funding is below budget by "+socialRewardMoney(budget-confirmed));
+   if(campaign.funding_status!=="funded"&&campaign.status!=="rejected")issues.push("Awaiting funding confirmation; recorded "+socialRewardMoney(recordedFunding)+" of "+socialRewardMoney(budget));
+   else if(campaign.funding_status==="funded"&&recordedFunding<budget)issues.push("Recorded confirmed funding is below budget by "+socialRewardMoney(budget-recordedFunding));
    if(unpaid>0)issues.push("Member rewards awaiting payout: "+socialRewardMoney(unpaid));
    if(pendingValue>0)issues.push("Member tasks awaiting review: "+socialRewardMoney(pendingValue));
    if(issues.length)attentionItems.push({campaign,issues});
@@ -5417,9 +5648,9 @@ async function loadSocialRewardsAdmin(){
    card.append(socialRewardNode("p","social-reward-muted","Owner-approved refund. Complete the manual bank transfer and record its reference."));
    attentionHost.append(card);
   });
-  if(!allCampaigns.data.length)reconcileHost.append(socialRewardNode("div","home-feed-empty","No campaigns are recorded yet."));
-  else allCampaigns.data.forEach(campaign=>{
-   const budget=Number(campaign.campaign_budget_ngn||0),confirmed=confirmedByCampaign.get(campaign.id)||0,refunded=refundedByCampaign.get(campaign.id)||0,netConfirmed=confirmed-refunded,claimed=claimedByCampaign.get(campaign.id)||0,paidForCampaign=paidByCampaign.get(campaign.id)||0,unpaid=payableByCampaign.get(campaign.id)||0,pendingValue=pendingByCampaign.get(campaign.id)||0,commission=Number(campaign.platform_fee_ngn||0);
+  if(!reportCampaigns.length)reconcileHost.append(socialRewardNode("div","home-feed-empty","No campaigns or campaign transactions were recorded in this reporting period."));
+  else reportCampaigns.forEach(campaign=>{
+   const budget=Number(campaign.campaign_budget_ngn||0),confirmed=confirmedByCampaign.get(campaign.id)||0,walletDebited=walletDebitedByCampaign.get(campaign.id)||0,refunded=refundedByCampaign.get(campaign.id)||0,netConfirmed=confirmed+walletDebited-refunded,claimed=claimedByCampaign.get(campaign.id)||0,paidForCampaign=paidByCampaign.get(campaign.id)||0,unpaid=payableByCampaign.get(campaign.id)||0,pendingValue=pendingByCampaign.get(campaign.id)||0,commission=Number(campaign.platform_fee_ngn||0),earned=earnedCommissionByCampaign.get(campaign.id)||0;
    const reward=Number(campaign.reward_per_member_ngn||0),maxSlots=Number(campaign.max_completions||0),approvedSlots=Number(campaign.approved_completions||0);
    const plannedRewardPool=reward*maxSlots,remainingSlots=Math.max(0,maxSlots-approvedSlots),remainingRewardReserve=reward*remainingSlots,allocatedRewardSlots=reward*approvedSlots,budgetHeadroom=budget-plannedRewardPool-commission;
    const card=socialRewardNode("article","social-reward-card");
@@ -5432,14 +5663,16 @@ async function loadSocialRewardsAdmin(){
     ["Reward reserve for remaining participant slots",remainingRewardReserve],
     ["Participant slots remaining",remainingSlots],
     ["Budget headroom after member rewards and MY Neighbour earnings",budgetHeadroom],
-    ["Gross confirmed payments recorded",confirmed],
+    ["Gross confirmed legacy campaign payments",confirmed],
+    ["Advertiser wallet amount debited for this campaign",walletDebited],
     ["Advertiser refunds paid",refunded],
     ["Net confirmed funding after refunds",netConfirmed],
     ["Unconfirmed transfer claims",claimed],
     ["Member rewards already paid",paidForCampaign],
     ["Member rewards still payable",unpaid],
     ["Tasks awaiting approval (not payable yet)",pendingValue],
-    ["Allocated MY Neighbour earnings",commission]
+    ["MY Neighbour commission allocated for full target",commission],
+    ["MY Neighbour commission earned on approved follows (wallet-funded campaign)",earned]
    ];
    lines.forEach(([label,value])=>{const line=socialRewardNode("p","");line.append(socialRewardNode("span","social-reward-muted",label+": "),socialRewardNode("strong","",socialRewardMoney(value)));card.append(line);});
    const variance=netConfirmed-budget;
@@ -5456,12 +5689,22 @@ async function loadSocialRewardsAdmin(){
     details.append(group);
    };
    const campaignFunding=allFunding.data.filter(row=>row.campaign_id===campaign.id);
+   const campaignWalletTransactions=walletLedgerRows.data.filter(row=>row.campaign_id===campaign.id);
+   const campaignPlatformEarnings=platformEarnings.data.filter(row=>row.campaign_id===campaign.id);
    const campaignLedger=ledgerRows.data.filter(row=>row.campaign_id===campaign.id);
    const campaignTasks=allSubmissions.data.filter(row=>row.campaign_id===campaign.id);
    addRecordGroup("Advertiser funding records",campaignFunding,row=>{
-    const item=socialRewardNode("p","social-reward-muted",socialRewardMoney(row.amount_ngn)+" · "+row.status+" · "+new Date(row.created_at).toLocaleString());
+    const item=socialRewardNode("p","social-reward-muted",socialRewardMoney(row.amount_ngn)+" · "+row.status+" · "+new Date(row.reviewed_at||row.created_at).toLocaleString());
     if(row.payment_reference)item.append(document.createTextNode(" · Reference: "+row.payment_reference));
     item.append(document.createTextNode(" · Record: "+row.id));return item;
+   });
+   addRecordGroup("Advertiser wallet campaign transactions",campaignWalletTransactions,row=>{
+    const item=socialRewardNode("p","social-reward-muted",socialRewardMoney(row.amount_ngn)+" · "+row.transaction_type+" · "+new Date(row.created_at).toLocaleString());
+    item.append(document.createTextNode(" · Balance after: "+socialRewardMoney(row.balance_after_ngn)+" · Record: "+row.id));return item;
+   });
+   addRecordGroup("MY Neighbour earned commission records",campaignPlatformEarnings,row=>{
+    const item=socialRewardNode("p","social-reward-muted",socialRewardMoney(row.amount_ngn)+" · Approved follow · "+new Date(row.created_at).toLocaleString());
+    item.append(document.createTextNode(" · Submission: "+row.submission_id+" · Record: "+row.id));return item;
    });
    addRecordGroup("Member reward records",campaignLedger,row=>{
     const item=socialRewardNode("p","social-reward-muted",socialRewardMoney(row.amount_ngn)+" · "+row.entry_status+" · "+new Date(row.created_at).toLocaleString());
@@ -5470,7 +5713,7 @@ async function loadSocialRewardsAdmin(){
     item.append(document.createTextNode(" · Record: "+row.id));return item;
    });
    addRecordGroup("Member task records",campaignTasks,row=>{
-    const item=socialRewardNode("p","social-reward-muted",socialRewardMoney(row.reward_ngn)+" · "+row.status+" · "+new Date(row.created_at).toLocaleString());
+    const item=socialRewardNode("p","social-reward-muted",socialRewardMoney(row.reward_ngn)+" · "+row.status+" · "+new Date(row.reviewed_at||row.created_at).toLocaleString());
     item.append(document.createTextNode(" · Record: "+row.id));return item;
    });
    card.append(details);
@@ -5498,7 +5741,7 @@ async function loadSocialRewardsAdmin(){
    });
    const actions=socialRewardNode("div","social-reward-actions");actions.append(b);card.append(actions);
   }else card.append(socialRewardNode("p","social-reward-small",c.status==="cancelled"?"This campaign is cancelled and cannot be reopened.":"This campaign has completed its approved participant limit and cannot be reopened."));
-  if(socialRewardsState.role==="owner"&&(c.status==="approved"||c.status==="paused"||c.status==="completed")){
+  if(socialRewardsState.role==="owner"&&c.status==="approved"&&c.funding_status!=="funded"){
    const cancelButton=socialRewardNode("button","social-reward-button secondary","Cancel campaign and authorise refund");
    cancelButton.type="button";
    cancelButton.addEventListener("click",async()=>{
@@ -5610,7 +5853,7 @@ async function loadSocialRewardsAdmin(){
   card.append(actions);sHost.append(card);
  });
  const auditCards=[];
- const labels={social_reward_campaigns:"Campaign",social_reward_funding_records:"Advertiser funding",social_reward_submissions:"Member task",social_reward_ledger:"Member reward"};
+ const labels={social_reward_campaigns:"Campaign",social_reward_funding_records:"Advertiser funding",social_reward_wallet_deposits:"Advertiser wallet deposit",social_reward_wallet_ledger:"Advertiser wallet transaction",social_reward_submissions:"Member task",social_reward_ledger:"Member reward"};
  const searchInput=document.getElementById("socialRewardAuditSearch"),typeInput=document.getElementById("socialRewardAuditType"),actionInput=document.getElementById("socialRewardAuditAction"),fromInput=document.getElementById("socialRewardAuditFrom"),toInput=document.getElementById("socialRewardAuditTo"),statusNode=document.getElementById("socialRewardAuditFilterStatus"),loadMoreButton=document.getElementById("loadMoreSocialRewardAudit");
  let auditOffset=0,auditHasMore=true,auditLoading=false;
  const applyAuditFilters=()=>{
@@ -5637,8 +5880,8 @@ async function loadSocialRewardsAdmin(){
    card.dataset.auditType=event.table_name;card.dataset.auditAction=event.action;card.dataset.auditDate=String(event.event_at||"").slice(0,10);
    card.dataset.auditEventAt=String(event.event_at||"");
    card.dataset.auditRecordId=String(event.record_id||"");
-   card.dataset.auditActor=actorLabel;
    const actorLabel=actor?(actor.full_name||actor.username||"Staff")+(actor.username?" (@"+actor.username+")":""):(event.actor_id?"Staff account unavailable":"System");
+   card.dataset.auditActor=actorLabel;
    card.append(socialRewardNode("strong","",(labels[event.table_name]||event.table_name)+" · "+String(event.action||"").toLowerCase()));
    card.append(socialRewardNode("p","",new Date(event.event_at).toLocaleString()+" · By "+actorLabel));
    const summary=[];
@@ -5653,6 +5896,10 @@ async function loadSocialRewardsAdmin(){
    if(details.refund_amount_ngn!==undefined)summary.push("Refund: "+socialRewardMoney(details.refund_amount_ngn));
    if(details.refund_reference)summary.push("Refund reference: "+details.refund_reference);
    if(details.payout_reference)summary.push("Payout ref: "+details.payout_reference);
+   if(details.transaction_type)summary.push("Transaction: "+(details.transaction_type==="deposit_credit"?"Deposit credit":details.transaction_type==="campaign_debit"?"Campaign debit":details.transaction_type));
+   if(details.balance_after_ngn!==undefined)summary.push("Wallet balance after: "+socialRewardMoney(details.balance_after_ngn));
+   if(details.deposit_id)summary.push("Deposit ID: "+details.deposit_id);
+   if(details.campaign_id)summary.push("Campaign ID: "+details.campaign_id);
    if(details.member_social_handle)summary.push("Member: "+details.member_social_handle);
    card.dataset.auditSearch=[event.table_name,event.action,event.record_id,actorLabel,...summary].join(" ").toLowerCase();
    card.append(socialRewardNode("p","",summary.join(" · ")||"Record updated"));
@@ -5788,7 +6035,7 @@ async function saveSocialRewardBankAccount(event){
 }
 
 async function loadSocialRewards(){
- await Promise.all([loadSocialRewardCampaigns(),loadMySocialRewardCampaigns(),loadMySocialRewardTasks()]);
+ await Promise.all([loadSocialRewardCampaigns(),loadMySocialRewardCampaigns(),loadMySocialRewardTasks(),loadSocialRewardAdvertiserWallet()]);
  if(socialRewardsState.admin)await loadSocialRewardsAdmin();
 }
 function initSocialRewards(userId,profile){
@@ -5798,11 +6045,13 @@ function initSocialRewards(userId,profile){
  document.getElementById("refreshMySocialRewardCampaigns").addEventListener("click",loadMySocialRewardCampaigns);
  document.getElementById("refreshMySocialRewardTasks").addEventListener("click",loadMySocialRewardTasks);
  document.getElementById("socialRewardCampaignForm").addEventListener("submit",socialRewardSubmitCampaign);
+ document.getElementById("socialRewardWalletDepositForm").addEventListener("submit",socialRewardSubmitWalletDeposit);
  document.getElementById("socialRewardMaxCompletions").addEventListener("input",()=>{
   const max=Number(document.getElementById("socialRewardMaxCompletions").value);
   document.getElementById("socialRewardPerMember").value="6";
   document.getElementById("socialRewardBudget").value=Number.isInteger(max)&&max>0&&max<=100000?String(max*10):"";
   socialRewardMessage("socialRewardCampaignFormStatus","");
+  updateSocialRewardCampaignFundingGate();
  });
  document.getElementById("socialRewardTaskForm").addEventListener("submit",socialRewardSubmitTask);
  document.getElementById("socialRewardMemberBankForm").addEventListener("submit",saveSocialRewardMemberBankAccount);
@@ -5871,10 +6120,12 @@ function restoreMemberPageFromUrl(event, options = {}){
     // Android/browser Back: the app stack is the source of truth.
     page = memberPageStack.length ? memberPageStack.pop() : "home";
   } else {
-    const requestedPage = window.location.hash.replace(/^#/, "").toLowerCase();
+    const rawHash = window.location.hash.replace(/^#/, "");
+    const requestedPage = rawHash.toLowerCase();
+    const isSharedPostLink = requestedPage.startsWith("post-");
     let savedPage = "";
     try { savedPage = sessionStorage.getItem(MEMBER_PAGE_STORAGE_KEY) || ""; } catch (_) {}
-    page = MEMBER_PAGES.includes(requestedPage) ? requestedPage
+    page = isSharedPostLink ? "home" : MEMBER_PAGES.includes(requestedPage) ? requestedPage
       : MEMBER_PAGES.includes(savedPage) ? savedPage : "home";
     if (!options.preserveStack) memberPageStack.length = 0;
   }
@@ -5882,7 +6133,8 @@ function restoreMemberPageFromUrl(event, options = {}){
   previousMemberPage = memberPageStack.length ? memberPageStack[memberPageStack.length-1] : "home";
   currentMemberPage = page;
   showPage(page, {history:false,scroll:false});
-  if (window.location.hash !== "#" + page) window.history.replaceState({ memberPage: page }, "", "#" + page);
+  const preserveSharedPostHash = !event && window.location.hash.replace(/^#/, "").toLowerCase().startsWith("post-");
+  if (!preserveSharedPostHash && window.location.hash !== "#" + page) window.history.replaceState({ memberPage: page }, "", "#" + page);
   if(options.releaseRestoration){
     document.documentElement.classList.remove("member-page-restoring");
     document.getElementById("memberPageFirstPaintRestore")?.remove();
