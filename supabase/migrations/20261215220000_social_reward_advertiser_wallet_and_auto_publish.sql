@@ -227,6 +227,11 @@ begin
     raise exception 'Only active members can create campaigns.' using errcode='42501';
   end if;
 
+  -- Serialize retries that carry the same advertiser/request ID. This makes a concurrent retry
+  -- wait for the first transaction, then read and return its committed campaign instead of
+  -- surfacing a unique-index error to the advertiser.
+  perform pg_advisory_xact_lock(hashtextextended(v_actor::text || ':' || p_request_id::text, 0));
+
   -- Return the original result when a client retries the same request after a lost response.
   select * into v_existing
     from public.social_reward_campaigns
