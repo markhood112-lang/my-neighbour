@@ -2782,9 +2782,15 @@ async function refreshRestoredPrivateConversation(conversationId){
   privateChatState.messages=latest;
   latest.forEach(updatePrivateChatMessageBubble);
   latest.filter(message=>message.reply_to_message_id).forEach(updatePrivateChatMessageBubble);
+  const item=privateChatState.conversations.find(row=>row.conversation_id===conversationId);
+  if(item&&item.conversation_status==="accepted"){
+    await loadPrivateChatMessageSettings(conversationId);
+    await supabaseClient.rpc("mark_private_chat_messages_delivered",{p_conversation_id:conversationId});
+    await supabaseClient.rpc("mark_private_chat_messages_read",{p_conversation_id:conversationId});
+    await refreshPrivateChatMessageStatuses(item);
+  }
   await loadPrivateChatReactions(conversationId);
   savePrivateChatSnapshot();
-  const item=privateChatState.conversations.find(row=>row.conversation_id===conversationId);
   if(item&&item.conversation_status==="accepted")await subscribePrivateConversationMessages(conversationId);
 }
 async function openPrivateConversation(conversationId){
