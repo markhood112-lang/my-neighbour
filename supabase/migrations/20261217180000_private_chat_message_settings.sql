@@ -186,7 +186,7 @@ begin
     'is_pinned', coalesce(s.is_pinned, false),
     'is_archived', coalesce(s.is_archived, false),
     'read_receipts_enabled', coalesce(s.read_receipts_enabled, true),
-    'muted_seconds_remaining', greatest(0, coalesce(floor(extract(epoch from (s.muted_until - now())))::integer, 0))
+    'muted_seconds_remaining', greatest(0, coalesce(floor(extract(epoch from (s.muted_until - now())))::bigint, 0))
   )
   into v_result
   from public.private_conversations c
