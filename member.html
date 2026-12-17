@@ -1927,7 +1927,7 @@ const SUPABASE_KEY = "sb_publishable_HCdGDhutLB4HSVr-lZ_cQw_iqA3daAj";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 
-let privateChatState={userId:null,activeConversationId:null,conversations:[],messages:[],lastSeenTouchedAt:0,presenceTimer:null,messageChannel:null};
+let privateChatState={userId:null,activeConversationId:null,conversations:[],messages:[],reactions:[],lastSeenTouchedAt:0,presenceTimer:null,messageChannel:null,reactionChannel:null};
 function chatEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function chatDisplayName(person){return person.other_profile_locked?("@"+person.other_username):(person.other_full_name||("@"+person.other_username));}
 function chatStatusLabel(item){
@@ -2038,21 +2038,34 @@ async function subscribePrivateConversationMessages(conversationId){
       privateChatState.messages.push(message);
       const box=document.getElementById("privateChatMessages");
       if(!box)return;
-      const bubble=document.createElement("div");
-      bubble.className="chat-bubble";
-      const body=document.createElement("p");
-      body.className="";
-      body.textContent=message.body||"";
-      const meta=document.createElement("small");
-      meta.textContent=new Date(message.created_at).toLocaleString();
-      bubble.append(body,meta);
-      box.append(bubble);
+      appendPrivateChatMessageBubble(box,message);
       box.scrollTop=box.scrollHeight;
       savePrivateChatSnapshot();
     })
     .subscribe(status=>{
       if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
         console.warn("Private chat live updates are temporarily unavailable:",status);
+      }
+    });
+  if(privateChatState.reactionChannel){
+    await supabaseClient.removeChannel(privateChatState.reactionChannel);
+    privateChatState.reactionChannel=null;
+  }
+  privateChatState.reactionChannel=supabaseClient.channel("private-chat-reactions-"+conversationId)
+    .on("postgres_changes",{
+      event:"*",
+      schema:"public",
+      table:"private_chat_message_reactions"
+    },payload=>{
+      const changed=payload&&((payload.new&&payload.new.message_id)||(payload.old&&payload.old.message_id));
+      const visibleIds=new Set(privateChatState.messages.map(message=>message.id).filter(Boolean));
+      if(changed&&visibleIds.has(changed)&&privateChatState.activeConversationId===conversationId){
+        loadPrivateChatReactions(conversationId);
+      }
+    })
+    .subscribe(status=>{
+      if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
+        console.warn("Private chat reaction updates are temporarily unavailable:",status);
       }
     });
 }
@@ -2086,6 +2099,86 @@ function savePrivateChatSnapshot(){
   };
   try{sessionStorage.setItem(PRIVATE_CHAT_SNAPSHOT_KEY,JSON.stringify(snapshot));}catch(_){}
 }
+const PRIVATE_CHAT_REACTION_CHOICES=["👍","❤️","😂","😮","😢","🙏"];
+function privateChatReactionsForMessage(messageId){
+  return privateChatState.reactions.filter(item=>item.message_id===messageId);
+}
+function updatePrivateChatReactionSummary(bubble,messageId){
+  if(!bubble||!messageId)return;
+  let summary=bubble.querySelector(".private-chat-reaction-summary");
+  if(!summary){summary=document.createElement("div");summary.className="private-chat-reaction-summary";bubble.append(summary);}
+  summary.replaceChildren();
+  const grouped=new Map();
+  privateChatReactionsForMessage(messageId).forEach(item=>{
+    const current=grouped.get(item.reaction)||{count:0,mine:false};
+    current.count++;
+    if(item.user_id===privateChatState.userId)current.mine=true;
+    grouped.set(item.reaction,current);
+  });
+  grouped.forEach((value,reaction)=>{
+    const chip=document.createElement("button");
+    chip.type="button";
+    chip.className="private-chat-reaction-chip"+(value.mine?" mine":"");
+    chip.textContent=reaction+" "+value.count;
+    chip.setAttribute("aria-label",reaction+" reaction, "+value.count+" total");
+    chip.addEventListener("click",event=>{
+      event.stopPropagation();
+      togglePrivateChatMessageReaction(messageId,reaction);
+    });
+    summary.append(chip);
+  });
+  summary.hidden=grouped.size===0;
+}
+function addPrivateChatMessageActions(bubble,msg){
+  if(!msg||!msg.id)return;
+  bubble.dataset.messageId=msg.id;
+  const picker=document.createElement("div");
+  picker.className="private-chat-reaction-picker";
+  picker.setAttribute("role","group");
+  picker.setAttribute("aria-label","React to this message");
+  const label=document.createElement("span");
+  label.className="private-chat-reaction-label";
+  label.textContent="React";
+  picker.append(label);
+  PRIVATE_CHAT_REACTION_CHOICES.forEach(reaction=>{
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="private-chat-reaction-option";
+    button.textContent=reaction;
+    button.setAttribute("aria-label","React "+reaction);
+    button.addEventListener("click",event=>{
+      event.stopPropagation();
+      togglePrivateChatMessageReaction(msg.id,reaction);
+    });
+    picker.append(button);
+  });
+  bubble.append(picker);
+  bubble.addEventListener("click",event=>{
+    if(event.target.closest(".private-chat-reaction-picker"))return;
+    bubble.classList.toggle("reaction-open");
+  });
+  updatePrivateChatReactionSummary(bubble,msg.id);
+}
+async function loadPrivateChatReactions(conversationId){
+  const ids=privateChatState.messages.map(message=>message.id).filter(Boolean);
+  if(!ids.length){privateChatState.reactions=[];return;}
+  const {data,error}=await supabaseClient.from("private_chat_message_reactions")
+    .select("message_id,user_id,reaction").in("message_id",ids);
+  if(error){console.warn("Private chat reactions could not be loaded:",error.message);return;}
+  if(privateChatState.activeConversationId!==conversationId)return;
+  privateChatState.reactions=data||[];
+  document.querySelectorAll("#privateChatMessages .chat-bubble[data-message-id]").forEach(bubble=>{
+    updatePrivateChatReactionSummary(bubble,bubble.dataset.messageId);
+  });
+}
+async function togglePrivateChatMessageReaction(messageId,reaction){
+  if(!messageId||!PRIVATE_CHAT_REACTION_CHOICES.includes(reaction))return;
+  const {error}=await supabaseClient.rpc("toggle_private_chat_message_reaction",{
+    p_message_id:messageId,p_reaction:reaction
+  });
+  if(error){alert(error.message||"Your reaction could not be saved.");return;}
+  await loadPrivateChatReactions(privateChatState.activeConversationId);
+}
 function appendPrivateChatMessageBubble(box,msg){
   const bubble=document.createElement("div");
   bubble.className="chat-bubble"+(msg.sender_id===privateChatState.userId?" mine":"");
@@ -2095,6 +2188,7 @@ function appendPrivateChatMessageBubble(box,msg){
   const meta=document.createElement("small");
   meta.textContent=new Date(msg.created_at).toLocaleString();
   bubble.append(body,meta);
+  addPrivateChatMessageActions(bubble,msg);
   box.append(bubble);
 }
 function renderPrivateConversation(item,messages,conversationId,options={}){
@@ -2177,6 +2271,7 @@ async function refreshRestoredPrivateConversation(conversationId){
     }
   });
   privateChatState.messages=latest;
+  await loadPrivateChatReactions(conversationId);
   savePrivateChatSnapshot();
   const item=privateChatState.conversations.find(row=>row.conversation_id===conversationId);
   if(item&&item.conversation_status==="accepted")await subscribePrivateConversationMessages(conversationId);
@@ -2192,8 +2287,14 @@ async function openPrivateConversation(conversationId){
   if(error){panel.innerHTML='<div class="chat-empty"><strong>Could not load messages</strong><p>Please refresh and try again.</p></div>';return;}
   if(privateChatState.activeConversationId!==conversationId)return;
   renderPrivateConversation(item,(messages||[]).slice().reverse(),conversationId);
-  if(item.conversation_status==="accepted")await subscribePrivateConversationMessages(conversationId);
-  else if(privateChatState.messageChannel){await supabaseClient.removeChannel(privateChatState.messageChannel);privateChatState.messageChannel=null;}
+  if(item.conversation_status==="accepted"){
+    await loadPrivateChatReactions(conversationId);
+    await subscribePrivateConversationMessages(conversationId);
+  }else{
+    privateChatState.reactions=[];
+    if(privateChatState.messageChannel){await supabaseClient.removeChannel(privateChatState.messageChannel);privateChatState.messageChannel=null;}
+    if(privateChatState.reactionChannel){await supabaseClient.removeChannel(privateChatState.reactionChannel);privateChatState.reactionChannel=null;}
+  }
 }
 async function respondToPrivateRequest(conversationId,accept){
   const {error}=await supabaseClient.rpc("respond_private_conversation",{p_conversation_id:conversationId,p_accept:accept});
@@ -2232,7 +2333,16 @@ async function sendPrivateChatMessage(conversationId){
     alert(error.message||"Message could not be sent.");
     return;
   }
-  privateChatState.messages.push({sender_id:privateChatState.userId,body,message_type:messageType,is_free_message:true,coin_cost:0,created_at:new Date().toISOString()});
+  const sentRow=Array.isArray(data)?data[0]:data;
+  const sentMessage={
+    id:sentRow&&sentRow.message_id?sentRow.message_id:null,
+    sender_id:privateChatState.userId,body,message_type:messageType,
+    is_free_message:!!(sentRow&&sentRow.free_message),
+    coin_cost:sentRow&&Number.isFinite(Number(sentRow.coins_charged))?Number(sentRow.coins_charged):0,
+    created_at:new Date().toISOString()
+  };
+  privateChatState.messages.push(sentMessage);
+  if(sentMessage.id)addPrivateChatMessageActions(bubble,sentMessage);
   savePrivateChatSnapshot();
   meta.textContent="Sent · "+new Date().toLocaleTimeString();
   button.dataset.sending="";
@@ -7426,5 +7536,38 @@ document.addEventListener("keydown", function(event) {
 </style>
 
 
+<style id="private-chat-reactions-stage-1">
+#page-inbox .chat-layout{min-height:560px}
+#page-inbox .chat-window{min-height:560px;border-color:#30343a;background:#101a20}
+#page-inbox .chat-conversation-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:11px;min-height:62px;padding:10px 14px;border-bottom:1px solid #29343a;background:#182329}
+#page-inbox .private-chat-back{width:36px;height:36px;flex:0 0 36px;border:0;border-radius:50%;background:transparent;color:#f4f4f5;font-size:22px}
+#page-inbox .private-chat-contact-title{display:flex;min-width:0;flex-direction:column;gap:3px}
+#page-inbox .private-chat-contact-title strong{color:#fff;font-size:13px}
+#page-inbox .private-chat-contact-title small{color:#a8b5bb;font-size:10px}
+#page-inbox .chat-messages{flex:1;min-height:300px;max-height:620px;gap:12px;padding:17px 13px;background-color:#0c171d;background-image:radial-gradient(rgba(255,255,255,.025) .7px,transparent .7px);background-size:20px 20px}
+#page-inbox .chat-bubble{position:relative;max-width:min(84%,520px);padding:10px 12px;border:1px solid #293b43;border-radius:13px 13px 13px 4px;background:#1d3038;box-shadow:0 2px 5px rgba(0,0,0,.12)}
+#page-inbox .chat-bubble.mine{border-color:#573139;border-radius:13px 13px 4px 13px;background:#382329}
+#page-inbox .chat-bubble p{margin:0 0 5px;color:#f4f6f7;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+#page-inbox .chat-bubble small{display:block;color:#aeb9bd;font-size:9px;text-align:right}
+#page-inbox .private-chat-reaction-picker{display:none;align-items:center;flex-wrap:wrap;gap:4px;margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,.1)}
+#page-inbox .chat-bubble.reaction-open .private-chat-reaction-picker{display:flex}
+#page-inbox .private-chat-reaction-label{margin-right:3px;color:#b9c5c9;font-size:9px}
+#page-inbox .private-chat-reaction-option{min-width:30px;min-height:30px;border:1px solid #40535b;border-radius:16px;background:#15252c;color:#fff;font-size:17px;line-height:1}
+#page-inbox .private-chat-reaction-option:active{transform:scale(.94)}
+#page-inbox .private-chat-reaction-summary{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+#page-inbox .private-chat-reaction-summary[hidden]{display:none}
+#page-inbox .private-chat-reaction-chip{padding:3px 7px;border:1px solid #46565c;border-radius:13px;background:#15242a;color:#f4f4f5;font-size:10px}
+#page-inbox .private-chat-reaction-chip.mine{border-color:#d71920;background:#3b1c22}
+#page-inbox .chat-compose{display:flex;align-items:center;gap:8px;padding:11px;border-top:1px solid #29343a;background:#182329}
+#page-inbox .chat-compose input{min-height:43px;border:1px solid #3b4a50;border-radius:23px;background:#24343b;color:#fff;padding:0 15px;font-size:13px}
+#page-inbox .chat-compose button{min-height:40px;border-radius:22px;background:#d71920;padding:9px 17px;font-size:11px}
+@media(max-width:700px){
+ #page-inbox .chat-layout{grid-template-columns:1fr;min-height:0}
+ #page-inbox .chat-window{min-height:calc(100dvh - 190px);scroll-margin-bottom:90px}
+ #page-inbox .chat-messages{min-height:260px;max-height:calc(100dvh - 310px);padding:13px 10px}
+ #page-inbox .chat-bubble{max-width:90%}
+ #page-inbox .chat-compose{position:sticky;bottom:0}
+}
+</style>
 </body>
 </html>
