@@ -2164,7 +2164,11 @@ async function refreshRestoredPrivateConversation(conversationId){
   if(!box)return;
   const existing=new Set(privateChatState.messages.map(message=>message.id).filter(Boolean));
   latest.forEach(message=>{
-    if(message.id&&!existing.has(message.id)){
+    const optimisticMatch=privateChatState.messages.some(previous=>
+      !previous.id&&previous.sender_id===message.sender_id&&previous.body===message.body&&
+      Math.abs(new Date(previous.created_at).getTime()-new Date(message.created_at).getTime())<120000
+    );
+    if(message.id&&!existing.has(message.id)&&!optimisticMatch){
       appendPrivateChatMessageBubble(box,message);
       existing.add(message.id);
     }
