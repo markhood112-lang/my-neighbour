@@ -81,3 +81,18 @@ revoke all on function private.mark_private_chat_messages_delivered(uuid) from p
 grant execute on function private.mark_private_chat_messages_delivered(uuid) to authenticated;
 revoke all on function public.mark_private_chat_messages_delivered(uuid) from public, anon;
 grant execute on function public.mark_private_chat_messages_delivered(uuid) to authenticated;
+
+-- Publish delivery receipt inserts so the sender's ticks update immediately.
+do $publication$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'private_chat_message_deliveries'
+  ) then
+    alter publication supabase_realtime
+      add table public.private_chat_message_deliveries;
+  end if;
+end;
+$publication$;
