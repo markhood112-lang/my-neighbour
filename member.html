@@ -2048,6 +2048,7 @@ async function subscribePrivateConversationMessages(conversationId){
       bubble.append(body,meta);
       box.append(bubble);
       box.scrollTop=box.scrollHeight;
+      savePrivateChatSnapshot();
     })
     .subscribe(status=>{
       if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
@@ -2056,18 +2057,51 @@ async function subscribePrivateConversationMessages(conversationId){
     });
 }
 
-async function openPrivateConversation(conversationId){
-  privateChatState.activeConversationId=conversationId;
-  try{sessionStorage.setItem("myNeighbourSelectedPrivateConversation",conversationId);}catch(_){}
-  await loadPrivateChatOverview();
+const PRIVATE_CHAT_SNAPSHOT_KEY="myNeighbourPrivateConversationSnapshot";
+function readPrivateChatSnapshot(){
+  try{
+    const raw=sessionStorage.getItem(PRIVATE_CHAT_SNAPSHOT_KEY);
+    if(!raw)return null;
+    const snapshot=JSON.parse(raw);
+    if(!snapshot||snapshot.version!==1||!snapshot.userId||!snapshot.conversationId||!snapshot.item||!Array.isArray(snapshot.messages))return null;
+    return snapshot;
+  }catch(_){return null;}
+}
+function clearPrivateChatSnapshot(){
+  try{sessionStorage.removeItem(PRIVATE_CHAT_SNAPSHOT_KEY);}catch(_){}
+}
+function savePrivateChatSnapshot(){
+  const conversationId=privateChatState.activeConversationId;
   const item=privateChatState.conversations.find(row=>row.conversation_id===conversationId);
-  const panel=document.getElementById("privateChatWindow");
-  if(!item){panel.innerHTML='<div class="chat-empty"><strong>Conversation unavailable</strong></div>';return;}
-  const {data:messages,error}=await supabaseClient.from("private_messages").select("id,sender_id,message_type,body,coin_cost,is_free_message,created_at").eq("conversation_id",conversationId).order("created_at",{ascending:false}).limit(200);
-  if(error){panel.innerHTML='<div class="chat-empty"><strong>Could not load messages</strong><p>Please refresh and try again.</p></div>';return;}
-  if(privateChatState.activeConversationId!==conversationId)return;
-  privateChatState.messages=(messages||[]).slice().reverse();
+  const box=document.getElementById("privateChatMessages");
+  if(!privateChatState.userId||!conversationId||!item||!box)return;
+  const snapshot={
+    version:1,
+    userId:privateChatState.userId,
+    conversationId,
+    item,
+    messages:privateChatState.messages.slice(-200),
+    scrollTop:box.scrollTop,
+    savedAt:Date.now()
+  };
+  try{sessionStorage.setItem(PRIVATE_CHAT_SNAPSHOT_KEY,JSON.stringify(snapshot));}catch(_){}
+}
+function appendPrivateChatMessageBubble(box,msg){
+  const bubble=document.createElement("div");
+  bubble.className="chat-bubble"+(msg.sender_id===privateChatState.userId?" mine":"");
+  const body=document.createElement("p");
+  body.className="";
+  body.textContent=msg.body||"";
+  const meta=document.createElement("small");
+  meta.textContent=new Date(msg.created_at).toLocaleString();
+  bubble.append(body,meta);
+  box.append(bubble);
+}
+function renderPrivateConversation(item,messages,conversationId,options={}){
+  privateChatState.activeConversationId=conversationId;
+  privateChatState.messages=Array.isArray(messages)?messages.slice():[];
   document.body.classList.add("private-chat-conversation-open");
+  const panel=document.getElementById("privateChatWindow");
   let html='<div class="chat-conversation-head"><button type="button" class="private-chat-back" id="privateChatConversationBack" aria-label="Back to conversations">←</button><div class="private-chat-contact-title"><strong>'+chatEscape(chatDisplayName(item))+'</strong><small>@'+chatEscape(item.other_username)+' · '+chatEscape(item.other_neighbourhood||"Neighbourhood not listed")+'</small>';
   const presenceLabel=chatPresenceLabel(item);
   if(presenceLabel)html+='<small class="chat-presence-status'+(item.other_is_online?' online':'')+'">'+chatEscape(presenceLabel)+'</small>';
@@ -2085,18 +2119,15 @@ async function openPrivateConversation(conversationId){
   }
   panel.innerHTML=html;
   const messagesBox=document.getElementById("privateChatMessages");
-  privateChatState.messages.forEach(msg=>{
-    const bubble=document.createElement("div");bubble.className="chat-bubble"+(msg.sender_id===privateChatState.userId?" mine":"");
-    const body=document.createElement("p");body.className="";body.textContent=msg.body;
-    const meta=document.createElement("small");
-    meta.textContent=new Date(msg.created_at).toLocaleString();
-    bubble.append(body,meta);messagesBox.append(bubble);
-  });
-  messagesBox.scrollTop=messagesBox.scrollHeight;
-  if(item.conversation_status==="accepted")await subscribePrivateConversationMessages(conversationId);
-  else if(privateChatState.messageChannel){await supabaseClient.removeChannel(privateChatState.messageChannel);privateChatState.messageChannel=null;}
+  privateChatState.messages.forEach(msg=>appendPrivateChatMessageBubble(messagesBox,msg));
+  if(Number.isFinite(options.scrollTop))messagesBox.scrollTop=Math.max(0,Math.min(options.scrollTop,messagesBox.scrollHeight));
+  else messagesBox.scrollTop=messagesBox.scrollHeight;
+  messagesBox.addEventListener("scroll",savePrivateChatSnapshot,{passive:true});
   const conversationBack=document.getElementById("privateChatConversationBack");
-  if(conversationBack)conversationBack.addEventListener("click",()=>{document.body.classList.remove("private-chat-conversation-open");panel.innerHTML='<div class="chat-empty"><div>💬</div><strong>Select a conversation</strong><p>Choose an accepted conversation or find a member to start a chat request.</p></div>';});
+  if(conversationBack)conversationBack.addEventListener("click",()=>{
+    document.body.classList.remove("private-chat-conversation-open");
+    panel.innerHTML='<div class="chat-empty"><div>💬</div><strong>Select a conversation</strong><p>Choose an accepted conversation or find a member to start a chat request.</p></div>';
+  });
   const accept=document.getElementById("chatAcceptRequest");
   const reject=document.getElementById("chatRejectRequest");
   if(accept)accept.addEventListener("click",()=>respondToPrivateRequest(conversationId,true));
@@ -2110,7 +2141,51 @@ async function openPrivateConversation(conversationId){
     send.addEventListener("click",()=>sendPrivateChatMessage(conversationId));
     input.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();sendPrivateChatMessage(conversationId);}});
   }
-  if(window.matchMedia("(max-width:700px)").matches) panel.scrollIntoView({behavior:"smooth",block:"end"});
+  if(!options.restored&&window.matchMedia("(max-width:700px)").matches)panel.scrollIntoView({behavior:"smooth",block:"end"});
+  savePrivateChatSnapshot();
+}
+function restorePrivateConversationSnapshot(){
+  const snapshot=readPrivateChatSnapshot();
+  const savedId=sessionStorage.getItem("myNeighbourSelectedPrivateConversation");
+  if(currentMemberPage!=="inbox"||!snapshot||snapshot.conversationId!==savedId){
+    document.documentElement.classList.remove("private-chat-conversation-restoring");
+    return false;
+  }
+  renderPrivateConversation(snapshot.item,snapshot.messages,snapshot.conversationId,{scrollTop:snapshot.scrollTop,restored:true});
+  document.documentElement.classList.remove("private-chat-conversation-restoring");
+  return true;
+}
+async function refreshRestoredPrivateConversation(conversationId){
+  const {data,error}=await supabaseClient.from("private_messages").select("id,sender_id,message_type,body,coin_cost,is_free_message,created_at").eq("conversation_id",conversationId).order("created_at",{ascending:false}).limit(200);
+  if(error||privateChatState.activeConversationId!==conversationId)return;
+  const latest=(data||[]).slice().reverse();
+  const box=document.getElementById("privateChatMessages");
+  if(!box)return;
+  const existing=new Set(privateChatState.messages.map(message=>message.id).filter(Boolean));
+  latest.forEach(message=>{
+    if(message.id&&!existing.has(message.id)){
+      appendPrivateChatMessageBubble(box,message);
+      existing.add(message.id);
+    }
+  });
+  privateChatState.messages=latest;
+  savePrivateChatSnapshot();
+  const item=privateChatState.conversations.find(row=>row.conversation_id===conversationId);
+  if(item&&item.conversation_status==="accepted")await subscribePrivateConversationMessages(conversationId);
+}
+async function openPrivateConversation(conversationId){
+  privateChatState.activeConversationId=conversationId;
+  try{sessionStorage.setItem("myNeighbourSelectedPrivateConversation",conversationId);}catch(_){}
+  await loadPrivateChatOverview();
+  const item=privateChatState.conversations.find(row=>row.conversation_id===conversationId);
+  const panel=document.getElementById("privateChatWindow");
+  if(!item){panel.innerHTML='<div class="chat-empty"><strong>Conversation unavailable</strong></div>';return;}
+  const {data:messages,error}=await supabaseClient.from("private_messages").select("id,sender_id,message_type,body,coin_cost,is_free_message,created_at").eq("conversation_id",conversationId).order("created_at",{ascending:false}).limit(200);
+  if(error){panel.innerHTML='<div class="chat-empty"><strong>Could not load messages</strong><p>Please refresh and try again.</p></div>';return;}
+  if(privateChatState.activeConversationId!==conversationId)return;
+  renderPrivateConversation(item,(messages||[]).slice().reverse(),conversationId);
+  if(item.conversation_status==="accepted")await subscribePrivateConversationMessages(conversationId);
+  else if(privateChatState.messageChannel){await supabaseClient.removeChannel(privateChatState.messageChannel);privateChatState.messageChannel=null;}
 }
 async function respondToPrivateRequest(conversationId,accept){
   const {error}=await supabaseClient.rpc("respond_private_conversation",{p_conversation_id:conversationId,p_accept:accept});
@@ -2150,6 +2225,7 @@ async function sendPrivateChatMessage(conversationId){
     return;
   }
   privateChatState.messages.push({sender_id:privateChatState.userId,body,message_type:messageType,is_free_message:true,coin_cost:0,created_at:new Date().toISOString()});
+  savePrivateChatSnapshot();
   meta.textContent="Sent · "+new Date().toLocaleTimeString();
   button.dataset.sending="";
   button.disabled=!input.value.trim();
@@ -2673,6 +2749,14 @@ async function initPublicChat(userId,role){
 
 async function initPrivateChat(userId){
   privateChatState.userId=userId;
+  const cachedSnapshot=readPrivateChatSnapshot();
+  if(cachedSnapshot&&cachedSnapshot.userId!==userId){
+    clearPrivateChatSnapshot();
+    try{sessionStorage.removeItem("myNeighbourSelectedPrivateConversation");}catch(_){}
+    document.body.classList.remove("private-chat-conversation-open");
+    document.getElementById("privateChatWindow").innerHTML='<div class="chat-empty"><div>💬</div><strong>Select a conversation</strong><p>Choose an accepted conversation or open a message request.</p></div>';
+  }
+  window.addEventListener("pagehide",savePrivateChatSnapshot);
 
   document.getElementById("chatRefreshButton").addEventListener("click",async()=>{
     await loadPrivateChatOverview();
@@ -2694,7 +2778,12 @@ async function initPrivateChat(userId){
     showPage("inbox",{history:false,scroll:false});
   }
   if(currentMemberPage==="inbox"&&savedConversationId&&privateChatState.conversations.some(item=>item.conversation_id===savedConversationId)){
-    await openPrivateConversation(savedConversationId);
+    const snapshot=readPrivateChatSnapshot();
+    if(snapshot&&snapshot.userId===userId&&snapshot.conversationId===savedConversationId&&privateChatState.activeConversationId===savedConversationId){
+      await refreshRestoredPrivateConversation(savedConversationId);
+    }else{
+      await openPrivateConversation(savedConversationId);
+    }
   }
   document.documentElement.classList.remove("private-chat-conversation-restoring");
   if(!privateChatState.presenceTimer){
@@ -6250,6 +6339,8 @@ document.getElementById("closeInboxPage").addEventListener("click",goBackMemberP
 document.querySelectorAll("#signOutButton, #profileSignOutButton").forEach(button=>button.addEventListener("click",async()=>{
   const {error}=await supabaseClient.auth.signOut();
   if(error){alert("Could not sign out. Please try again.");return}
+  clearPrivateChatSnapshot();
+  try{sessionStorage.removeItem("myNeighbourSelectedPrivateConversation");}catch(_){}
   window.location.replace("index.html");
 }));
 document.querySelectorAll(".category").forEach(button=>button.addEventListener("click",()=>{
@@ -6831,6 +6922,8 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
 });
 // Restore the saved section immediately, before the account request finishes.
 restoreMemberPageFromUrl();
+// Rebuild a selected private conversation synchronously before the browser paints.
+restorePrivateConversationSnapshot();
 (async function loadMember(){
   const {data,error}=await supabaseClient.auth.getSession();
   if(error||!data.session){window.location.replace("index.html");return}
