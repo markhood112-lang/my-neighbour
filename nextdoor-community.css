@@ -1928,9 +1928,11 @@ button:hover,.btn:hover,.primary-btn:hover,.secondary-btn:hover,.icon-btn:hover,
 }
 
 
-/* Remove the circular shadow behind the dashboard profile photo. */
+/* Remove the red ring and dark shadow around the homepage dashboard profile photo. */
 .top-actions #topProfileButton #topAvatar,
 .top-actions #topProfileButton #topAvatar.has-photo{
+  border:0!important;
+  outline:0!important;
   box-shadow:none!important;
   filter:none!important;
 }
