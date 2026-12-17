@@ -7332,20 +7332,6 @@ document.addEventListener("keydown", function(event) {
 @media(max-width:560px){#page-profile .profile-top>.cover-photo-wrap{height:210px!important;}#page-profile .profile-top>.avatar{margin-top:66px!important;}}
 </style>
 
- <script>
-(function(){
-  function syncTopPhoto(){
-    var side=document.getElementById('sidebarProfileAvatarImage');
-    var top=document.getElementById('topAvatarImage');
-    var topInit=document.getElementById('topAvatarInitials');
-    if(side && side.src && top){ top.src=side.src; top.hidden=false; if(topInit) topInit.hidden=true; }
-    var prof=document.getElementById('profileAvatar');
-    var pimg=prof?prof.querySelector('img'):null;
-    if(pimg && pimg.src && top && top.hidden){ top.src=pimg.src; top.hidden=false; if(topInit) topInit.hidden=true; }
-  }
-  new MutationObserver(syncTopPhoto).observe(document.body,{childList:true,subtree:true,attributes:true});
-  setInterval(syncTopPhoto,1000); syncTopPhoto();
-})();
- </script>
+
 </body>
 </html>
