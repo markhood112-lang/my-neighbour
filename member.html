@@ -2146,7 +2146,8 @@ function renderPrivateConversation(item,messages,conversationId,options={}){
 }
 function restorePrivateConversationSnapshot(){
   const snapshot=readPrivateChatSnapshot();
-  const savedId=sessionStorage.getItem("myNeighbourSelectedPrivateConversation");
+  let savedId="";
+  try{savedId=sessionStorage.getItem("myNeighbourSelectedPrivateConversation")||"";}catch(_){}
   if(currentMemberPage!=="inbox"||!snapshot||snapshot.conversationId!==savedId){
     document.documentElement.classList.remove("private-chat-conversation-restoring");
     return false;
