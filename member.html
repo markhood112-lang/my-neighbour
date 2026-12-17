@@ -234,7 +234,7 @@ body{background:#080808;color:#f2f2f2}
 .chat-search-result small,.chat-contact small{display:block;color:#aaa;font-size:10px;margin-top:4px}
 .chat-search-result button{border:1px solid #8b3035;background:#281012;color:#ffb9bc;border-radius:8px;padding:7px 9px;font-size:10px}
 .chat-list-head{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border-bottom:1px solid #303030;font-size:12px}
-.chat-list-head button{border:0;background:transparent;color:#ff777c;font-size:21px}
+.chat-list-head button{border:0;background:transparent;color:#ff777c;font-size:21px}.chat-list-head #privateChatArchivedToggle{font-size:10px;border:1px solid #633035;border-radius:7px;padding:6px 9px;color:#ffdadd}
 .chat-muted{padding:12px 14px;color:#aaa;font-size:11px;line-height:1.5}
 .chat-contact{cursor:pointer}
 .chat-contact.active{background:#281012}
@@ -246,6 +246,17 @@ body{background:#080808;color:#f2f2f2}
 .chat-empty strong{display:block;color:#f4f4f4;font-size:14px}
 .chat-empty p{font-size:11px;line-height:1.6;max-width:300px}
 .chat-conversation-head{padding:13px 15px;border-bottom:1px solid #303030}
+.private-chat-settings-toggle{float:right;border:1px solid #5a3436;background:#241416;color:#ffdadd;border-radius:8px;padding:7px 10px;font-size:10px;font-weight:700}
+.private-chat-settings-panel{padding:12px;border-bottom:1px solid #303030;background:#191919;display:grid;gap:10px}
+.private-chat-settings-panel[hidden]{display:none!important}
+.private-chat-settings-panel>strong{font-size:12px}
+.private-chat-settings-panel label{display:grid;grid-template-columns:1fr minmax(115px,45%);align-items:center;gap:10px;color:#ddd;font-size:10px}
+.private-chat-settings-panel select,.private-chat-settings-panel input{min-width:0;width:100%;background:#080808;color:#fff;border:1px solid #444;border-radius:7px;padding:8px;font-size:10px}
+.private-chat-settings-actions{display:flex;gap:7px;flex-wrap:wrap}
+.private-chat-settings-actions button{background:#292929;color:#fff;border:1px solid #505050;border-radius:7px;padding:7px 9px;font-size:10px}
+.private-chat-settings-actions button:last-child{border-color:#71383c;color:#ffc4c7}
+.private-chat-settings-panel p{margin:0;font-size:10px;color:#aaa}
+
 .chat-conversation-head strong{font-size:13px}
 .chat-conversation-head small{display:block;color:#aaa;font-size:10px;margin-top:4px}
 .chat-request-actions{display:flex;gap:8px;padding:12px 15px;border-bottom:1px solid #303030}
@@ -1672,7 +1683,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
   <div id="privateChatSection">
     <div class="chat-layout">
       <div class="chat-contacts">
-        <div class="chat-list-head"><button id="chatRefreshButton" type="button" aria-label="Refresh conversations">↻</button></div>
+        <div class="chat-list-head"><button id="chatRefreshButton" type="button" aria-label="Refresh conversations">↻</button><button id="privateChatArchivedToggle" type="button">Archived</button></div>
         <div id="privateConversationList"><p class="chat-muted">Loading conversations...</p></div>
       </div>
       <div class="chat-window" id="privateChatWindow">
@@ -1993,7 +2004,7 @@ const SUPABASE_KEY = "sb_publishable_HCdGDhutLB4HSVr-lZ_cQw_iqA3daAj";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 
-let privateChatState={userId:null,activeConversationId:null,conversations:[],messages:[],reactions:[],pendingReplyMessageId:null,lastSeenTouchedAt:0,presenceTimer:null,messageChannel:null,reactionChannel:null};
+let privateChatState={userId:null,activeConversationId:null,conversations:[],messages:[],reactions:[],starredIds:new Set(),settings:{},showArchived:false,pendingReplyMessageId:null,lastSeenTouchedAt:0,presenceTimer:null,messageChannel:null,reactionChannel:null};
 function chatEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function chatDisplayName(person){return person.other_profile_locked?("@"+person.other_username):(person.other_full_name||("@"+person.other_username));}
 function chatStatusLabel(item){
@@ -2011,6 +2022,138 @@ function chatPresenceLabel(item){
   }
   return "Offline";
 }
+
+async function loadPrivateChatMessageSettings(conversationId){
+  const status=document.getElementById("privateChatSettingsStatus");
+  const {data,error}=await supabaseClient.rpc("get_private_chat_message_settings",{p_conversation_id:conversationId});
+  if(error){if(status)status.textContent=error.message||"Could not load message settings.";return;}
+  privateChatState.settings=data||{};
+  const duration=document.getElementById("privateChatDisappearingSelect");
+  const defaultTimer=document.getElementById("privateChatDefaultTimerSelect");
+  const mute=document.getElementById("privateChatMuteSelect");
+  const receipts=document.getElementById("privateChatReadReceiptsSelect");
+  const pin=document.getElementById("privateChatPinToggle");
+  const archive=document.getElementById("privateChatArchiveToggle");
+  if(duration)duration.value=String(data.disappearing_duration_seconds||0);
+  if(defaultTimer)defaultTimer.value=String(data.default_disappearing_seconds||0);
+  if(mute){const remaining=Number(data.muted_seconds_remaining||0);mute.value=remaining<=0?"0":remaining<=43200?"28800":remaining<=691200?"604800":"3153600000";}
+  if(receipts)receipts.value=data.read_receipts_enabled===false?"off":"on";
+  if(pin)pin.textContent=data.is_pinned?"Unpin chat":"Pin chat";
+  if(archive)archive.textContent=data.is_archived?"Unarchive chat":"Archive chat";
+  if(status)status.textContent="Changes to disappearing messages apply to new messages from now on.";
+}
+async function savePrivateChatDisappearing(conversationId,seconds){
+  const {error}=await supabaseClient.rpc("set_private_chat_disappearing_duration",{p_conversation_id:conversationId,p_duration_seconds:seconds});
+  const status=document.getElementById("privateChatSettingsStatus");
+  if(status)status.textContent=error?error.message:"Disappearing-message setting saved.";
+}
+async function savePrivateChatDefaultTimer(seconds){
+  const {error}=await supabaseClient.from("private_chat_member_defaults").upsert({user_id:privateChatState.userId,default_disappearing_seconds:seconds},{onConflict:"user_id"});
+  const status=document.getElementById("privateChatSettingsStatus");
+  if(status)status.textContent=error?error.message:"Default timer saved for new conversations you start.";
+}
+async function savePrivateChatUserSettings(conversationId,patch){
+  const {data:existing,error:readError}=await supabaseClient.from("private_chat_user_settings").select("is_pinned,is_archived,muted_until,read_receipts_enabled").eq("user_id",privateChatState.userId).eq("conversation_id",conversationId).maybeSingle();
+  if(readError)return readError;
+  const values={user_id:privateChatState.userId,conversation_id:conversationId,is_pinned:!!existing?.is_pinned,is_archived:!!existing?.is_archived,muted_until:existing?.muted_until||null,read_receipts_enabled:existing?.read_receipts_enabled!==false,...patch};
+  const {error}=await supabaseClient.from("private_chat_user_settings").upsert(values,{onConflict:"user_id,conversation_id"});
+  return error;
+}
+async function savePrivateChatReadReceipts(conversationId,value){
+  const error=await savePrivateChatUserSettings(conversationId,{read_receipts_enabled:value==="on"});
+  const status=document.getElementById("privateChatSettingsStatus");
+  if(status)status.textContent=error?error.message:"Read receipts setting saved.";
+  if(!error){privateChatState.settings.read_receipts_enabled=value==="on";await refreshPrivateChatReadReceipts(privateChatState.conversations.find(item=>item.conversation_id===conversationId));}
+}
+async function refreshPrivateChatReadReceipts(item){
+  if(!item||!privateChatState.userId)return;
+  const ids=privateChatState.messages.filter(message=>message.sender_id===privateChatState.userId&&message.id).map(message=>message.id);
+  if(privateChatState.settings.read_receipts_enabled===false){
+    ids.forEach(id=>{
+      const bubble=document.querySelector('#privateChatMessages .chat-bubble[data-message-id="'+id+'"]');
+      if(!bubble)return;
+      bubble.dataset.read="false";
+      const message=privateChatState.messages.find(item=>item.id===id);
+      const meta=bubble.querySelector("small");
+      if(meta&&message)meta.textContent=new Date(message.created_at).toLocaleString()+(message.edited_at?" · Edited":"");
+    });
+    return;
+  }
+  if(!ids.length)return;
+  const {data,error}=await supabaseClient.from("private_chat_message_reads").select("message_id").eq("user_id",item.other_user_id).in("message_id",ids);
+  if(error)return;
+  const readIds=new Set((data||[]).map(row=>row.message_id));
+  privateChatState.messages.forEach(message=>{
+    if(message.sender_id!==privateChatState.userId||!message.id)return;
+    const bubble=document.querySelector('#privateChatMessages .chat-bubble[data-message-id="'+message.id+'"]');
+    if(!bubble)return;
+    bubble.dataset.read=String(readIds.has(message.id));
+    const meta=bubble.querySelector("small");
+    if(meta)meta.textContent=new Date(message.created_at).toLocaleString()+(message.edited_at?" · Edited":"")+(readIds.has(message.id)?" · Read":"");
+  });
+}
+async function savePrivateChatMute(conversationId,seconds){
+  const mutedUntil=seconds?new Date(Date.now()+seconds*1000).toISOString():null;
+  const error=await savePrivateChatUserSettings(conversationId,{muted_until:mutedUntil});
+  const status=document.getElementById("privateChatSettingsStatus");
+  if(status)status.textContent=error?error.message:"Mute setting saved.";
+}
+async function togglePrivateChatPreference(conversationId,key){
+  const current=privateChatState.settings||{};
+  const next=!current[key];
+  const error=await savePrivateChatUserSettings(conversationId,{[key]:next});
+  const status=document.getElementById("privateChatSettingsStatus");
+  if(error){if(status)status.textContent=error.message;return;}
+  privateChatState.settings[key]=next;
+  const button=document.getElementById(key==="is_pinned"?"privateChatPinToggle":"privateChatArchiveToggle");
+  if(button)button.textContent=next?(key==="is_pinned"?"Unpin chat":"Unarchive chat"):(key==="is_pinned"?"Pin chat":"Archive chat");
+  if(key==="is_archived"){await loadPrivateChatOverview();if(next)memberToast("Chat archived for you.");}
+  else await loadPrivateChatOverview();
+}
+async function clearPrivateChatForMe(conversationId){
+  if(!await memberConfirm("Clear all messages from this chat on your screen? The other member will keep their messages."))return;
+  const {error}=await supabaseClient.rpc("clear_private_chat_for_me",{p_conversation_id:conversationId});
+  if(error){memberToast(error.message||"Could not clear this chat.");return;}
+  privateChatState.messages=[];
+  privateChatState.reactions=[];
+  privateChatState.starredIds.clear();
+  privateChatState.pendingReplyMessageId=null;
+  const box=document.getElementById("privateChatMessages");
+  if(box)box.replaceChildren();
+  const notice=document.getElementById("privateChatReplyNotice");
+  if(notice)notice.hidden=true;
+  savePrivateChatSnapshot();
+  memberToast("Chat cleared from your screen.");
+}
+function filterPrivateChatMessages(query){
+  const needle=String(query||"").trim().toLowerCase();
+  document.querySelectorAll("#privateChatMessages .chat-bubble").forEach(bubble=>{
+    const text=(bubble.querySelector("p")?.textContent||"").toLowerCase();
+    bubble.hidden=!!needle&&!text.includes(needle);
+  });
+}
+async function togglePrivateChatStar(message,button){
+  const wasStarred=privateChatState.starredIds.has(message.id);
+  let result;
+  if(wasStarred){
+    result=await supabaseClient.from("private_chat_starred_messages").delete().eq("message_id",message.id).eq("user_id",privateChatState.userId);
+  }else{
+    result=await supabaseClient.from("private_chat_starred_messages").upsert({message_id:message.id,conversation_id:privateChatState.activeConversationId,user_id:privateChatState.userId},{onConflict:"message_id,user_id"});
+  }
+  if(result.error){memberToast(result.error.message||"Could not update starred message.");return;}
+  if(wasStarred)privateChatState.starredIds.delete(message.id);else privateChatState.starredIds.add(message.id);
+  if(button)button.textContent=wasStarred?"Star":"Unstar";
+}
+async function showPrivateChatStarredMessages(conversationId){
+  const {data,error}=await supabaseClient.from("private_chat_starred_messages").select("message_id").eq("conversation_id",conversationId).eq("user_id",privateChatState.userId);
+  if(error){memberToast(error.message);return;}
+  const ids=(data||[]).map(row=>row.message_id);
+  const {data:messages,error:messageError}=ids.length?await supabaseClient.from("private_messages").select("id,body,created_at").in("id",ids).eq("conversation_id",conversationId).order("created_at",{ascending:false}):{data:[],error:null};
+  if(messageError){memberToast(messageError.message);return;}
+  const content=messages&&messages.length?messages.map(message=>new Date(message.created_at).toLocaleString()+" — "+message.body).join("\n\n"):"No starred messages in this chat.";
+  await memberDialog({kind:"alert",title:"Starred messages",message:content});
+}
+
 async function loadPrivateChatOverview(){
   const list=document.getElementById("privateConversationList");
   const [overviewResult,presenceResult]=await Promise.all([
@@ -2020,13 +2163,19 @@ async function loadPrivateChatOverview(){
   const {data,error}=overviewResult;
   if(error){list.innerHTML='<p class="chat-muted">Could not load conversations. Please refresh and try again.</p>';return;}
   const presenceByConversation=Object.fromEntries((presenceResult.data||[]).map(item=>[item.conversation_id,item]));
+  const settingsResult=await supabaseClient.from("private_chat_user_settings").select("conversation_id,is_pinned,is_archived,muted_until,read_receipts_enabled").eq("user_id",privateChatState.userId);
+  const settingsByConversation=Object.fromEntries((settingsResult.data||[]).map(item=>[item.conversation_id,item]));
   privateChatState.conversations=(data||[]).map(item=>{
     const presence=presenceByConversation[item.conversation_id]||{};
-    return {...item,other_is_online:!!presence.other_is_online,other_last_seen_at:presence.other_last_seen_at||null};
+    const settings=settingsByConversation[item.conversation_id]||{};
+    return {...item,...settings,other_is_online:!!presence.other_is_online,other_last_seen_at:presence.other_last_seen_at||null};
   });
+  const visibleConversations=privateChatState.conversations.filter(item=>privateChatState.showArchived?!!item.is_archived:!item.is_archived)
+    .sort((a,b)=>Number(!!b.is_pinned)-Number(!!a.is_pinned));
   if(!privateChatState.conversations.length){list.innerHTML='<p class="chat-muted">No private conversations yet. Search for a member above to send a chat request.</p>';return;}
   list.replaceChildren();
-  privateChatState.conversations.forEach(item=>{
+  if(!visibleConversations.length){list.innerHTML='<p class="chat-muted">'+(privateChatState.showArchived?'No archived conversations.':'No conversations here. Open Archived to see hidden chats.')+'</p>';return;}
+  visibleConversations.forEach(item=>{
     const row=document.createElement("div");
     row.className="chat-contact"+(item.conversation_id===privateChatState.activeConversationId?" active":"");
     const copy=document.createElement("div");copy.className="chat-contact-copy";
@@ -2052,6 +2201,7 @@ async function refreshPrivateChatPresence(){
   await touchPrivateChatLastSeen();
   await loadPrivateChatOverview();
   const activeItem=privateChatState.conversations.find(item=>item.conversation_id===privateChatState.activeConversationId);
+  if(activeItem&&activeItem.conversation_status==="accepted")await refreshPrivateChatReadReceipts(activeItem);
   const headerStatus=document.querySelector("#privateChatWindow .chat-presence-status");
   if(activeItem&&headerStatus){
     headerStatus.textContent=chatPresenceLabel(activeItem);
@@ -2107,6 +2257,10 @@ async function subscribePrivateConversationMessages(conversationId){
       appendPrivateChatMessageBubble(box,message);
       box.scrollTop=box.scrollHeight;
       savePrivateChatSnapshot();
+      if(document.visibilityState==="visible"){
+        supabaseClient.rpc("mark_private_chat_messages_read",{p_conversation_id:conversationId})
+          .then(()=>refreshPrivateChatReadReceipts(privateChatState.conversations.find(item=>item.conversation_id===conversationId)));
+      }
     })
     .on("postgres_changes",{
       event:"UPDATE",
@@ -2299,7 +2453,11 @@ function addPrivateChatMessageActions(bubble,msg){
     clearPrivateChatSelection();
     setPrivateChatReply(msg.id);
   });
-  tools.append(copy,select,reply);
+  const star=document.createElement("button");
+  star.type="button";
+  star.textContent=privateChatState.starredIds.has(msg.id)?"Unstar":"Star";
+  star.addEventListener("click",async event=>{event.stopPropagation();await togglePrivateChatStar(msg,star);});
+  tools.append(copy,select,reply,star);
   if(msg.sender_id===privateChatState.userId){
     const edit=document.createElement("button");
     edit.type="button";
@@ -2440,7 +2598,7 @@ function appendPrivateChatMessageBubble(box,msg){
   body.className="private-chat-message-body";
   body.textContent=msg.body||"";
   const meta=document.createElement("small");
-  meta.textContent=new Date(msg.created_at).toLocaleString()+(msg.edited_at?" · Edited":"");
+  meta.textContent=new Date(msg.created_at).toLocaleString()+(msg.edited_at?" · Edited":"")+(bubble.dataset.read==="true"?" · Read":"");
   appendPrivateChatReplyQuote(bubble,msg);
   bubble.append(body,meta);
   addPrivateChatMessageActions(bubble,msg);
@@ -2453,7 +2611,7 @@ function updatePrivateChatMessageBubble(msg){
   const body=bubble.querySelector(".private-chat-message-body");
   const meta=bubble.querySelector("small");
   if(body)body.textContent=msg.body||"";
-  if(meta)meta.textContent=new Date(msg.created_at).toLocaleString()+(msg.edited_at?" · Edited":"");
+  if(meta)meta.textContent=new Date(msg.created_at).toLocaleString()+(msg.edited_at?" · Edited":"")+(bubble.dataset.read==="true"?" · Read":"");
   let quote=bubble.querySelector(".public-chat-reply-quote");
   if(msg.reply_to_message_id){
     const parent=privateChatState.messages.find(item=>item.id===msg.reply_to_message_id);
@@ -2496,7 +2654,7 @@ async function editPrivateChatMessage(message){
 }
 async function hidePrivateChatMessage(message){
   if(!message||message.sender_id!==privateChatState.userId)return;
-  if(!await memberConfirm("Hide this message only from your screen? The other member will still see it."))return;
+  if(!await memberConfirm("Delete this message only from your screen? The other member will still see it."))return;
   const {error}=await supabaseClient.rpc("hide_private_chat_message",{p_message_id:message.id});
   if(error){memberToast(error.message||"The message could not be hidden.");return;}
   privateChatState.messages=privateChatState.messages.filter(item=>item.id!==message.id);
@@ -2519,13 +2677,18 @@ function renderPrivateConversation(item,messages,conversationId,options={}){
   let html='<div class="chat-conversation-head"><button type="button" class="private-chat-back" id="privateChatConversationBack" aria-label="Back to conversations">←</button><div class="private-chat-contact-title"><strong>'+chatEscape(chatDisplayName(item))+'</strong><small>@'+chatEscape(item.other_username)+' · '+chatEscape(item.other_neighbourhood||"Neighbourhood not listed")+'</small>';
   const presenceLabel=chatPresenceLabel(item);
   if(presenceLabel)html+='<small class="chat-presence-status'+(item.other_is_online?' online':'')+'">'+chatEscape(presenceLabel)+'</small>';
-  html+='</div></div>';
+  html+='</div>';
+  if(item.conversation_status==="accepted")html+='<button type="button" class="private-chat-settings-toggle" id="privateChatSettingsToggle" aria-expanded="false">⚙ Settings</button>';
+  html+='</div>';
   if(item.conversation_status==="pending"&&!item.requested_by_me){
     html+='<div class="chat-request-actions"><button class="chat-accept" id="chatAcceptRequest">Accept request</button><button class="chat-reject" id="chatRejectRequest">Reject</button></div>';
   }else if(item.conversation_status==="pending"){
     html+='<div class="chat-cost-note">Your request is waiting for the other member to accept it.</div>';
   }else if(item.conversation_status==="rejected"){
     html+='<div class="chat-cost-note">This request was declined. You may send another request after the 7-day waiting period.</div>';
+  }
+  if(item.conversation_status==="accepted"){
+    html+='<div id="privateChatSettingsPanel" class="private-chat-settings-panel" hidden><strong>Message settings</strong><label>Disappearing messages <select id="privateChatDisappearingSelect"><option value="0">Off</option><option value="86400">24 hours</option><option value="604800">7 days</option><option value="7776000">90 days</option></select></label><label>Default timer for new chats <select id="privateChatDefaultTimerSelect"><option value="0">Off</option><option value="86400">24 hours</option><option value="604800">7 days</option><option value="7776000">90 days</option></select></label><label>Mute notifications <select id="privateChatMuteSelect"><option value="0">Off</option><option value="28800">8 hours</option><option value="604800">1 week</option><option value="3153600000">Always</option></select></label><label>Read receipts <select id="privateChatReadReceiptsSelect"><option value="on">On</option><option value="off">Off</option></select></label><label>Search recent messages <input id="privateChatSearchInput" type="search" placeholder="Search messages"></label><div class="private-chat-settings-actions"><button type="button" id="privateChatPinToggle">Pin chat</button><button type="button" id="privateChatArchiveToggle">Archive chat</button><button type="button" id="privateChatStarredButton">View starred messages</button><button type="button" id="privateChatClearButton">Clear chat</button></div><p class="chat-muted" id="privateChatSettingsStatus" role="status"></p></div>';
   }
   html+='<div class="chat-messages" id="privateChatMessages"></div>';
   if(item.conversation_status==="accepted"){
@@ -2538,6 +2701,15 @@ function renderPrivateConversation(item,messages,conversationId,options={}){
   if(Number.isFinite(options.scrollTop))messagesBox.scrollTop=Math.max(0,Math.min(options.scrollTop,messagesBox.scrollHeight));
   else messagesBox.scrollTop=messagesBox.scrollHeight;
   messagesBox.addEventListener("scroll",savePrivateChatSnapshot,{passive:true});
+  const archivedToggle=document.getElementById("privateChatArchivedToggle");
+  if(archivedToggle){archivedToggle.textContent=privateChatState.showArchived?"All chats":"Archived";archivedToggle.addEventListener("click",async()=>{privateChatState.showArchived=!privateChatState.showArchived;await loadPrivateChatOverview();});}
+  const settingsToggle=document.getElementById("privateChatSettingsToggle");
+  const settingsPanel=document.getElementById("privateChatSettingsPanel");
+  if(settingsToggle&&settingsPanel)settingsToggle.addEventListener("click",async()=>{
+    settingsPanel.hidden=!settingsPanel.hidden;
+    settingsToggle.setAttribute("aria-expanded",String(!settingsPanel.hidden));
+    if(!settingsPanel.hidden)await loadPrivateChatMessageSettings(conversationId);
+  });
   const conversationBack=document.getElementById("privateChatConversationBack");
   if(conversationBack)conversationBack.addEventListener("click",()=>{
     document.body.classList.remove("private-chat-conversation-open");
@@ -2554,6 +2726,24 @@ function renderPrivateConversation(item,messages,conversationId,options={}){
     if(notice)notice.hidden=true;
     savePrivateChatSnapshot();
   });
+  const disappearing=document.getElementById("privateChatDisappearingSelect");
+  if(disappearing)disappearing.addEventListener("change",()=>savePrivateChatDisappearing(conversationId,Number(disappearing.value)));
+  const defaultTimer=document.getElementById("privateChatDefaultTimerSelect");
+  if(defaultTimer)defaultTimer.addEventListener("change",()=>savePrivateChatDefaultTimer(Number(defaultTimer.value)));
+  const mute=document.getElementById("privateChatMuteSelect");
+  if(mute)mute.addEventListener("change",()=>savePrivateChatMute(conversationId,Number(mute.value)));
+  const receipts=document.getElementById("privateChatReadReceiptsSelect");
+  if(receipts)receipts.addEventListener("change",()=>savePrivateChatReadReceipts(conversationId,receipts.value));
+  const search=document.getElementById("privateChatSearchInput");
+  if(search)search.addEventListener("input",()=>filterPrivateChatMessages(search.value));
+  const pin=document.getElementById("privateChatPinToggle");
+  if(pin)pin.addEventListener("click",()=>togglePrivateChatPreference(conversationId,"is_pinned"));
+  const archive=document.getElementById("privateChatArchiveToggle");
+  if(archive)archive.addEventListener("click",()=>togglePrivateChatPreference(conversationId,"is_archived"));
+  const clear=document.getElementById("privateChatClearButton");
+  if(clear)clear.addEventListener("click",()=>clearPrivateChatForMe(conversationId));
+  const starred=document.getElementById("privateChatStarredButton");
+  if(starred)starred.addEventListener("click",()=>showPrivateChatStarredMessages(conversationId));
   const input=document.getElementById("privateChatMessageInput");
   const send=document.getElementById("privateChatSendButton");
   if(input&&send){
@@ -2617,8 +2807,13 @@ async function openPrivateConversation(conversationId){
   const {data:messages,error}=await supabaseClient.from("private_messages").select("id,sender_id,message_type,body,coin_cost,is_free_message,created_at,edited_at,reply_to_message_id").eq("conversation_id",conversationId).order("created_at",{ascending:false}).limit(200);
   if(error){panel.innerHTML='<div class="chat-empty"><strong>Could not load messages</strong><p>Please refresh and try again.</p></div>';return;}
   if(privateChatState.activeConversationId!==conversationId)return;
+  const {data:starredRows}=await supabaseClient.from("private_chat_starred_messages").select("message_id").eq("conversation_id",conversationId).eq("user_id",privateChatState.userId);
+  privateChatState.starredIds=new Set((starredRows||[]).map(row=>row.message_id));
   renderPrivateConversation(item,(messages||[]).slice().reverse(),conversationId);
   if(item.conversation_status==="accepted"){
+    await loadPrivateChatMessageSettings(conversationId);
+    await supabaseClient.rpc("mark_private_chat_messages_read",{p_conversation_id:conversationId});
+    await refreshPrivateChatReadReceipts(item);
     await loadPrivateChatReactions(conversationId);
     await subscribePrivateConversationMessages(conversationId);
   }else{
