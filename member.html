@@ -266,7 +266,7 @@ body{background:#080808;color:#f2f2f2}
 .chat-bubble{max-width:82%;align-self:flex-start;background:#242424;border:1px solid #343434;border-radius:12px 12px 12px 3px;padding:9px 11px;overflow-wrap:anywhere}
 .chat-bubble.mine{align-self:flex-end;background:#351719;border-color:#633035;border-radius:12px 12px 3px 12px}
 .chat-bubble p{font-size:12px;line-height:1.5;margin:0;white-space:pre-wrap}
-.chat-bubble small{display:block;color:#aaa;font-size:9px;margin-top:5px;text-align:right}
+.chat-bubble small{display:block;color:#aaa;font-size:9px;margin-top:5px;text-align:right}.private-chat-ticks{margin-left:5px;font-size:12px;letter-spacing:-2px;color:#aaa}.private-chat-ticks.delivered{color:#bfc4ca}.private-chat-ticks.read{color:#42a5f5}.private-chat-typing{padding:0 14px 9px;color:#aaa;font-size:11px}.private-chat-typing[hidden]{display:none}.private-chat-typing-dots{display:inline-flex;gap:3px;margin-left:4px}.private-chat-typing-dots i{width:4px;height:4px;border-radius:50%;background:#aaa;animation:privateChatTypingPulse 1s infinite ease-in-out}.private-chat-typing-dots i:nth-child(2){animation-delay:.15s}.private-chat-typing-dots i:nth-child(3){animation-delay:.3s}@keyframes privateChatTypingPulse{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
 .private-chat-message-tools{display:none;gap:5px;flex-wrap:wrap;justify-content:flex-end;margin-top:7px}.chat-bubble.actions-open .private-chat-message-tools{display:flex}#privateChatReplyNotice[hidden]{display:none!important}.private-chat-message-tools button{border:1px solid #555;background:#181818;color:#eee;border-radius:7px;padding:5px 8px;font-size:9px}.chat-bubble.mine .private-chat-message-tools button{background:#291315;border-color:#704044;color:#fff}
 .chat-compose{padding:12px;border-top:1px solid #303030;display:flex;gap:8px;align-items:center}
 .chat-compose button{border:0;border-radius:9px;background:#d71920;color:#fff;padding:11px 14px;font-weight:700}
@@ -2004,7 +2004,14 @@ const SUPABASE_KEY = "sb_publishable_HCdGDhutLB4HSVr-lZ_cQw_iqA3daAj";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 
-let privateChatState={userId:null,activeConversationId:null,conversations:[],messages:[],reactions:[],starredIds:new Set(),settings:{},showArchived:false,pendingReplyMessageId:null,lastSeenTouchedAt:0,presenceTimer:null,messageChannel:null,reactionChannel:null};
+let privateChatState={userId:null,activeConversationId:null,conversations:[],messages:[],reactions:[],starredIds:new Set(),settings:{},showArchived:false,pendingReplyMessageId:null,lastSeenTouchedAt:0,presenceTimer:null,messageChannel:null,reactionChannel:null,typingTimer:null,typingHideTimer:null,typingSoundEnabled:false};
+try{privateChatState.typingSoundEnabled=localStorage.getItem("myNeighbourPrivateTypingSound")==="on";}catch(_){}
+function renderPrivateChatMessageMeta(bubble,message,delivered=false,read=false){const meta=bubble&&bubble.querySelector("small");if(!meta)return;meta.textContent=new Date(message.created_at).toLocaleString()+(message.edited_at?" · Edited":"");if(bubble.classList.contains("mine")){const ticks=document.createElement("span");ticks.className="private-chat-ticks"+(read?" read":delivered?" delivered":"");ticks.textContent=delivered?"✓✓":"✓";ticks.setAttribute("aria-label",read?"Read":delivered?"Delivered":"Sent");meta.append(ticks);}}
+function playPrivateChatTypingSound(){if(!privateChatState.typingSoundEnabled)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ctx=new AC(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=740;gain.gain.setValueAtTime(.035,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.09);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.09);osc.onended=()=>ctx.close();}catch(_){}}
+function sendPrivateChatTyping(isTyping){const channel=privateChatState.messageChannel;if(!channel||!privateChatState.userId)return;channel.send({type:"broadcast",event:"typing",payload:{user_id:privateChatState.userId,typing:!!isTyping}}).catch(()=>{});}
+function showPrivateChatTyping(isTyping){const indicator=document.getElementById("privateChatTypingIndicator");if(!indicator)return;const wasVisible=!indicator.hidden;indicator.hidden=!isTyping;if(isTyping&&!wasVisible)playPrivateChatTypingSound();if(privateChatState.typingHideTimer)clearTimeout(privateChatState.typingHideTimer);if(isTyping)privateChatState.typingHideTimer=setTimeout(()=>{indicator.hidden=true;},3500);}
+async function refreshPrivateChatMessageStatuses(item){if(!item||!privateChatState.userId)return;const mine=privateChatState.messages.filter(message=>message.sender_id===privateChatState.userId&&message.id);if(!mine.length)return;const ids=mine.map(message=>message.id);const [deliveryResult,readResult]=await Promise.all([supabaseClient.from("private_chat_message_deliveries").select("message_id").eq("conversation_id",item.conversation_id).in("message_id",ids),privateChatState.settings.read_receipts_enabled===false?Promise.resolve({data:[],error:null}):supabaseClient.from("private_chat_message_reads").select("message_id").eq("user_id",item.other_user_id).in("message_id",ids)]);if(deliveryResult.error)return;const deliveredIds=new Set((deliveryResult.data||[]).map(row=>row.message_id)),readIds=new Set((readResult.data||[]).map(row=>row.message_id));mine.forEach(message=>{const bubble=document.querySelector('#privateChatMessages .chat-bubble[data-message-id="'+message.id+'"]');if(!bubble)return;const delivered=deliveredIds.has(message.id),read=readIds.has(message.id);bubble.dataset.delivered=String(delivered);bubble.dataset.read=String(read);renderPrivateChatMessageMeta(bubble,message,delivered,read);});}
+
 function chatEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function chatDisplayName(person){return person.other_profile_locked?("@"+person.other_username):(person.other_full_name||("@"+person.other_username));}
 function chatStatusLabel(item){
@@ -2066,31 +2073,7 @@ async function savePrivateChatReadReceipts(conversationId,value){
   if(!error){privateChatState.settings.read_receipts_enabled=value==="on";await refreshPrivateChatReadReceipts(privateChatState.conversations.find(item=>item.conversation_id===conversationId));}
 }
 async function refreshPrivateChatReadReceipts(item){
-  if(!item||!privateChatState.userId)return;
-  const ids=privateChatState.messages.filter(message=>message.sender_id===privateChatState.userId&&message.id).map(message=>message.id);
-  if(privateChatState.settings.read_receipts_enabled===false){
-    ids.forEach(id=>{
-      const bubble=document.querySelector('#privateChatMessages .chat-bubble[data-message-id="'+id+'"]');
-      if(!bubble)return;
-      bubble.dataset.read="false";
-      const message=privateChatState.messages.find(item=>item.id===id);
-      const meta=bubble.querySelector("small");
-      if(meta&&message)meta.textContent=new Date(message.created_at).toLocaleString()+(message.edited_at?" · Edited":"");
-    });
-    return;
-  }
-  if(!ids.length)return;
-  const {data,error}=await supabaseClient.from("private_chat_message_reads").select("message_id").eq("user_id",item.other_user_id).in("message_id",ids);
-  if(error)return;
-  const readIds=new Set((data||[]).map(row=>row.message_id));
-  privateChatState.messages.forEach(message=>{
-    if(message.sender_id!==privateChatState.userId||!message.id)return;
-    const bubble=document.querySelector('#privateChatMessages .chat-bubble[data-message-id="'+message.id+'"]');
-    if(!bubble)return;
-    bubble.dataset.read=String(readIds.has(message.id));
-    const meta=bubble.querySelector("small");
-    if(meta)meta.textContent=new Date(message.created_at).toLocaleString()+(message.edited_at?" · Edited":"")+(readIds.has(message.id)?" · Read":"");
-  });
+  await refreshPrivateChatMessageStatuses(item);
 }
 async function savePrivateChatMute(conversationId,seconds){
   const mutedUntil=seconds?new Date(Date.now()+seconds*1000).toISOString():null;
@@ -2241,7 +2224,8 @@ async function subscribePrivateConversationMessages(conversationId){
     await supabaseClient.removeChannel(privateChatState.messageChannel);
     privateChatState.messageChannel=null;
   }
-  privateChatState.messageChannel=supabaseClient.channel("private-chat-messages-"+conversationId)
+  showPrivateChatTyping(false);
+   privateChatState.messageChannel=supabaseClient.channel("private-chat-messages-"+conversationId)
     .on("postgres_changes",{
       event:"INSERT",
       schema:"public",
@@ -2258,7 +2242,8 @@ async function subscribePrivateConversationMessages(conversationId){
       box.scrollTop=box.scrollHeight;
       savePrivateChatSnapshot();
       if(document.visibilityState==="visible"){
-        supabaseClient.rpc("mark_private_chat_messages_read",{p_conversation_id:conversationId})
+        supabaseClient.rpc("mark_private_chat_messages_delivered",{p_conversation_id:conversationId}).then(()=>refreshPrivateChatMessageStatuses(privateChatState.conversations.find(item=>item.conversation_id===conversationId)));
+         supabaseClient.rpc("mark_private_chat_messages_read",{p_conversation_id:conversationId})
           .then(()=>refreshPrivateChatReadReceipts(privateChatState.conversations.find(item=>item.conversation_id===conversationId)));
       }
     })
@@ -2276,7 +2261,9 @@ async function subscribePrivateConversationMessages(conversationId){
       privateChatState.messages.filter(item=>item.reply_to_message_id===message.id).forEach(updatePrivateChatMessageBubble);
       savePrivateChatSnapshot();
     })
-    .subscribe(status=>{
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"private_chat_message_deliveries",filter:"conversation_id=eq."+conversationId},()=>refreshPrivateChatMessageStatuses(privateChatState.conversations.find(item=>item.conversation_id===conversationId)))
+     .on("broadcast",{event:"typing"},({payload})=>{if(payload&&payload.user_id!==privateChatState.userId)showPrivateChatTyping(!!payload.typing);})
+     .subscribe(status=>{
       if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
         console.warn("Private chat live updates are temporarily unavailable:",status);
       }
@@ -2598,7 +2585,7 @@ function appendPrivateChatMessageBubble(box,msg){
   body.className="private-chat-message-body";
   body.textContent=msg.body||"";
   const meta=document.createElement("small");
-  meta.textContent=new Date(msg.created_at).toLocaleString()+(msg.edited_at?" · Edited":"")+(bubble.dataset.read==="true"?" · Read":"");
+  renderPrivateChatMessageMeta(bubble,msg,bubble.dataset.delivered==="true",bubble.dataset.read==="true");
   appendPrivateChatReplyQuote(bubble,msg);
   bubble.append(body,meta);
   addPrivateChatMessageActions(bubble,msg);
@@ -2611,7 +2598,7 @@ function updatePrivateChatMessageBubble(msg){
   const body=bubble.querySelector(".private-chat-message-body");
   const meta=bubble.querySelector("small");
   if(body)body.textContent=msg.body||"";
-  if(meta)meta.textContent=new Date(msg.created_at).toLocaleString()+(msg.edited_at?" · Edited":"")+(bubble.dataset.read==="true"?" · Read":"");
+  if(meta)renderPrivateChatMessageMeta(bubble,msg,bubble.dataset.delivered==="true",bubble.dataset.read==="true");
   let quote=bubble.querySelector(".public-chat-reply-quote");
   if(msg.reply_to_message_id){
     const parent=privateChatState.messages.find(item=>item.id===msg.reply_to_message_id);
@@ -2648,7 +2635,7 @@ async function editPrivateChatMessage(message){
     const body=bubble.querySelector(".private-chat-message-body");
     const meta=bubble.querySelector("small");
     if(body)body.textContent=cleanBody;
-    if(meta)meta.textContent=new Date(message.created_at).toLocaleString()+" · Edited";
+    if(meta)renderPrivateChatMessageMeta(bubble,message,bubble.dataset.delivered==="true",bubble.dataset.read==="true");
   }
   savePrivateChatSnapshot();
 }
@@ -2688,9 +2675,9 @@ function renderPrivateConversation(item,messages,conversationId,options={}){
     html+='<div class="chat-cost-note">This request was declined. You may send another request after the 7-day waiting period.</div>';
   }
   if(item.conversation_status==="accepted"){
-    html+='<div id="privateChatSettingsPanel" class="private-chat-settings-panel" hidden><strong>Message settings</strong><label>Disappearing messages <select id="privateChatDisappearingSelect"><option value="0">Off</option><option value="86400">24 hours</option><option value="604800">7 days</option><option value="7776000">90 days</option></select></label><label>Default timer for new chats <select id="privateChatDefaultTimerSelect"><option value="0">Off</option><option value="86400">24 hours</option><option value="604800">7 days</option><option value="7776000">90 days</option></select></label><label>Mute notifications <select id="privateChatMuteSelect"><option value="0">Off</option><option value="28800">8 hours</option><option value="604800">1 week</option><option value="3153600000">Always</option></select></label><label>Read receipts <select id="privateChatReadReceiptsSelect"><option value="on">On</option><option value="off">Off</option></select></label><label>Search recent messages <input id="privateChatSearchInput" type="search" placeholder="Search messages"></label><div class="private-chat-settings-actions"><button type="button" id="privateChatPinToggle">Pin chat</button><button type="button" id="privateChatArchiveToggle">Archive chat</button><button type="button" id="privateChatStarredButton">View starred messages</button><button type="button" id="privateChatClearButton">Clear chat</button></div><p class="chat-muted" id="privateChatSettingsStatus" role="status"></p></div>';
+    html+='<div id="privateChatSettingsPanel" class="private-chat-settings-panel" hidden><strong>Message settings</strong><label>Disappearing messages <select id="privateChatDisappearingSelect"><option value="0">Off</option><option value="86400">24 hours</option><option value="604800">7 days</option><option value="7776000">90 days</option></select></label><label>Default timer for new chats <select id="privateChatDefaultTimerSelect"><option value="0">Off</option><option value="86400">24 hours</option><option value="604800">7 days</option><option value="7776000">90 days</option></select></label><label>Mute notifications <select id="privateChatMuteSelect"><option value="0">Off</option><option value="28800">8 hours</option><option value="604800">1 week</option><option value="3153600000">Always</option></select></label><label>Read receipts <select id="privateChatReadReceiptsSelect"><option value="on">On</option><option value="off">Off</option></select></label><label><input id="privateChatTypingSoundToggle" type="checkbox"> Typing sound</label><label>Search recent messages <input id="privateChatSearchInput" type="search" placeholder="Search messages"></label><div class="private-chat-settings-actions"><button type="button" id="privateChatPinToggle">Pin chat</button><button type="button" id="privateChatArchiveToggle">Archive chat</button><button type="button" id="privateChatStarredButton">View starred messages</button><button type="button" id="privateChatClearButton">Clear chat</button></div><p class="chat-muted" id="privateChatSettingsStatus" role="status"></p></div>';
   }
-  html+='<div class="chat-messages" id="privateChatMessages"></div>';
+  html+='<div class="chat-messages" id="privateChatMessages"></div><div class="private-chat-typing" id="privateChatTypingIndicator" hidden>Typing<span class="private-chat-typing-dots"><i></i><i></i><i></i></span></div>';
   if(item.conversation_status==="accepted"){
     html+='<div class="public-chat-reply-notice" id="privateChatReplyNotice" hidden><span id="privateChatReplyLabel"></span><button type="button" id="privateChatCancelReply">Cancel</button></div>';
     html+='<div class="chat-compose"><input id="privateChatMessageInput" type="text" maxlength="4000" placeholder="Write a message..." autocomplete="off"><button id="privateChatSendButton" type="button">Send</button></div>';
@@ -2734,6 +2721,8 @@ function renderPrivateConversation(item,messages,conversationId,options={}){
   if(mute)mute.addEventListener("change",()=>savePrivateChatMute(conversationId,Number(mute.value)));
   const receipts=document.getElementById("privateChatReadReceiptsSelect");
   if(receipts)receipts.addEventListener("change",()=>savePrivateChatReadReceipts(conversationId,receipts.value));
+   const typingSound=document.getElementById("privateChatTypingSoundToggle");
+   if(typingSound){typingSound.checked=privateChatState.typingSoundEnabled;typingSound.addEventListener("change",()=>{privateChatState.typingSoundEnabled=typingSound.checked;try{localStorage.setItem("myNeighbourPrivateTypingSound",typingSound.checked?"on":"off");}catch(_){}});}
   const search=document.getElementById("privateChatSearchInput");
   if(search)search.addEventListener("input",()=>filterPrivateChatMessages(search.value));
   const pin=document.getElementById("privateChatPinToggle");
@@ -2748,7 +2737,8 @@ function renderPrivateConversation(item,messages,conversationId,options={}){
   const send=document.getElementById("privateChatSendButton");
   if(input&&send){
     const updateSendState=()=>{send.disabled=!input.value.trim()||send.dataset.sending==="1";};
-    input.addEventListener("input",updateSendState);
+    input.addEventListener("input",()=>{updateSendState();sendPrivateChatTyping(true);if(privateChatState.typingTimer)clearTimeout(privateChatState.typingTimer);privateChatState.typingTimer=setTimeout(()=>sendPrivateChatTyping(false),1200);});
+     input.addEventListener("blur",()=>sendPrivateChatTyping(false));
     updateSendState();
     send.addEventListener("click",()=>sendPrivateChatMessage(conversationId));
     input.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();sendPrivateChatMessage(conversationId);}});
@@ -2812,7 +2802,8 @@ async function openPrivateConversation(conversationId){
   renderPrivateConversation(item,(messages||[]).slice().reverse(),conversationId);
   if(item.conversation_status==="accepted"){
     await loadPrivateChatMessageSettings(conversationId);
-    await supabaseClient.rpc("mark_private_chat_messages_read",{p_conversation_id:conversationId});
+    await supabaseClient.rpc("mark_private_chat_messages_delivered",{p_conversation_id:conversationId});
+     await supabaseClient.rpc("mark_private_chat_messages_read",{p_conversation_id:conversationId});
     await refreshPrivateChatReadReceipts(item);
     await loadPrivateChatReactions(conversationId);
     await subscribePrivateConversationMessages(conversationId);
@@ -2877,7 +2868,9 @@ async function sendPrivateChatMessage(conversationId){
   const replyNotice=document.getElementById("privateChatReplyNotice");
   if(replyNotice)replyNotice.hidden=true;
   savePrivateChatSnapshot();
-  meta.textContent="Sent · "+new Date().toLocaleTimeString();
+  bubble.dataset.messageId=sentMessage.id||"";
+   if(sentMessage.id)renderPrivateChatMessageMeta(bubble,sentMessage,false,false);
+   sendPrivateChatTyping(false);
   button.dataset.sending="";
   button.disabled=!input.value.trim();
 }
