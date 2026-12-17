@@ -2152,6 +2152,9 @@ function restorePrivateConversationSnapshot(){
     document.documentElement.classList.remove("private-chat-conversation-restoring");
     return false;
   }
+  // Use the snapshot owner for sender alignment before the auth session finishes loading.
+  // initPrivateChat replaces this with the verified session user ID and clears mismatched snapshots.
+  privateChatState.userId=snapshot.userId;
   renderPrivateConversation(snapshot.item,snapshot.messages,snapshot.conversationId,{scrollTop:snapshot.scrollTop,restored:true});
   document.documentElement.classList.remove("private-chat-conversation-restoring");
   return true;
