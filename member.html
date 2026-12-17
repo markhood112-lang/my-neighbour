@@ -2073,32 +2073,7 @@ async function savePrivateChatReadReceipts(conversationId,value){
   if(!error){privateChatState.settings.read_receipts_enabled=value==="on";await refreshPrivateChatReadReceipts(privateChatState.conversations.find(item=>item.conversation_id===conversationId));}
 }
 async function refreshPrivateChatReadReceipts(item){
-   await refreshPrivateChatMessageStatuses(item);
-  if(!item||!privateChatState.userId)return;
-  const ids=privateChatState.messages.filter(message=>message.sender_id===privateChatState.userId&&message.id).map(message=>message.id);
-  if(privateChatState.settings.read_receipts_enabled===false){
-    ids.forEach(id=>{
-      const bubble=document.querySelector('#privateChatMessages .chat-bubble[data-message-id="'+id+'"]');
-      if(!bubble)return;
-      bubble.dataset.read="false";
-      const message=privateChatState.messages.find(item=>item.id===id);
-      const meta=bubble.querySelector("small");
-      if(meta&&message)meta.textContent=new Date(message.created_at).toLocaleString()+(message.edited_at?" · Edited":"");
-    });
-    return;
-  }
-  if(!ids.length)return;
-  const {data,error}=await supabaseClient.from("private_chat_message_reads").select("message_id").eq("user_id",item.other_user_id).in("message_id",ids);
-  if(error)return;
-  const readIds=new Set((data||[]).map(row=>row.message_id));
-  privateChatState.messages.forEach(message=>{
-    if(message.sender_id!==privateChatState.userId||!message.id)return;
-    const bubble=document.querySelector('#privateChatMessages .chat-bubble[data-message-id="'+message.id+'"]');
-    if(!bubble)return;
-    bubble.dataset.read=String(readIds.has(message.id));
-    const meta=bubble.querySelector("small");
-    if(meta)meta.textContent=new Date(message.created_at).toLocaleString()+(message.edited_at?" · Edited":"")+(readIds.has(message.id)?" · Read":"");
-  });
+  await refreshPrivateChatMessageStatuses(item);
 }
 async function savePrivateChatMute(conversationId,seconds){
   const mutedUntil=seconds?new Date(Date.now()+seconds*1000).toISOString():null;
@@ -2660,7 +2635,7 @@ async function editPrivateChatMessage(message){
     const body=bubble.querySelector(".private-chat-message-body");
     const meta=bubble.querySelector("small");
     if(body)body.textContent=cleanBody;
-    if(meta)meta.textContent=new Date(message.created_at).toLocaleString()+" · Edited";
+    if(meta)renderPrivateChatMessageMeta(bubble,message,bubble.dataset.delivered==="true",bubble.dataset.read==="true");
   }
   savePrivateChatSnapshot();
 }
