@@ -6413,11 +6413,11 @@ async function loadSocialRewardsAdmin(){
 </style>
 <script id="public-chat-message-experience-script">
 (function(){
- if(!window.supabaseClient||typeof window.renderPublicChatRoom!=="function")return;
+ if(typeof supabaseClient==="undefined"||typeof window.renderPublicChatRoom!=="function")return;
  const originalRender=window.renderPublicChatRoom;
  const state={settings:{archived:false,disappearing_seconds:0,mute_until:null},starred:new Set(),typingTimer:null,statusTimer:null,typingSound:false,lastTypingSound:false,emojiOpen:false};
  const emojis=["😀","😂","🥰","😍","😊","😉","😎","😭","😅","🙏","👍","❤️","🔥","🎉","👏","🤝","💯","😢","🤔","🙌","🥳","😘","😇","💪","🌹","☀️","🎂","🍀","💐","🤣","😮","😡"];
- function currentRoom(){return window.publicChatState&&window.publicChatState.activeRoomId;}
+ function currentRoom(){return publicChatState&&publicChatState.activeRoomId;}
  function toast(message){if(typeof window.memberToast==="function")window.memberToast(message);else alert(message);}
  function saveSound(value){state.typingSound=value;try{localStorage.setItem("myNeighbourPublicChatTypingSound",value?"1":"0");}catch(_){}}
  try{state.typingSound=localStorage.getItem("myNeighbourPublicChatTypingSound")==="1";}catch(_){}
@@ -6463,21 +6463,21 @@ async function loadSocialRewardsAdmin(){
   input.setRangeText(emoji,start,end,"end");input.focus();input.dispatchEvent(new Event("input",{bubbles:true}));
  }
  function updateTypingIndicator(){
-  const el=document.getElementById("publicChatTypingIndicator"),channel=window.publicChatState&&window.publicChatState.roomChannel;
+  const el=document.getElementById("publicChatTypingIndicator"),channel=publicChatState&&publicChatState.roomChannel;
   if(!el||!channel)return;
   const presence=channel.presenceState?channel.presenceState():{};
   const typing=[];
-  Object.values(presence).flat().forEach(item=>{if(item&&item.user_id!==window.publicChatState.userId&&item.typing)typing.push(item.display_name||"A member");});
+  Object.values(presence).flat().forEach(item=>{if(item&&item.user_id!==publicChatState.userId&&item.typing)typing.push(item.display_name||"A member");});
   const unique=[...new Set(typing)];
   el.textContent=unique.length?(unique.length===1?unique[0]+" is typing…":unique.length+" members are typing…"):"";
   if(unique.length&&!state.lastTypingSound)playTypingSound();
   state.lastTypingSound=unique.length>0;
  }
  async function trackTyping(isTyping){
-  const channel=window.publicChatState&&window.publicChatState.roomChannel;
-  const membership=window.publicChatMembership&&window.publicChatMembership(currentRoom());
-  if(!channel||!membership||window.publicChatState.hideOnlineStatus||membership.hide_online)return;
-  try{await channel.track({user_id:window.publicChatState.userId,online_at:new Date().toISOString(),typing:!!isTyping});}catch(_){}
+  const channel=publicChatState&&publicChatState.roomChannel;
+  const membership=publicChatMembership&&publicChatMembership(currentRoom());
+  if(!channel||!membership||publicChatState.hideOnlineStatus||membership.hide_online)return;
+  try{await channel.track({user_id:publicChatState.userId,online_at:new Date().toISOString(),typing:!!isTyping});}catch(_){}
  }
  function setupComposer(){
   const panel=document.getElementById("publicChatRoomPanel"),compose=panel&&panel.querySelector(".public-chat-compose"),input=document.getElementById("publicChatMessageInput");
@@ -6558,30 +6558,30 @@ async function loadSocialRewardsAdmin(){
   host.replaceChildren();
   messages.forEach(m=>{
    if(cutoff&&new Date(m.created_at).getTime()<cutoff)return;
-   const bubble=document.createElement("article");bubble.className="public-chat-message"+(m.sender_id===window.publicChatState.userId?" mine":"");bubble.tabIndex=0;bubble.dataset.messageId=m.message_id;
-   const author=document.createElement("div");author.className="public-chat-message-author";author.textContent=m.sender_id===window.publicChatState.userId?"You":(m.sender_display_name||"MY Neighbour member");
+   const bubble=document.createElement("article");bubble.className="public-chat-message"+(m.sender_id===publicChatState.userId?" mine":"");bubble.tabIndex=0;bubble.dataset.messageId=m.message_id;
+   const author=document.createElement("div");author.className="public-chat-message-author";author.textContent=m.sender_id===publicChatState.userId?"You":(m.sender_display_name||"MY Neighbour member");
    if(m.reply_to_message_id&&messageMap.has(m.reply_to_message_id)){const parent=messageMap.get(m.reply_to_message_id),quote=document.createElement("div");quote.className="public-chat-reply-quote";quote.textContent="Replying to "+(parent.sender_display_name||"member")+": "+String(parent.body||"").slice(0,120);bubble.append(quote);}
    const body=document.createElement("p");body.className="public-chat-message-body";body.textContent=m.body;
    const meta=document.createElement("small");meta.className="public-chat-message-meta";
    const metaText=document.createElement("span");metaText.textContent=(m.is_pinned?"📌 Pinned · ":"")+new Date(m.created_at).toLocaleString()+(m.edited_at?" · Edited":"");meta.append(metaText);
-   if(m.sender_id===window.publicChatState.userId)meta.append(statusNode(receiptMap.get(m.message_id)));
+   if(m.sender_id===publicChatState.userId)meta.append(statusNode(receiptMap.get(m.message_id)));
    if(state.starred.has(m.message_id)){const star=document.createElement("span");star.className="public-chat-message-star";star.textContent="★";meta.append(star);}
    bubble.append(author,body,meta);
    const reactionRows=reactionMap.get(m.message_id)||[];
    if(reactionRows.length){const summary=document.createElement("div");summary.className="public-chat-message-reactions";const counts=new Map();reactionRows.forEach(r=>counts.set(r.reaction,(counts.get(r.reaction)||0)+1));counts.forEach((count,symbol)=>{const chip=document.createElement("button");chip.type="button";chip.textContent=symbol+" "+count;chip.addEventListener("click",async e=>{e.stopPropagation();const {error}=await supabaseClient.rpc("public_chat_toggle_reaction",{p_message_id:m.message_id,p_reaction:symbol});if(error)toast(error.message);else window.loadPublicChatMessages();});summary.append(chip);});bubble.append(summary);}
    const controls=document.createElement("div");controls.className="public-chat-message-actions";controls.hidden=true;
-   addActionButton(controls,"Reply",()=>{window.publicChatState.pendingReplyId=m.message_id;const notice=document.getElementById("publicChatReplyNotice");if(notice){notice.hidden=false;notice.replaceChildren();const label=document.createElement("span");label.textContent="Replying to "+(m.sender_display_name||"member")+": "+String(m.body).slice(0,90);const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";cancel.addEventListener("click",()=>{window.publicChatState.pendingReplyId=null;notice.hidden=true;});notice.append(label,cancel);}document.getElementById("publicChatMessageInput")?.focus();});
+   addActionButton(controls,"Reply",()=>{publicChatState.pendingReplyId=m.message_id;const notice=document.getElementById("publicChatReplyNotice");if(notice){notice.hidden=false;notice.replaceChildren();const label=document.createElement("span");label.textContent="Replying to "+(m.sender_display_name||"member")+": "+String(m.body).slice(0,90);const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";cancel.addEventListener("click",()=>{publicChatState.pendingReplyId=null;notice.hidden=true;});notice.append(label,cancel);}document.getElementById("publicChatMessageInput")?.focus();});
    addActionButton(controls,"Copy",()=>copyText(m.body));
    addActionButton(controls,state.starred.has(m.message_id)?"Unstar":"Star",async()=>{const {error}=await supabaseClient.rpc("public_chat_toggle_star_message",{p_message_id:m.message_id,p_starred:!state.starred.has(m.message_id)});if(error)toast(error.message);else window.loadPublicChatMessages();});
    ["👍","❤️","😂","🙏","🎉","👏","🤝","🔥"].forEach(symbol=>addActionButton(controls,symbol,async()=>{const {error}=await supabaseClient.rpc("public_chat_toggle_reaction",{p_message_id:m.message_id,p_reaction:symbol});if(error)toast(error.message);else window.loadPublicChatMessages();}));
-   if(m.sender_id===window.publicChatState.userId){
+   if(m.sender_id===publicChatState.userId){
     addActionButton(controls,"Edit",async()=>{const value=await memberPrompt("Edit your message",m.body);if(value===null)return;const {error}=await supabaseClient.rpc("public_chat_edit_message",{p_message_id:m.message_id,p_body:value});if(error)toast(error.message);else window.loadPublicChatMessages();});
     addActionButton(controls,"Delete for me",async()=>{const {error}=await supabaseClient.rpc("public_chat_hide_message",{p_message_id:m.message_id});if(error)toast(error.message);else window.loadPublicChatMessages();});
    }
    addActionButton(controls,"Report",async()=>{const reason=await memberPrompt("Report reason: harassment, bullying, spam, hate, threats, inappropriate or other","other");if(reason===null)return;const details=await memberPrompt("Add details (optional)","")||"";const {error}=await supabaseClient.rpc("public_chat_report_message",{p_message_id:m.message_id,p_reason:reason.trim().toLowerCase(),p_details:details});toast(error?error.message:"Your report has been sent to the administrators.");});
-   if(window.publicChatIsAdmin&&window.publicChatIsAdmin()){
+   if(publicChatIsAdmin&&publicChatIsAdmin()){
     addActionButton(controls,m.is_pinned?"Unpin":"Pin",async()=>{const {error}=await supabaseClient.rpc("public_chat_admin_set_message_pinned",{p_message_id:m.message_id,p_is_pinned:!m.is_pinned});if(error)toast(error.message);else window.loadPublicChatMessages();});
-    if(m.sender_id!==window.publicChatState.userId)addActionButton(controls,"Remove",async()=>{if(!await memberConfirm("Remove this message for everyone?"))return;const {error}=await supabaseClient.rpc("public_chat_admin_delete_message",{p_message_id:m.message_id});if(error)toast(error.message);else window.loadPublicChatMessages();});
+    if(m.sender_id!==publicChatState.userId)addActionButton(controls,"Remove",async()=>{if(!await memberConfirm("Remove this message for everyone?"))return;const {error}=await supabaseClient.rpc("public_chat_admin_delete_message",{p_message_id:m.message_id});if(error)toast(error.message);else window.loadPublicChatMessages();});
    }
    bubble.append(controls);
    const toggle=()=>{const top=host.scrollTop;host.querySelectorAll(".public-chat-message-actions").forEach(x=>{if(x!==controls)x.hidden=true;});controls.hidden=!controls.hidden;host.scrollTop=top;};
@@ -6598,7 +6598,7 @@ async function loadSocialRewardsAdmin(){
   await loadSettings();
   if(state.statusTimer)clearInterval(state.statusTimer);
   state.statusTimer=setInterval(()=>{if(currentRoom()&&document.visibilityState==="visible")window.loadPublicChatMessages();},10000);
-  const channel=window.publicChatState&&window.publicChatState.roomChannel;
+  const channel=publicChatState&&publicChatState.roomChannel;
   if(channel&&!channel.__publicTypingBound){channel.__publicTypingBound=true;channel.on("presence",{event:"sync"},updateTypingIndicator);}
   updateTypingIndicator();
  };
@@ -6606,10 +6606,10 @@ async function loadSocialRewardsAdmin(){
   const body=String(value||"").trim(),roomId=currentRoom(),input=document.getElementById("publicChatMessageInput"),send=document.getElementById("publicChatSendButton");
   if(!body||!roomId||!input||!send||send.dataset.sending==="1")return;
   send.dataset.sending="1";send.disabled=true;input.value="";clearTimeout(state.typingTimer);trackTyping(false);
-  const {data,error}=await supabaseClient.rpc("public_chat_send_message",{p_room_id:roomId,p_body:body,p_reply_to_message_id:window.publicChatState.pendingReplyId||null});
+  const {data,error}=await supabaseClient.rpc("public_chat_send_message",{p_room_id:roomId,p_body:body,p_reply_to_message_id:publicChatState.pendingReplyId||null});
   send.dataset.sending="";send.disabled=false;
   if(error){input.value=body;toast(error.message||"Message could not be sent.");return;}
-  window.publicChatState.pendingReplyId=null;const notice=document.getElementById("publicChatReplyNotice");if(notice){notice.hidden=true;notice.replaceChildren();}
+  publicChatState.pendingReplyId=null;const notice=document.getElementById("publicChatReplyNotice");if(notice){notice.hidden=true;notice.replaceChildren();}
   await window.loadPublicChatMessages();const host=document.getElementById("publicChatMessages");if(host)host.scrollTop=host.scrollHeight;
  };
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&currentRoom()&&document.getElementById("page-chat")?.classList.contains("active"))window.loadPublicChatMessages();});
