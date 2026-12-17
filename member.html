@@ -3286,7 +3286,7 @@ async function reviewCoinPurchase(id,approve){
 }
 
 
-let publicChatState={userId:null,hideOnlineStatus:false,role:"member",rooms:[],memberships:[],activeRoomId:null,activeRoom:null,roomChannel:null,onlineChannel:null,onlineDrift:0,pendingReplyId:null,unreadCounts:{},ageConfirmed:false,autoOpeningRoom:false};
+let publicChatState={userId:null,hideOnlineStatus:false,role:"member",rooms:[],memberships:[],roomSettings:{},activeRoomId:null,activeRoom:null,roomChannel:null,onlineChannel:null,onlineDrift:0,pendingReplyId:null,unreadCounts:{},ageConfirmed:false,autoOpeningRoom:false};
 function publicChatIsAdmin(){return publicChatState.role==="owner"||publicChatState.role==="admin";}
 function publicChatMembership(roomId){return publicChatState.memberships.find(m=>m.room_id===roomId&&!m.left_at)||null;}
 function publicChatShowMessage(text){const el=document.getElementById("publicChatRoomPanel");if(el){el.replaceChildren();const p=document.createElement("p");p.className="chat-muted";p.textContent=text;el.append(p);}}
@@ -3294,15 +3294,19 @@ async function loadPublicChatRooms(){
  const [rr,mr,ur]=await Promise.all([supabaseClient.from("public_chat_rooms").select("id,name,description,is_active").eq("is_active",true).order("name"),supabaseClient.from("public_chat_memberships").select("room_id,user_id,joined_at,muted,left_at,hide_online").eq("user_id",publicChatState.userId),supabaseClient.rpc("public_chat_get_unread_counts")]);
  if(rr.error){if(!publicChatState.activeRoom)publicChatShowMessage("Public chat is temporarily unavailable. Please try again.");return;}
  publicChatState.rooms=rr.data||[];publicChatState.memberships=mr.data||[];publicChatState.unreadCounts=Object.fromEntries((ur.data||[]).map(x=>[x.room_id,Number(x.unread_count)||0]));
+ const settingsEntries=await Promise.all(publicChatState.rooms.filter(room=>!!publicChatMembership(room.id)).map(async room=>{const {data,error}=await supabaseClient.rpc("public_chat_get_member_room_settings",{p_room_id:room.id});return [room.id,!error&&data&&data[0]?data[0]:{archived:false,disappearing_seconds:0,mute_until:null}];}));
+ publicChatState.roomSettings=Object.fromEntries(settingsEntries);
+ if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();
  if(publicChatState.activeRoomId&&!publicChatState.rooms.some(room=>room.id===publicChatState.activeRoomId)){publicChatState.activeRoomId=null;publicChatState.activeRoom=null;}
  if(publicChatState.activeRoomId||publicChatState.autoOpeningRoom)return;
  let savedRoomId="";let doNotAutoOpen=false;
  try{savedRoomId=sessionStorage.getItem("myNeighbourSelectedPublicRoom")||"";doNotAutoOpen=sessionStorage.getItem("myNeighbourPublicChatNoAutoOpen")==="1";}catch(_){}
  if(doNotAutoOpen)return;
- const selected=publicChatState.rooms.find(room=>room.id===savedRoomId)
-   ||publicChatState.rooms.find(room=>!!publicChatMembership(room.id))
-   ||publicChatState.rooms[0];
- if(!selected){publicChatShowMessage("No public chat room is currently available.");return;}
+ const available=publicChatState.rooms.filter(room=>!publicChatState.roomSettings[room.id]?.archived);
+ const selected=available.find(room=>room.id===savedRoomId)
+   ||available.find(room=>!!publicChatMembership(room.id))
+   ||available[0];
+ if(!selected){publicChatShowMessage(publicChatState.rooms.length?"All your rooms are archived. Open one from Archived Rooms when you want to return.":"No public chat room is currently available.");return;}
  publicChatState.autoOpeningRoom=true;
  try{await openPublicChatRoom(selected.id);}finally{publicChatState.autoOpeningRoom=false;}
 }
@@ -8157,35 +8161,50 @@ document.addEventListener("keydown", function(event) {
 }
 </style>
 <style id="public-chat-message-experience">
-#page-chat .public-chat-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 10px;background:#202c33;border-top:1px solid #344149}
-#page-chat .public-chat-tools button,#page-chat .public-chat-tools label{border:1px solid #46565e;background:#172229;color:#e9edef;border-radius:8px;padding:7px 9px;font-size:11px}
-#page-chat .public-chat-tools input[type=search]{flex:1 1 120px;min-width:100px;height:34px;padding:0 10px;border:1px solid #46565e;border-radius:8px;background:#101a20;color:#fff;font-size:12px}
-#page-chat .public-chat-tools label{display:flex;align-items:center;gap:5px}
-#page-chat .public-chat-tools input[type=checkbox]{accent-color:#d71920}
-#page-chat .public-chat-emoji-picker{display:flex;flex-wrap:wrap;gap:5px;padding:8px;background:#18272e;border-top:1px solid #344149}
-#page-chat .public-chat-emoji-picker button{width:34px;height:34px;border:0;border-radius:8px;background:#263840;color:#fff;font-size:20px}#page-chat .public-chat-sticker-picker button{width:48px;height:48px;font-size:30px}#page-chat .public-chat-message.public-chat-sticker .public-chat-message-body{font-size:34px;line-height:1.15}
-#page-chat .public-chat-typing{padding:4px 13px;min-height:18px;color:#a9c8d0;background:#202c33;font-size:10px}
-#page-chat .public-chat-message{cursor:pointer;overflow:visible}
-#page-chat .public-chat-message-actions{position:absolute;left:0;bottom:calc(100% + 6px);z-index:50;display:flex;flex-wrap:wrap;gap:5px;max-width:min(310px,calc(100vw - 30px));padding:7px;border:1px solid #46565e;border-radius:10px;background:#172229;box-shadow:0 6px 20px rgba(0,0,0,.45);margin:0}
-#page-chat .public-chat-message.mine .public-chat-message-actions{left:auto;right:0}
-#page-chat .public-chat-message-actions[hidden]{display:none!important}
-#page-chat .public-chat-message-actions button{white-space:nowrap}
-#page-chat .public-chat-message-reactions{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
-#page-chat .public-chat-message-reactions button{border:1px solid #46565e;border-radius:14px;background:#172229;color:#fff;padding:3px 7px;font-size:11px}
-#page-chat .public-chat-message-status{display:inline-block;margin-left:5px;color:#aebac1;font-size:11px;letter-spacing:-2px}
-#page-chat .public-chat-message-status.read{color:#53bdeb}
-#page-chat .public-chat-message-meta{display:flex;justify-content:flex-end;align-items:center;gap:3px}
-#page-chat .public-chat-message-star{color:#f6c65b;font-size:10px}
-#page-chat .public-chat-message-actions-open{z-index:4}
-#page-chat .public-chat-message-actions-open .public-chat-message-actions{display:flex}
-@media(max-width:560px){#page-chat .public-chat-tools{padding:7px;gap:5px}#page-chat .public-chat-tools button{padding:7px;font-size:10px}#page-chat .public-chat-message-actions{max-width:calc(100vw - 24px)}}
-</style>
+#page-chat .public-chat-layout{display:grid;grid-template-columns:minmax(220px,280px) minmax(0,1fr);gap:12px;align-items:start}
+#page-chat .public-chat-rooms-panel{display:block;max-height:min(720px,calc(100vh - 230px));overflow-y:auto;background:#141d22;border:1px solid #34434b;border-radius:12px}
+#page-chat .public-chat-room-list-heading{padding:10px 13px 5px;color:#9fb0b8;font-size:10px;text-transform:uppercase;letter-spacing:.08em}
+#page-chat .public-chat-room-list-archive-head{padding:10px 12px;border-top:1px solid #34434b}
+#page-chat .public-chat-room-list-archive-head button{width:100%;text-align:left;border:0;background:transparent;color:#e6edf0;font-size:12px;padding:5px}
+#page-chat .public-chat-room-item.active{background:#273840}
+#page-chat .public-chat-room-item.active .public-chat-room-copy strong{color:#fff}
+@media(max-width:760px){#page-chat .public-chat-layout{display:flex;flex-direction:column;gap:10px}#page-chat .public-chat-rooms-panel{width:100%;max-height:240px;order:0}#page-chat .public-chat-room-panel{width:100%;min-height:420px;order:1}}
+
 <script id="public-chat-message-experience-script">
 (function(){
  if(typeof supabaseClient==="undefined"||typeof window.renderPublicChatRoom!=="function")return;
  const originalRender=window.renderPublicChatRoom;
  const state={settings:{archived:false,disappearing_seconds:0,mute_until:null},starred:new Set(),typingTimer:null,typingStartTimer:null,statusTimer:null,muteTimer:null,typingSound:false,lastTypingSound:false,emojiOpen:false};
  const emojis=["😀","😂","🥰","😍","😊","😉","😎","😭","😅","🙏","👍","❤️","🔥","🎉","👏","🤝","💯","😢","🤔","🙌","🥳","😘","😇","💪","🌹","☀️","🎂","🍀","💐","🤣","😮","😡"];
+ let showArchivedRooms=false;
+ window.renderPublicChatRoomList=function(){
+  const layout=document.querySelector("#page-chat .public-chat-layout");if(!layout)return;
+  let list=layout.querySelector(".public-chat-rooms-panel");
+  if(!list){list=document.createElement("aside");list.className="public-chat-rooms-panel";list.id="publicChatRoomsPanel";layout.insertBefore(list,layout.firstChild);}
+  list.replaceChildren();
+  const head=document.createElement("div");head.className="public-chat-panel-head";
+  const heading=document.createElement("strong");heading.textContent="Chat rooms";
+  const refresh=document.createElement("button");refresh.type="button";refresh.textContent="↻";refresh.setAttribute("aria-label","Refresh rooms");refresh.addEventListener("click",()=>window.loadPublicChatRooms());
+  head.append(heading,refresh);list.append(head);
+  const activeRooms=(publicChatState.rooms||[]).filter(room=>!publicChatState.roomSettings?.[room.id]?.archived);
+  const archivedRooms=(publicChatState.rooms||[]).filter(room=>!!publicChatState.roomSettings?.[room.id]?.archived);
+  const addRooms=(rooms,archived)=>{
+   if(!rooms.length){const empty=document.createElement("p");empty.className="chat-muted";empty.style.padding="10px 13px";empty.textContent=archived?"No archived rooms.":"No active rooms.";list.append(empty);return;}
+   rooms.forEach(room=>{
+    const row=document.createElement("div");row.className="public-chat-room-item"+(publicChatState.activeRoomId===room.id?" active":"");
+    const copy=document.createElement("div");copy.className="public-chat-room-copy";
+    const name=document.createElement("strong");name.textContent=room.name;
+    const detail=document.createElement("small");const joined=!!publicChatMembership(room.id);const unread=Number(publicChatState.unreadCounts?.[room.id])||0;detail.textContent=(joined?"Joined":"Tap to join")+(unread?" · "+unread+" unread":"")+(archived?" · Archived":"");
+    copy.append(name,detail);
+    const open=document.createElement("button");open.type="button";open.textContent=publicChatState.activeRoomId===room.id?"Open":"View";open.addEventListener("click",()=>window.openPublicChatRoom(room.id));
+    row.append(copy,open);list.append(row);
+   });
+  };
+  const activeTitle=document.createElement("div");activeTitle.className="public-chat-room-list-heading";activeTitle.textContent="All rooms";list.append(activeTitle);addRooms(activeRooms,false);
+  const archiveHead=document.createElement("div");archiveHead.className="public-chat-room-list-archive-head";
+  const archiveToggle=document.createElement("button");archiveToggle.type="button";archiveToggle.textContent=(showArchivedRooms?"▾ ":"▸ ")+"Archived Rooms ("+archivedRooms.length+")";archiveToggle.setAttribute("aria-expanded",String(showArchivedRooms));archiveToggle.addEventListener("click",()=>{showArchivedRooms=!showArchivedRooms;window.renderPublicChatRoomList();});archiveHead.append(archiveToggle);list.append(archiveHead);
+  if(showArchivedRooms)addRooms(archivedRooms,true);
+ };
  function currentRoom(){return publicChatState&&publicChatState.activeRoomId;}
  function toast(message){if(typeof window.memberToast==="function")window.memberToast(message);else alert(message);}
  function saveSound(value){state.typingSound=value;try{localStorage.setItem("myNeighbourPublicChatTypingSound",value?"1":"0");}catch(_){}}
@@ -8221,7 +8240,18 @@ document.addEventListener("keydown", function(event) {
    p_room_id:roomId,p_archived:!!next.archived,p_disappearing_seconds:Number(next.disappearing_seconds)||0,p_mute_until:next.mute_until||null
   });
   if(error){toast(error.message||"Could not save chat settings.");return false;}
-  state.settings=next;scheduleMuteExpiry();return true;
+  state.settings=next;scheduleMuteExpiry();
+  if(Object.prototype.hasOwnProperty.call(patch,"archived")){
+   publicChatState.roomSettings={...(publicChatState.roomSettings||{}),[roomId]:{...next}};
+   if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();
+   if(next.archived){
+    if(publicChatState.roomChannel){await supabaseClient.removeChannel(publicChatState.roomChannel);publicChatState.roomChannel=null;}
+    publicChatState.activeRoomId=null;publicChatState.activeRoom=null;
+    try{sessionStorage.removeItem("myNeighbourSelectedPublicRoom");sessionStorage.setItem("myNeighbourPublicChatNoAutoOpen","1");}catch(_){}
+    const panel=document.getElementById("publicChatRoomPanel");if(panel){panel.replaceChildren();const note=document.createElement("p");note.className="chat-muted";note.textContent="This room is archived for you. Open it from Archived Rooms whenever you want to return.";panel.append(note);}
+   }
+  }
+  return true;
  }
  function scheduleMuteExpiry(){
   if(state.muteTimer)clearTimeout(state.muteTimer);
