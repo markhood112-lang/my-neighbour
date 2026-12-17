@@ -2349,6 +2349,31 @@ async function sendPrivateChatMessage(conversationId){
   button.disabled=!input.value.trim();
 }
 
+
+/* Track the visual viewport so the private-chat composer follows the Android keyboard. */
+function syncPrivateChatKeyboardViewport(){
+  const inbox=document.getElementById("page-inbox");
+  if(!inbox||!inbox.classList.contains("active"))return;
+  const viewport=window.visualViewport;
+  if(!viewport)return;
+  inbox.style.setProperty("--private-chat-viewport-height",Math.max(0,viewport.height)+"px");
+  inbox.style.setProperty("--private-chat-viewport-top",Math.max(0,viewport.offsetTop)+"px");
+}
+(function initPrivateChatKeyboardViewport(){
+  const sync=()=>syncPrivateChatKeyboardViewport();
+  window.addEventListener("resize",sync,{passive:true});
+  if(window.visualViewport){
+    window.visualViewport.addEventListener("resize",sync,{passive:true});
+    window.visualViewport.addEventListener("scroll",sync,{passive:true});
+  }
+  document.addEventListener("focusin",event=>{
+    if(event.target&&event.target.id==="privateChatMessageInput")requestAnimationFrame(sync);
+  });
+  document.addEventListener("focusout",event=>{
+    if(event.target&&event.target.id==="privateChatMessageInput")requestAnimationFrame(sync);
+  });
+  sync();
+})();
 let marketplaceRole="member",marketplaceInitialized=false,marketplaceSelectedSellerId="";
 function mpNode(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el;}
 function mpCategory(value){return ({product:"Product",service:"Service",job:"Job",property:"Property"})[value]||value;}
@@ -7567,6 +7592,39 @@ document.addEventListener("keydown", function(event) {
  #page-inbox .chat-messages{min-height:260px;max-height:calc(100dvh - 310px);padding:13px 10px}
  #page-inbox .chat-bubble{max-width:90%}
  #page-inbox .chat-compose{position:sticky;bottom:0}
+}
+
+/* Keep the private-chat composer attached to Android's visible keyboard area. */
+@media(max-width:560px){
+  #page-inbox.active{
+    top:var(--private-chat-viewport-top,0px);
+    bottom:auto;
+    height:var(--private-chat-viewport-height,100dvh);
+  }
+  #page-inbox #privateChatSection,
+  #page-inbox .chat-layout,
+  #page-inbox .chat-window{min-height:0}
+  #page-inbox .chat-window{
+    display:flex;
+    flex:1 1 auto;
+    flex-direction:column;
+    min-height:0;
+    overflow:hidden;
+  }
+  #page-inbox .chat-messages{
+    flex:1 1 auto;
+    min-height:0;
+    max-height:none;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  #page-inbox .chat-compose{
+    position:relative;
+    bottom:auto;
+    flex:0 0 auto;
+    padding-bottom:max(11px,env(safe-area-inset-bottom));
+  }
+  #page-inbox .chat-compose input{font-size:16px}
 }
 </style>
 </body>
