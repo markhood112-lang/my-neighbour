@@ -1181,6 +1181,24 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
   font-weight:800!important;
   color:#202124!important;
  }
+
+/* MY Neighbour in-app dialogs: never expose browser-origin alert boxes. */
+#memberDialogLayer{position:fixed;inset:0;z-index:20000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.68);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+#memberDialogLayer.is-open{display:flex}
+.member-dialog-card{width:min(100%,440px);background:#171717;color:#f7f7f7;border:1px solid #383838;border-radius:18px;box-shadow:0 24px 80px rgba(0,0,0,.55);padding:22px}
+.member-dialog-heading{font-size:17px;font-weight:800;margin:0 0 9px;color:#fff}
+.member-dialog-message{font-size:13px;line-height:1.6;color:#d0d0d0;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 17px}
+.member-dialog-field{display:block;width:100%;min-height:46px;resize:vertical;border:1px solid #505050;border-radius:10px;background:#090909;color:#fff;padding:12px;font:inherit;font-size:14px;outline:none;margin:0 0 18px}
+.member-dialog-field:focus{border-color:#d71920;box-shadow:0 0 0 3px rgba(215,25,32,.16)}
+.member-dialog-actions{display:flex;justify-content:flex-end;gap:10px}
+.member-dialog-button{min-height:42px;padding:0 18px;border-radius:10px;border:1px solid #484848;background:#242424;color:#eee;font-size:13px;font-weight:700}
+.member-dialog-button.primary{background:#d71920;border-color:#d71920;color:#fff}
+.member-dialog-button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#memberToastHost{position:fixed;z-index:20001;left:50%;bottom:24px;transform:translateX(-50%);display:grid;gap:8px;width:min(calc(100% - 28px),440px);pointer-events:none}
+.member-toast{background:#202020;color:#fff;border:1px solid #444;border-left:4px solid #d71920;border-radius:12px;padding:13px 15px;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:13px;line-height:1.5;overflow-wrap:anywhere;animation:memberToastIn .18s ease-out}
+@keyframes memberToastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:560px){#memberDialogLayer{padding:16px}.member-dialog-card{padding:19px;border-radius:16px}.member-dialog-actions{gap:8px}.member-dialog-button{flex:1;padding:0 10px}#memberToastHost{bottom:90px}}
+
 </style>
 
 <style>
@@ -1923,6 +1941,43 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
   <button data-page="coin-admin" id="coinAdminMobileNav" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v12M9 9h4a2 2 0 1 1 0 4H9"/></svg>COINS</button>
 </nav>
 <script>
+
+function memberToast(message){
+ const host=memberEnsureToastHost();const item=document.createElement("div");
+ item.className="member-toast";item.setAttribute("role","status");item.textContent=String(message??"");
+ host.append(item);setTimeout(()=>item.remove(),4200);
+}
+function memberEnsureToastHost(){
+ let host=document.getElementById("memberToastHost");
+ if(!host){host=document.createElement("div");host.id="memberToastHost";host.setAttribute("aria-live","polite");host.setAttribute("aria-atomic","false");document.body.append(host);}
+ return host;
+}
+function memberDialog(options={}){
+ return new Promise(resolve=>{
+  let layer=document.getElementById("memberDialogLayer");
+  if(!layer){layer=document.createElement("div");layer.id="memberDialogLayer";layer.innerHTML='<section class="member-dialog-card" role="dialog" aria-modal="true" aria-labelledby="memberDialogTitle"><h2 class="member-dialog-heading" id="memberDialogTitle"></h2><p class="member-dialog-message" id="memberDialogMessage"></p><div id="memberDialogFieldHost"></div><div class="member-dialog-actions"><button type="button" class="member-dialog-button" id="memberDialogCancel">Cancel</button><button type="button" class="member-dialog-button primary" id="memberDialogOk">OK</button></div></section>';document.body.append(layer);}
+  const title=layer.querySelector("#memberDialogTitle"),message=layer.querySelector("#memberDialogMessage"),fieldHost=layer.querySelector("#memberDialogFieldHost"),cancel=layer.querySelector("#memberDialogCancel"),ok=layer.querySelector("#memberDialogOk");
+  title.textContent=options.title||"MY Neighbour";message.textContent=String(options.message??"");fieldHost.replaceChildren();
+  let field=null;
+  if(options.input){field=document.createElement(options.multiline?"textarea":"input");field.className="member-dialog-field";field.value=String(options.value??"");field.placeholder=options.placeholder||"";field.setAttribute("aria-label",options.title||"Enter a value");fieldHost.append(field);}
+  cancel.hidden=options.kind==="alert";cancel.textContent=options.cancelText||"Cancel";ok.textContent=options.okText||(options.kind==="confirm"?"Continue":"OK");
+  layer.classList.add("is-open");
+  const finish=value=>{layer.classList.remove("is-open");layer.removeEventListener("click",outside);document.removeEventListener("keydown",keys);resolve(value);};
+  const outside=e=>{if(e.target===layer)finish(options.kind==="prompt"?null:false);};
+  const keys=e=>{if(e.key==="Escape"){e.preventDefault();finish(options.kind==="prompt"?null:false);}else if(e.key==="Enter"&&field&&!options.multiline){e.preventDefault();finish(field.value);}};
+  layer.addEventListener("click",outside);document.addEventListener("keydown",keys);
+  cancel.onclick=()=>finish(options.kind==="prompt"?null:false);
+  ok.onclick=()=>finish(field?field.value:true);
+  (field||ok).focus();
+ });
+}
+function memberConfirm(message,title="Confirm"){
+ return memberDialog({kind:"confirm",title,message,okText:"Continue"});
+}
+function memberPrompt(message,value="",title="Enter details"){
+ return memberDialog({kind:"prompt",title,message,input:true,value,okText:"Save"});
+}
+
 const SUPABASE_URL = "https://dckotrwpcxeckldklrbf.supabase.co";
 const SUPABASE_KEY = "sb_publishable_HCdGDhutLB4HSVr-lZ_cQw_iqA3daAj";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -2284,7 +2339,7 @@ async function togglePrivateChatMessageReaction(messageId,reaction){
   }catch(error){
     console.warn("Private chat reaction could not be saved:",error&&error.message?error.message:error);
     const message=error&&error.message?error.message:"";
-    alert(message==="Failed to fetch"
+    memberToast(message==="Failed to fetch"
       ?"Connection interrupted. Please check your internet connection and try again."
       :message||"Your reaction could not be saved. Please try again.");
   }finally{
@@ -2345,12 +2400,12 @@ function setPrivateChatReply(messageId){
 }
 async function editPrivateChatMessage(message){
   if(!message||message.sender_id!==privateChatState.userId)return;
-  const nextBody=prompt("Edit your message",message.body||"");
+  const nextBody=await memberPrompt("Edit your message",message.body||"");
   if(nextBody===null)return;
   const cleanBody=nextBody.trim();
   if(!cleanBody||cleanBody===message.body)return;
   const {error}=await supabaseClient.rpc("edit_private_chat_message",{p_message_id:message.id,p_body:cleanBody});
-  if(error){alert(error.message||"Your message could not be edited.");return;}
+  if(error){memberToast(error.message||"Your message could not be edited.");return;}
   message.body=cleanBody;
   message.edited_at=new Date().toISOString();
   const bubble=document.querySelector('#privateChatMessages .chat-bubble[data-message-id="'+message.id+'"]');
@@ -2364,9 +2419,9 @@ async function editPrivateChatMessage(message){
 }
 async function hidePrivateChatMessage(message){
   if(!message||message.sender_id!==privateChatState.userId)return;
-  if(!confirm("Hide this message only from your screen? The other member will still see it."))return;
+  if(!await memberConfirm("Hide this message only from your screen? The other member will still see it."))return;
   const {error}=await supabaseClient.rpc("hide_private_chat_message",{p_message_id:message.id});
-  if(error){alert(error.message||"The message could not be hidden.");return;}
+  if(error){memberToast(error.message||"The message could not be hidden.");return;}
   privateChatState.messages=privateChatState.messages.filter(item=>item.id!==message.id);
   privateChatState.reactions=privateChatState.reactions.filter(item=>item.message_id!==message.id);
   const bubble=document.querySelector('#privateChatMessages .chat-bubble[data-message-id="'+message.id+'"]');
@@ -2496,7 +2551,7 @@ async function openPrivateConversation(conversationId){
 }
 async function respondToPrivateRequest(conversationId,accept){
   const {error}=await supabaseClient.rpc("respond_private_conversation",{p_conversation_id:conversationId,p_accept:accept});
-  if(error){alert(error.message||"Could not update this request.");return;}
+  if(error){memberToast(error.message||"Could not update this request.");return;}
   await loadPrivateChatOverview();
   if(accept)await openPrivateConversation(conversationId);
   else document.getElementById("privateChatWindow").innerHTML='<div class="chat-empty"><strong>Request declined</strong><p>The sender can request again after the 7-day waiting period.</p></div>';
@@ -2530,7 +2585,7 @@ async function sendPrivateChatMessage(conversationId){
     if(!input.value)input.value=body;
     button.dataset.sending="";
     button.disabled=!input.value.trim();
-    alert(error.message||"Message could not be sent.");
+    memberToast(error.message||"Message could not be sent.");
     return;
   }
   const sentRow=Array.isArray(data)?data[0]:data;
@@ -2599,7 +2654,7 @@ async function loadMarketplace(){
     if(ad.price_text)card.append(mpNode("div","marketplace-ad-price",ad.price_text));
     card.append(mpNode("small","",ad.seller_name+" · @"+ad.seller_username));
     const btn=mpNode("button","","Enquire");btn.type="button";
-    btn.addEventListener("click",async()=>{const message=window.prompt("Write your enquiry. Admin Support will review it and forward it to the seller.");if(message===null)return;btn.disabled=true;btn.textContent="Sending...";const result=await supabaseClient.rpc("submit_marketplace_enquiry",{p_ad_id:ad.ad_id,p_message:message});if(result.error){alert(result.error.message||"Your enquiry could not be submitted.");btn.disabled=false;btn.textContent="Enquire";return;}alert("Your enquiry has been sent to Admin Support. It will be forwarded to the seller after review.");await loadMarketplace();});
+    btn.addEventListener("click",async()=>{const message=await memberPrompt("Write your enquiry. Admin Support will review it and forward it to the seller.");if(message===null)return;btn.disabled=true;btn.textContent="Sending...";const result=await supabaseClient.rpc("submit_marketplace_enquiry",{p_ad_id:ad.ad_id,p_message:message});if(result.error){memberToast(result.error.message||"Your enquiry could not be submitted.");btn.disabled=false;btn.textContent="Enquire";return;}memberToast("Your enquiry has been sent to Admin Support. It will be forwarded to the seller after review.");await loadMarketplace();});
     card.append(btn);adsHost.append(card);
    });
   }
@@ -2616,8 +2671,8 @@ async function loadMarketplace(){
 async function loadMarketplaceAdmin(){
  const adsHost=document.getElementById("marketplacePendingAds"),enquiriesHost=document.getElementById("marketplacePendingEnquiries");
  const [adsR,enquiriesR]=await Promise.all([supabaseClient.rpc("admin_list_marketplace_ads"),supabaseClient.rpc("admin_list_marketplace_enquiries")]);adsHost.replaceChildren();enquiriesHost.replaceChildren();
- if(adsR.error)adsHost.textContent="Pending adverts could not be loaded.";else if(!adsR.data||!adsR.data.length)adsHost.textContent="No adverts are waiting for approval.";else{const stack=mpNode("div","marketplace-admin-stack");adsR.data.forEach(ad=>{const row=mpNode("div","marketplace-admin-row");row.append(mpNode("strong","",ad.title),mpNode("small","",mpCategory(ad.category)+" · "+ad.seller_name+" · @"+ad.seller_username+" · "+ad.seller_neighbourhood),mpNode("p","",ad.description));if(ad.price_text)row.append(mpNode("small","",ad.price_text));const approve=mpNode("button","","Approve and publish");approve.type="button";approve.addEventListener("click",async()=>{approve.disabled=true;const x=await supabaseClient.rpc("admin_review_marketplace_ad",{p_ad_id:ad.ad_id,p_approve:true,p_note:null});if(x.error){alert(x.error.message||"Approval failed.");approve.disabled=false;return;}await loadMarketplace();});const reject=mpNode("button","","Reject");reject.type="button";reject.addEventListener("click",async()=>{const note=window.prompt("Optional reason for rejecting this advert:")||null;reject.disabled=true;const x=await supabaseClient.rpc("admin_review_marketplace_ad",{p_ad_id:ad.ad_id,p_approve:false,p_note:note});if(x.error){alert(x.error.message||"Rejection failed.");reject.disabled=false;return;}await loadMarketplace();});row.append(approve,reject);stack.append(row);});adsHost.append(stack);}
- if(enquiriesR.error)enquiriesHost.textContent="Pending enquiries could not be loaded.";else if(!enquiriesR.data||!enquiriesR.data.length)enquiriesHost.textContent="No buyer enquiries are waiting for forwarding.";else{const stack=mpNode("div","marketplace-admin-stack");enquiriesR.data.forEach(item=>{const row=mpNode("div","marketplace-admin-row");row.append(mpNode("strong","",item.ad_title),mpNode("small","","Buyer: "+item.buyer_name+" · @"+item.buyer_username+" · "+item.buyer_neighbourhood),mpNode("small","","Seller: "+item.seller_name+" · @"+item.seller_username),mpNode("p","",item.message));const forward=mpNode("button","","Forward enquiry to seller");forward.type="button";forward.addEventListener("click",async()=>{const note=window.prompt("Optional note from Admin Support to the seller:")||null;forward.disabled=true;const x=await supabaseClient.rpc("admin_forward_marketplace_enquiry",{p_enquiry_id:item.enquiry_id,p_admin_note:note});if(x.error){alert(x.error.message||"The enquiry could not be forwarded.");forward.disabled=false;return;}await loadMarketplace();});row.append(forward);stack.append(row);});enquiriesHost.append(stack);}
+ if(adsR.error)adsHost.textContent="Pending adverts could not be loaded.";else if(!adsR.data||!adsR.data.length)adsHost.textContent="No adverts are waiting for approval.";else{const stack=mpNode("div","marketplace-admin-stack");adsR.data.forEach(ad=>{const row=mpNode("div","marketplace-admin-row");row.append(mpNode("strong","",ad.title),mpNode("small","",mpCategory(ad.category)+" · "+ad.seller_name+" · @"+ad.seller_username+" · "+ad.seller_neighbourhood),mpNode("p","",ad.description));if(ad.price_text)row.append(mpNode("small","",ad.price_text));const approve=mpNode("button","","Approve and publish");approve.type="button";approve.addEventListener("click",async()=>{approve.disabled=true;const x=await supabaseClient.rpc("admin_review_marketplace_ad",{p_ad_id:ad.ad_id,p_approve:true,p_note:null});if(x.error){memberToast(x.error.message||"Approval failed.");approve.disabled=false;return;}await loadMarketplace();});const reject=mpNode("button","","Reject");reject.type="button";reject.addEventListener("click",async()=>{const note=await memberPrompt("Optional reason for rejecting this advert:")||null;reject.disabled=true;const x=await supabaseClient.rpc("admin_review_marketplace_ad",{p_ad_id:ad.ad_id,p_approve:false,p_note:note});if(x.error){memberToast(x.error.message||"Rejection failed.");reject.disabled=false;return;}await loadMarketplace();});row.append(approve,reject);stack.append(row);});adsHost.append(stack);}
+ if(enquiriesR.error)enquiriesHost.textContent="Pending enquiries could not be loaded.";else if(!enquiriesR.data||!enquiriesR.data.length)enquiriesHost.textContent="No buyer enquiries are waiting for forwarding.";else{const stack=mpNode("div","marketplace-admin-stack");enquiriesR.data.forEach(item=>{const row=mpNode("div","marketplace-admin-row");row.append(mpNode("strong","",item.ad_title),mpNode("small","","Buyer: "+item.buyer_name+" · @"+item.buyer_username+" · "+item.buyer_neighbourhood),mpNode("small","","Seller: "+item.seller_name+" · @"+item.seller_username),mpNode("p","",item.message));const forward=mpNode("button","","Forward enquiry to seller");forward.type="button";forward.addEventListener("click",async()=>{const note=await memberPrompt("Optional note from Admin Support to the seller:")||null;forward.disabled=true;const x=await supabaseClient.rpc("admin_forward_marketplace_enquiry",{p_enquiry_id:item.enquiry_id,p_admin_note:note});if(x.error){memberToast(x.error.message||"The enquiry could not be forwarded.");forward.disabled=false;return;}await loadMarketplace();});row.append(forward);stack.append(row);});enquiriesHost.append(stack);}
 }
 async function initMarketplace(role,profileLoadStatus){
  marketplaceRole=String(role||"member").toLowerCase();if(marketplaceInitialized)return;marketplaceInitialized=true;
@@ -2761,17 +2816,17 @@ async function loadUniversalListingAdmin(){
     approve.disabled=true;
     const {data:userResult}=await supabaseClient.auth.getUser();
     const update=await supabaseClient.from(config.table).update({status:"approved",review_note:note.value.trim()||null,reviewed_by:userResult&&userResult.user?userResult.user.id:null,reviewed_at:new Date().toISOString()}).eq("id",item.id).eq("status","pending");
-    if(update.error){alert(update.error.message||"Approval failed.");approve.disabled=false;return;}
+    if(update.error){memberToast(update.error.message||"Approval failed.");approve.disabled=false;return;}
     await loadUniversalListingAdmin();await loadMyUniversalListings();
    });
    const reject=mpNode("button","","Reject");reject.type="button";
    reject.addEventListener("click",async()=>{
     const reason=note.value.trim();
-    if(!reason&&!window.confirm("Reject this listing without a review note?"))return;
+    if(!reason&&!await memberConfirm("Reject this listing without a review note?"))return;
     reject.disabled=true;
     const {data:userResult}=await supabaseClient.auth.getUser();
     const update=await supabaseClient.from(config.table).update({status:"rejected",review_note:reason||null,reviewed_by:userResult&&userResult.user?userResult.user.id:null,reviewed_at:new Date().toISOString()}).eq("id",item.id).eq("status","pending");
-    if(update.error){alert(update.error.message||"Rejection failed.");reject.disabled=false;return;}
+    if(update.error){memberToast(update.error.message||"Rejection failed.");reject.disabled=false;return;}
     await loadUniversalListingAdmin();await loadMyUniversalListings();
    });
    row.append(note,approve,reject);host.append(row);
@@ -2867,10 +2922,10 @@ async function loadDeviceSecurityIncidents(){
       ["resolved","dismissed"].forEach(decision=>{
         const button=document.createElement("button");button.type="button";button.textContent=decision==="resolved"?"Mark resolved":"Dismiss alert";
         button.addEventListener("click",async()=>{
-          const note=window.prompt("Add a short review note (optional):");if(note===null)return;
+          const note=await memberPrompt("Add a short review note (optional):");if(note===null)return;
           button.disabled=true;
           const result=await supabaseClient.functions.invoke("register-device",{body:{action:"review",incident_id:incident.id,status:decision,review_note:note}});
-          if(result.error){alert(result.error.message||"The review decision could not be saved.");button.disabled=false;return;}
+          if(result.error){memberToast(result.error.message||"The review decision could not be saved.");button.disabled=false;return;}
           await loadDeviceSecurityIncidents();
         });
         row.append(button);
@@ -2900,10 +2955,10 @@ async function loadCoinAdminData(){
       row.innerHTML="<strong>"+chatEscape(pkg.package_name)+"</strong> · "+Number(pkg.coin_quantity).toLocaleString()+" coins · ₦"+Number(pkg.price_ngn).toLocaleString("en-NG")+" · "+(pkg.is_active?"Active":"Inactive");
       const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";
       edit.addEventListener("click",async()=>{
-        const name=prompt("Package name",pkg.package_name);if(name===null)return;
-        const qty=prompt("Coin quantity",String(pkg.coin_quantity));if(qty===null)return;
-        const price=prompt("Price in Naira",String(pkg.price_ngn));if(price===null)return;
-        const active=confirm("Make this package available to members? Select Cancel to deactivate it.");
+        const name=await memberPrompt("Package name",pkg.package_name);if(name===null)return;
+        const qty=await memberPrompt("Coin quantity",String(pkg.coin_quantity));if(qty===null)return;
+        const price=await memberPrompt("Price in Naira",String(pkg.price_ngn));if(price===null)return;
+        const active=await memberConfirm("Make this package available to members? Select Cancel to deactivate it.");
         const {error}=await supabaseClient.rpc("owner_save_coin_package",{p_package_id:pkg.id,p_package_name:name,p_coin_quantity:Number(qty),p_price_ngn:Number(price),p_is_active:active});
         document.getElementById("coinOwnerMessage").textContent=error?error.message:"Package updated.";
         await loadCoinAdminData();
@@ -2954,12 +3009,12 @@ async function saveOwnerCoinBank(){
   msg.textContent=error?error.message:"Dedicated bank account saved.";
 }
 async function reviewCoinPurchase(id,approve){
-  const note=prompt(approve?"Enter the payment verification note (e.g. bank transfer confirmed):":"Enter the reason for rejecting this payment:");
+  const note=await memberPrompt(approve?"Enter the payment verification note (e.g. bank transfer confirmed):":"Enter the reason for rejecting this payment:");
   if(note===null)return;
-  if(note.trim().length<3){alert("A review note is required.");return;}
+  if(note.trim().length<3){memberToast("A review note is required.");return;}
   const {data,error}=await supabaseClient.rpc("admin_review_coin_purchase",{p_purchase_id:id,p_approve:approve,p_review_note:note.trim()});
-  if(error){alert(error.message||"Could not review payment.");return;}
-  alert(approve?"Payment approved. "+Number(data[0].credited_coins).toLocaleString()+" coins credited.":"Payment rejected.");
+  if(error){memberToast(error.message||"Could not review payment.");return;}
+  memberToast(approve?"Payment approved. "+Number(data[0].credited_coins).toLocaleString()+" coins credited.":"Payment rejected.");
   await loadCoinAdminData();
 }
 
@@ -2986,7 +3041,7 @@ async function loadPublicChatRooms(){
 }
 async function openPublicChatRoom(roomId){
  const room=publicChatState.rooms.find(r=>r.id===roomId);if(!room)return;
- if(!publicChatMembership(roomId)){const {error}=await supabaseClient.rpc("public_chat_join_room",{p_room_id:roomId});if(error){alert(error.message);return;}await loadPublicChatRooms();}
+ if(!publicChatMembership(roomId)){const {error}=await supabaseClient.rpc("public_chat_join_room",{p_room_id:roomId});if(error){memberToast(error.message);return;}await loadPublicChatRooms();}
  publicChatState.activeRoomId=roomId;publicChatState.activeRoom=room;publicChatState.pendingReplyId=null;try{sessionStorage.setItem("myNeighbourSelectedPublicRoom",roomId);sessionStorage.removeItem("myNeighbourPublicChatNoAutoOpen");}catch(_){}await renderPublicChatRoom();
  if(publicChatState.roomChannel)await supabaseClient.removeChannel(publicChatState.roomChannel);
  publicChatState.roomChannel=supabaseClient.channel("public-chat-room-"+roomId,{config:{presence:{key:publicChatState.userId}}}).on("postgres_changes",{event:"*",schema:"public",table:"public_chat_messages",filter:"room_id=eq."+roomId},async payload=>{if(payload&&payload.eventType==="INSERT"&&payload.new&&payload.new.sender_id===publicChatState.userId)return;await loadPublicChatMessages();await supabaseClient.rpc("public_chat_mark_room_read",{p_room_id:roomId});await loadPublicChatRooms();}).on("presence",{event:"sync"},loadPublicChatRoomMembers).subscribe(async status=>{if(status==="SUBSCRIBED"){if(!publicChatState.hideOnlineStatus&&!publicChatMembership(roomId)?.hide_online)await publicChatState.roomChannel.track({user_id:publicChatState.userId,online_at:new Date().toISOString()});await loadPublicChatRoomMembers();}});
@@ -3000,9 +3055,9 @@ async function renderPublicChatRoom(){
  const roomTitle=document.createElement("strong");roomTitle.textContent=room.name;
  roomCopy.append(roomTitle);identity.append(roomIcon,roomCopy);
  const actions=document.createElement("div");actions.className="public-chat-room-actions";
- const mute=document.createElement("button");mute.textContent=membership.muted?"Unmute":"Mute";mute.addEventListener("click",async()=>{const {error}=await supabaseClient.rpc("public_chat_set_room_muted",{p_room_id:room.id,p_muted:!membership.muted});if(error){alert(error.message);return;}await loadPublicChatRooms();await renderPublicChatRoom();});
- const leave=document.createElement("button");leave.textContent="Leave room";leave.addEventListener("click",async()=>{if(!confirm("Leave this room? You will no longer be able to read messages until you join again."))return;const {error}=await supabaseClient.rpc("public_chat_leave_room",{p_room_id:room.id});if(error){alert(error.message);return;}publicChatState.activeRoomId=null;publicChatState.activeRoom=null;try{sessionStorage.removeItem("myNeighbourSelectedPublicRoom");sessionStorage.setItem("myNeighbourPublicChatNoAutoOpen","1");}catch(_){}await loadPublicChatRooms();publicChatShowMessage("You have left the room.");if(publicChatState.roomChannel){await supabaseClient.removeChannel(publicChatState.roomChannel);publicChatState.roomChannel=null;}});
- const presence=document.createElement("button");presence.textContent=membership.hide_online?"Show online status":"Hide online status";presence.addEventListener("click",async()=>{const next=!membership.hide_online;const {error}=await supabaseClient.rpc("public_chat_set_hide_online",{p_room_id:room.id,p_hidden:next});if(error){alert(error.message);return;}if(publicChatState.roomChannel){if(next)await publicChatState.roomChannel.untrack();else await publicChatState.roomChannel.track({user_id:publicChatState.userId,online_at:new Date().toISOString()});}await loadPublicChatRooms();await renderPublicChatRoom();});actions.append(mute,presence,leave);head.append(identity,actions);panel.append(head);
+ const mute=document.createElement("button");mute.textContent=membership.muted?"Unmute":"Mute";mute.addEventListener("click",async()=>{const {error}=await supabaseClient.rpc("public_chat_set_room_muted",{p_room_id:room.id,p_muted:!membership.muted});if(error){memberToast(error.message);return;}await loadPublicChatRooms();await renderPublicChatRoom();});
+ const leave=document.createElement("button");leave.textContent="Leave room";leave.addEventListener("click",async()=>{if(!await memberConfirm("Leave this room? You will no longer be able to read messages until you join again."))return;const {error}=await supabaseClient.rpc("public_chat_leave_room",{p_room_id:room.id});if(error){memberToast(error.message);return;}publicChatState.activeRoomId=null;publicChatState.activeRoom=null;try{sessionStorage.removeItem("myNeighbourSelectedPublicRoom");sessionStorage.setItem("myNeighbourPublicChatNoAutoOpen","1");}catch(_){}await loadPublicChatRooms();publicChatShowMessage("You have left the room.");if(publicChatState.roomChannel){await supabaseClient.removeChannel(publicChatState.roomChannel);publicChatState.roomChannel=null;}});
+ const presence=document.createElement("button");presence.textContent=membership.hide_online?"Show online status":"Hide online status";presence.addEventListener("click",async()=>{const next=!membership.hide_online;const {error}=await supabaseClient.rpc("public_chat_set_hide_online",{p_room_id:room.id,p_hidden:next});if(error){memberToast(error.message);return;}if(publicChatState.roomChannel){if(next)await publicChatState.roomChannel.untrack();else await publicChatState.roomChannel.track({user_id:publicChatState.userId,online_at:new Date().toISOString()});}await loadPublicChatRooms();await renderPublicChatRoom();});actions.append(mute,presence,leave);head.append(identity,actions);panel.append(head);
  const welcome=document.createElement("div");welcome.className="public-chat-welcome";welcome.textContent="Welcome to "+room.name+". Be respectful, keep conversations helpful, and follow MY Neighbour community rules.";panel.append(welcome);
  const messages=document.createElement("div");messages.className="public-chat-messages";messages.id="publicChatMessages";panel.append(messages);
  const reply=document.createElement("div");reply.id="publicChatReplyNotice";reply.className="public-chat-reply-notice";reply.hidden=true;panel.append(reply);
@@ -3025,13 +3080,13 @@ async function loadPublicChatMessages(){
   const controls=document.createElement("div");controls.className="public-chat-message-actions";controls.hidden=true;
   const replyButton=document.createElement("button");replyButton.type="button";replyButton.textContent="Reply";replyButton.addEventListener("click",()=>{publicChatState.pendingReplyId=m.message_id;const notice=document.getElementById("publicChatReplyNotice");notice.hidden=false;notice.replaceChildren();const label=document.createElement("span");label.textContent="Replying to "+(m.sender_display_name||"member")+": "+m.body.slice(0,90);const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";cancel.addEventListener("click",()=>{publicChatState.pendingReplyId=null;notice.hidden=true;});notice.append(label,cancel);document.getElementById("publicChatMessageInput").focus();});controls.append(replyButton);
   if(m.sender_id===publicChatState.userId){
-   const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";edit.addEventListener("click",async event=>{event.stopPropagation();const value=prompt("Edit your message",m.body);if(value===null)return;const {error}=await supabaseClient.rpc("public_chat_edit_message",{p_message_id:m.message_id,p_body:value});if(error){alert(error.message);return;}await loadPublicChatMessages();});
-   const hide=document.createElement("button");hide.type="button";hide.textContent="Delete for me";hide.addEventListener("click",async event=>{event.stopPropagation();const {error}=await supabaseClient.rpc("public_chat_hide_message",{p_message_id:m.message_id});if(error){alert(error.message);return;}await loadPublicChatMessages();});controls.append(edit,hide);
+   const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";edit.addEventListener("click",async event=>{event.stopPropagation();const value=await memberPrompt("Edit your message",m.body);if(value===null)return;const {error}=await supabaseClient.rpc("public_chat_edit_message",{p_message_id:m.message_id,p_body:value});if(error){memberToast(error.message);return;}await loadPublicChatMessages();});
+   const hide=document.createElement("button");hide.type="button";hide.textContent="Delete for me";hide.addEventListener("click",async event=>{event.stopPropagation();const {error}=await supabaseClient.rpc("public_chat_hide_message",{p_message_id:m.message_id});if(error){memberToast(error.message);return;}await loadPublicChatMessages();});controls.append(edit,hide);
   }
-  const report=document.createElement("button");report.type="button";report.textContent="Report";report.addEventListener("click",async event=>{event.stopPropagation();const reason=prompt("Report reason: harassment, bullying, spam, hate, threats, inappropriate or other","other");if(reason===null)return;const details=prompt("Add details (optional)","")||"";const {error}=await supabaseClient.rpc("public_chat_report_message",{p_message_id:m.message_id,p_reason:reason.trim().toLowerCase(),p_details:details});alert(error?error.message:"Your report has been sent to the administrators.");});controls.append(report);
+  const report=document.createElement("button");report.type="button";report.textContent="Report";report.addEventListener("click",async event=>{event.stopPropagation();const reason=await memberPrompt("Report reason: harassment, bullying, spam, hate, threats, inappropriate or other","other");if(reason===null)return;const details=await memberPrompt("Add details (optional)","")||"";const {error}=await supabaseClient.rpc("public_chat_report_message",{p_message_id:m.message_id,p_reason:reason.trim().toLowerCase(),p_details:details});memberToast(error?error.message:"Your report has been sent to the administrators.");});controls.append(report);
   if(publicChatIsAdmin()){
-   const pin=document.createElement("button");pin.type="button";pin.textContent=m.is_pinned?"Unpin":"Pin";pin.addEventListener("click",async event=>{event.stopPropagation();const {error}=await supabaseClient.rpc("public_chat_admin_set_message_pinned",{p_message_id:m.message_id,p_is_pinned:!m.is_pinned});if(error){alert(error.message);return;}await loadPublicChatMessages();});controls.append(pin);
-   if(m.sender_id!==publicChatState.userId){const remove=document.createElement("button");remove.type="button";remove.textContent="Remove";remove.addEventListener("click",async event=>{event.stopPropagation();if(!confirm("Remove this message for everyone?"))return;const {error}=await supabaseClient.rpc("public_chat_admin_delete_message",{p_message_id:m.message_id});if(error){alert(error.message);return;}await loadPublicChatMessages();});controls.append(remove);}
+   const pin=document.createElement("button");pin.type="button";pin.textContent=m.is_pinned?"Unpin":"Pin";pin.addEventListener("click",async event=>{event.stopPropagation();const {error}=await supabaseClient.rpc("public_chat_admin_set_message_pinned",{p_message_id:m.message_id,p_is_pinned:!m.is_pinned});if(error){memberToast(error.message);return;}await loadPublicChatMessages();});controls.append(pin);
+   if(m.sender_id!==publicChatState.userId){const remove=document.createElement("button");remove.type="button";remove.textContent="Remove";remove.addEventListener("click",async event=>{event.stopPropagation();if(!await memberConfirm("Remove this message for everyone?"))return;const {error}=await supabaseClient.rpc("public_chat_admin_delete_message",{p_message_id:m.message_id});if(error){memberToast(error.message);return;}await loadPublicChatMessages();});controls.append(remove);}
   }
   const toggleActions=()=>{controls.hidden=!controls.hidden;};
   bubble.addEventListener("click",event=>{if(event.target.closest("button"))return;toggleActions();});
@@ -3052,7 +3107,7 @@ async function sendPublicChatMessage(value){
  bubble.append(author,messageBody,meta);host.append(bubble);host.scrollTop=host.scrollHeight;
  const replyTo=publicChatState.pendingReplyId;
  const {error}=await supabaseClient.rpc("public_chat_send_message",{p_room_id:roomId,p_body:body,p_reply_to_message_id:replyTo});
- if(error){bubble.remove();if(!input.value)input.value=body;send.dataset.sending="";send.disabled=false;alert(error.message||"Message could not be sent.");return;}
+ if(error){bubble.remove();if(!input.value)input.value=body;send.dataset.sending="";send.disabled=false;memberToast(error.message||"Message could not be sent.");return;}
  meta.textContent="Sent · "+new Date().toLocaleString();
  publicChatState.pendingReplyId=null;
  const notice=document.getElementById("publicChatReplyNotice");if(notice){notice.hidden=true;notice.replaceChildren();}
@@ -3066,22 +3121,22 @@ async function loadPublicChatAnnouncements(){
 }
 function showPublicChatAnnouncementForm(){
  const panel=document.getElementById("publicChatRoomPanel");if(!panel||document.getElementById("publicChatAnnouncementForm"))return;const form=document.createElement("div");form.className="public-chat-announcement-form";form.id="publicChatAnnouncementForm";form.innerHTML='<label>Announcement</label><textarea id="publicChatAnnouncementBody" maxlength="2000" rows="3" placeholder="Write an announcement"></textarea><label>Schedule (leave blank to publish now)</label><input id="publicChatAnnouncementSchedule" type="datetime-local"><label>Expiry (optional)</label><input id="publicChatAnnouncementExpiry" type="datetime-local"><label><input id="publicChatAnnouncementPinned" type="checkbox"> Pin announcement</label><button type="button" id="savePublicChatAnnouncement">Save announcement</button>';panel.append(form);
- document.getElementById("savePublicChatAnnouncement").addEventListener("click",async()=>{const body=document.getElementById("publicChatAnnouncementBody").value.trim(),schedule=document.getElementById("publicChatAnnouncementSchedule").value,expiry=document.getElementById("publicChatAnnouncementExpiry").value,pinned=document.getElementById("publicChatAnnouncementPinned").checked;const {error}=await supabaseClient.rpc("public_chat_admin_create_announcement",{p_room_id:publicChatState.activeRoomId,p_body:body,p_scheduled_at:schedule?new Date(schedule).toISOString():new Date().toISOString(),p_expires_at:expiry?new Date(expiry).toISOString():null,p_is_pinned:pinned});if(error){alert(error.message);return;}form.remove();await loadPublicChatAnnouncements();});
+ document.getElementById("savePublicChatAnnouncement").addEventListener("click",async()=>{const body=document.getElementById("publicChatAnnouncementBody").value.trim(),schedule=document.getElementById("publicChatAnnouncementSchedule").value,expiry=document.getElementById("publicChatAnnouncementExpiry").value,pinned=document.getElementById("publicChatAnnouncementPinned").checked;const {error}=await supabaseClient.rpc("public_chat_admin_create_announcement",{p_room_id:publicChatState.activeRoomId,p_body:body,p_scheduled_at:schedule?new Date(schedule).toISOString():new Date().toISOString(),p_expires_at:expiry?new Date(expiry).toISOString():null,p_is_pinned:pinned});if(error){memberToast(error.message);return;}form.remove();await loadPublicChatAnnouncements();});
 }
 async function submitPublicRoomRequest(){const name=document.getElementById("requestPublicRoomName").value.trim(),description=document.getElementById("requestPublicRoomDescription").value.trim(),msg=document.getElementById("publicRoomRequestMessage");const {error}=await supabaseClient.rpc("public_chat_request_room",{p_name:name,p_description:description});msg.textContent=error?error.message:"Your room request has been sent to the Owner.";if(!error){document.getElementById("requestPublicRoomName").value="";document.getElementById("requestPublicRoomDescription").value="";}}
 
 async function loadPublicChatAdmin(){if(!publicChatIsAdmin())return;document.getElementById("publicChatAdminTools").hidden=false;if(publicChatState.role==="owner"){document.getElementById("ownerPublicRoomControls").hidden=false;await loadPublicChatRoomRequests();}await Promise.all([loadPublicChatReports(),loadPublicChatAppeals()]);}
 async function loadPublicChatRoomRequests(){
  const host=document.getElementById("publicChatRoomRequests"),{data,error}=await supabaseClient.rpc("public_chat_admin_list_room_requests");host.replaceChildren();if(error){host.textContent=error.message;return;}if(!data||!data.length){host.textContent="No room requests yet.";return;}
- data.forEach(item=>{const row=document.createElement("div");row.className="public-chat-admin-row";row.textContent=item.requested_name+" — "+(item.member_name||item.username||"Member")+" — "+item.description+" — "+new Date(item.created_at).toLocaleString()+" ("+item.status+")";if(item.status==="pending"){["Approve","Reject"].forEach(label=>{const b=document.createElement("button");b.textContent=label;b.addEventListener("click",async()=>{const {error}=await supabaseClient.rpc("public_chat_owner_review_room_request",{p_request_id:item.request_id,p_approve:label==="Approve",p_review_note:null});if(error){alert(error.message);return;}await loadPublicChatRoomRequests();await loadPublicChatRooms();});row.append(b);});}host.append(row);});
+ data.forEach(item=>{const row=document.createElement("div");row.className="public-chat-admin-row";row.textContent=item.requested_name+" — "+(item.member_name||item.username||"Member")+" — "+item.description+" — "+new Date(item.created_at).toLocaleString()+" ("+item.status+")";if(item.status==="pending"){["Approve","Reject"].forEach(label=>{const b=document.createElement("button");b.textContent=label;b.addEventListener("click",async()=>{const {error}=await supabaseClient.rpc("public_chat_owner_review_room_request",{p_request_id:item.request_id,p_approve:label==="Approve",p_review_note:null});if(error){memberToast(error.message);return;}await loadPublicChatRoomRequests();await loadPublicChatRooms();});row.append(b);});}host.append(row);});
 }
 async function loadPublicChatReports(){
  const host=document.getElementById("publicChatReports"),{data,error}=await supabaseClient.rpc("public_chat_admin_list_reports");host.replaceChildren();if(error){host.textContent=error.message;return;}if(!data||!data.length){host.textContent="No member reports yet.";return;}
- data.forEach(item=>{const row=document.createElement("div");row.className="public-chat-admin-row";row.textContent=item.room_name+" — "+item.reporter_name+" reported "+(item.reported_member_name||"a member")+" for "+item.reason+": "+item.message_body;const meta=document.createElement("small");meta.textContent=item.details+" · "+new Date(item.created_at).toLocaleString()+" · "+item.status;row.append(meta);if(item.status==="pending"){["Reviewed","Actioned","Dismissed"].forEach(label=>{const b=document.createElement("button");b.textContent=label;b.addEventListener("click",async()=>{const {error}=await supabaseClient.rpc("public_chat_admin_update_report",{p_report_id:item.report_id,p_status:label.toLowerCase(),p_review_note:null});if(error){alert(error.message);return;}await loadPublicChatReports();});row.append(b);});}const suspend=document.createElement("button");suspend.textContent="Suspend member";suspend.addEventListener("click",async()=>{const duration=prompt("Suspension duration: 24h, 7d, 30d or indefinite","24h");if(duration===null)return;const reason=prompt("Reason for suspension",item.reason);if(reason===null)return;const {error}=await supabaseClient.rpc("public_chat_admin_suspend_member",{p_target_user_id:item.reported_member_id,p_duration:duration.trim(),p_reason:reason.trim()});alert(error?error.message:"Member public chat access suspended.");await loadPublicChatReports();});row.append(suspend);host.append(row);});
+ data.forEach(item=>{const row=document.createElement("div");row.className="public-chat-admin-row";row.textContent=item.room_name+" — "+item.reporter_name+" reported "+(item.reported_member_name||"a member")+" for "+item.reason+": "+item.message_body;const meta=document.createElement("small");meta.textContent=item.details+" · "+new Date(item.created_at).toLocaleString()+" · "+item.status;row.append(meta);if(item.status==="pending"){["Reviewed","Actioned","Dismissed"].forEach(label=>{const b=document.createElement("button");b.textContent=label;b.addEventListener("click",async()=>{const {error}=await supabaseClient.rpc("public_chat_admin_update_report",{p_report_id:item.report_id,p_status:label.toLowerCase(),p_review_note:null});if(error){memberToast(error.message);return;}await loadPublicChatReports();});row.append(b);});}const suspend=document.createElement("button");suspend.textContent="Suspend member";suspend.addEventListener("click",async()=>{const duration=await memberPrompt("Suspension duration: 24h, 7d, 30d or indefinite","24h");if(duration===null)return;const reason=await memberPrompt("Reason for suspension",item.reason);if(reason===null)return;const {error}=await supabaseClient.rpc("public_chat_admin_suspend_member",{p_target_user_id:item.reported_member_id,p_duration:duration.trim(),p_reason:reason.trim()});memberToast(error?error.message:"Member public chat access suspended.");await loadPublicChatReports();});row.append(suspend);host.append(row);});
 }
 async function loadPublicChatAppeals(){
  const host=document.getElementById("publicChatAppeals"),{data,error}=await supabaseClient.rpc("public_chat_admin_list_appeals");host.replaceChildren();if(error){host.textContent=error.message;return;}if(!data||!data.length){host.textContent="No suspension appeals yet.";return;}
- data.forEach(item=>{const row=document.createElement("div");row.className="public-chat-admin-row";row.textContent=(item.member_name||item.username||"Member")+" — "+item.duration+" suspension — "+item.suspension_reason;const detail=document.createElement("small");detail.textContent="Appeal: "+item.appeal_text+" · Status: "+item.status+" · Admin recommendation: "+(item.admin_recommendation||"None");row.append(detail);if(item.status==="pending"){if(publicChatState.role==="admin"){["approve","reject"].forEach(choice=>{const b=document.createElement("button");b.textContent="Recommend "+choice;b.addEventListener("click",async()=>{const {error}=await supabaseClient.rpc("public_chat_admin_recommend_appeal",{p_appeal_id:item.appeal_id,p_recommendation:choice});if(error){alert(error.message);return;}await loadPublicChatAppeals();});row.append(b);});}if(publicChatState.role==="owner"){["Approve appeal","Reject appeal"].forEach(label=>{const b=document.createElement("button");b.textContent=label;b.addEventListener("click",async()=>{const note=prompt("Owner's final decision note");if(note===null)return;const {error}=await supabaseClient.rpc("public_chat_owner_decide_appeal",{p_appeal_id:item.appeal_id,p_approve:label.startsWith("Approve"),p_note:note});if(error){alert(error.message);return;}await loadPublicChatAppeals();});row.append(b);});}}host.append(row);});
+ data.forEach(item=>{const row=document.createElement("div");row.className="public-chat-admin-row";row.textContent=(item.member_name||item.username||"Member")+" — "+item.duration+" suspension — "+item.suspension_reason;const detail=document.createElement("small");detail.textContent="Appeal: "+item.appeal_text+" · Status: "+item.status+" · Admin recommendation: "+(item.admin_recommendation||"None");row.append(detail);if(item.status==="pending"){if(publicChatState.role==="admin"){["approve","reject"].forEach(choice=>{const b=document.createElement("button");b.textContent="Recommend "+choice;b.addEventListener("click",async()=>{const {error}=await supabaseClient.rpc("public_chat_admin_recommend_appeal",{p_appeal_id:item.appeal_id,p_recommendation:choice});if(error){memberToast(error.message);return;}await loadPublicChatAppeals();});row.append(b);});}if(publicChatState.role==="owner"){["Approve appeal","Reject appeal"].forEach(label=>{const b=document.createElement("button");b.textContent=label;b.addEventListener("click",async()=>{const note=await memberPrompt("Owner's final decision note");if(note===null)return;const {error}=await supabaseClient.rpc("public_chat_owner_decide_appeal",{p_appeal_id:item.appeal_id,p_approve:label.startsWith("Approve"),p_note:note});if(error){memberToast(error.message);return;}await loadPublicChatAppeals();});row.append(b);});}}host.append(row);});
 }
 async function initPublicChat(userId,role){
  publicChatState.userId=userId;publicChatState.role=String(role||"member").toLowerCase();
@@ -3590,7 +3645,7 @@ async function loadHomeFeed(options={}){
       try{
         if(navigator.share){await navigator.share(shareData);}
         else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(shareUrl);shareButton.textContent="Link copied";}
-        else{window.prompt("Copy this post link:",shareUrl);}
+        else{await memberPrompt("Copy this post link:",shareUrl);}
       }catch(error){if(error?.name!=="AbortError")homeFeedMessage("homeFeedComposerMessage","This post could not be shared. Please try again.");}
     });
     actions.append(shareButton);
@@ -3623,7 +3678,7 @@ async function loadHomeFeed(options={}){
         editInput.focus();
       });
       deleteButton.addEventListener("click",async()=>{
-        if(!window.confirm("Delete this post? This cannot be undone."))return;
+        if(!await memberConfirm("Delete this post? This cannot be undone."))return;
         deleteButton.disabled=true;deleteButton.textContent="Deleting...";
         const {error:deleteError}=await supabaseClient.from("member_posts").delete().eq("id",post.id).eq("author_id",homeFeedUserId);
         if(deleteError){homeFeedMessage("homeFeedComposerMessage","Your post could not be deleted. Please try again.");deleteButton.disabled=false;deleteButton.textContent="Delete";return;}
@@ -4171,7 +4226,7 @@ async function loadCommunityGroupPosts(){
       const edit=communityNode("button","community-action-button","Edit");edit.type="button";edit.addEventListener("click",()=>{const box=communityNode("textarea","","");box.value=post.content;box.maxLength=5000;const save=communityNode("button","community-action-button primary","Save");save.type="button";const wrap=communityNode("div","community-discussion-editor");wrap.append(box,save);card.append(wrap);edit.disabled=true;save.addEventListener("click",async()=>{const value=box.value.trim();if(!value)return;save.disabled=true;const r=await supabaseClient.from("neighbourhood_group_posts").update({content:value,updated_at:new Date().toISOString()}).eq("id",post.id).eq("author_id",communityFeatureState.userId);if(r.error){save.disabled=false;return;}await loadCommunityGroupPosts();});});card.append(edit);
     }
     if(post.author_id!==communityFeatureState.userId)communityReportForm(post.id,card);
-    if(post.author_id===communityFeatureState.userId||communityIsAdmin()){const del=communityNode("button","community-action-button","Delete");del.type="button";del.addEventListener("click",async()=>{if(!window.confirm("Delete this post and its replies?"))return;const r=await supabaseClient.from("neighbourhood_group_posts").delete().eq("id",post.id);if(!r.error)await loadCommunityGroupPosts();});card.append(del);}
+    if(post.author_id===communityFeatureState.userId||communityIsAdmin()){const del=communityNode("button","community-action-button","Delete");del.type="button";del.addEventListener("click",async()=>{if(!await memberConfirm("Delete this post and its replies?"))return;const r=await supabaseClient.from("neighbourhood_group_posts").delete().eq("id",post.id);if(!r.error)await loadCommunityGroupPosts();});card.append(del);}
     rows.filter(x=>x.parent_post_id===post.id).forEach(reply=>{const item=communityNode("div","community-discussion-reply");item.append(communityNode("strong","community-discussion-author",names[reply.author_id]||"MY Neighbour member"),communityNode("small","community-discussion-date",communityFormatDate(reply.created_at)),communityNode("p","community-discussion-content",reply.content));if(reply.author_id!==communityFeatureState.userId)communityReportForm(reply.id,item);if(reply.author_id===communityFeatureState.userId||communityIsAdmin()){const del=communityNode("button","community-action-button","Delete");del.type="button";del.addEventListener("click",async()=>{const r=await supabaseClient.from("neighbourhood_group_posts").delete().eq("id",reply.id);if(!r.error)await loadCommunityGroupPosts();});item.append(del);}card.append(item);});
     const replyForm=communityNode("form","community-discussion-reply-form");const reply=communityNode("input","","");reply.type="text";reply.maxLength=5000;reply.required=true;reply.placeholder="Write a reply...";const send=communityNode("button","community-action-button","Reply");send.type="submit";replyForm.append(reply,send);replyForm.addEventListener("submit",async event=>{event.preventDefault();const content=reply.value.trim();if(!content)return;send.disabled=true;const r=await supabaseClient.from("neighbourhood_group_posts").insert({group_id:group.id,parent_post_id:post.id,author_id:communityFeatureState.userId,content});if(r.error){send.disabled=false;return;}await loadCommunityGroupPosts();});card.append(replyForm);host.append(card);
   });
@@ -4260,16 +4315,16 @@ async function submitCommunityAgencyUpdate(event){
   document.getElementById("communityAgencyUpdateForm").reset();communityMessage("communityAgencyUpdateMessage","Official announcement submitted for Owner/Admin review.");button.disabled=false;await loadCommunityAgencyUpdates();
 }
 async function communityAgencyModerate(item,status){
-  const note=window.prompt("Optional verification note:","")||null;const now=new Date().toISOString();const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,verification_note:note,updated_at:now};if(status==="verified")update.verified_at=now;
+  const note=await memberPrompt("Optional verification note:","")||null;const now=new Date().toISOString();const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,verification_note:note,updated_at:now};if(status==="verified")update.verified_at=now;
   const result=await supabaseClient.from("community_public_agencies").update(update).eq("id",item.id).select("id");
   if(result.error||!result.data||!result.data.length){communityMessage("communityAgencyRegisterMessage","Only the active Owner can verify or change agency status.");return;}await loadCommunityAgencyUpdates();
 }
 async function communityAgencyRepModerate(item,status){
-  const note=window.prompt("Optional representative verification note:","")||null;const result=await supabaseClient.from("community_public_agency_representatives").update({status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note,updated_at:new Date().toISOString()}).eq("id",item.id).select("id");
+  const note=await memberPrompt("Optional representative verification note:","")||null;const result=await supabaseClient.from("community_public_agency_representatives").update({status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note,updated_at:new Date().toISOString()}).eq("id",item.id).select("id");
   if(result.error||!result.data||!result.data.length){communityMessage("communityAgencyRepMessage","Only the active Owner can approve or revoke representatives.");return;}await loadCommunityAgencyUpdates();
 }
 async function communityAgencyUpdateModerate(item,status){
-  const note=window.prompt("Optional moderator note:","")||null;const result=await supabaseClient.from("community_public_agency_updates").update({status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note,published_at:status==="published"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",item.id).eq("status","pending").select("id");
+  const note=await memberPrompt("Optional moderator note:","")||null;const result=await supabaseClient.from("community_public_agency_updates").update({status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note,published_at:status==="published"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",item.id).eq("status","pending").select("id");
   if(result.error||!result.data||!result.data.length){communityMessage("communityAgencyUpdateMessage","Could not moderate this announcement. Refresh and try again.");return;}await loadCommunityAgencyUpdates();
 }
 async function loadCommunityAgencyUpdates(){
@@ -4365,7 +4420,7 @@ async function submitCommunitySafetyAlert(event){
   button.disabled=false;button.textContent="Submit alert for review";await loadCommunitySafetyAlerts();
 }
 async function communityModerateNews(item,status){
-  const note=window.prompt("Optional moderator note:","")||null;
+  const note=await memberPrompt("Optional moderator note:","")||null;
   const now=new Date().toISOString();
   const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
   if(status==="published")update.published_at=now;
@@ -4374,7 +4429,7 @@ async function communityModerateNews(item,status){
   communityMessage("communityNewsMessage",status==="published"?"News published.":"News rejected.");await loadCommunityNews();
 }
 async function communityModerateTraffic(item,status){
-  const note=window.prompt("Optional moderator note:","")||null;
+  const note=await memberPrompt("Optional moderator note:","")||null;
   const now=new Date().toISOString();
   const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
   if(status==="active")update.published_at=now;
@@ -4413,7 +4468,7 @@ async function loadCommunityTrafficAlerts(){
   });
 }
 async function communityModeratePowerOutage(item,status){
-  const note=window.prompt("Optional moderator note:","")||null;const now=new Date().toISOString();
+  const note=await memberPrompt("Optional moderator note:","")||null;const now=new Date().toISOString();
   const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
   if(status==="active")update.published_at=now;if(status==="restored")update.restored_at=now;
   const result=await supabaseClient.from("neighbourhood_power_outages").update(update).eq("id",item.id).in("status",["pending","active"]).select("id");
@@ -4445,7 +4500,7 @@ async function loadCommunityPowerOutages(){
   });
 }
 async function communityModerateSafety(item,status){
-  const note=window.prompt("Optional moderator note:","")||null;
+  const note=await memberPrompt("Optional moderator note:","")||null;
   const now=new Date().toISOString();
   const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
   if(status==="active")update.published_at=now;
@@ -4539,7 +4594,7 @@ async function submitCommunityRecommendation(event){
   await loadCommunityRecommendations();
 }
 async function communityModerateRecommendation(item,status){
-  const note=window.prompt("Optional moderator note:","")||null;
+  const note=await memberPrompt("Optional moderator note:","")||null;
   const now=new Date().toISOString();
   const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
   if(status==="published")update.published_at=now;
@@ -4625,7 +4680,7 @@ async function submitCommunityFave(event){
   await loadCommunityFaves();
 }
 async function communityModerateFave(item,status){
-  const note=window.prompt("Optional moderator note:","")||null;
+  const note=await memberPrompt("Optional moderator note:","")||null;
   const now=new Date().toISOString();
   const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
   if(status==="published")update.published_at=now;
@@ -4635,7 +4690,7 @@ async function communityModerateFave(item,status){
   await loadCommunityFaves();
 }
 async function communityModerateFaveReview(item,status){
-  const note=window.prompt("Optional moderator note:","")||null;
+  const note=await memberPrompt("Optional moderator note:","")||null;
   const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note};
   const {data,error}=await supabaseClient.from("community_fave_reviews").update(update).eq("id",item.id).eq("status","pending").select("id");
   if(error||!data||!data.length){communityMessage("communityFaveMessage","Could not update this review. Refresh and try again.");return;}
@@ -4866,7 +4921,7 @@ async function loadCommunityFreeItems(){
   }
 }
 async function communityModerateFreeItem(item,status){
-  const note=window.prompt("Optional moderator note:","")||null;
+  const note=await memberPrompt("Optional moderator note:","")||null;
   const now=new Date().toISOString();
   const {data,error}=await supabaseClient.from("community_free_items")
     .update({status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now})
@@ -4915,7 +4970,7 @@ async function communityUpdateHelpPost(item,status){
   const update={status,updated_at:new Date().toISOString()};
   if(status==="resolved")update.resolved_at=new Date().toISOString();
   if(communityIsAdmin()){
-    const note=window.prompt("Optional moderation note:","")||null;
+    const note=await memberPrompt("Optional moderation note:","")||null;
     update.moderated_by=communityFeatureState.userId;
     update.moderated_at=new Date().toISOString();
     update.moderation_note=note;
@@ -5021,7 +5076,7 @@ async function updateCommunityLostFound(item,status){
   if(communityIsAdmin()){
     update.moderated_by=communityFeatureState.userId;
     update.moderated_at=new Date().toISOString();
-    update.moderation_note=window.prompt("Optional moderation note:","")||null;
+    update.moderation_note=await memberPrompt("Optional moderation note:","")||null;
   }
   const result=await supabaseClient.from("neighbourhood_lost_found_items").update(update)
     .eq("id",item.id).eq("status","open").select("id");
@@ -5044,7 +5099,7 @@ async function submitCommunityLostFoundReport(item,reason,details,button,message
   button.textContent="Reported";
 }
 async function reviewCommunityLostFoundReport(report,status){
-  const note=window.prompt("Optional review note:","")||null;
+  const note=await memberPrompt("Optional review note:","")||null;
   const result=await supabaseClient.from("neighbourhood_lost_found_reports").update({
     status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note
   }).eq("id",report.id).eq("status","pending").select("id");
@@ -5650,22 +5705,22 @@ function socialRewardOpenTask(campaign){
  socialRewardMessage("socialRewardTaskFormStatus","");
 }
 async function socialRewardSubmitFunding(campaign){
- const amount=prompt("Enter the amount you paid for this campaign (₦)",String(campaign.campaign_budget_ngn));
+ const amount=await memberPrompt("Enter the amount you paid for this campaign (₦)",String(campaign.campaign_budget_ngn));
  if(amount===null)return;
  const parsed=Number(amount);
- if(!Number.isFinite(parsed)||parsed!==Number(campaign.campaign_budget_ngn)){alert("The transfer amount must exactly match this campaign total of "+socialRewardMoney(campaign.campaign_budget_ngn)+".");return;}
+ if(!Number.isFinite(parsed)||parsed!==Number(campaign.campaign_budget_ngn)){memberToast("The transfer amount must exactly match this campaign total of "+socialRewardMoney(campaign.campaign_budget_ngn)+".");return;}
  const method="bank_transfer";
- const reference=prompt("Enter your payment reference. Do not enter your bank PIN or OTP.","");
+ const reference=await memberPrompt("Enter your payment reference. Do not enter your bank PIN or OTP.","");
  if(reference===null||!reference.trim())return;
  const cleanReference=reference.trim();
- if(cleanReference.length>200){alert("The payment reference is too long. Enter the reference exactly as shown by your bank.");return;}
+ if(cleanReference.length>200){memberToast("The payment reference is too long. Enter the reference exactly as shown by your bank.");return;}
  const {error}=await supabaseClient.from("social_reward_funding_records").insert({campaign_id:campaign.id,advertiser_id:socialRewardsState.userId,amount_ngn:parsed,payment_method:method,payment_reference:cleanReference,status:"submitted"});
  if(error){
-  if(error.code==="23505")alert("This bank transfer reference has already been submitted. One transfer can fund only one campaign. Do not reuse the same payment for another campaign.");
-  else alert("Payment reference could not be submitted: "+error.message);
+  if(error.code==="23505")memberToast("This bank transfer reference has already been submitted. One transfer can fund only one campaign. Do not reuse the same payment for another campaign.");
+  else memberToast("Payment reference could not be submitted: "+error.message);
   return;
  }
- alert("Payment reference submitted. The campaign will remain inactive until an administrator confirms the payment.");
+ memberToast("Payment reference submitted. The campaign will remain inactive until an administrator confirms the payment.");
  await loadSocialRewards();
 }
 async function loadSocialRewardCampaigns(){
@@ -5820,20 +5875,20 @@ async function loadSocialRewardWalletAdmin(){
   const actions=socialRewardNode("div","social-reward-actions");
   const confirm=socialRewardNode("button","social-reward-button","Confirm transfer and credit wallet");confirm.type="button";
   confirm.addEventListener("click",async()=>{
-   if(!window.confirm("Confirm that the bank transfer has arrived in the official MY Neighbour account. This will credit "+socialRewardMoney(deposit.amount_ngn)+" to the advertiser wallet."))return;
+   if(!await memberConfirm("Confirm that the bank transfer has arrived in the official MY Neighbour account. This will credit "+socialRewardMoney(deposit.amount_ngn)+" to the advertiser wallet."))return;
    confirm.disabled=true;confirm.textContent="Confirming...";
    const result=await supabaseClient.rpc("admin_confirm_social_reward_wallet_deposit",{p_deposit_id:deposit.id});
    confirm.disabled=false;confirm.textContent="Confirm transfer and credit wallet";
-   if(result.error){alert("Deposit was not confirmed: "+result.error.message);return;}
+   if(result.error){memberToast("Deposit was not confirmed: "+result.error.message);return;}
    await loadSocialRewardsAdmin();
   });
   const reject=socialRewardNode("button","social-reward-button secondary","Reject deposit");reject.type="button";
   reject.addEventListener("click",async()=>{
-   const reason=prompt("Enter the reason for rejecting this deposit (at least 5 characters).","");if(reason===null)return;
+   const reason=await memberPrompt("Enter the reason for rejecting this deposit (at least 5 characters).","");if(reason===null)return;
    reject.disabled=true;reject.textContent="Rejecting...";
    const result=await supabaseClient.rpc("admin_reject_social_reward_wallet_deposit",{p_deposit_id:deposit.id,p_review_note:reason.trim()});
    reject.disabled=false;reject.textContent="Reject deposit";
-   if(result.error){alert("Deposit was not rejected: "+result.error.message);return;}
+   if(result.error){memberToast("Deposit was not rejected: "+result.error.message);return;}
    await loadSocialRewardsAdmin();
   });
   actions.append(confirm,reject);card.append(actions);host.append(card);
@@ -6063,7 +6118,7 @@ async function loadSocialRewardsAdmin(){
    }).join("");
    const metricRows=metrics.map(([label,value])=>"<tr><th>"+escapeHtml(label)+"</th><td>"+socialRewardMoney(value)+"</td></tr>").join("");
    const printWindow=window.open("","_blank");
-   if(!printWindow){alert("Please allow pop-ups to print the financial statement.");return;}
+   if(!printWindow){memberToast("Please allow pop-ups to print the financial statement.");return;}
    printWindow.document.write("<!doctype html><html><head><title>MY Neighbour Social Rewards Financial Statement</title><meta charset='utf-8'><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1,h2{margin-bottom:8px}p{color:#555}.meta{margin-bottom:22px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#f1f1f1}.note{font-size:12px;color:#555}@media print{body{margin:12mm}button{display:none}}</style></head><body><h1>MY Neighbour</h1><h2>Social Rewards Financial Statement</h2><p class='meta'>Reporting period: "+escapeHtml(reportFrom||"All available dates")+" to "+escapeHtml(reportTo||"Latest available")+"<br>Generated: "+escapeHtml(new Date().toLocaleString())+"</p><h2>Financial summary</h2><table><tbody>"+metricRows+"</tbody></table><h2>Campaign reconciliation</h2><table><thead><tr><th>Campaign</th><th>Platform</th><th>Budget</th><th>Planned reward pool</th><th>Remaining reward reserve</th><th>Slots remaining</th><th>Gross confirmed legacy funding</th><th>Wallet campaign debit</th><th>Refunds paid</th><th>Net recorded campaign funding</th><th>Unconfirmed claims</th><th>Rewards paid</th><th>Rewards outstanding</th><th>Tasks pending review</th><th>Commission allocated</th><th>Commission earned (wallet campaigns)</th></tr></thead><tbody>"+campaignRows+"</tbody></table><p class='note'>This statement is generated from MY Neighbour database records. It is not a bank statement, does not independently verify bank transfers or cash balances, and pending task claims are not approved payout liabilities. Manual payout records indicate entries marked paid in the application; they do not independently prove bank settlement.</p><button onclick='window.print()'>Print</button> </body></html>");
    printWindow.document.close();printWindow.focus();
    setTimeout(()=>printWindow.print(),300);
@@ -6230,10 +6285,10 @@ async function loadSocialRewardsAdmin(){
    b.type="button";
    b.addEventListener("click",async()=>{
     const promptText=action==="pause"?"Pause this campaign now? New tasks and approvals will be blocked until it is resumed.":"Resume this campaign? It must still have confirmed funding and remaining participant places.";
-    if(!confirm(promptText))return;
+    if(!await memberConfirm(promptText))return;
     b.disabled=true;b.textContent=action==="pause"?"Pausing...":"Resuming...";
     const result=await supabaseClient.rpc("admin_set_social_reward_campaign_status",{p_campaign_id:c.id,p_action:action});
-    if(result.error){b.disabled=false;b.textContent=action==="pause"?"Pause campaign":"Resume campaign";alert("Campaign status was not changed: "+result.error.message);return;}
+    if(result.error){b.disabled=false;b.textContent=action==="pause"?"Pause campaign":"Resume campaign";memberToast("Campaign status was not changed: "+result.error.message);return;}
     await loadSocialRewardsAdmin();
    });
    const actions=socialRewardNode("div","social-reward-actions");actions.append(b);card.append(actions);
@@ -6242,18 +6297,18 @@ async function loadSocialRewardsAdmin(){
    const cancelButton=socialRewardNode("button","social-reward-button secondary","Cancel campaign and authorise refund");
    cancelButton.type="button";
    cancelButton.addEventListener("click",async()=>{
-    const amountText=prompt("Enter the refund amount in NGN. Enter 0 if no advertiser refund is due. The database will reject cancellation if member claims are pending or earned rewards remain unpaid.","0");
+    const amountText=await memberPrompt("Enter the refund amount in NGN. Enter 0 if no advertiser refund is due. The database will reject cancellation if member claims are pending or earned rewards remain unpaid.","0");
     if(amountText===null)return;
     const amount=Number(amountText);
-    if(!Number.isFinite(amount)||amount<0){alert("Enter a valid non-negative refund amount.");return;}
-    const reason=prompt("Enter the reason for cancelling this campaign (10 to 2,000 characters).","");
+    if(!Number.isFinite(amount)||amount<0){memberToast("Enter a valid non-negative refund amount.");return;}
+    const reason=await memberPrompt("Enter the reason for cancelling this campaign (10 to 2,000 characters).","");
     if(reason===null)return;
-    if(reason.trim().length<10||reason.trim().length>2000){alert("The cancellation reason must contain 10 to 2,000 characters.");return;}
-    if(!confirm("Only the active Owner can authorise this. Cancel the campaign and approve a refund of "+socialRewardMoney(amount)+"? Any approved refund still requires a separate manual bank transfer."))return;
+    if(reason.trim().length<10||reason.trim().length>2000){memberToast("The cancellation reason must contain 10 to 2,000 characters.");return;}
+    if(!await memberConfirm("Only the active Owner can authorise this. Cancel the campaign and approve a refund of "+socialRewardMoney(amount)+"? Any approved refund still requires a separate manual bank transfer."))return;
     cancelButton.disabled=true;cancelButton.textContent="Authorising...";
     const result=await supabaseClient.rpc("owner_cancel_social_reward_campaign",{p_campaign_id:c.id,p_refund_amount_ngn:amount,p_reason:reason.trim()});
-    if(result.error){cancelButton.disabled=false;cancelButton.textContent="Cancel campaign and authorise refund";alert("Cancellation was not completed: "+result.error.message);return;}
-    alert(amount>0?"Campaign cancelled. Refund approved. The Owner must complete the bank transfer and record its reference.":"Campaign cancelled with no refund due.");
+    if(result.error){cancelButton.disabled=false;cancelButton.textContent="Cancel campaign and authorise refund";memberToast("Cancellation was not completed: "+result.error.message);return;}
+    memberToast(amount>0?"Campaign cancelled. Refund approved. The Owner must complete the bank transfer and record its reference.":"Campaign cancelled with no refund due.");
     await loadSocialRewardsAdmin();
    });
    const actions=socialRewardNode("div","social-reward-actions");actions.append(cancelButton);card.append(actions);
@@ -6272,13 +6327,13 @@ async function loadSocialRewardsAdmin(){
    const recordButton=socialRewardNode("button","social-reward-button","Record completed refund transfer");
    recordButton.type="button";
    recordButton.addEventListener("click",async()=>{
-    const reference=prompt("Enter the bank transfer reference after the refund has actually been sent to the advertiser.","");
+    const reference=await memberPrompt("Enter the bank transfer reference after the refund has actually been sent to the advertiser.","");
     if(reference===null)return;
-    if(reference.trim().length<3||reference.trim().length>200){alert("Enter a valid bank transfer reference.");return;}
-    if(!confirm("Confirm that "+socialRewardMoney(refund.refund_amount_ngn)+" was actually transferred to the advertiser? This only records the transfer; it does not send money."))return;
+    if(reference.trim().length<3||reference.trim().length>200){memberToast("Enter a valid bank transfer reference.");return;}
+    if(!await memberConfirm("Confirm that "+socialRewardMoney(refund.refund_amount_ngn)+" was actually transferred to the advertiser? This only records the transfer; it does not send money."))return;
     recordButton.disabled=true;recordButton.textContent="Recording...";
     const result=await supabaseClient.rpc("owner_record_social_reward_campaign_refund",{p_refund_id:refund.id,p_transfer_reference:reference.trim()});
-    if(result.error){recordButton.disabled=false;recordButton.textContent="Record completed refund transfer";alert("Refund transfer was not recorded: "+result.error.message);return;}
+    if(result.error){recordButton.disabled=false;recordButton.textContent="Record completed refund transfer";memberToast("Refund transfer was not recorded: "+result.error.message);return;}
     await loadSocialRewardsAdmin();
    });
    const actions=socialRewardNode("div","social-reward-actions");actions.append(recordButton);card.append(actions);
@@ -6295,13 +6350,13 @@ async function loadSocialRewardsAdmin(){
   [["Approve campaign",true],["Reject campaign",false]].forEach(([label,approve])=>{const b=socialRewardNode("button","social-reward-button",label);b.type="button";b.addEventListener("click",async()=>{
    const platformFee=Number(c.max_completions||0)*4;
    if(approve){
-    if(Number(c.campaign_budget_ngn)!==Number(c.max_completions)*10||Number(c.reward_per_member_ngn)!==6||Number(c.platform_fee_ngn)!==platformFee){alert("This campaign does not match the fixed ₦10 / ₦6 / ₦4 pricing rules. It cannot be approved.");return;}
-    if(!confirm("Approve this campaign at the fixed rate? Advertiser pays ₦10 per follow, member receives ₦6 and MY Neighbour earns ₦4. Total advertiser payment: "+socialRewardMoney(Number(c.max_completions)*10)+". MY Neighbour earnings: "+socialRewardMoney(platformFee)+"."))return;
-   }else if(!confirm("Reject this campaign? Campaigns with confirmed advertiser funding cannot be rejected through this action."))return;
+    if(Number(c.campaign_budget_ngn)!==Number(c.max_completions)*10||Number(c.reward_per_member_ngn)!==6||Number(c.platform_fee_ngn)!==platformFee){memberToast("This campaign does not match the fixed ₦10 / ₦6 / ₦4 pricing rules. It cannot be approved.");return;}
+    if(!await memberConfirm("Approve this campaign at the fixed rate? Advertiser pays ₦10 per follow, member receives ₦6 and MY Neighbour earns ₦4. Total advertiser payment: "+socialRewardMoney(Number(c.max_completions)*10)+". MY Neighbour earnings: "+socialRewardMoney(platformFee)+"."))return;
+   }else if(!await memberConfirm("Reject this campaign? Campaigns with confirmed advertiser funding cannot be rejected through this action."))return;
    b.disabled=true;b.textContent=approve?"Approving...":"Rejecting...";
    const update=await supabaseClient.rpc("admin_review_social_reward_campaign",{p_campaign_id:c.id,p_approve:approve,p_platform_fee_ngn:platformFee});
    b.disabled=false;b.textContent=label;
-   if(update.error){alert("Campaign review failed: "+update.error.message);return;}
+   if(update.error){memberToast("Campaign review failed: "+update.error.message);return;}
    await loadSocialRewardsAdmin();
   });actions.append(b);});
   card.append(actions);cHost.append(card);
@@ -6312,22 +6367,22 @@ async function loadSocialRewardsAdmin(){
   const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",socialRewardMoney(f.amount_ngn)+" · "+f.payment_method),socialRewardNode("p","", "Reference: "+f.payment_reference));
   const actions=socialRewardNode("div","social-reward-actions");const confirm=socialRewardNode("button","social-reward-button","Confirm payment and activate if approved");confirm.type="button";confirm.addEventListener("click",async()=>{
    const campaignInfo=f.social_reward_campaigns;
-   if(!campaignInfo){alert("Campaign details could not be loaded. Please refresh and review the payment.");return;}
-   if(campaignInfo.status==="rejected"){alert("This campaign was rejected. Do not confirm this payment; handle the advertiser refund separately.");return;}
-   if(Number(f.amount_ngn)<Number(campaignInfo.campaign_budget_ngn)){alert("The submitted payment is below the full campaign budget of "+socialRewardMoney(campaignInfo.campaign_budget_ngn)+". Do not activate this campaign until the full amount is received.");return;}
+   if(!campaignInfo){memberToast("Campaign details could not be loaded. Please refresh and review the payment.");return;}
+   if(campaignInfo.status==="rejected"){memberToast("This campaign was rejected. Do not confirm this payment; handle the advertiser refund separately.");return;}
+   if(Number(f.amount_ngn)<Number(campaignInfo.campaign_budget_ngn)){memberToast("The submitted payment is below the full campaign budget of "+socialRewardMoney(campaignInfo.campaign_budget_ngn)+". Do not activate this campaign until the full amount is received.");return;}
    confirm.disabled=true;confirm.textContent="Confirming...";
    const result=await supabaseClient.rpc("admin_confirm_social_reward_funding",{p_funding_record_id:f.id});
    confirm.disabled=false;confirm.textContent="Confirm payment and activate if approved";
-   if(result.error){alert("Payment confirmation failed: "+result.error.message);return;}
+   if(result.error){memberToast("Payment confirmation failed: "+result.error.message);return;}
    await loadSocialRewardsAdmin();
   });
   const reject=socialRewardNode("button","social-reward-button secondary","Reject payment reference");reject.type="button";reject.addEventListener("click",async()=>{
-   const note=prompt("Reason for rejecting this payment reference","");
+   const note=await memberPrompt("Reason for rejecting this payment reference","");
    if(note===null)return;
    reject.disabled=true;reject.textContent="Rejecting...";
    const update=await supabaseClient.rpc("admin_reject_social_reward_funding",{p_funding_record_id:f.id,p_review_note:note.trim()||null});
    reject.disabled=false;reject.textContent="Reject payment reference";
-   if(update.error){alert("Payment reference could not be rejected: "+update.error.message);return;}
+   if(update.error){memberToast("Payment reference could not be rejected: "+update.error.message);return;}
    await loadSocialRewardsAdmin();
   });
   actions.append(confirm,reject);card.append(actions);fHost.append(card);
@@ -6339,12 +6394,12 @@ async function loadSocialRewardsAdmin(){
   if(t.proof_url){const link=socialRewardNode("a","social-reward-inline-link","Open submitted proof");link.href=t.proof_url;link.target="_blank";link.rel="noopener noreferrer";card.append(link);}
   const actions=socialRewardNode("div","social-reward-actions");
   [["Approve and credit reward",true],["Reject task",false]].forEach(([label,approve])=>{const b=socialRewardNode("button","social-reward-button",label);b.type="button";b.addEventListener("click",async()=>{
-   const note=prompt("Optional review note","");if(note===null)return;
+   const note=await memberPrompt("Optional review note","");if(note===null)return;
    b.disabled=true;b.textContent=approve?"Approving...":"Rejecting...";
    const result=await supabaseClient.rpc("admin_review_social_reward_submission",{p_submission_id:t.id,p_approve:approve,p_review_note:note.trim()||null});
    b.disabled=false;b.textContent=label;
-   if(result.error){alert("Task review failed: "+result.error.message);return;}
-   if(approve&&(!result.data||result.data.reward_credited!==true)){alert("The task was not confirmed as credited. Refresh the admin panel and check its reward history.");return;}
+   if(result.error){memberToast("Task review failed: "+result.error.message);return;}
+   if(approve&&(!result.data||result.data.reward_credited!==true)){memberToast("The task was not confirmed as credited. Refresh the admin panel and check its reward history.");return;}
    await loadSocialRewardsAdmin();await loadMySocialRewardTasks();
   });actions.append(b);});
   card.append(actions);sHost.append(card);
@@ -6460,27 +6515,27 @@ async function loadSocialRewardsAdmin(){
     else card.append(socialRewardNode("p","","Member has not saved a payout bank account yet."));
     const pay=socialRewardNode("button","social-reward-button","Record manual transfer");pay.type="button";pay.disabled=!bank;
     pay.addEventListener("click",async()=>{
-     const reference=prompt("Enter the bank transfer reference after you have sent exactly "+socialRewardMoney(amount)+" to "+bank.account_name+". This does not send money.","");
+     const reference=await memberPrompt("Enter the bank transfer reference after you have sent exactly "+socialRewardMoney(amount)+" to "+bank.account_name+". This does not send money.","");
      if(reference===null||!reference.trim())return;
      const cleanReference=reference.trim();
-     if(!confirm("Confirm that you have already transferred exactly "+socialRewardMoney(amount)+" to "+bank.account_name+" ("+bank.bank_name+" "+bank.account_number+"). Only the reward entries shown in this payout will be marked paid."))return;
+     if(!await memberConfirm("Confirm that you have already transferred exactly "+socialRewardMoney(amount)+" to "+bank.account_name+" ("+bank.bank_name+" "+bank.account_number+"). Only the reward entries shown in this payout will be marked paid."))return;
      pay.disabled=true;pay.textContent="Recording...";
      try{
       const result=await supabaseClient.rpc("admin_record_social_reward_payout",{p_entry_ids:entryIds,p_payout_reference:cleanReference});
       if(result.error){
        pay.disabled=false;pay.textContent="Record manual transfer";
        const payoutError=String(result.error.message||"");
-       if(result.error.code==="23505"||payoutError.toLowerCase().includes("already been registered for a different payout"))alert("This bank transfer reference is already linked to a different payout. Check the bank statement and enter the correct unique reference. No reward entries were marked paid.");
-       else alert("Payout was not recorded. No reward entries were changed: "+payoutError);
+       if(result.error.code==="23505"||payoutError.toLowerCase().includes("already been registered for a different payout"))memberToast("This bank transfer reference is already linked to a different payout. Check the bank statement and enter the correct unique reference. No reward entries were marked paid.");
+       else memberToast("Payout was not recorded. No reward entries were changed: "+payoutError);
        return;
       }
       const payout=result.data||{},paidCount=Number(payout.paid_count||0),paidTotal=Number(payout.paid_total_ngn||0);
-      if(paidCount!==entryIds.length){pay.disabled=false;pay.textContent="Record manual transfer";alert("The database returned an unexpected payout count. Refresh the payout queue and reconcile the bank transfer before trying again.");await loadSocialRewardsAdmin();return;}
-      alert("Manual payout recorded: "+socialRewardMoney(paidTotal)+" across "+paidCount+" reward entries.");
+      if(paidCount!==entryIds.length){pay.disabled=false;pay.textContent="Record manual transfer";memberToast("The database returned an unexpected payout count. Refresh the payout queue and reconcile the bank transfer before trying again.");await loadSocialRewardsAdmin();return;}
+      memberToast("Manual payout recorded: "+socialRewardMoney(paidTotal)+" across "+paidCount+" reward entries.");
       await loadSocialRewardsAdmin();await loadMySocialRewardTasks();
      }catch(error){
       pay.disabled=false;pay.textContent="Record manual transfer";
-      alert("Payout could not be confirmed. Refresh the payout queue and check the activity history before trying again. "+String(error?.message||error));
+      memberToast("Payout could not be confirmed. Refresh the payout queue and check the activity history before trying again. "+String(error?.message||error));
      }
     });
     card.append(pay);pHost.append(card);
@@ -6686,7 +6741,7 @@ document.getElementById("closeChatPage").addEventListener("click",goBackMemberPa
 document.getElementById("closeInboxPage").addEventListener("click",goBackMemberPage);
 document.querySelectorAll("#signOutButton, #profileSignOutButton").forEach(button=>button.addEventListener("click",async()=>{
   const {error}=await supabaseClient.auth.signOut();
-  if(error){alert("Could not sign out. Please try again.");return}
+  if(error){memberToast("Could not sign out. Please try again.");return}
   clearPrivateChatSnapshot();
   try{sessionStorage.removeItem("myNeighbourSelectedPrivateConversation");}catch(_){}
   window.location.replace("index.html");
@@ -6726,7 +6781,7 @@ async function toggleMemberFollow(username,button){
   button.disabled=true;
   const {error}=await supabaseClient.rpc(wasFollowing?"unfollow_member":"follow_member",{p_username:username});
   button.disabled=false;
-  if(error){alert("Could not update your follow. Please try again.");return;}
+  if(error){memberToast("Could not update your follow. Please try again.");return;}
   button.dataset.following=wasFollowing?"false":"true";
   button.textContent=wasFollowing?"Follow":"Following";
   button.classList.toggle("is-following",!wasFollowing);
