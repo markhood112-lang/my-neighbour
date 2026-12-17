@@ -2802,8 +2802,8 @@ async function openPrivateConversation(conversationId){
   renderPrivateConversation(item,(messages||[]).slice().reverse(),conversationId);
   if(item.conversation_status==="accepted"){
     await loadPrivateChatMessageSettings(conversationId);
-    await await supabaseClient.rpc("mark_private_chat_messages_delivered",{p_conversation_id:conversationId});
-     supabaseClient.rpc("mark_private_chat_messages_read",{p_conversation_id:conversationId});
+    await supabaseClient.rpc("mark_private_chat_messages_delivered",{p_conversation_id:conversationId});
+     await supabaseClient.rpc("mark_private_chat_messages_read",{p_conversation_id:conversationId});
     await refreshPrivateChatReadReceipts(item);
     await loadPrivateChatReactions(conversationId);
     await subscribePrivateConversationMessages(conversationId);
