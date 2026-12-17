@@ -3313,7 +3313,7 @@ async function loadPublicChatRooms(){
 async function openPublicChatRoom(roomId){
  const room=publicChatState.rooms.find(r=>r.id===roomId);if(!room)return;
  if(!publicChatMembership(roomId)){const {error}=await supabaseClient.rpc("public_chat_join_room",{p_room_id:roomId});if(error){memberToast(error.message);return;}await loadPublicChatRooms();}
- publicChatState.activeRoomId=roomId;publicChatState.activeRoom=room;publicChatState.pendingReplyId=null;try{sessionStorage.setItem("myNeighbourSelectedPublicRoom",roomId);sessionStorage.removeItem("myNeighbourPublicChatNoAutoOpen");}catch(_){}await renderPublicChatRoom();
+ publicChatState.activeRoomId=roomId;publicChatState.activeRoom=room;publicChatState.pendingReplyId=null;if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();try{sessionStorage.setItem("myNeighbourSelectedPublicRoom",roomId);sessionStorage.removeItem("myNeighbourPublicChatNoAutoOpen");}catch(_){}await renderPublicChatRoom();
  if(publicChatState.roomChannel)await supabaseClient.removeChannel(publicChatState.roomChannel);
  publicChatState.roomChannel=supabaseClient.channel("public-chat-room-"+roomId,{config:{presence:{key:publicChatState.userId}}}).on("postgres_changes",{event:"*",schema:"public",table:"public_chat_messages",filter:"room_id=eq."+roomId},async payload=>{if(payload&&payload.eventType==="INSERT"&&payload.new&&payload.new.sender_id===publicChatState.userId)return;await loadPublicChatMessages();await supabaseClient.rpc("public_chat_mark_room_read",{p_room_id:roomId});await loadPublicChatRooms();}).on("presence",{event:"sync"},loadPublicChatRoomMembers).subscribe(async status=>{if(status==="SUBSCRIBED"){if(!publicChatState.hideOnlineStatus&&!publicChatMembership(roomId)?.hide_online)await publicChatState.roomChannel.track({user_id:publicChatState.userId,online_at:new Date().toISOString()});await loadPublicChatRoomMembers();}});
 }
@@ -8246,7 +8246,7 @@ document.addEventListener("keydown", function(event) {
    if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();
    if(next.archived){
     if(publicChatState.roomChannel){await supabaseClient.removeChannel(publicChatState.roomChannel);publicChatState.roomChannel=null;}
-    publicChatState.activeRoomId=null;publicChatState.activeRoom=null;
+    publicChatState.activeRoomId=null;publicChatState.activeRoom=null;if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();
     try{sessionStorage.removeItem("myNeighbourSelectedPublicRoom");sessionStorage.setItem("myNeighbourPublicChatNoAutoOpen","1");}catch(_){}
     const panel=document.getElementById("publicChatRoomPanel");if(panel){panel.replaceChildren();const note=document.createElement("p");note.className="chat-muted";note.textContent="This room is archived for you. Open it from Archived Rooms whenever you want to return.";panel.append(note);}
    }
