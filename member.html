@@ -2170,14 +2170,20 @@ function addPrivateChatMessageActions(bubble,msg){
   updatePrivateChatReactionSummary(bubble,msg.id);
 }
 const PRIVATE_CHAT_REACTION_PENDING=new Set();
+let PRIVATE_CHAT_REACTION_LOAD_VERSION=0;
 async function loadPrivateChatReactions(conversationId){
+  const requestVersion=++PRIVATE_CHAT_REACTION_LOAD_VERSION;
   const ids=privateChatState.messages.map(message=>message.id).filter(Boolean);
-  if(!ids.length){privateChatState.reactions=[];return true;}
+  if(!ids.length){
+    if(requestVersion!==PRIVATE_CHAT_REACTION_LOAD_VERSION||privateChatState.activeConversationId!==conversationId)return false;
+    privateChatState.reactions=[];
+    return true;
+  }
   try{
     const {data,error}=await supabaseClient.from("private_chat_message_reactions")
       .select("message_id,user_id,reaction").in("message_id",ids);
     if(error){console.warn("Private chat reactions could not be loaded:",error.message);return false;}
-    if(privateChatState.activeConversationId!==conversationId)return false;
+    if(requestVersion!==PRIVATE_CHAT_REACTION_LOAD_VERSION||privateChatState.activeConversationId!==conversationId)return false;
     privateChatState.reactions=data||[];
     document.querySelectorAll("#privateChatMessages .chat-bubble[data-message-id]").forEach(bubble=>{
       updatePrivateChatReactionSummary(bubble,bubble.dataset.messageId);
@@ -2196,6 +2202,9 @@ async function togglePrivateChatMessageReaction(messageId,reaction){
       p_message_id:messageId,p_reaction:reaction
     });
     if(error)throw error;
+    // Invalidate every refresh started before this successful save, so an older
+    // response cannot overwrite the reaction state we are about to update.
+    PRIVATE_CHAT_REACTION_LOAD_VERSION++;
     const mine=privateChatReactionsForMessage(messageId).find(item=>item.user_id===privateChatState.userId);
     privateChatState.reactions=privateChatState.reactions.filter(item=>!(item.message_id===messageId&&item.user_id===privateChatState.userId));
     if(!mine||mine.reaction!==reaction){
