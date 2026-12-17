@@ -1926,3 +1926,11 @@ button:hover,.btn:hover,.primary-btn:hover,.secondary-btn:hover,.icon-btn:hover,
   .top-actions #topProfileButton{display:flex!important;flex:0 0 70px!important;width:70px!important;min-width:70px!important;height:auto!important;min-height:58px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:2px 3px!important;margin-right:auto!important;}
   .top-actions #topProfileButton #topAvatar{flex:0 0 40px!important;width:40px!important;height:40px!important;}
 }
+
+
+/* Remove the circular shadow behind the dashboard profile photo. */
+.top-actions #topProfileButton #topAvatar,
+.top-actions #topProfileButton #topAvatar.has-photo{
+  box-shadow:none!important;
+  filter:none!important;
+}
