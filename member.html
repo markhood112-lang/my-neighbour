@@ -246,6 +246,17 @@ body{background:#080808;color:#f2f2f2}
 .chat-empty strong{display:block;color:#f4f4f4;font-size:14px}
 .chat-empty p{font-size:11px;line-height:1.6;max-width:300px}
 .chat-conversation-head{padding:13px 15px;border-bottom:1px solid #303030}
+.private-chat-settings-toggle{float:right;border:1px solid #5a3436;background:#241416;color:#ffdadd;border-radius:8px;padding:7px 10px;font-size:10px;font-weight:700}
+.private-chat-settings-panel{padding:12px;border-bottom:1px solid #303030;background:#191919;display:grid;gap:10px}
+.private-chat-settings-panel[hidden]{display:none!important}
+.private-chat-settings-panel>strong{font-size:12px}
+.private-chat-settings-panel label{display:grid;grid-template-columns:1fr minmax(115px,45%);align-items:center;gap:10px;color:#ddd;font-size:10px}
+.private-chat-settings-panel select,.private-chat-settings-panel input{min-width:0;width:100%;background:#080808;color:#fff;border:1px solid #444;border-radius:7px;padding:8px;font-size:10px}
+.private-chat-settings-actions{display:flex;gap:7px;flex-wrap:wrap}
+.private-chat-settings-actions button{background:#292929;color:#fff;border:1px solid #505050;border-radius:7px;padding:7px 9px;font-size:10px}
+.private-chat-settings-actions button:last-child{border-color:#71383c;color:#ffc4c7}
+.private-chat-settings-panel p{margin:0;font-size:10px;color:#aaa}
+
 .chat-conversation-head strong{font-size:13px}
 .chat-conversation-head small{display:block;color:#aaa;font-size:10px;margin-top:4px}
 .chat-request-actions{display:flex;gap:8px;padding:12px 15px;border-bottom:1px solid #303030}
@@ -2024,7 +2035,7 @@ async function loadPrivateChatMessageSettings(conversationId){
   const archive=document.getElementById("privateChatArchiveToggle");
   if(duration)duration.value=String(data.disappearing_duration_seconds||0);
   if(defaultTimer)defaultTimer.value=String(data.default_disappearing_seconds||0);
-  if(mute)mute.value=String(data.muted_seconds_remaining>31536000?31536000:(data.muted_seconds_remaining||0));
+  if(mute){const remaining=Number(data.muted_seconds_remaining||0);mute.value=remaining<=0?"0":remaining<=43200?"28800":remaining<=691200?"604800":"31536000";}
   if(pin)pin.textContent=data.is_pinned?"Unpin chat":"Pin chat";
   if(archive)archive.textContent=data.is_archived?"Unarchive chat":"Archive chat";
   if(status)status.textContent="Changes to disappearing messages apply to new messages from now on.";
@@ -2617,7 +2628,7 @@ function renderPrivateConversation(item,messages,conversationId,options={}){
   let html='<div class="chat-conversation-head"><button type="button" class="private-chat-back" id="privateChatConversationBack" aria-label="Back to conversations">←</button><div class="private-chat-contact-title"><strong>'+chatEscape(chatDisplayName(item))+'</strong><small>@'+chatEscape(item.other_username)+' · '+chatEscape(item.other_neighbourhood||"Neighbourhood not listed")+'</small>';
   const presenceLabel=chatPresenceLabel(item);
   if(presenceLabel)html+='<small class="chat-presence-status'+(item.other_is_online?' online':'')+'">'+chatEscape(presenceLabel)+'</small>';
-  html+='<button type="button" class="private-chat-settings-toggle" id="privateChatSettingsToggle" aria-expanded="false">⚙ Settings</button></div>';
+  html+='</div><button type="button" class="private-chat-settings-toggle" id="privateChatSettingsToggle" aria-expanded="false">⚙ Settings</button></div>';
   if(item.conversation_status==="pending"&&!item.requested_by_me){
     html+='<div class="chat-request-actions"><button class="chat-accept" id="chatAcceptRequest">Accept request</button><button class="chat-reject" id="chatRejectRequest">Reject</button></div>';
   }else if(item.conversation_status==="pending"){
