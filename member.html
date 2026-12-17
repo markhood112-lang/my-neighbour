@@ -234,7 +234,7 @@ body{background:#080808;color:#f2f2f2}
 .chat-search-result small,.chat-contact small{display:block;color:#aaa;font-size:10px;margin-top:4px}
 .chat-search-result button{border:1px solid #8b3035;background:#281012;color:#ffb9bc;border-radius:8px;padding:7px 9px;font-size:10px}
 .chat-list-head{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border-bottom:1px solid #303030;font-size:12px}
-.chat-list-head button{border:0;background:transparent;color:#ff777c;font-size:21px}
+.chat-list-head button{border:0;background:transparent;color:#ff777c;font-size:21px}.chat-list-head #privateChatArchivedToggle{font-size:10px;border:1px solid #633035;border-radius:7px;padding:6px 9px;color:#ffdadd}
 .chat-muted{padding:12px 14px;color:#aaa;font-size:11px;line-height:1.5}
 .chat-contact{cursor:pointer}
 .chat-contact.active{background:#281012}
@@ -2081,6 +2081,7 @@ async function clearPrivateChatForMe(conversationId){
   if(error){memberToast(error.message||"Could not clear this chat.");return;}
   privateChatState.messages=[];
   privateChatState.reactions=[];
+  privateChatState.starredIds.clear();
   privateChatState.pendingReplyMessageId=null;
   const box=document.getElementById("privateChatMessages");
   if(box)box.replaceChildren();
@@ -2112,8 +2113,9 @@ async function showPrivateChatStarredMessages(conversationId){
   const {data,error}=await supabaseClient.from("private_chat_starred_messages").select("message_id").eq("conversation_id",conversationId).eq("user_id",privateChatState.userId);
   if(error){memberToast(error.message);return;}
   const ids=(data||[]).map(row=>row.message_id);
-  const messages=privateChatState.messages.filter(message=>ids.includes(message.id));
-  const content=messages.length?messages.map(message=>new Date(message.created_at).toLocaleString()+" — "+message.body).join("\n\n"):"No starred messages in this chat.";
+  const {data:messages,error:messageError}=ids.length?await supabaseClient.from("private_messages").select("id,body,created_at").in("id",ids).eq("conversation_id",conversationId).order("created_at",{ascending:false}):{data:[],error:null};
+  if(messageError){memberToast(messageError.message);return;}
+  const content=messages&&messages.length?messages.map(message=>new Date(message.created_at).toLocaleString()+" — "+message.body).join("\n\n"):"No starred messages in this chat.";
   await memberDialog({kind:"alert",title:"Starred messages",message:content});
 }
 
