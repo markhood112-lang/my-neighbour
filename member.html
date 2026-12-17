@@ -2501,6 +2501,7 @@ async function hidePrivateChatMessage(message){
   savePrivateChatSnapshot();
 }
 function renderPrivateConversation(item,messages,conversationId,options={}){
+  PRIVATE_CHAT_SELECTED_MESSAGE_IDS.clear();
   privateChatState.activeConversationId=conversationId;
   privateChatState.messages=Array.isArray(messages)?messages.slice():[];
   document.body.classList.add("private-chat-conversation-open");
