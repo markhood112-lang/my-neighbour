@@ -2036,7 +2036,7 @@ async function loadPrivateChatMessageSettings(conversationId){
   const archive=document.getElementById("privateChatArchiveToggle");
   if(duration)duration.value=String(data.disappearing_duration_seconds||0);
   if(defaultTimer)defaultTimer.value=String(data.default_disappearing_seconds||0);
-  if(mute){const remaining=Number(data.muted_seconds_remaining||0);mute.value=remaining<=0?"0":remaining<=43200?"28800":remaining<=691200?"604800":"31536000";}
+  if(mute){const remaining=Number(data.muted_seconds_remaining||0);mute.value=remaining<=0?"0":remaining<=43200?"28800":remaining<=691200?"604800":"3153600000";}
   if(receipts)receipts.value=data.read_receipts_enabled===false?"off":"on";
   if(pin)pin.textContent=data.is_pinned?"Unpin chat":"Pin chat";
   if(archive)archive.textContent=data.is_archived?"Unarchive chat":"Archive chat";
@@ -2666,7 +2666,9 @@ function renderPrivateConversation(item,messages,conversationId,options={}){
   let html='<div class="chat-conversation-head"><button type="button" class="private-chat-back" id="privateChatConversationBack" aria-label="Back to conversations">←</button><div class="private-chat-contact-title"><strong>'+chatEscape(chatDisplayName(item))+'</strong><small>@'+chatEscape(item.other_username)+' · '+chatEscape(item.other_neighbourhood||"Neighbourhood not listed")+'</small>';
   const presenceLabel=chatPresenceLabel(item);
   if(presenceLabel)html+='<small class="chat-presence-status'+(item.other_is_online?' online':'')+'">'+chatEscape(presenceLabel)+'</small>';
-  html+='</div><button type="button" class="private-chat-settings-toggle" id="privateChatSettingsToggle" aria-expanded="false">⚙ Settings</button></div>';
+  html+='</div>';
+  if(item.conversation_status==="accepted")html+='<button type="button" class="private-chat-settings-toggle" id="privateChatSettingsToggle" aria-expanded="false">⚙ Settings</button>';
+  html+='</div>';
   if(item.conversation_status==="pending"&&!item.requested_by_me){
     html+='<div class="chat-request-actions"><button class="chat-accept" id="chatAcceptRequest">Accept request</button><button class="chat-reject" id="chatRejectRequest">Reject</button></div>';
   }else if(item.conversation_status==="pending"){
@@ -2675,7 +2677,7 @@ function renderPrivateConversation(item,messages,conversationId,options={}){
     html+='<div class="chat-cost-note">This request was declined. You may send another request after the 7-day waiting period.</div>';
   }
   if(item.conversation_status==="accepted"){
-    html+='<div id="privateChatSettingsPanel" class="private-chat-settings-panel" hidden><strong>Message settings</strong><label>Disappearing messages <select id="privateChatDisappearingSelect"><option value="0">Off</option><option value="86400">24 hours</option><option value="604800">7 days</option><option value="7776000">90 days</option></select></label><label>Default timer for new chats <select id="privateChatDefaultTimerSelect"><option value="0">Off</option><option value="86400">24 hours</option><option value="604800">7 days</option><option value="7776000">90 days</option></select></label><label>Mute notifications <select id="privateChatMuteSelect"><option value="0">Off</option><option value="28800">8 hours</option><option value="604800">1 week</option><option value="31536000">Always</option></select></label><label>Read receipts <select id="privateChatReadReceiptsSelect"><option value="on">On</option><option value="off">Off</option></select></label><label>Search recent messages <input id="privateChatSearchInput" type="search" placeholder="Search messages"></label><div class="private-chat-settings-actions"><button type="button" id="privateChatPinToggle">Pin chat</button><button type="button" id="privateChatArchiveToggle">Archive chat</button><button type="button" id="privateChatStarredButton">View starred messages</button><button type="button" id="privateChatClearButton">Clear chat</button></div><p class="chat-muted" id="privateChatSettingsStatus" role="status"></p></div>';
+    html+='<div id="privateChatSettingsPanel" class="private-chat-settings-panel" hidden><strong>Message settings</strong><label>Disappearing messages <select id="privateChatDisappearingSelect"><option value="0">Off</option><option value="86400">24 hours</option><option value="604800">7 days</option><option value="7776000">90 days</option></select></label><label>Default timer for new chats <select id="privateChatDefaultTimerSelect"><option value="0">Off</option><option value="86400">24 hours</option><option value="604800">7 days</option><option value="7776000">90 days</option></select></label><label>Mute notifications <select id="privateChatMuteSelect"><option value="0">Off</option><option value="28800">8 hours</option><option value="604800">1 week</option><option value="3153600000">Always</option></select></label><label>Read receipts <select id="privateChatReadReceiptsSelect"><option value="on">On</option><option value="off">Off</option></select></label><label>Search recent messages <input id="privateChatSearchInput" type="search" placeholder="Search messages"></label><div class="private-chat-settings-actions"><button type="button" id="privateChatPinToggle">Pin chat</button><button type="button" id="privateChatArchiveToggle">Archive chat</button><button type="button" id="privateChatStarredButton">View starred messages</button><button type="button" id="privateChatClearButton">Clear chat</button></div><p class="chat-muted" id="privateChatSettingsStatus" role="status"></p></div>';
   }
   html+='<div class="chat-messages" id="privateChatMessages"></div>';
   if(item.conversation_status==="accepted"){
