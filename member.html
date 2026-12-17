@@ -8207,6 +8207,10 @@ document.addEventListener("keydown", function(event) {
   const {data,error}=await supabaseClient.rpc("public_chat_get_member_room_settings",{p_room_id:roomId});
   if(!error&&data&&data[0])state.settings=data[0];
   else state.settings={archived:false,disappearing_seconds:0,mute_until:null};
+  if(state.settings.mute_until&&new Date(state.settings.mute_until).getTime()<=Date.now()){
+   await supabaseClient.rpc("public_chat_set_member_room_settings",{p_room_id:roomId,p_archived:!!state.settings.archived,p_disappearing_seconds:Number(state.settings.disappearing_seconds)||0,p_mute_until:null});
+   state.settings.mute_until=null;
+  }
   return state.settings;
  }
  async function updateSettings(patch){
@@ -8270,7 +8274,10 @@ document.addEventListener("keydown", function(event) {
   const starred=document.createElement("button");starred.type="button";starred.textContent="Starred";
   const soundLabel=document.createElement("label"),sound=document.createElement("input");sound.type="checkbox";sound.checked=state.typingSound;soundLabel.append(sound,document.createTextNode("Typing sound"));
   sound.addEventListener("change",()=>saveSound(sound.checked));
-  tools.append(emoji,paste,search,starred,settings,clear,soundLabel);compose.before(tools);
+  const readLabel=document.createElement("label"),readToggle=document.createElement("input");readToggle.type="checkbox";readToggle.checked=true;readLabel.append(readToggle,document.createTextNode("Read receipts"));
+  supabaseClient.rpc("public_chat_get_read_receipts_hidden").then(({data,error})=>{if(!error)readToggle.checked=!data;});
+  readToggle.addEventListener("change",async()=>{const {error}=await supabaseClient.rpc("public_chat_set_read_receipts_hidden",{p_hidden:!readToggle.checked});if(error){readToggle.checked=!readToggle.checked;toast(error.message);}else toast(readToggle.checked?"Read receipts enabled.":"Read receipts hidden from other members.");});
+  tools.append(emoji,paste,search,starred,settings,clear,soundLabel,readLabel);compose.before(tools);
   const typing=document.createElement("div");typing.id="publicChatTypingIndicator";typing.className="public-chat-typing";compose.before(typing);
   const picker=document.createElement("div");picker.className="public-chat-emoji-picker";picker.hidden=true;
   emojis.forEach(symbol=>{const b=document.createElement("button");b.type="button";b.textContent=symbol;b.addEventListener("click",()=>{insertEmoji(input,symbol);picker.hidden=true;});picker.append(b);});
@@ -8371,6 +8378,10 @@ document.addEventListener("keydown", function(event) {
   host.scrollTop=nearBottom?host.scrollHeight:oldTop;
   updateTypingIndicator();
  };
+ const originalLoadMembers=window.loadPublicChatRoomMembers;
+ if(typeof originalLoadMembers==="function"){
+  window.loadPublicChatRoomMembers=async function(){await originalLoadMembers.apply(this,arguments);updateTypingIndicator();};
+ }
  window.renderPublicChatRoom=async function(){
   await originalRender.apply(this,arguments);
   setupComposer();
