@@ -221,6 +221,9 @@ begin
   where m.conversation_id = p_conversation_id
   on conflict (message_id, user_id) do nothing;
 
+  delete from public.private_chat_starred_messages
+  where conversation_id = p_conversation_id and user_id = v_user_id;
+
   get diagnostics v_count = row_count;
   return v_count;
 end;
