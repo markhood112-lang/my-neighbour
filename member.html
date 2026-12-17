@@ -8303,10 +8303,10 @@ document.addEventListener("keydown", function(event) {
    if(archive===null)return;
    const mute=await memberPrompt("Mute notifications: Off, 8h, 1 week or Always","Off");
    if(mute===null)return;
-   const muteMap={"off":null,"8h":8*3600,"1 week":7*86400,"always":315360000};
+   const muteMap={"off":null,"8h":8*3600,"1 week":7*86400,"always":-1};
    const duration=muteMap[mute.trim().toLowerCase()];
    if(duration===undefined){toast("Choose Off, 8h, 1 week or Always.");return;}
-   const muteUntil=duration===null?null:new Date(Date.now()+duration*1000).toISOString();
+   const muteUntil=duration===null?null:duration===-1?"9999-12-31T23:59:59.000Z":new Date(Date.now()+duration*1000).toISOString();
    if(await updateSettings({disappearing_seconds:seconds,archived:/^yes$/i.test(archive.trim()),mute_until:muteUntil})){
     toast("Your public chat settings have been saved.");settings.textContent=state.settings.archived?"Archived for you":"Chat settings";
    }
