@@ -2199,33 +2199,109 @@ function updatePrivateChatReactionSummary(bubble,messageId){
   });
   summary.hidden=grouped.size===0;
 }
+let PRIVATE_CHAT_SELECTED_MESSAGE_IDS=new Set();
+function privateChatSelectionToolbar(){
+  const box=document.getElementById("privateChatMessages");
+  if(!box)return null;
+  let bar=box.querySelector(".private-chat-selection-toolbar");
+  if(!bar){
+    bar=document.createElement("div");
+    bar.className="private-chat-selection-toolbar";
+    bar.innerHTML='<strong class="private-chat-selection-count">0 selected</strong><button type="button" data-selection-copy>Copy</button><button type="button" data-selection-cancel>Cancel</button>';
+    bar.querySelector("[data-selection-copy]").addEventListener("click",copySelectedPrivateChatMessages);
+    bar.querySelector("[data-selection-cancel]").addEventListener("click",clearPrivateChatSelection);
+    box.insertBefore(bar,box.firstChild);
+  }
+  return bar;
+}
+function updatePrivateChatSelectionUI(){
+  const box=document.getElementById("privateChatMessages");
+  if(!box)return;
+  const bar=privateChatSelectionToolbar();
+  const active=PRIVATE_CHAT_SELECTED_MESSAGE_IDS.size>0;
+  bar.hidden=!active;
+  bar.querySelector(".private-chat-selection-count").textContent=PRIVATE_CHAT_SELECTED_MESSAGE_IDS.size+" selected";
+  box.querySelectorAll(".chat-bubble[data-message-id]").forEach(bubble=>{
+    const selected=PRIVATE_CHAT_SELECTED_MESSAGE_IDS.has(bubble.dataset.messageId);
+    bubble.classList.toggle("message-selected",selected);
+    bubble.setAttribute("aria-selected",selected?"true":"false");
+  });
+  box.classList.toggle("message-selection-active",active);
+}
+function clearPrivateChatSelection(){
+  PRIVATE_CHAT_SELECTED_MESSAGE_IDS.clear();
+  updatePrivateChatSelectionUI();
+}
+function togglePrivateChatMessageSelection(bubble){
+  const id=bubble&&bubble.dataset.messageId;
+  if(!id)return;
+  if(PRIVATE_CHAT_SELECTED_MESSAGE_IDS.has(id))PRIVATE_CHAT_SELECTED_MESSAGE_IDS.delete(id);
+  else PRIVATE_CHAT_SELECTED_MESSAGE_IDS.add(id);
+  document.querySelectorAll("#privateChatMessages .chat-bubble.actions-open,#privateChatMessages .chat-bubble.reaction-open").forEach(item=>item.classList.remove("actions-open","reaction-open"));
+  updatePrivateChatSelectionUI();
+}
+async function copyPrivateChatText(text){
+  const value=String(text||"");
+  if(!value)return;
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(value);
+    }else{
+      const field=document.createElement("textarea");
+      field.value=value;field.setAttribute("readonly","");
+      field.style.position="fixed";field.style.opacity="0";
+      document.body.append(field);field.select();
+      const copied=document.execCommand("copy");field.remove();
+      if(!copied)throw new Error("Copy is not available in this browser.");
+    }
+    memberToast("Message copied.");
+  }catch(_){memberToast("Could not copy the message. Please try again.");}
+}
+async function copySelectedPrivateChatMessages(){
+  const ordered=privateChatState.messages.filter(message=>PRIVATE_CHAT_SELECTED_MESSAGE_IDS.has(message.id));
+  if(!ordered.length)return;
+  await copyPrivateChatText(ordered.map(message=>String(message.body||"")).join("\n"));
+  clearPrivateChatSelection();
+}
 function addPrivateChatMessageActions(bubble,msg){
   if(!msg||!msg.id)return;
   bubble.dataset.messageId=msg.id;
   const tools=document.createElement("div");
   tools.className="private-chat-message-tools";
+  const copy=document.createElement("button");
+  copy.type="button";
+  copy.textContent="Copy";
+  copy.addEventListener("click",event=>{event.stopPropagation();copyPrivateChatText(msg.body||"");});
+  const select=document.createElement("button");
+  select.type="button";
+  select.textContent="Select";
+  select.addEventListener("click",event=>{
+    event.stopPropagation();
+    PRIVATE_CHAT_SELECTED_MESSAGE_IDS.clear();
+    PRIVATE_CHAT_SELECTED_MESSAGE_IDS.add(msg.id);
+    updatePrivateChatSelectionUI();
+  });
   const reply=document.createElement("button");
   reply.type="button";
   reply.textContent="Reply";
   reply.addEventListener("click",event=>{
     event.stopPropagation();
+    clearPrivateChatSelection();
     setPrivateChatReply(msg.id);
   });
-  tools.append(reply);
+  tools.append(copy,select,reply);
   if(msg.sender_id===privateChatState.userId){
     const edit=document.createElement("button");
     edit.type="button";
     edit.textContent="Edit";
     edit.addEventListener("click",event=>{
-      event.stopPropagation();
-      editPrivateChatMessage(msg);
+      event.stopPropagation();clearPrivateChatSelection();editPrivateChatMessage(msg);
     });
     const hide=document.createElement("button");
     hide.type="button";
     hide.textContent="Delete for me";
     hide.addEventListener("click",event=>{
-      event.stopPropagation();
-      hidePrivateChatMessage(msg);
+      event.stopPropagation();clearPrivateChatSelection();hidePrivateChatMessage(msg);
     });
     tools.append(edit,hide);
   }
@@ -2234,20 +2310,11 @@ function addPrivateChatMessageActions(bubble,msg){
   picker.className="private-chat-reaction-picker";
   picker.setAttribute("role","group");
   picker.setAttribute("aria-label","React to this message");
-  const label=document.createElement("span");
-  label.className="private-chat-reaction-label";
-  label.textContent="React";
-  picker.append(label);
   PRIVATE_CHAT_REACTION_CHOICES.forEach(reaction=>{
     const button=document.createElement("button");
-    button.type="button";
-    button.className="private-chat-reaction-option";
-    button.textContent=reaction;
-    button.setAttribute("aria-label","React "+reaction);
-    button.addEventListener("click",event=>{
-      event.stopPropagation();
-      togglePrivateChatMessageReaction(msg.id,reaction);
-    });
+    button.type="button";button.className="private-chat-reaction-option";
+    button.textContent=reaction;button.setAttribute("aria-label","React "+reaction);
+    button.addEventListener("click",event=>{event.stopPropagation();togglePrivateChatMessageReaction(msg.id,reaction);});
     picker.append(button);
   });
   bubble.append(picker);
@@ -2255,38 +2322,38 @@ function addPrivateChatMessageActions(bubble,msg){
   let holdTriggered=false;
   const clearHold=()=>{if(holdTimer!==null){clearTimeout(holdTimer);holdTimer=null;}};
   const openMessageActions=()=>{
-    document.querySelectorAll("#privateChatMessages .chat-bubble.actions-open").forEach(openBubble=>openBubble.classList.remove("actions-open"));
-    document.querySelectorAll("#privateChatMessages .chat-bubble.reaction-open").forEach(openBubble=>openBubble.classList.remove("reaction-open"));
+    document.querySelectorAll("#privateChatMessages .chat-bubble.actions-open").forEach(item=>item.classList.remove("actions-open"));
+    document.querySelectorAll("#privateChatMessages .chat-bubble.reaction-open").forEach(item=>item.classList.remove("reaction-open"));
     bubble.classList.add("actions-open");
   };
   bubble.addEventListener("pointerdown",event=>{
     if(event.pointerType==="mouse"&&event.button!==0)return;
-    holdTriggered=false;
-    clearHold();
-    holdTimer=setTimeout(()=>{holdTimer=null;holdTriggered=true;openMessageActions();},450);
+    holdTriggered=false;clearHold();
+    holdTimer=setTimeout(()=>{
+      holdTimer=null;holdTriggered=true;
+      if(PRIVATE_CHAT_SELECTED_MESSAGE_IDS.size)togglePrivateChatMessageSelection(bubble);
+      else openMessageActions();
+    },450);
   });
   ["pointerup","pointercancel","pointerleave"].forEach(type=>bubble.addEventListener(type,clearHold));
   bubble.addEventListener("contextmenu",event=>{
-    event.preventDefault();
-    holdTriggered=true;
-    clearHold();
-    openMessageActions();
+    event.preventDefault();event.stopPropagation();
+    holdTriggered=true;clearHold();
+    if(PRIVATE_CHAT_SELECTED_MESSAGE_IDS.size)togglePrivateChatMessageSelection(bubble);
+    else openMessageActions();
   });
   bubble.addEventListener("click",event=>{
-    if(event.target.closest(".private-chat-reaction-picker,.private-chat-message-tools"))return;
+    if(event.target.closest(".private-chat-reaction-picker,.private-chat-message-tools,.private-chat-selection-toolbar"))return;
     if(holdTriggered){holdTriggered=false;return;}
-    document.querySelectorAll("#privateChatMessages .chat-bubble.reaction-open").forEach(openBubble=>{
-      if(openBubble!==bubble)openBubble.classList.remove("reaction-open");
-    });
-    document.querySelectorAll("#privateChatMessages .chat-bubble.actions-open").forEach(openBubble=>openBubble.classList.remove("actions-open"));
+    if(PRIVATE_CHAT_SELECTED_MESSAGE_IDS.size){togglePrivateChatMessageSelection(bubble);return;}
+    document.querySelectorAll("#privateChatMessages .chat-bubble.reaction-open").forEach(item=>{if(item!==bubble)item.classList.remove("reaction-open");});
+    document.querySelectorAll("#privateChatMessages .chat-bubble.actions-open").forEach(item=>item.classList.remove("actions-open"));
     bubble.classList.toggle("reaction-open");
   });
   if(!document.documentElement.dataset.privateReactionOutsideClose){
     document.addEventListener("click",event=>{
       if(event.target.closest("#privateChatMessages .chat-bubble"))return;
-      document.querySelectorAll("#privateChatMessages .chat-bubble.reaction-open,#privateChatMessages .chat-bubble.actions-open").forEach(openBubble=>{
-        openBubble.classList.remove("reaction-open","actions-open");
-      });
+      document.querySelectorAll("#privateChatMessages .chat-bubble.reaction-open,#privateChatMessages .chat-bubble.actions-open").forEach(item=>item.classList.remove("reaction-open","actions-open"));
     });
     document.documentElement.dataset.privateReactionOutsideClose="1";
   }
@@ -6119,7 +6186,18 @@ async function loadSocialRewardsAdmin(){
    const metricRows=metrics.map(([label,value])=>"<tr><th>"+escapeHtml(label)+"</th><td>"+socialRewardMoney(value)+"</td></tr>").join("");
    const printWindow=window.open("","_blank");
    if(!printWindow){memberToast("Please allow pop-ups to print the financial statement.");return;}
-   printWindow.document.write("<!doctype html><html><head><title>MY Neighbour Social Rewards Financial Statement</title><meta charset='utf-8'><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1,h2{margin-bottom:8px}p{color:#555}.meta{margin-bottom:22px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#f1f1f1}.note{font-size:12px;color:#555}@media print{body{margin:12mm}button{display:none}}</style></head><body><h1>MY Neighbour</h1><h2>Social Rewards Financial Statement</h2><p class='meta'>Reporting period: "+escapeHtml(reportFrom||"All available dates")+" to "+escapeHtml(reportTo||"Latest available")+"<br>Generated: "+escapeHtml(new Date().toLocaleString())+"</p><h2>Financial summary</h2><table><tbody>"+metricRows+"</tbody></table><h2>Campaign reconciliation</h2><table><thead><tr><th>Campaign</th><th>Platform</th><th>Budget</th><th>Planned reward pool</th><th>Remaining reward reserve</th><th>Slots remaining</th><th>Gross confirmed legacy funding</th><th>Wallet campaign debit</th><th>Refunds paid</th><th>Net recorded campaign funding</th><th>Unconfirmed claims</th><th>Rewards paid</th><th>Rewards outstanding</th><th>Tasks pending review</th><th>Commission allocated</th><th>Commission earned (wallet campaigns)</th></tr></thead><tbody>"+campaignRows+"</tbody></table><p class='note'>This statement is generated from MY Neighbour database records. It is not a bank statement, does not independently verify bank transfers or cash balances, and pending task claims are not approved payout liabilities. Manual payout records indicate entries marked paid in the application; they do not independently prove bank settlement.</p><button onclick='window.print()'>Print</button> </body></html>");
+   printWindow.document.write("<!doctype html><html><head><title>MY Neighbour Social Rewards Financial Statement</title><meta charset='utf-8'><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1,h2{margin-bottom:8px}p{color:#555}.meta{margin-bottom:22px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#f1f1f1}.note{font-size:12px;color:#555}@media print{body{margin:12mm}button{display:none}}</style></head><body><h1>MY Neighbour</h1><h2>Social Rewards Financial Statement</h2><p class='meta'>Reporting period: "+escapeHtml(reportFrom||"All available dates")+" to "+escapeHtml(reportTo||"Latest available")+"<br>Generated: "+escapeHtml(new Date().toLocaleString())+"</p><h2>Financial summary</h2><table><tbody>"+metricRows+"</tbody></table><h2>Campaign reconciliation</h2><table><thead><tr><th>Campaign</th><th>Platform</th><th>Budget</th><th>Planned reward pool</th><th>Remaining reward reserve</th><th>Slots remaining</th><th>Gross confirmed legacy funding</th><th>Wallet campaign debit</th><th>Refunds paid</th><th>Net recorded campaign funding</th><th>Unconfirmed claims</th><th>Rewards paid</th><th>Rewards outstanding</th><th>Tasks pending review</th><th>Commission allocated</th><th>Commission earned (wallet campaigns)</th></tr></thead><tbody>"+campaignRows+"</tbody></table><p class='note'>This statement is generated from MY Neighbour database records. It is not a bank statement, does not independently verify bank transfers or cash balances, and pending task claims are not approved payout liabilities. Manual payout records indicate entries marked paid in the application; they do not independently prove bank settlement.</p><button onclick='window.print()'>Print</button> 
+<style id="private-chat-message-selection">
+#privateChatMessages,.chat-bubble,#privateChatMessages *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#privateChatMessages .private-chat-message-body{ -webkit-user-select:text;user-select:text }
+#privateChatMessages .private-chat-selection-toolbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:8px;padding:9px 10px;margin:-5px 0 5px;border:1px solid #46565c;border-radius:10px;background:#18272e;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#privateChatMessages .private-chat-selection-toolbar[hidden]{display:none!important}
+#privateChatMessages .private-chat-selection-toolbar strong{flex:1;font-size:11px}
+#privateChatMessages .private-chat-selection-toolbar button{border:1px solid #59666b;border-radius:7px;background:#26383f;color:#fff;padding:7px 11px;font-size:11px;font-weight:700}
+#privateChatMessages .chat-bubble.message-selected{outline:2px solid #d71920;outline-offset:2px;background:#49242a}
+#privateChatMessages.message-selection-active .chat-bubble{cursor:pointer}
+</style>
+</body></html>");
    printWindow.document.close();printWindow.focus();
    setTimeout(()=>printWindow.print(),300);
   };
