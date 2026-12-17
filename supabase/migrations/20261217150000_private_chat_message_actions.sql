@@ -126,19 +126,21 @@ begin
     raise exception 'Your membership is not active.';
   end if;
 
-  insert into private.private_chat_message_hides(message_id, user_id)
-  select m.id, v_user_id
-  from public.private_messages m
-  join public.private_conversations c on c.id = m.conversation_id
-  where m.id = p_message_id
-    and m.sender_id = v_user_id
-    and c.status = 'accepted'
-    and v_user_id in (c.requester_id, c.recipient_id)
-  on conflict (message_id, user_id) do nothing;
-
-  if not found then
+  if not exists (
+    select 1
+    from public.private_messages m
+    join public.private_conversations c on c.id = m.conversation_id
+    where m.id = p_message_id
+      and m.sender_id = v_user_id
+      and c.status = 'accepted'
+      and v_user_id in (c.requester_id, c.recipient_id)
+  ) then
     raise exception 'Only your own message in an accepted conversation can be hidden.';
   end if;
+
+  insert into private.private_chat_message_hides(message_id, user_id)
+  values (p_message_id, v_user_id)
+  on conflict (message_id, user_id) do nothing;
 end;
 $function$;
 
