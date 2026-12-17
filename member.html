@@ -8171,6 +8171,125 @@ document.addEventListener("keydown", function(event) {
 @media(max-width:760px){#page-chat .public-chat-layout{display:flex;flex-direction:column;gap:10px}#page-chat .public-chat-rooms-panel{width:100%;max-height:240px;order:0}#page-chat .public-chat-room-panel{width:100%;min-height:420px;order:1}}
 
 </style>
+
+<style id="public-chat-layout-fix">
+/* Keep the public room list and active conversation aligned on larger screens. */
+#page-chat .public-chat-layout{
+ display:grid;
+ grid-template-columns:minmax(220px,280px) minmax(0,1fr);
+ gap:12px;
+ align-items:stretch;
+ min-width:0;
+ min-height:0;
+}
+#page-chat .public-chat-rooms-panel{
+ width:auto;
+ min-width:0;
+ min-height:480px;
+ height:min(720px,calc(100dvh - 230px));
+ max-height:760px;
+ overflow-y:auto;
+ overscroll-behavior:contain;
+}
+#page-chat .public-chat-room-panel{
+ width:100%;
+ min-width:0;
+ min-height:480px;
+ height:min(720px,calc(100dvh - 230px));
+ max-height:760px;
+}
+
+/* Tablet: stack the room picker above the conversation without squeezing either. */
+@media(max-width:760px){
+ #page-chat .public-chat-layout{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:10px;
+  min-height:0;
+  overflow:visible;
+ }
+ #page-chat .public-chat-rooms-panel{
+  order:0;
+  flex:0 0 auto;
+  width:100%;
+  height:auto;
+  min-height:0;
+  max-height:180px;
+ }
+ #page-chat .public-chat-room-panel{
+  order:1;
+  flex:1 0 auto;
+  width:100%;
+  height: min(620px,calc(100dvh - 390px));
+  min-height:420px;
+  max-height:none;
+ }
+}
+
+/* Phone: reserve a short, scrollable room picker and give the rest of the screen to chat. */
+@media(max-width:560px){
+ #page-chat #publicChatSection{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  min-height:0;
+  overflow:hidden;
+ }
+ #page-chat #publicChatGateContent{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  min-height:0;
+  overflow:hidden;
+  padding:0 8px;
+ }
+ #page-chat .public-chat-layout{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(104px,18dvh) minmax(0,1fr);
+  flex:1 1 auto;
+  gap:8px;
+  width:100%;
+  min-height:0;
+  margin:0;
+  overflow:hidden;
+ }
+ #page-chat .public-chat-rooms-panel{
+  grid-column:1;
+  grid-row:1;
+  width:100%;
+  height:100%;
+  min-height:0;
+  max-height:none;
+  overflow-y:auto;
+  border-radius:10px;
+ }
+ #page-chat .public-chat-room-panel{
+  grid-column:1;
+  grid-row:2;
+  display:flex;
+  flex-direction:column;
+  flex:1 1 auto;
+  width:100%;
+  height:100%;
+  min-height:0;
+  max-height:none;
+  border-radius:10px;
+  overflow:hidden;
+ }
+ #page-chat .public-chat-messages{
+  flex:1 1 auto;
+  min-height:0;
+  max-height:none;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+ }
+ #page-chat .public-chat-compose{
+  flex:0 0 auto;
+ }
+}
+</style>
 <script id="public-chat-message-experience-script">
 (function(){
  if(typeof supabaseClient==="undefined"||typeof window.renderPublicChatRoom!=="function")return;
