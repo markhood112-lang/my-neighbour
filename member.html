@@ -3342,7 +3342,7 @@ async function loadPublicChatMessages(){
   const bubble=document.createElement("article");bubble.className="public-chat-message"+(m.sender_id===publicChatState.userId?" mine":"");bubble.tabIndex=0; bubble.setAttribute("aria-label","Message. Tap to show actions.");
   const author=document.createElement("div");author.className="public-chat-message-author";author.textContent=m.sender_id===publicChatState.userId?"You":(m.sender_display_name||"MY Neighbour member");
   if(m.reply_to_message_id&&messageMap.has(m.reply_to_message_id)){const parent=messageMap.get(m.reply_to_message_id);const quote=document.createElement("div");quote.className="public-chat-reply-quote";quote.textContent="Replying to "+(parent.sender_display_name||"member")+": "+parent.body.slice(0,120);bubble.append(quote);}
-   const body=document.createElement("p");body.className="public-chat-message-body";body.textContent=m.body;
+   const body=document.createElement("p");body.className="public-chat-message-body";body.textContent=m.body;if(/^[\\p{Extended_Pictographic}\\uFE0F\\u200D\\s]+$/u.test(m.body)&&m.body.length<=16)bubble.classList.add("public-chat-sticker");
   const meta=document.createElement("small");meta.className="public-chat-message-meta";meta.textContent=(m.is_pinned?"📌 Pinned · ":"")+new Date(m.created_at).toLocaleString()+(m.edited_at?" · Edited":"");bubble.append(author,body,meta);
   const controls=document.createElement("div");controls.className="public-chat-message-actions";controls.hidden=true;
   const replyButton=document.createElement("button");replyButton.type="button";replyButton.textContent="Reply";replyButton.addEventListener("click",()=>{publicChatState.pendingReplyId=m.message_id;const notice=document.getElementById("publicChatReplyNotice");notice.hidden=false;notice.replaceChildren();const label=document.createElement("span");label.textContent="Replying to "+(m.sender_display_name||"member")+": "+m.body.slice(0,90);const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";cancel.addEventListener("click",()=>{publicChatState.pendingReplyId=null;notice.hidden=true;});notice.append(label,cancel);document.getElementById("publicChatMessageInput").focus();});controls.append(replyButton);
@@ -8163,7 +8163,7 @@ document.addEventListener("keydown", function(event) {
 #page-chat .public-chat-tools label{display:flex;align-items:center;gap:5px}
 #page-chat .public-chat-tools input[type=checkbox]{accent-color:#d71920}
 #page-chat .public-chat-emoji-picker{display:flex;flex-wrap:wrap;gap:5px;padding:8px;background:#18272e;border-top:1px solid #344149}
-#page-chat .public-chat-emoji-picker button{width:34px;height:34px;border:0;border-radius:8px;background:#263840;color:#fff;font-size:20px}
+#page-chat .public-chat-emoji-picker button{width:34px;height:34px;border:0;border-radius:8px;background:#263840;color:#fff;font-size:20px}#page-chat .public-chat-sticker-picker button{width:48px;height:48px;font-size:30px}#page-chat .public-chat-message.public-chat-sticker .public-chat-message-body{font-size:34px;line-height:1.15}
 #page-chat .public-chat-typing{padding:4px 13px;min-height:18px;color:#a9c8d0;background:#202c33;font-size:10px}
 #page-chat .public-chat-message{cursor:pointer;overflow:visible}
 #page-chat .public-chat-message-actions{position:absolute;left:0;bottom:calc(100% + 6px);z-index:50;display:flex;flex-wrap:wrap;gap:5px;max-width:min(310px,calc(100vw - 30px));padding:7px;border:1px solid #46565e;border-radius:10px;background:#172229;box-shadow:0 6px 20px rgba(0,0,0,.45);margin:0}
@@ -8267,6 +8267,7 @@ document.addEventListener("keydown", function(event) {
   compose.dataset.experienceReady="1";
   const tools=document.createElement("div");tools.className="public-chat-tools";
   const emoji=document.createElement("button");emoji.type="button";emoji.textContent="😊";emoji.setAttribute("aria-label","Choose emoji");
+  const sticker=document.createElement("button");sticker.type="button";sticker.textContent="Stickers";
   const paste=document.createElement("button");paste.type="button";paste.textContent="Paste";
   const search=document.createElement("input");search.type="search";search.placeholder="Search messages";search.setAttribute("aria-label","Search messages");
   const settings=document.createElement("button");settings.type="button";settings.textContent="Chat settings";
@@ -8277,12 +8278,15 @@ document.addEventListener("keydown", function(event) {
   const readLabel=document.createElement("label"),readToggle=document.createElement("input");readToggle.type="checkbox";readToggle.checked=true;readLabel.append(readToggle,document.createTextNode("Read receipts"));
   supabaseClient.rpc("public_chat_get_read_receipts_hidden").then(({data,error})=>{if(!error)readToggle.checked=!data;});
   readToggle.addEventListener("change",async()=>{const {error}=await supabaseClient.rpc("public_chat_set_read_receipts_hidden",{p_hidden:!readToggle.checked});if(error){readToggle.checked=!readToggle.checked;toast(error.message);}else toast(readToggle.checked?"Read receipts enabled.":"Read receipts hidden from other members.");});
-  tools.append(emoji,paste,search,starred,settings,clear,soundLabel,readLabel);compose.before(tools);
+  tools.append(emoji,sticker,paste,search,starred,settings,clear,soundLabel,readLabel);compose.before(tools);
   const typing=document.createElement("div");typing.id="publicChatTypingIndicator";typing.className="public-chat-typing";compose.before(typing);
   const picker=document.createElement("div");picker.className="public-chat-emoji-picker";picker.hidden=true;
+  const stickerPicker=document.createElement("div");stickerPicker.className="public-chat-emoji-picker public-chat-sticker-picker";stickerPicker.hidden=true;
+  ["😀","😂","🥰","😍","🙏🏽","👍🏽","❤️","🎉","🔥","👏🏽","🤝","💪🏽","🌹","🙌🏽","🥳","💯"].forEach(symbol=>{const b=document.createElement("button");b.type="button";b.textContent=symbol;b.setAttribute("aria-label","Send sticker "+symbol);b.addEventListener("click",()=>{stickerPicker.hidden=true;window.sendPublicChatMessage(symbol);});stickerPicker.append(b);});
   emojis.forEach(symbol=>{const b=document.createElement("button");b.type="button";b.textContent=symbol;b.addEventListener("click",()=>{insertEmoji(input,symbol);picker.hidden=true;});picker.append(b);});
-  compose.before(picker);
-  emoji.addEventListener("click",()=>{picker.hidden=!picker.hidden;});
+  compose.before(picker);compose.before(stickerPicker);
+  emoji.addEventListener("click",()=>{picker.hidden=!picker.hidden;stickerPicker.hidden=true;});
+  sticker.addEventListener("click",()=>{stickerPicker.hidden=!stickerPicker.hidden;picker.hidden=true;});
   paste.addEventListener("click",async()=>{try{if(!navigator.clipboard||!navigator.clipboard.readText)throw new Error("Use your keyboard's Paste option.");const value=await navigator.clipboard.readText();if(value)insertEmoji(input,value);}catch(e){toast(e.message||"Long-press the message box and choose Paste.");}});
   search.addEventListener("input",()=>{document.querySelectorAll("#publicChatMessages .public-chat-message").forEach(b=>{b.hidden=!!search.value&&!b.textContent.toLowerCase().includes(search.value.toLowerCase());});});
   starred.addEventListener("click",async()=>{
