@@ -274,3 +274,44 @@ revoke all on function public.get_private_chat_message_settings(uuid) from publi
 grant execute on function public.get_private_chat_message_settings(uuid) to authenticated;
 revoke all on function public.clear_private_chat_for_me(uuid) from public, anon;
 grant execute on function public.clear_private_chat_for_me(uuid) to authenticated;
+
+-- Respect per-member mute preferences when generating private-message alerts.
+create or replace function private.notify_private_message_recipient()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_recipient uuid;
+begin
+  select case
+           when pc.requester_id = new.sender_id then pc.recipient_id
+           else pc.requester_id
+         end
+    into v_recipient
+  from public.private_conversations pc
+  where pc.id = new.conversation_id
+    and new.sender_id in (pc.requester_id, pc.recipient_id)
+    and pc.status = 'accepted';
+
+  if v_recipient is not null then
+    insert into private.member_notifications
+      (user_id, notification_type, title, body, metadata)
+    select v_recipient, 'chat', 'New private message',
+           'You have received a new private message.',
+           jsonb_build_object('conversation_id', new.conversation_id, 'message_id', new.id, 'event', 'message')
+    where exists (
+      select 1 from public.member_profiles mp
+      where mp.user_id = v_recipient and mp.membership_status = 'active'
+    )
+    and not exists (
+      select 1 from public.private_chat_user_settings s
+      where s.user_id = v_recipient
+        and s.conversation_id = new.conversation_id
+        and s.muted_until > now()
+    );
+  end if;
+  return new;
+end;
+$function$;
