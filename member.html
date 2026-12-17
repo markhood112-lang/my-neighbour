@@ -2050,16 +2050,23 @@ async function savePrivateChatDefaultTimer(seconds){
   const status=document.getElementById("privateChatSettingsStatus");
   if(status)status.textContent=error?error.message:"Default timer saved for new conversations you start.";
 }
+async function savePrivateChatUserSettings(conversationId,patch){
+  const {data:existing,error:readError}=await supabaseClient.from("private_chat_user_settings").select("is_pinned,is_archived,muted_until").eq("user_id",privateChatState.userId).eq("conversation_id",conversationId).maybeSingle();
+  if(readError)return readError;
+  const values={user_id:privateChatState.userId,conversation_id:conversationId,is_pinned:!!existing?.is_pinned,is_archived:!!existing?.is_archived,muted_until:existing?.muted_until||null,...patch};
+  const {error}=await supabaseClient.from("private_chat_user_settings").upsert(values,{onConflict:"user_id,conversation_id"});
+  return error;
+}
 async function savePrivateChatMute(conversationId,seconds){
   const mutedUntil=seconds?new Date(Date.now()+seconds*1000).toISOString():null;
-  const {error}=await supabaseClient.from("private_chat_user_settings").upsert({user_id:privateChatState.userId,conversation_id:conversationId,muted_until:mutedUntil},{onConflict:"user_id,conversation_id"});
+  const error=await savePrivateChatUserSettings(conversationId,{muted_until:mutedUntil});
   const status=document.getElementById("privateChatSettingsStatus");
   if(status)status.textContent=error?error.message:"Mute setting saved.";
 }
 async function togglePrivateChatPreference(conversationId,key){
   const current=privateChatState.settings||{};
   const next=!current[key];
-  const {error}=await supabaseClient.from("private_chat_user_settings").upsert({user_id:privateChatState.userId,conversation_id:conversationId,[key]:next},{onConflict:"user_id,conversation_id"});
+  const error=await savePrivateChatUserSettings(conversationId,{[key]:next});
   const status=document.getElementById("privateChatSettingsStatus");
   if(error){if(status)status.textContent=error.message;return;}
   privateChatState.settings[key]=next;
