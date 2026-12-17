@@ -2581,15 +2581,16 @@ function appendPrivateChatReplyQuote(bubble,msg){
 function appendPrivateChatMessageBubble(box,msg){
   const bubble=document.createElement("div");
   bubble.className="chat-bubble"+(msg.sender_id===privateChatState.userId?" mine":"");
+  if(msg.id)bubble.dataset.messageId=msg.id;
   const body=document.createElement("p");
   body.className="private-chat-message-body";
   body.textContent=msg.body||"";
   const meta=document.createElement("small");
-  renderPrivateChatMessageMeta(bubble,msg,bubble.dataset.delivered==="true",bubble.dataset.read==="true");
   appendPrivateChatReplyQuote(bubble,msg);
   bubble.append(body,meta);
-  addPrivateChatMessageActions(bubble,msg);
   box.append(bubble);
+  renderPrivateChatMessageMeta(bubble,msg,bubble.dataset.delivered==="true",bubble.dataset.read==="true");
+  addPrivateChatMessageActions(bubble,msg);
 }
 function updatePrivateChatMessageBubble(msg){
   if(!msg||!msg.id)return;
@@ -2863,13 +2864,13 @@ async function sendPrivateChatMessage(conversationId){
     reply_to_message_id:replyToMessageId
   };
   privateChatState.messages.push(sentMessage);
+  if(sentMessage.id)bubble.dataset.messageId=sentMessage.id;
   if(sentMessage.id)addPrivateChatMessageActions(bubble,sentMessage);
   privateChatState.pendingReplyMessageId=null;
   const replyNotice=document.getElementById("privateChatReplyNotice");
   if(replyNotice)replyNotice.hidden=true;
   savePrivateChatSnapshot();
-  bubble.dataset.messageId=sentMessage.id||"";
-   if(sentMessage.id)renderPrivateChatMessageMeta(bubble,sentMessage,false,false);
+  if(sentMessage.id)renderPrivateChatMessageMeta(bubble,sentMessage,false,false);
    sendPrivateChatTyping(false);
   button.dataset.sending="";
   button.disabled=!input.value.trim();
