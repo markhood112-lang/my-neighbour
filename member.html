@@ -12,7 +12,7 @@ try{
  const requested=location.hash.replace(/^#/,"").toLowerCase();
  const saved=sessionStorage.getItem("myNeighbourLastMemberPage")||"";
  const deepMessage=(new URLSearchParams(location.search).get("message")||"").trim().toLowerCase();
- const page=/^[a-z0-9_]{3,20}$/.test(deepMessage)?"inbox":pages.includes(requested)?requested:pages.includes(saved)?saved:"home";
+ const page=pages.includes(requested)?requested:/^[a-z0-9_]{3,20}$/.test(deepMessage)?"inbox":pages.includes(saved)?saved:"home";
  if(page!=="home"){
   document.documentElement.classList.add("member-page-restoring","member-page-restoring-"+page);
   const restoreStyle=document.createElement("style");
@@ -2689,7 +2689,8 @@ async function initPrivateChat(userId){
   }catch(_){}
   // Keep the restored page unchanged. A stale private-chat tab preference
   // must not redirect a member from the Chat page to Inbox after refresh.
-  if(/^[a-z0-9_]{3,20}$/.test(requestedUsername)){
+  const requestedPage=window.location.hash.replace(/^#/,"").toLowerCase();
+  if(!MEMBER_PAGES.includes(requestedPage)&&/^[a-z0-9_]{3,20}$/.test(requestedUsername)){
     showPage("inbox",{history:false,scroll:false});
   }
   if(currentMemberPage==="inbox"&&savedConversationId&&privateChatState.conversations.some(item=>item.conversation_id===savedConversationId)){
@@ -6184,7 +6185,9 @@ function restoreMemberPageFromUrl(event, options = {}){
     const isSharedPostLink = requestedPage.startsWith("post-");
     let savedPage = "";
     try { savedPage = sessionStorage.getItem(MEMBER_PAGE_STORAGE_KEY) || ""; } catch (_) {}
+    const deepMessage = (new URLSearchParams(window.location.search).get("message") || "").trim().toLowerCase();
     page = isSharedPostLink ? "home" : MEMBER_PAGES.includes(requestedPage) ? requestedPage
+      : /^[a-z0-9_]{3,20}$/.test(deepMessage) ? "inbox"
       : MEMBER_PAGES.includes(savedPage) ? savedPage : "home";
     if (!options.preserveStack) memberPageStack.length = 0;
   }
