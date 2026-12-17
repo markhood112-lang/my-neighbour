@@ -2066,8 +2066,19 @@ async function savePrivateChatReadReceipts(conversationId,value){
   if(!error){privateChatState.settings.read_receipts_enabled=value==="on";await refreshPrivateChatReadReceipts(privateChatState.conversations.find(item=>item.conversation_id===conversationId));}
 }
 async function refreshPrivateChatReadReceipts(item){
-  if(!item||!privateChatState.userId||privateChatState.settings.read_receipts_enabled===false)return;
+  if(!item||!privateChatState.userId)return;
   const ids=privateChatState.messages.filter(message=>message.sender_id===privateChatState.userId&&message.id).map(message=>message.id);
+  if(privateChatState.settings.read_receipts_enabled===false){
+    ids.forEach(id=>{
+      const bubble=document.querySelector('#privateChatMessages .chat-bubble[data-message-id="'+id+'"]');
+      if(!bubble)return;
+      bubble.dataset.read="false";
+      const message=privateChatState.messages.find(item=>item.id===id);
+      const meta=bubble.querySelector("small");
+      if(meta&&message)meta.textContent=new Date(message.created_at).toLocaleString()+(message.edited_at?" · Edited":"");
+    });
+    return;
+  }
   if(!ids.length)return;
   const {data,error}=await supabaseClient.from("private_chat_message_reads").select("message_id").eq("user_id",item.other_user_id).in("message_id",ids);
   if(error)return;
