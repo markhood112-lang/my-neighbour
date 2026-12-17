@@ -253,8 +253,9 @@ using (
   and exists (
     select 1 from public.private_messages m
     join public.private_conversations c on c.id = m.conversation_id
-    where m.id = message_id
-      and c.id = conversation_id
+    where m.id = private_chat_starred_messages.message_id
+      and m.conversation_id = private_chat_starred_messages.conversation_id
+      and c.id = private_chat_starred_messages.conversation_id
       and c.status = 'accepted'
       and (select auth.uid()) in (c.requester_id, c.recipient_id)
   )
@@ -264,8 +265,9 @@ with check (
   and exists (
     select 1 from public.private_messages m
     join public.private_conversations c on c.id = m.conversation_id
-    where m.id = message_id
-      and m.conversation_id = conversation_id
+    where m.id = private_chat_starred_messages.message_id
+      and m.conversation_id = private_chat_starred_messages.conversation_id
+      and c.id = private_chat_starred_messages.conversation_id
       and c.status = 'accepted'
       and (select auth.uid()) in (c.requester_id, c.recipient_id)
   )
