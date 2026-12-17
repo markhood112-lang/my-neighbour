@@ -256,7 +256,7 @@ body{background:#080808;color:#f2f2f2}
 .chat-bubble.mine{align-self:flex-end;background:#351719;border-color:#633035;border-radius:12px 12px 3px 12px}
 .chat-bubble p{font-size:12px;line-height:1.5;margin:0;white-space:pre-wrap}
 .chat-bubble small{display:block;color:#aaa;font-size:9px;margin-top:5px;text-align:right}
-.private-chat-message-tools{display:none;gap:5px;flex-wrap:wrap;justify-content:flex-end;margin-top:7px}.chat-bubble.reaction-open .private-chat-message-tools{display:flex}.private-chat-message-tools button{border:1px solid #555;background:#181818;color:#eee;border-radius:7px;padding:5px 8px;font-size:9px}.chat-bubble.mine .private-chat-message-tools button{background:#291315;border-color:#704044;color:#fff}
+.private-chat-message-tools{display:none;gap:5px;flex-wrap:wrap;justify-content:flex-end;margin-top:7px}#privateChatReplyNotice[hidden]{display:none!important}.chat-bubble.reaction-open .private-chat-message-tools{display:flex}.private-chat-message-tools button{border:1px solid #555;background:#181818;color:#eee;border-radius:7px;padding:5px 8px;font-size:9px}.chat-bubble.mine .private-chat-message-tools button{background:#291315;border-color:#704044;color:#fff}
 .chat-compose{padding:12px;border-top:1px solid #303030;display:flex;gap:8px;align-items:center}
 .chat-compose button{border:0;border-radius:9px;background:#d71920;color:#fff;padding:11px 14px;font-weight:700}
 .chat-compose button:disabled{opacity:.45}
@@ -2053,13 +2053,8 @@ async function subscribePrivateConversationMessages(conversationId){
       if(!message||privateChatState.activeConversationId!==conversationId)return;
       const index=privateChatState.messages.findIndex(existing=>existing.id===message.id);
       if(index>=0)privateChatState.messages[index]={...privateChatState.messages[index],...message};
-      const bubble=document.querySelector('#privateChatMessages .chat-bubble[data-message-id="'+message.id+'"]');
-      if(bubble){
-        const body=bubble.querySelector(".private-chat-message-body");
-        const meta=bubble.querySelector("small");
-        if(body)body.textContent=message.body||"";
-        if(meta)meta.textContent=new Date(message.created_at).toLocaleString()+(message.edited_at?" · Edited":"");
-      }
+      updatePrivateChatMessageBubble(message);
+      privateChatState.messages.filter(item=>item.reply_to_message_id===message.id).forEach(updatePrivateChatMessageBubble);
       savePrivateChatSnapshot();
     })
     .subscribe(status=>{
@@ -2294,6 +2289,21 @@ function appendPrivateChatMessageBubble(box,msg){
   addPrivateChatMessageActions(bubble,msg);
   box.append(bubble);
 }
+function updatePrivateChatMessageBubble(msg){
+  if(!msg||!msg.id)return;
+  const bubble=document.querySelector('#privateChatMessages .chat-bubble[data-message-id="'+msg.id+'"]');
+  if(!bubble)return;
+  const body=bubble.querySelector(".private-chat-message-body");
+  const meta=bubble.querySelector("small");
+  if(body)body.textContent=msg.body||"";
+  if(meta)meta.textContent=new Date(msg.created_at).toLocaleString()+(msg.edited_at?" · Edited":"");
+  let quote=bubble.querySelector(".public-chat-reply-quote");
+  if(msg.reply_to_message_id){
+    const parent=privateChatState.messages.find(item=>item.id===msg.reply_to_message_id);
+    if(!quote){quote=document.createElement("div");quote.className="public-chat-reply-quote";bubble.insertBefore(quote,body||bubble.firstChild);}
+    quote.textContent=parent?(parent.sender_id===privateChatState.userId?"You":"Member")+": "+String(parent.body||"").slice(0,120):"Replied to a message";
+  }else if(quote)quote.remove();
+}
 function setPrivateChatReply(messageId){
   const message=privateChatState.messages.find(item=>item.id===messageId);
   if(!message)return;
@@ -2431,6 +2441,8 @@ async function refreshRestoredPrivateConversation(conversationId){
     }
   });
   privateChatState.messages=latest;
+  latest.forEach(updatePrivateChatMessageBubble);
+  latest.filter(message=>message.reply_to_message_id).forEach(updatePrivateChatMessageBubble);
   await loadPrivateChatReactions(conversationId);
   savePrivateChatSnapshot();
   const item=privateChatState.conversations.find(row=>row.conversation_id===conversationId);
