@@ -2038,15 +2038,7 @@ async function subscribePrivateConversationMessages(conversationId){
       privateChatState.messages.push(message);
       const box=document.getElementById("privateChatMessages");
       if(!box)return;
-      const bubble=document.createElement("div");
-      bubble.className="chat-bubble";
-      const body=document.createElement("p");
-      body.className="";
-      body.textContent=message.body||"";
-      const meta=document.createElement("small");
-      meta.textContent=new Date(message.created_at).toLocaleString();
-      bubble.append(body,meta);
-      box.append(bubble);
+      appendPrivateChatMessageBubble(box,message);
       box.scrollTop=box.scrollHeight;
       savePrivateChatSnapshot();
     })
