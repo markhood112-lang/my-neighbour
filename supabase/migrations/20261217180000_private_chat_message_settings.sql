@@ -406,3 +406,43 @@ $function$;
 
 revoke all on function public.mark_private_chat_messages_read(uuid) from public, anon;
 grant execute on function public.mark_private_chat_messages_read(uuid) to authenticated;
+
+-- RLS-safe lookup of a participant's receipt preference; exposes only a boolean.
+create or replace function private.private_chat_read_receipts_allowed(
+  p_user_id uuid,
+  p_conversation_id uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select coalesce((
+    select s.read_receipts_enabled
+    from public.private_chat_user_settings s
+    where s.user_id = p_user_id
+      and s.conversation_id = p_conversation_id
+  ), true);
+$function$;
+
+revoke all on function private.private_chat_read_receipts_allowed(uuid, uuid) from public, anon;
+grant execute on function private.private_chat_read_receipts_allowed(uuid, uuid) to authenticated;
+
+drop policy if exists "Participants can see permitted private chat read receipts" on public.private_chat_message_reads;
+create policy "Participants can see permitted private chat read receipts"
+on public.private_chat_message_reads
+for select to authenticated
+using (
+  exists (
+    select 1
+    from public.private_messages m
+    join public.private_conversations c on c.id = m.conversation_id
+    where m.id = private_chat_message_reads.message_id
+      and c.status = 'accepted'
+      and (select auth.uid()) in (c.requester_id, c.recipient_id)
+      and (m.sender_id = (select auth.uid()) or private_chat_message_reads.user_id = (select auth.uid()))
+      and (select private.private_chat_read_receipts_allowed((select auth.uid()), c.id))
+      and (select private.private_chat_read_receipts_allowed(private_chat_message_reads.user_id, c.id))
+  )
+);
