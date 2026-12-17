@@ -6415,7 +6415,7 @@ async function loadSocialRewardsAdmin(){
 (function(){
  if(typeof supabaseClient==="undefined"||typeof window.renderPublicChatRoom!=="function")return;
  const originalRender=window.renderPublicChatRoom;
- const state={settings:{archived:false,disappearing_seconds:0,mute_until:null},starred:new Set(),typingTimer:null,statusTimer:null,typingSound:false,lastTypingSound:false,emojiOpen:false};
+ const state={settings:{archived:false,disappearing_seconds:0,mute_until:null},starred:new Set(),typingTimer:null,typingStartTimer:null,statusTimer:null,typingSound:false,lastTypingSound:false,emojiOpen:false};
  const emojis=["😀","😂","🥰","😍","😊","😉","😎","😭","😅","🙏","👍","❤️","🔥","🎉","👏","🤝","💯","😢","🤔","🙌","🥳","😘","😇","💪","🌹","☀️","🎂","🍀","💐","🤣","😮","😡"];
  function currentRoom(){return publicChatState&&publicChatState.activeRoomId;}
  function toast(message){if(typeof window.memberToast==="function")window.memberToast(message);else alert(message);}
@@ -6458,6 +6458,15 @@ async function loadSocialRewardsAdmin(){
   span.title=read>=total?"Read by all room members":delivered>0?"Delivered to room members":"Sent";
   return span;
  }
+ async function refreshStatusTicks(){
+  const roomId=currentRoom(),host=document.getElementById("publicChatMessages");if(!roomId||!host)return;
+  const {data,error}=await supabaseClient.rpc("public_chat_get_room_message_receipts",{p_room_id:roomId});if(error)return;
+  const map=new Map((data||[]).map(r=>[r.message_id,r]));
+  host.querySelectorAll(".public-chat-message.mine[data-message-id]").forEach(bubble=>{
+   const old=bubble.querySelector(".public-chat-message-status");if(!old)return;
+   const fresh=statusNode(map.get(bubble.dataset.messageId));old.replaceWith(fresh);
+  });
+ }
  function insertEmoji(input,emoji){
   const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;
   input.setRangeText(emoji,start,end,"end");input.focus();input.dispatchEvent(new Event("input",{bubbles:true}));
@@ -6488,10 +6497,11 @@ async function loadSocialRewardsAdmin(){
   const paste=document.createElement("button");paste.type="button";paste.textContent="Paste";
   const search=document.createElement("input");search.type="search";search.placeholder="Search messages";search.setAttribute("aria-label","Search messages");
   const settings=document.createElement("button");settings.type="button";settings.textContent="Chat settings";
+  const clear=document.createElement("button");clear.type="button";clear.textContent="Clear for me";clear.addEventListener("click",async()=>{if(!await memberConfirm("Clear all current messages in this room from your view only? Other members will still see them."))return;const {data,error}=await supabaseClient.rpc("public_chat_clear_room_for_me",{p_room_id:currentRoom()});if(error)toast(error.message);else{toast("Chat cleared from your view.");await window.loadPublicChatMessages();}});
   const starred=document.createElement("button");starred.type="button";starred.textContent="Starred";
   const soundLabel=document.createElement("label"),sound=document.createElement("input");sound.type="checkbox";sound.checked=state.typingSound;soundLabel.append(sound,document.createTextNode("Typing sound"));
   sound.addEventListener("change",()=>saveSound(sound.checked));
-  tools.append(emoji,paste,search,starred,settings,soundLabel);compose.before(tools);
+  tools.append(emoji,paste,search,starred,settings,clear,soundLabel);compose.before(tools);
   const typing=document.createElement("div");typing.id="publicChatTypingIndicator";typing.className="public-chat-typing";compose.before(typing);
   const picker=document.createElement("div");picker.className="public-chat-emoji-picker";picker.hidden=true;
   emojis.forEach(symbol=>{const b=document.createElement("button");b.type="button";b.textContent=symbol;b.addEventListener("click",()=>{insertEmoji(input,symbol);picker.hidden=true;});picker.append(b);});
@@ -6525,8 +6535,8 @@ async function loadSocialRewardsAdmin(){
     toast("Your public chat settings have been saved.");settings.textContent=state.settings.archived?"Archived for you":"Chat settings";
    }
   });
-  input.addEventListener("input",()=>{trackTyping(true);clearTimeout(state.typingTimer);state.typingTimer=setTimeout(()=>trackTyping(false),1800);});
-  input.addEventListener("blur",()=>{clearTimeout(state.typingTimer);trackTyping(false);});
+  input.addEventListener("input",()=>{clearTimeout(state.typingStartTimer);clearTimeout(state.typingTimer);state.typingStartTimer=setTimeout(()=>trackTyping(true),300);state.typingTimer=setTimeout(()=>trackTyping(false),1800);});
+  input.addEventListener("blur",()=>{clearTimeout(state.typingStartTimer);clearTimeout(state.typingTimer);trackTyping(false);});
   input.addEventListener("paste",()=>{setTimeout(()=>input.dispatchEvent(new Event("input",{bubbles:true})),0);});
  }
  function addActionButton(host,label,handler){
@@ -6597,7 +6607,7 @@ async function loadSocialRewardsAdmin(){
   setupComposer();
   await loadSettings();
   if(state.statusTimer)clearInterval(state.statusTimer);
-  state.statusTimer=setInterval(()=>{if(currentRoom()&&document.visibilityState==="visible")window.loadPublicChatMessages();},10000);
+  state.statusTimer=setInterval(()=>{if(currentRoom()&&document.visibilityState==="visible")refreshStatusTicks();},8000);
   const channel=publicChatState&&publicChatState.roomChannel;
   if(channel&&!channel.__publicTypingBound){channel.__publicTypingBound=true;channel.on("presence",{event:"sync"},updateTypingIndicator);}
   updateTypingIndicator();
