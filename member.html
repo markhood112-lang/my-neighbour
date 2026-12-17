@@ -2169,25 +2169,50 @@ function addPrivateChatMessageActions(bubble,msg){
   }
   updatePrivateChatReactionSummary(bubble,msg.id);
 }
+const PRIVATE_CHAT_REACTION_PENDING=new Set();
 async function loadPrivateChatReactions(conversationId){
   const ids=privateChatState.messages.map(message=>message.id).filter(Boolean);
-  if(!ids.length){privateChatState.reactions=[];return;}
-  const {data,error}=await supabaseClient.from("private_chat_message_reactions")
-    .select("message_id,user_id,reaction").in("message_id",ids);
-  if(error){console.warn("Private chat reactions could not be loaded:",error.message);return;}
-  if(privateChatState.activeConversationId!==conversationId)return;
-  privateChatState.reactions=data||[];
-  document.querySelectorAll("#privateChatMessages .chat-bubble[data-message-id]").forEach(bubble=>{
-    updatePrivateChatReactionSummary(bubble,bubble.dataset.messageId);
-  });
+  if(!ids.length){privateChatState.reactions=[];return true;}
+  try{
+    const {data,error}=await supabaseClient.from("private_chat_message_reactions")
+      .select("message_id,user_id,reaction").in("message_id",ids);
+    if(error){console.warn("Private chat reactions could not be loaded:",error.message);return false;}
+    if(privateChatState.activeConversationId!==conversationId)return false;
+    privateChatState.reactions=data||[];
+    document.querySelectorAll("#privateChatMessages .chat-bubble[data-message-id]").forEach(bubble=>{
+      updatePrivateChatReactionSummary(bubble,bubble.dataset.messageId);
+    });
+    return true;
+  }catch(error){
+    console.warn("Private chat reaction refresh failed:",error&&error.message?error.message:error);
+    return false;
+  }
 }
 async function togglePrivateChatMessageReaction(messageId,reaction){
-  if(!messageId||!PRIVATE_CHAT_REACTION_CHOICES.includes(reaction))return;
-  const {error}=await supabaseClient.rpc("toggle_private_chat_message_reaction",{
-    p_message_id:messageId,p_reaction:reaction
-  });
-  if(error){alert(error.message||"Your reaction could not be saved.");return;}
-  await loadPrivateChatReactions(privateChatState.activeConversationId);
+  if(!messageId||!PRIVATE_CHAT_REACTION_CHOICES.includes(reaction)||PRIVATE_CHAT_REACTION_PENDING.has(messageId))return;
+  PRIVATE_CHAT_REACTION_PENDING.add(messageId);
+  try{
+    const {error}=await supabaseClient.rpc("toggle_private_chat_message_reaction",{
+      p_message_id:messageId,p_reaction:reaction
+    });
+    if(error)throw error;
+    const mine=privateChatReactionsForMessage(messageId).find(item=>item.user_id===privateChatState.userId);
+    privateChatState.reactions=privateChatState.reactions.filter(item=>!(item.message_id===messageId&&item.user_id===privateChatState.userId));
+    if(!mine||mine.reaction!==reaction){
+      privateChatState.reactions.push({message_id:messageId,user_id:privateChatState.userId,reaction});
+    }
+    const bubble=document.querySelector('#privateChatMessages .chat-bubble[data-message-id="'+messageId+'"]');
+    if(bubble)updatePrivateChatReactionSummary(bubble,messageId);
+    await loadPrivateChatReactions(privateChatState.activeConversationId);
+  }catch(error){
+    console.warn("Private chat reaction could not be saved:",error&&error.message?error.message:error);
+    const message=error&&error.message?error.message:"";
+    alert(message==="Failed to fetch"
+      ?"Connection interrupted. Please check your internet connection and try again."
+      :message||"Your reaction could not be saved. Please try again.");
+  }finally{
+    PRIVATE_CHAT_REACTION_PENDING.delete(messageId);
+  }
 }
 function appendPrivateChatMessageBubble(box,msg){
   const bubble=document.createElement("div");
