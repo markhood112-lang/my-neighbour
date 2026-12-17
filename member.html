@@ -2246,6 +2246,10 @@ async function subscribePrivateConversationMessages(conversationId){
       appendPrivateChatMessageBubble(box,message);
       box.scrollTop=box.scrollHeight;
       savePrivateChatSnapshot();
+      if(document.visibilityState==="visible"){
+        supabaseClient.rpc("mark_private_chat_messages_read",{p_conversation_id:conversationId})
+          .then(()=>refreshPrivateChatReadReceipts(privateChatState.conversations.find(item=>item.conversation_id===conversationId)));
+      }
     })
     .on("postgres_changes",{
       event:"UPDATE",
@@ -2794,6 +2798,7 @@ async function openPrivateConversation(conversationId){
   privateChatState.starredIds=new Set((starredRows||[]).map(row=>row.message_id));
   renderPrivateConversation(item,(messages||[]).slice().reverse(),conversationId);
   if(item.conversation_status==="accepted"){
+    await loadPrivateChatMessageSettings(conversationId);
     await supabaseClient.rpc("mark_private_chat_messages_read",{p_conversation_id:conversationId});
     await refreshPrivateChatReadReceipts(item);
     await loadPrivateChatReactions(conversationId);
