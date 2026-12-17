@@ -19,6 +19,7 @@ create table if not exists public.private_chat_user_settings (
   conversation_id uuid not null references public.private_conversations(id) on delete cascade,
   is_pinned boolean not null default false,
   is_archived boolean not null default false,
+  read_receipts_enabled boolean not null default true,
   muted_until timestamptz,
   updated_at timestamptz not null default now(),
   primary key (user_id, conversation_id)
@@ -184,6 +185,7 @@ begin
     'default_disappearing_seconds', coalesce(d.default_disappearing_seconds, 0),
     'is_pinned', coalesce(s.is_pinned, false),
     'is_archived', coalesce(s.is_archived, false),
+    'read_receipts_enabled', coalesce(s.read_receipts_enabled, true),
     'muted_seconds_remaining', greatest(0, coalesce(floor(extract(epoch from (s.muted_until - now())))::integer, 0))
   )
   into v_result
@@ -320,3 +322,87 @@ begin
   return new;
 end;
 $function$;
+
+-- Read receipts are private to the two participants and can be disabled per member.
+create table if not exists public.private_chat_message_reads (
+  message_id uuid not null references public.private_messages(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  read_at timestamptz not null default now(),
+  primary key (message_id, user_id)
+);
+
+create index if not exists private_chat_message_reads_user_idx
+  on public.private_chat_message_reads(user_id, read_at desc);
+
+alter table public.private_chat_message_reads enable row level security;
+revoke all on table public.private_chat_message_reads from public, anon;
+grant select on table public.private_chat_message_reads to authenticated;
+
+drop policy if exists "Participants can see permitted private chat read receipts" on public.private_chat_message_reads;
+create policy "Participants can see permitted private chat read receipts"
+on public.private_chat_message_reads
+for select to authenticated
+using (
+  exists (
+    select 1
+    from public.private_messages m
+    join public.private_conversations c on c.id = m.conversation_id
+    where m.id = private_chat_message_reads.message_id
+      and c.status = 'accepted'
+      and (select auth.uid()) in (c.requester_id, c.recipient_id)
+      and (m.sender_id = (select auth.uid()) or private_chat_message_reads.user_id = (select auth.uid()))
+      and coalesce((
+        select s.read_receipts_enabled
+        from public.private_chat_user_settings s
+        where s.user_id = (select auth.uid()) and s.conversation_id = c.id
+      ), true)
+      and coalesce((
+        select s.read_receipts_enabled
+        from public.private_chat_user_settings s
+        where s.user_id = private_chat_message_reads.user_id and s.conversation_id = c.id
+      ), true)
+  )
+);
+
+create or replace function public.mark_private_chat_messages_read(p_conversation_id uuid)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_count integer := 0;
+begin
+  if v_user_id is null then raise exception 'Sign in is required.'; end if;
+  if not exists (
+    select 1 from public.private_conversations c
+    where c.id = p_conversation_id
+      and c.status = 'accepted'
+      and v_user_id in (c.requester_id, c.recipient_id)
+  ) then raise exception 'This accepted conversation is not available.'; end if;
+
+  if not coalesce((
+    select s.read_receipts_enabled
+    from public.private_chat_user_settings s
+    where s.user_id = v_user_id and s.conversation_id = p_conversation_id
+  ), true) then
+    return 0;
+  end if;
+
+  insert into public.private_chat_message_reads(message_id, user_id)
+  select m.id, v_user_id
+  from public.private_messages m
+  where m.conversation_id = p_conversation_id
+    and m.sender_id <> v_user_id
+    and (m.expires_at is null or m.expires_at > now())
+    and not (select private.is_private_message_hidden(m.id))
+  on conflict (message_id, user_id) do nothing;
+
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$function$;
+
+revoke all on function public.mark_private_chat_messages_read(uuid) from public, anon;
+grant execute on function public.mark_private_chat_messages_read(uuid) to authenticated;
