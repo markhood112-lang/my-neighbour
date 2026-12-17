@@ -8168,6 +8168,13 @@ document.addEventListener("keydown", function(event) {
 #page-chat .public-chat-room-list-archive-head button{width:100%;text-align:left;border:0;background:transparent;color:#e6edf0;font-size:12px;padding:5px}
 #page-chat .public-chat-room-item.active{background:#273840}
 #page-chat .public-chat-room-item.active .public-chat-room-copy strong{color:#fff}
+#page-chat .public-chat-message{position:relative}
+#page-chat .public-chat-message-actions{position:absolute;z-index:40;right:0;bottom:calc(100% + 6px);display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;width:max-content;max-width:min(330px,calc(100vw - 48px));margin:0;padding:8px;border:1px solid #40535b;border-radius:12px;background:#101d24;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+#page-chat .public-chat-message:first-child .public-chat-message-actions{top:calc(100% + 6px);bottom:auto}
+#page-chat .public-chat-message-actions[hidden]{display:none}
+#page-chat .public-chat-message-actions button{min-height:30px;padding:6px 9px;border-radius:8px;background:#263840;color:#f4f6f7}
+#page-chat .public-chat-message.public-chat-sticker .public-chat-message-body{font-size:34px;line-height:1.2}
+
 @media(max-width:760px){#page-chat .public-chat-layout{display:flex;flex-direction:column;gap:10px}#page-chat .public-chat-rooms-panel{width:100%;max-height:240px;order:0}#page-chat .public-chat-room-panel{width:100%;min-height:420px;order:1}}
 
 </style>
@@ -8265,11 +8272,13 @@ document.addEventListener("keydown", function(event) {
  }
  function statusNode(receipt){
   const span=document.createElement("span");span.className="public-chat-message-status";
-  if(!receipt||Number(receipt.recipient_count)===0){span.textContent="✓";return span;}
-  const delivered=Number(receipt.delivered_count)||0,read=Number(receipt.read_count)||0,total=Number(receipt.recipient_count)||0;
-  span.textContent=read>=total?"✓✓":delivered>0?"✓✓":"✓";
-  if(read>=total)span.classList.add("read");
-  span.title=read>=total?"Read by all room members":delivered>0?"Delivered to room members":"Sent";
+  const total=Number(receipt&&receipt.recipient_count)||0;
+  const delivered=Number(receipt&&receipt.delivered_count)||0,read=Number(receipt&&receipt.read_count)||0;
+  if(total===0){span.textContent="✓";span.title="Sent";return span;}
+  const allDelivered=delivered>=total,allRead=read>=total;
+  span.textContent=allRead||allDelivered?"✓✓":"✓";
+  if(allRead)span.classList.add("read");
+  span.title=allRead?"Read by all room members":allDelivered?"Delivered to all current room members":"Sent";
   return span;
  }
  async function refreshStatusTicks(){
