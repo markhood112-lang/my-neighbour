@@ -8184,7 +8184,7 @@ document.addEventListener("keydown", function(event) {
 (function(){
  if(typeof supabaseClient==="undefined"||typeof window.renderPublicChatRoom!=="function")return;
  const originalRender=window.renderPublicChatRoom;
- const state={settings:{archived:false,disappearing_seconds:0,mute_until:null},starred:new Set(),typingTimer:null,typingStartTimer:null,statusTimer:null,typingSound:false,lastTypingSound:false,emojiOpen:false};
+ const state={settings:{archived:false,disappearing_seconds:0,mute_until:null},starred:new Set(),typingTimer:null,typingStartTimer:null,statusTimer:null,muteTimer:null,typingSound:false,lastTypingSound:false,emojiOpen:false};
  const emojis=["😀","😂","🥰","😍","😊","😉","😎","😭","😅","🙏","👍","❤️","🔥","🎉","👏","🤝","💯","😢","🤔","🙌","🥳","😘","😇","💪","🌹","☀️","🎂","🍀","💐","🤣","😮","😡"];
  function currentRoom(){return publicChatState&&publicChatState.activeRoomId;}
  function toast(message){if(typeof window.memberToast==="function")window.memberToast(message);else alert(message);}
@@ -8211,6 +8211,7 @@ document.addEventListener("keydown", function(event) {
    await supabaseClient.rpc("public_chat_set_member_room_settings",{p_room_id:roomId,p_archived:!!state.settings.archived,p_disappearing_seconds:Number(state.settings.disappearing_seconds)||0,p_mute_until:null});
    state.settings.mute_until=null;
   }
+  scheduleMuteExpiry();
   return state.settings;
  }
  async function updateSettings(patch){
@@ -8220,7 +8221,16 @@ document.addEventListener("keydown", function(event) {
    p_room_id:roomId,p_archived:!!next.archived,p_disappearing_seconds:Number(next.disappearing_seconds)||0,p_mute_until:next.mute_until||null
   });
   if(error){toast(error.message||"Could not save chat settings.");return false;}
-  state.settings=next;return true;
+  state.settings=next;scheduleMuteExpiry();return true;
+ }
+ function scheduleMuteExpiry(){
+  if(state.muteTimer)clearTimeout(state.muteTimer);
+  state.muteTimer=null;
+  const until=state.settings.mute_until?new Date(state.settings.mute_until).getTime():0;
+  const delay=until-Date.now();
+  if(delay>0&&delay<2147483647){
+   state.muteTimer=setTimeout(async()=>{state.settings.mute_until=null;await updateSettings({mute_until:null});toast("Your public chat mute period has ended.");},delay);
+  }
  }
  function statusNode(receipt){
   const span=document.createElement("span");span.className="public-chat-message-status";
