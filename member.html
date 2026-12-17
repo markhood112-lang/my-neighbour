@@ -3346,7 +3346,7 @@ async function loadPublicChatMessages(){
   const bubble=document.createElement("article");bubble.className="public-chat-message"+(m.sender_id===publicChatState.userId?" mine":"");bubble.tabIndex=0; bubble.setAttribute("aria-label","Message. Tap to show actions.");
   const author=document.createElement("div");author.className="public-chat-message-author";author.textContent=m.sender_id===publicChatState.userId?"You":(m.sender_display_name||"MY Neighbour member");
   if(m.reply_to_message_id&&messageMap.has(m.reply_to_message_id)){const parent=messageMap.get(m.reply_to_message_id);const quote=document.createElement("div");quote.className="public-chat-reply-quote";quote.textContent="Replying to "+(parent.sender_display_name||"member")+": "+parent.body.slice(0,120);bubble.append(quote);}
-   const body=document.createElement("p");body.className="public-chat-message-body";body.textContent=m.body;if(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/u.test(m.body)&&m.body.length<=16)bubble.classList.add("public-chat-sticker");
+   const body=document.createElement("p");body.className="public-chat-message-body";body.textContent=m.body;if(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/u.test(m.body)&&m.body.length<=16)bubble.classList.add("public-chat-sticker");if(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/u.test(m.body)&&m.body.length<=16)bubble.classList.add("public-chat-sticker");
   const meta=document.createElement("small");meta.className="public-chat-message-meta";meta.textContent=(m.is_pinned?"📌 Pinned · ":"")+new Date(m.created_at).toLocaleString()+(m.edited_at?" · Edited":"");bubble.append(author,body,meta);
   const controls=document.createElement("div");controls.className="public-chat-message-actions";controls.hidden=true;
   const replyButton=document.createElement("button");replyButton.type="button";replyButton.textContent="Reply";replyButton.addEventListener("click",()=>{publicChatState.pendingReplyId=m.message_id;const notice=document.getElementById("publicChatReplyNotice");notice.hidden=false;notice.replaceChildren();const label=document.createElement("span");label.textContent="Replying to "+(m.sender_display_name||"member")+": "+m.body.slice(0,90);const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";cancel.addEventListener("click",()=>{publicChatState.pendingReplyId=null;notice.hidden=true;});notice.append(label,cancel);document.getElementById("publicChatMessageInput").focus();});controls.append(replyButton);
@@ -8168,6 +8168,13 @@ document.addEventListener("keydown", function(event) {
 #page-chat .public-chat-room-list-archive-head button{width:100%;text-align:left;border:0;background:transparent;color:#e6edf0;font-size:12px;padding:5px}
 #page-chat .public-chat-room-item.active{background:#273840}
 #page-chat .public-chat-room-item.active .public-chat-room-copy strong{color:#fff}
+#page-chat .public-chat-message{position:relative}
+#page-chat .public-chat-message-actions{position:absolute;z-index:40;right:0;bottom:calc(100% + 6px);display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;width:max-content;max-width:min(330px,calc(100vw - 48px));margin:0;padding:8px;border:1px solid #40535b;border-radius:12px;background:#101d24;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+#page-chat .public-chat-message:first-child .public-chat-message-actions{top:calc(100% + 6px);bottom:auto}
+#page-chat .public-chat-message-actions[hidden]{display:none}
+#page-chat .public-chat-message-actions button{min-height:30px;padding:6px 9px;border-radius:8px;background:#263840;color:#f4f6f7}
+#page-chat .public-chat-message.public-chat-sticker .public-chat-message-body{font-size:34px;line-height:1.2}
+
 @media(max-width:760px){#page-chat .public-chat-layout{display:flex;flex-direction:column;gap:10px}#page-chat .public-chat-rooms-panel{width:100%;max-height:240px;order:0}#page-chat .public-chat-room-panel{width:100%;min-height:420px;order:1}}
 
 #page-chat .public-chat-message{position:relative}
@@ -8268,11 +8275,13 @@ document.addEventListener("keydown", function(event) {
  }
  function statusNode(receipt){
   const span=document.createElement("span");span.className="public-chat-message-status";
-  if(!receipt||Number(receipt.recipient_count)===0){span.textContent="✓";return span;}
-  const delivered=Number(receipt.delivered_count)||0,read=Number(receipt.read_count)||0,total=Number(receipt.recipient_count)||0;
-  span.textContent=read>=total?"✓✓":delivered>0?"✓✓":"✓";
-  if(read>=total)span.classList.add("read");
-  span.title=read>=total?"Read by all room members":delivered>0?"Delivered to room members":"Sent";
+  const total=Number(receipt&&receipt.recipient_count)||0;
+  const delivered=Number(receipt&&receipt.delivered_count)||0,read=Number(receipt&&receipt.read_count)||0;
+  if(total===0){span.textContent="✓";span.title="Sent";return span;}
+  const allDelivered=delivered>=total,allRead=read>=total;
+  span.textContent=allRead||allDelivered?"✓✓":"✓";
+  if(allRead)span.classList.add("read");
+  span.title=allRead?"Read by all room members":allDelivered?"Delivered to all current room members":"Sent";
   return span;
  }
  async function refreshStatusTicks(){
