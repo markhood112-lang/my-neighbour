@@ -1371,6 +1371,17 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 @media(max-width:700px){
  #page-social-rewards .social-rewards-heading{grid-template-columns:1fr;gap:11px;padding:14px;border-radius:13px}
 }
+#page-social-rewards .social-rewards-section-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:18px 0 20px}
+#page-social-rewards .social-rewards-menu-card{display:flex;align-items:center;gap:11px;min-width:0;min-height:96px;padding:15px 13px;border:1px solid #e7e7e9;border-radius:14px;background:linear-gradient(145deg,#fff,#fafafa);color:#202124;text-align:left;box-shadow:0 3px 12px rgba(0,0,0,.035);transition:transform .16s,border-color .16s,box-shadow .16s}
+#page-social-rewards .social-rewards-menu-card:hover{transform:translateY(-2px);border-color:#e6a5a8;box-shadow:0 7px 18px rgba(0,0,0,.07)}
+#page-social-rewards .social-rewards-menu-card:focus-visible,#page-social-rewards .social-rewards-back:focus-visible{outline:3px solid rgba(215,25,32,.22);outline-offset:2px}
+#page-social-rewards .social-rewards-menu-icon{display:grid;place-items:center;width:39px;height:39px;flex:0 0 39px;border-radius:11px;background:#fff0f0;color:#c51b22;font-size:22px;font-weight:700}
+#page-social-rewards .social-rewards-menu-copy{display:grid;gap:5px;min-width:0;flex:1}
+#page-social-rewards .social-rewards-menu-copy strong{font-size:12px;line-height:1.25}
+#page-social-rewards .social-rewards-menu-copy small{font-size:10px;line-height:1.4;color:#777}
+#page-social-rewards .social-rewards-menu-arrow{color:#c51b22;font-size:25px;line-height:1}
+#page-social-rewards .social-rewards-back{display:inline-flex;align-items:center;min-height:37px;margin:0 0 15px;padding:8px 12px;border:1px solid #e4e4e6;border-radius:9px;background:#fff;color:#333;font-size:11px;font-weight:700}
+@media(max-width:560px){#page-social-rewards .social-rewards-section-menu{gap:8px;margin:14px 0 17px}#page-social-rewards .social-rewards-menu-card{min-height:92px;padding:11px 9px;gap:8px;border-radius:12px}#page-social-rewards .social-rewards-menu-icon{width:33px;height:33px;flex-basis:33px;font-size:19px}#page-social-rewards .social-rewards-menu-copy strong{font-size:11px}#page-social-rewards .social-rewards-menu-copy small{font-size:9px}#page-social-rewards .social-rewards-menu-arrow{font-size:21px}}
 </style>
 </head>
 <body>
@@ -1925,24 +1936,27 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 
 
 
-  <div class="social-rewards-tabs" role="tablist" aria-label="Social Rewards sections">
-    <button type="button" class="active" data-social-rewards-tab="campaigns">Available campaigns</button>
-    <button type="button" data-social-rewards-tab="my-campaigns">My campaigns</button>
-    <button type="button" data-social-rewards-tab="my-tasks">My tasks</button>
-    <button type="button" data-social-rewards-tab="advertise">Advertise</button>
+  <div class="social-rewards-section-menu" id="socialRewardsSectionMenu" aria-label="Social Rewards">
+    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="campaigns"><span class="social-rewards-menu-icon" aria-hidden="true">◎</span><span class="social-rewards-menu-copy"><strong>Available campaigns</strong><small>Explore approved campaigns and earn rewards.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></button>
+    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="my-campaigns"><span class="social-rewards-menu-icon" aria-hidden="true">▤</span><span class="social-rewards-menu-copy"><strong>My campaigns</strong><small>Manage your submitted promotions.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></button>
+    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="my-tasks"><span class="social-rewards-menu-icon" aria-hidden="true">✓</span><span class="social-rewards-menu-copy"><strong>My tasks</strong><small>Track completed tasks and earnings.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></button>
+    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="advertise"><span class="social-rewards-menu-icon" aria-hidden="true">↗</span><span class="social-rewards-menu-copy"><strong>Advertise</strong><small>Create a campaign to promote your account.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></button>
   </div>
 
   <section class="social-rewards-panel" data-social-rewards-panel="campaigns">
+    <button type="button" class="social-rewards-back" data-social-rewards-back>← Back to Social Rewards</button>
     <div class="social-rewards-panel-head"><div><h3>Available campaigns</h3><p>Only funded and approved campaigns are displayed.</p></div><button type="button" id="refreshSocialRewardCampaigns">Refresh</button></div>
     <div id="socialRewardCampaignList" class="social-reward-list"><div class="home-feed-empty">Loading campaigns...</div></div>
   </section>
 
   <section class="social-rewards-panel" data-social-rewards-panel="my-campaigns" hidden>
+    <button type="button" class="social-rewards-back" data-social-rewards-back>← Back to Social Rewards</button>
     <div class="social-rewards-panel-head"><div><h3>My campaigns</h3><p>Track review, funding and campaign progress.</p></div><button type="button" id="refreshMySocialRewardCampaigns">Refresh</button></div>
     <div id="mySocialRewardCampaignList" class="social-reward-list"><div class="home-feed-empty">Your submitted campaigns will appear here.</div></div>
   </section>
 
   <section class="social-rewards-panel" data-social-rewards-panel="my-tasks" hidden>
+    <button type="button" class="social-rewards-back" data-social-rewards-back>← Back to Social Rewards</button>
     <div class="social-rewards-panel-head"><div><h3>My tasks and earnings</h3><p>See your task reviews and verified rewards.</p></div><button type="button" id="refreshMySocialRewardTasks">Refresh</button></div>
     <section class="social-reward-member-bank-card">
       <h3>Your Nigerian payout bank account</h3>
@@ -1960,6 +1974,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
   </section>
 
   <section class="social-rewards-panel" data-social-rewards-panel="advertise" hidden>
+    <button type="button" class="social-rewards-back" data-social-rewards-back>← Back to Social Rewards</button>
     <div class="social-rewards-panel-head"><div><h3>Advertise your social account</h3><p>Submit a campaign for Owner/Admin review. Campaigns are not published until approved and funded.</p></div></div>
     <div class="social-reward-bank-card" id="socialRewardAdvertiserBankCard" aria-live="polite">
       <h3>Official MY Neighbour payment account</h3>
@@ -6080,8 +6095,11 @@ function socialRewardNode(tag,cls,text){
 function socialRewardMoney(value){return "₦"+Number(value||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});}
 function socialRewardMessage(id,message){const el=document.getElementById(id);if(el)el.textContent=message;}
 function socialRewardSetTab(tab){
- document.querySelectorAll("[data-social-rewards-tab]").forEach(b=>b.classList.toggle("active",b.dataset.socialRewardsTab===tab));
- document.querySelectorAll("[data-social-rewards-panel]").forEach(p=>p.hidden=p.dataset.socialRewardsPanel!==tab);
+ const menu=document.getElementById("socialRewardsSectionMenu");
+ if(menu)menu.hidden=!!tab;
+ document.querySelectorAll("[data-social-rewards-tab]").forEach(b=>b.classList.toggle("active",!!tab&&b.dataset.socialRewardsTab===tab));
+ document.querySelectorAll("[data-social-rewards-panel]").forEach(p=>p.hidden=!tab||p.dataset.socialRewardsPanel!==tab);
+ if(tab)window.scrollTo({top:0,behavior:"smooth"});
 }
 function socialRewardPlatformLabel(platform){return ({tiktok:"TikTok",instagram:"Instagram",facebook:"Facebook"})[platform]||platform;}
 function socialRewardStatusLabel(value){return String(value||"pending").replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());}
@@ -7026,6 +7044,7 @@ async function loadSocialRewards(){
 function initSocialRewards(userId,profile){
  socialRewardsState={userId,role:String(profile?.role||"member").toLowerCase(),campaigns:[],myCampaigns:[],myTasks:[],ledger:[],admin:["owner","admin"].includes(String(profile?.role||"member").toLowerCase())};
  document.querySelectorAll("[data-social-rewards-tab]").forEach(button=>button.addEventListener("click",()=>socialRewardSetTab(button.dataset.socialRewardsTab)));
+ document.querySelectorAll("[data-social-rewards-back]").forEach(button=>button.addEventListener("click",()=>socialRewardSetTab(null)));
  document.getElementById("refreshSocialRewardCampaigns").addEventListener("click",loadSocialRewardCampaigns);
  document.getElementById("refreshMySocialRewardCampaigns").addEventListener("click",loadMySocialRewardCampaigns);
  document.getElementById("refreshMySocialRewardTasks").addEventListener("click",loadMySocialRewardTasks);
