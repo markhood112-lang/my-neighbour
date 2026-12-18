@@ -1352,6 +1352,17 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
  #page-social-rewards .social-reward-bank-row{flex-direction:column;gap:4px}
 }
 </style>
+<style id="socialRewardsEarningsSummary">
+#page-social-rewards .social-reward-earnings-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px;margin:0 0 18px}
+#page-social-rewards .social-reward-earning-stat{display:flex;flex-direction:column;gap:7px;min-width:0;padding:16px 14px;border:1px solid #e8e8e8;border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(0,0,0,.035)}
+#page-social-rewards .social-reward-earning-stat span{color:#666;font-size:11px;font-weight:700}
+#page-social-rewards .social-reward-earning-stat strong{color:#171717;font-size:clamp(17px,2vw,23px);line-height:1.2;overflow-wrap:anywhere}
+#page-social-rewards .social-reward-earning-stat small{color:#858585;font-size:10px;line-height:1.4}
+#page-social-rewards .social-reward-earning-stat.today{border-color:#f0c7c9;background:linear-gradient(145deg,#fff8f8,#fff)}
+#page-social-rewards .social-reward-earning-stat.today strong{color:#d71920}
+@media(max-width:900px){#page-social-rewards .social-reward-earnings-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){#page-social-rewards .social-reward-earnings-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#page-social-rewards .social-reward-earning-stat{padding:13px 11px}}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -1920,6 +1931,13 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 
   <section class="social-rewards-panel" data-social-rewards-panel="my-tasks" hidden>
     <div class="social-rewards-panel-head"><div><h3>My tasks and earnings</h3><p>See your task reviews and verified rewards.</p></div><button type="button" id="refreshMySocialRewardTasks">Refresh</button></div>
+    <section class="social-reward-earnings-summary" aria-label="Your earnings summary">
+      <article class="social-reward-earning-stat today"><span>Today's earnings</span><strong id="socialRewardTodayEarnings">₦0.00</strong><small>Rewards credited today</small></article>
+      <article class="social-reward-earning-stat"><span>Total earned</span><strong id="socialRewardTotalEarned">₦0.00</strong><small>All credited rewards</small></article>
+      <article class="social-reward-earning-stat"><span>Available balance</span><strong id="socialRewardAvailableEarnings">₦0.00</strong><small>Ready for payout</small></article>
+      <article class="social-reward-earning-stat"><span>Already paid</span><strong id="socialRewardPaidEarnings">₦0.00</strong><small>Recorded payouts</small></article>
+      <article class="social-reward-earning-stat"><span>Pending review</span><strong id="socialRewardPendingEarnings">₦0.00</strong><small>Tasks awaiting approval</small></article>
+    </section>
     <section class="social-reward-member-bank-card">
       <h3>Your Nigerian payout bank account</h3>
       <p>Only you and authorised MY Neighbour Admin staff can view these details. Admin uses them to pay your approved rewards.</p>
@@ -6166,8 +6184,20 @@ async function loadMySocialRewardTasks(){
  if(!tasks.error&&(tasks.data||[]).length===100)host.append(socialRewardNode("p","social-reward-muted","Showing up to your latest 100 task submissions."));
  if(ledger.error){ledgerHost.append(socialRewardNode("div","home-feed-empty","Reward history could not be loaded."));return;}
  const rows=ledger.data||[];
+ const creditedRows=rows.filter(r=>["available","paid"].includes(String(r.entry_status||"").toLowerCase()));
  const available=rows.filter(r=>r.entry_status==="available").reduce((sum,r)=>sum+Number(r.amount_ngn||0),0);
+ const paid=rows.filter(r=>r.entry_status==="paid").reduce((sum,r)=>sum+Number(r.amount_ngn||0),0);
+ const totalEarned=creditedRows.reduce((sum,r)=>sum+Number(r.amount_ngn||0),0);
+ const todayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const todayEarned=creditedRows.filter(r=>r.created_at&&new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(r.created_at))===todayKey).reduce((sum,r)=>sum+Number(r.amount_ngn||0),0);
+ const pendingStatuses=new Set(["pending","pending_review","submitted","under_review"]);
+ const pending=(tasks.data||[]).filter(t=>pendingStatuses.has(String(t.status||"").toLowerCase())).reduce((sum,t)=>sum+Number(t.reward_ngn||0),0);
  document.getElementById("socialRewardsBalance").textContent=socialRewardMoney(available);
+ document.getElementById("socialRewardTodayEarnings").textContent=socialRewardMoney(todayEarned);
+ document.getElementById("socialRewardTotalEarned").textContent=socialRewardMoney(totalEarned);
+ document.getElementById("socialRewardAvailableEarnings").textContent=socialRewardMoney(available);
+ document.getElementById("socialRewardPaidEarnings").textContent=socialRewardMoney(paid);
+ document.getElementById("socialRewardPendingEarnings").textContent=socialRewardMoney(pending);
  if(!rows.length){ledgerHost.append(socialRewardNode("div","home-feed-empty","No verified rewards yet."));return;}
  rows.slice(0,100).forEach(r=>{const card=socialRewardNode("article","social-reward-card compact");card.append(socialRewardNode("strong","",socialRewardMoney(r.amount_ngn)),socialRewardNode("span","social-reward-status-pill",socialRewardStatusLabel(r.entry_status)),socialRewardNode("small","",new Date(r.created_at).toLocaleString()));if(r.entry_status==="paid"){if(r.paid_at)card.append(socialRewardNode("small","","Paid: "+new Date(r.paid_at).toLocaleString()));if(r.payout_reference)card.append(socialRewardNode("small","","Transfer reference: "+r.payout_reference));}ledgerHost.append(card);});
  if(rows.length>100)ledgerHost.append(socialRewardNode("p","social-reward-muted","Showing the latest 100 of "+rows.length+" reward entries. Your balance includes all entries."));
