@@ -1354,26 +1354,22 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 </style>
 <style id="socialRewardsEarningsSummary">
 #page-social-rewards.social-rewards-page{max-width:540px;width:100%}
-#page-social-rewards .social-rewards-balance .social-reward-earnings-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:10px 0 0;padding:0}
-#page-social-rewards .social-rewards-balance .social-reward-earning-stat{display:flex;flex-direction:column;gap:2px;min-width:0;padding:5px 6px;border:1px solid rgba(255,255,255,.14);border-radius:7px;background:rgba(255,255,255,.07);box-shadow:none}
-#page-social-rewards .social-rewards-balance .social-reward-earning-stat span{color:#dedede;font-size:8px;font-weight:700}
-#page-social-rewards .social-rewards-balance .social-reward-earning-stat strong{color:#fff;font-size:11px;line-height:1.15;overflow-wrap:anywhere}
-#page-social-rewards .social-rewards-balance .social-reward-earning-stat small{color:#bdbdbd;font-size:7px;line-height:1.2}
-#page-social-rewards .social-rewards-balance .social-reward-earning-stat.today{border-color:rgba(255,255,255,.22);background:rgba(215,25,32,.22)}
-#page-social-rewards .social-rewards-balance .social-reward-earning-stat.today strong{color:#fff}
+#page-social-rewards .social-rewards-heading{grid-template-columns:minmax(0,1fr)}
+#page-social-rewards .social-reward-earnings-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:10px 0 0;padding:0}
+#page-social-rewards .social-reward-earning-stat{display:flex;flex-direction:column;gap:2px;min-width:0;min-height:58px;padding:6px;border:1px solid rgba(255,255,255,.14);border-radius:7px;background:#292929;box-shadow:none}
+#page-social-rewards .social-reward-earning-stat span{color:#dedede;font-size:8px;font-weight:700}
+#page-social-rewards .social-reward-earning-stat strong{color:#fff;font-size:11px;line-height:1.15;overflow-wrap:anywhere}
+#page-social-rewards .social-reward-earning-stat small{color:#bdbdbd;font-size:7px;line-height:1.2}
+#page-social-rewards .social-reward-earning-stat.today{border-color:rgba(255,255,255,.22);background:rgba(215,25,32,.72)}
+#page-social-rewards .social-reward-earning-stat.today strong{color:#fff}
 </style>
 <style id="socialRewardsCompactHeader">
-#page-social-rewards .social-rewards-heading{grid-template-columns:minmax(0,1fr) minmax(190px,240px);gap:14px;padding:15px 18px;border-radius:15px}
+#page-social-rewards .social-rewards-heading{grid-template-columns:minmax(0,1fr);gap:14px;padding:15px 18px;border-radius:15px}
 #page-social-rewards .social-rewards-eyebrow{margin-bottom:5px;font-size:9px;letter-spacing:.11em}
 #page-social-rewards .social-rewards-heading h2{font-size:clamp(21px,2.8vw,27px);line-height:1.12}
 #page-social-rewards .social-rewards-heading>div:first-child>p:last-child{max-width:540px;margin-top:6px;font-size:12px;line-height:1.4}
-#page-social-rewards .social-rewards-balance{gap:5px;min-height:82px;padding:13px 15px;border-radius:12px}
-#page-social-rewards .social-rewards-balance span{font-size:11px}
-#page-social-rewards .social-rewards-balance strong{font-size:clamp(22px,2.5vw,27px)}
-#page-social-rewards .social-rewards-balance small{font-size:10px}
 @media(max-width:700px){
  #page-social-rewards .social-rewards-heading{grid-template-columns:1fr;gap:11px;padding:14px;border-radius:13px}
- #page-social-rewards .social-rewards-balance{min-height:72px;padding:11px 13px}
 }
 </style>
 </head>
@@ -1918,19 +1914,13 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
       <h2>Social Rewards</h2>
       <p>Discover approved social promotion campaigns, earn naira for verified tasks, or boost your own account.</p>
     </div>
-    <div class="social-rewards-balance">
-      <span>Available rewards</span>
-      <strong id="socialRewardsBalance">₦0.00</strong>
-      <small id="socialRewardsBalanceNote">Verified rewards only</small>
-
     <section class="social-reward-earnings-summary" aria-label="Your earnings summary">
+      <article class="social-reward-earning-stat available"><span>Available rewards</span><strong id="socialRewardsBalance">₦0.00</strong><small id="socialRewardsBalanceNote">Verified rewards only</small></article>
       <article class="social-reward-earning-stat today"><span>Today's earnings</span><strong id="socialRewardTodayEarnings">₦0.00</strong><small>Rewards credited today</small></article>
       <article class="social-reward-earning-stat"><span>Total earned</span><strong id="socialRewardTotalEarned">₦0.00</strong><small>All credited rewards</small></article>
-      <article class="social-reward-earning-stat"><span>Available balance</span><strong id="socialRewardAvailableEarnings">₦0.00</strong><small>Ready for payout</small></article>
       <article class="social-reward-earning-stat"><span>Already paid</span><strong id="socialRewardPaidEarnings">₦0.00</strong><small>Recorded payouts</small></article>
       <article class="social-reward-earning-stat"><span>Pending review</span><strong id="socialRewardPendingEarnings">₦0.00</strong><small>Tasks awaiting approval</small></article>
     </section>
-    </div>
   </div>
 
 
@@ -6211,7 +6201,7 @@ async function loadMySocialRewardTasks(){
  document.getElementById("socialRewardsBalance").textContent=socialRewardMoney(available);
  document.getElementById("socialRewardTodayEarnings").textContent=socialRewardMoney(todayEarned);
  document.getElementById("socialRewardTotalEarned").textContent=socialRewardMoney(totalEarned);
- document.getElementById("socialRewardAvailableEarnings").textContent=socialRewardMoney(available);
+ 
  document.getElementById("socialRewardPaidEarnings").textContent=socialRewardMoney(paid);
  document.getElementById("socialRewardPendingEarnings").textContent=socialRewardMoney(pending);
  if(!rows.length){ledgerHost.append(socialRewardNode("div","home-feed-empty","No verified rewards yet."));return;}
