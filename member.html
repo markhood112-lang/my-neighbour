@@ -1354,14 +1354,13 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 </style>
 <style id="socialRewardsEarningsSummary">
 #page-social-rewards.social-rewards-page{max-width:540px;width:100%}
-#page-social-rewards .social-reward-earnings-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 12px}
-#page-social-rewards .social-reward-earning-stat{display:flex;flex-direction:column;gap:3px;min-width:0;padding:8px 7px;border:1px solid #e8e8e8;border-radius:9px;background:#fff;box-shadow:0 2px 7px rgba(0,0,0,.03)}
-#page-social-rewards .social-reward-earning-stat span{color:#666;font-size:9px;font-weight:700}
-#page-social-rewards .social-reward-earning-stat strong{color:#171717;font-size:14px;line-height:1.2;overflow-wrap:anywhere}
-#page-social-rewards .social-reward-earning-stat small{color:#858585;font-size:8px;line-height:1.3}
-#page-social-rewards .social-reward-earning-stat.today{border-color:#f0c7c9;background:linear-gradient(145deg,#fff8f8,#fff)}
-#page-social-rewards .social-reward-earning-stat.today strong{color:#d71920}
-@media(max-width:560px){#page-social-rewards .social-reward-earnings-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#page-social-rewards .social-reward-earning-stat{padding:9px 8px}}
+#page-social-rewards .social-rewards-balance .social-reward-earnings-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:10px 0 0;padding:0}
+#page-social-rewards .social-rewards-balance .social-reward-earning-stat{display:flex;flex-direction:column;gap:2px;min-width:0;padding:5px 6px;border:1px solid rgba(255,255,255,.14);border-radius:7px;background:rgba(255,255,255,.07);box-shadow:none}
+#page-social-rewards .social-rewards-balance .social-reward-earning-stat span{color:#dedede;font-size:8px;font-weight:700}
+#page-social-rewards .social-rewards-balance .social-reward-earning-stat strong{color:#fff;font-size:11px;line-height:1.15;overflow-wrap:anywhere}
+#page-social-rewards .social-rewards-balance .social-reward-earning-stat small{color:#bdbdbd;font-size:7px;line-height:1.2}
+#page-social-rewards .social-rewards-balance .social-reward-earning-stat.today{border-color:rgba(255,255,255,.22);background:rgba(215,25,32,.22)}
+#page-social-rewards .social-rewards-balance .social-reward-earning-stat.today strong{color:#fff}
 </style>
 <style id="socialRewardsCompactHeader">
 #page-social-rewards .social-rewards-heading{grid-template-columns:minmax(0,1fr) minmax(190px,240px);gap:14px;padding:15px 18px;border-radius:15px}
@@ -1923,8 +1922,6 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
       <span>Available rewards</span>
       <strong id="socialRewardsBalance">₦0.00</strong>
       <small id="socialRewardsBalanceNote">Verified rewards only</small>
-    </div>
-  </div>
 
     <section class="social-reward-earnings-summary" aria-label="Your earnings summary">
       <article class="social-reward-earning-stat today"><span>Today's earnings</span><strong id="socialRewardTodayEarnings">₦0.00</strong><small>Rewards credited today</small></article>
@@ -1933,6 +1930,10 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
       <article class="social-reward-earning-stat"><span>Already paid</span><strong id="socialRewardPaidEarnings">₦0.00</strong><small>Recorded payouts</small></article>
       <article class="social-reward-earning-stat"><span>Pending review</span><strong id="socialRewardPendingEarnings">₦0.00</strong><small>Tasks awaiting approval</small></article>
     </section>
+    </div>
+  </div>
+
+
 
   <div class="social-rewards-tabs" role="tablist" aria-label="Social Rewards sections">
     <button type="button" class="active" data-social-rewards-tab="campaigns">Available campaigns</button>
