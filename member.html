@@ -1232,6 +1232,68 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 <link rel="stylesheet" href="nextdoor-community.css?v=socialrewards1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="device-security.js"></script>
+
+<style id="socialRewardsProfessionalLayout">
+#page-social-rewards{--sr-red:#d71920;--sr-ink:#171717;--sr-muted:#707070;--sr-line:#e8e8e8;--sr-surface:#fff;max-width:1180px;margin:0 auto;padding:clamp(14px,2.4vw,28px);color:var(--sr-ink)}
+#page-social-rewards [hidden]{display:none!important}
+#page-social-rewards .social-rewards-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);align-items:center;gap:22px;padding:clamp(20px,3vw,32px);border:1px solid var(--sr-line);border-radius:20px;background:linear-gradient(135deg,#fff 0%,#fff7f7 100%);box-shadow:0 8px 28px rgba(0,0,0,.045)}
+#page-social-rewards .social-rewards-eyebrow{margin:0 0 8px;color:var(--sr-red);font-size:11px;font-weight:800;letter-spacing:.13em}
+#page-social-rewards .social-rewards-heading h2{margin:0;font-size:clamp(25px,4vw,34px);line-height:1.12;font-weight:800}
+#page-social-rewards .social-rewards-heading>div:first-child>p:last-child{max-width:650px;margin:10px 0 0;color:var(--sr-muted);font-size:14px;line-height:1.6}
+#page-social-rewards .social-rewards-balance{display:flex;flex-direction:column;gap:7px;padding:20px;border-radius:16px;background:#171717;color:#fff;min-height:116px;justify-content:center}
+#page-social-rewards .social-rewards-balance span{font-size:12px;color:#dedede;font-weight:600}
+#page-social-rewards .social-rewards-balance strong{font-size:clamp(25px,3vw,32px);line-height:1.15;letter-spacing:-.03em}
+#page-social-rewards .social-rewards-balance small{font-size:11px;color:#c8c8c8}
+#page-social-rewards .social-rewards-tabs{display:flex;gap:8px;overflow-x:auto;padding:7px;margin:20px 0 16px;border:1px solid var(--sr-line);border-radius:15px;background:#f7f7f7;scrollbar-width:thin}
+#page-social-rewards .social-rewards-tabs button{flex:0 0 auto;min-height:42px;padding:10px 16px;border:1px solid transparent;border-radius:10px;background:transparent;color:#555;font-size:13px;font-weight:700;white-space:nowrap}
+#page-social-rewards .social-rewards-tabs button.active{background:#fff;color:var(--sr-red);border-color:#f0d0d1;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+#page-social-rewards .social-rewards-panel,#page-social-rewards .social-rewards-admin{padding:clamp(16px,2.5vw,24px);margin:0 0 18px;border:1px solid var(--sr-line);border-radius:18px;background:var(--sr-surface);box-shadow:0 5px 20px rgba(0,0,0,.035)}
+#page-social-rewards .social-rewards-panel-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 18px;padding:0 0 15px;border-bottom:1px solid var(--sr-line)}
+#page-social-rewards .social-rewards-panel-head h3,#page-social-rewards .social-rewards-ledger-wrap h3{margin:0;font-size:18px;font-weight:800}
+#page-social-rewards .social-rewards-panel-head p{margin:5px 0 0;color:var(--sr-muted);font-size:12px;line-height:1.5}
+#page-social-rewards .social-rewards-panel-head>button,#page-social-rewards .social-reward-button,#page-social-rewards .social-rewards-panel button[type="submit"],#page-social-rewards .social-rewards-panel>button{min-height:40px;padding:10px 15px;border:0;border-radius:10px;background:var(--sr-red);color:#fff;font-size:12px;font-weight:750}
+#page-social-rewards .social-reward-card,#page-social-rewards .social-reward-bank-card,#page-social-rewards .social-reward-member-bank-card,#page-social-rewards .social-reward-bank-settings{margin:0 0 18px;padding:clamp(16px,2vw,22px);border:1px solid var(--sr-line);border-radius:15px;background:#fff}
+#page-social-rewards .social-reward-card h4,#page-social-rewards .social-reward-bank-card h3,#page-social-rewards .social-reward-member-bank-card h3,#page-social-rewards .social-reward-bank-settings h4{margin:0 0 8px;font-size:16px;font-weight:800}
+#page-social-rewards .social-reward-card>p,#page-social-rewards .social-reward-bank-card>p,#page-social-rewards .social-reward-member-bank-card>p,#page-social-rewards .social-reward-bank-settings>p{color:var(--sr-muted);font-size:12px;line-height:1.6}
+#page-social-rewards .social-reward-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+#page-social-rewards .social-reward-form>label{display:flex;flex-direction:column;gap:7px;min-width:0;color:#333;font-size:12px;font-weight:700}
+#page-social-rewards .social-reward-form input:not([type="checkbox"]):not([type="hidden"]),#page-social-rewards .social-reward-form select,#page-social-rewards .social-reward-form textarea{width:100%;min-width:0;min-height:43px;padding:11px 12px;border:1px solid #dedede;border-radius:9px;background:#fff;color:#171717;font:inherit;font-size:13px;box-sizing:border-box}
+#page-social-rewards .social-reward-form textarea{min-height:82px;resize:vertical}
+#page-social-rewards .social-reward-form input:focus,#page-social-rewards .social-reward-form select:focus,#page-social-rewards .social-reward-form textarea:focus{outline:2px solid rgba(215,25,32,.15);border-color:var(--sr-red)}
+#page-social-rewards .social-reward-form>button,#page-social-rewards .social-reward-form>.social-reward-button,#page-social-rewards .social-reward-form>p,#page-social-rewards .social-reward-form>.social-reward-form-grid,#page-social-rewards .social-reward-form>.social-reward-confirm{grid-column:1/-1}
+#page-social-rewards .social-reward-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#page-social-rewards .social-reward-form-grid label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700}
+#page-social-rewards .social-reward-confirm{display:flex;align-items:flex-start;gap:9px;padding:12px;border-radius:10px;background:#fafafa;color:#555;font-size:12px;line-height:1.5}
+#page-social-rewards .social-reward-confirm input{margin-top:2px;accent-color:var(--sr-red)}
+#page-social-rewards .social-reward-status{font-size:12px;line-height:1.5}
+#page-social-rewards .social-reward-small,#page-social-rewards .social-reward-payout-note{color:var(--sr-muted);font-size:11px;line-height:1.55}
+#page-social-rewards .social-reward-bank-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--sr-line);font-size:12px}
+#page-social-rewards .social-reward-bank-row span{color:var(--sr-muted)}
+#page-social-rewards .social-reward-list{display:grid;gap:12px;min-width:0}
+#page-social-rewards .social-rewards-ledger-wrap{margin-top:22px}
+#page-social-rewards .social-rewards-ledger-wrap h3{margin-bottom:12px}
+#page-social-rewards .social-rewards-admin>h4{margin:20px 0 8px;font-size:16px;font-weight:800}
+#page-social-rewards .social-rewards-admin .social-rewards-panel-head{margin-bottom:16px}
+#page-social-rewards .social-rewards-admin .social-reward-form{margin-bottom:12px}
+@media(max-width:700px){
+ #page-social-rewards{padding:12px}
+ #page-social-rewards .social-rewards-heading{grid-template-columns:1fr;gap:16px;padding:19px;border-radius:16px}
+ #page-social-rewards .social-rewards-balance{min-height:100px}
+ #page-social-rewards .social-rewards-tabs{margin:14px 0 12px;padding:5px}
+ #page-social-rewards .social-rewards-tabs button{padding:9px 12px;font-size:12px}
+ #page-social-rewards .social-rewards-panel,#page-social-rewards .social-rewards-admin{padding:15px;border-radius:14px}
+ #page-social-rewards .social-rewards-panel-head{align-items:flex-start}
+ #page-social-rewards .social-rewards-panel-head>button{flex:0 0 auto}
+ #page-social-rewards .social-reward-form,#page-social-rewards .social-reward-form-grid{grid-template-columns:1fr}
+ #page-social-rewards .social-reward-form>label,#page-social-rewards .social-reward-form-grid label{grid-column:1}
+}
+@media(max-width:420px){
+ #page-social-rewards .social-rewards-panel-head{flex-direction:column}
+ #page-social-rewards .social-rewards-panel-head>button{width:100%}
+ #page-social-rewards .social-reward-bank-row{flex-direction:column;gap:4px}
+}
+</style>
+
 </head>
 <body>
 <header class="topbar">
