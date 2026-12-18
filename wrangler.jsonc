@@ -1,0 +1,8 @@
+{
+  "name": "my-neighbour",
+  "compatibility_date": "2026-12-18",
+  "assets": {
+    "directory": "./dist"
+  },
+  "previews": {}
+}
