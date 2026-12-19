@@ -6235,11 +6235,11 @@ async function loadCommunityLostFound(options={}){
   const reportSection=document.getElementById("communityLostFoundReports");
   const reportHost=document.getElementById("communityLostFoundReportList");
   if(reportSection&&reportHost&&communityIsAdmin()){
-    reportSection.hidden=false;reportHost.replaceChildren(communityNode("div","home-feed-empty","Loading reports..."));
+    reportSection.hidden=false;if(!options.silent)reportHost.replaceChildren(communityNode("div","home-feed-empty","Loading reports..."));
     const reports=await supabaseClient.from("neighbourhood_lost_found_reports")
       .select("id,listing_id,reported_by,reason,details,status,created_at,review_note")
       .order("created_at",{ascending:false}).limit(100);
-    if(reports.error){reportHost.replaceChildren(communityNode("div","home-feed-empty","Reports could not be loaded."));return;}
+    if(reports.error){if(options.silent)memberToast("Refresh failed");else reportHost.replaceChildren(communityNode("div","home-feed-empty","Reports could not be loaded."));return;}
     reportHost.replaceChildren();
     if(!(reports.data||[]).length)reportHost.append(communityNode("div","home-feed-empty","No lost and found reports have been submitted."));
     (reports.data||[]).forEach(report=>{
@@ -6276,7 +6276,8 @@ async function loadCommunityPolls(options={}){
   if(polls.length){
     const votes=await supabaseClient.from("neighbourhood_poll_votes").select("poll_id,option_index")
       .eq("voter_id",communityFeatureState.userId).in("poll_id",polls.map(p=>p.id));
-    if(!votes.error)(votes.data||[]).forEach(v=>myVotes.set(v.poll_id,v.option_index));
+    if(votes.error){if(options.silent){memberToast("Refresh failed");return;}}
+    else (votes.data||[]).forEach(v=>myVotes.set(v.poll_id,v.option_index));
   }
   host.replaceChildren();
   if(!polls.length){host.append(communityNode("div","home-feed-empty","There are no polls in your neighbourhood yet. You can create the first one."));return;}
