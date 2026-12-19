@@ -5457,6 +5457,7 @@ async function loadCommunityInvitations(options={}){
     if(!rows.length)host.append(communityNode("p","community-feature-meta","No referral registrations have been recorded yet."));
     rows.forEach(r=>{const card=communityNode("article","community-feature-card");card.append(communityNode("p","community-feature-meta","Inviter account: "+r.inviter_user_id),communityNode("p","community-feature-meta","New account: "+r.referred_user_id),communityNode("p","community-feature-meta","Registered: "+communityFormatDate(r.created_at)));host.append(card);});
   }else{
+    history.replaceChildren();
     countNode.textContent="Successful registrations through your invitation: "+(typeof queryResultCount==="number"?queryResultCount:rows.length);
     if(!rows.length)history.append(communityNode("p","community-feature-meta","No one has registered using your invitation yet. Share your link with neighbours."));
     rows.forEach(r=>{const card=communityNode("article","community-feature-card");card.append(communityNode("p","community-feature-meta","A new member registered using your invitation."),communityNode("p","community-feature-meta","Registration date: "+communityFormatDate(r.created_at)));history.append(card);});
