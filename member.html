@@ -4710,7 +4710,7 @@ function initHomeFeed(userId,profile,meta){
   const refresh=document.getElementById("refreshHomeFeed");
   const pullIndicator=document.getElementById("homeFeedPullIndicator");
   const pullLabel=document.getElementById("homeFeedPullLabel");
-  let pullStartY=null,pullDistance=0,pullRefreshing=false;
+  let pullStartY=null,pullDistance=0,pullRefreshing=false,pullScroller=null;
   const pullThreshold=62;
   function setPullIndicator(mode){
     if(!pullIndicator)return;
@@ -4729,23 +4729,24 @@ function initHomeFeed(userId,profile,meta){
     }finally{
       pullRefreshing=false;pullStartY=null;pullDistance=0;setPullIndicator("hidden");
       if(pullIndicator)pullIndicator.style.transform="";
-      window.scrollTo(0,0);
+      pullScroller=null;
     }
   }
   function canStartFeedPull(event){
-    return currentMemberPage==="home"&&document.getElementById("page-home")?.classList.contains("active")&&
-      (window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0)<=2&&
-      !event.target.closest?.("input,textarea,select,button,a,[contenteditable=true]");
+    const panel=document.getElementById("page-home");
+    if(currentMemberPage!=="home"||!panel?.classList.contains("active")||event.target.closest?.("input,textarea,select,button,a,[contenteditable=true]"))return false;
+    pullScroller=memberPagePullScroller(event.target,panel);
+    return pullScroller?pullScroller.scrollTop<=2:(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0)<=2;
   }
   document.addEventListener("touchstart",event=>{
-    if(pullRefreshing||!event.touches||event.touches.length!==1||!canStartFeedPull(event)){pullStartY=null;return;}
+    if(pullRefreshing||!event.touches||event.touches.length!==1||!canStartFeedPull(event)){pullStartY=null;pullScroller=null;return;}
     pullStartY=event.touches[0].clientY;pullDistance=0;
   },{passive:true});
   document.addEventListener("touchmove",event=>{
     if(pullStartY===null||pullRefreshing||!event.touches||event.touches.length!==1)return;
     const delta=event.touches[0].clientY-pullStartY;
     if(delta<=0){pullDistance=0;setPullIndicator("hidden");return;}
-    if((window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0)>2){pullStartY=null;setPullIndicator("hidden");return;}
+    if(pullScroller?pullScroller.scrollTop>2:(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0)>2){pullStartY=null;pullScroller=null;setPullIndicator("hidden");return;}
     pullDistance=Math.min(delta,100);
     if(pullDistance>8){
       event.preventDefault();
@@ -4755,11 +4756,12 @@ function initHomeFeed(userId,profile,meta){
   },{passive:false});
   function endFeedPull(){
     if(pullStartY===null)return;
-    const shouldRefresh=pullDistance>=pullThreshold&&!pullRefreshing;
+    const atTop=pullScroller?pullScroller.scrollTop<=2:(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0)<=2;
+    const shouldRefresh=pullDistance>=pullThreshold&&!pullRefreshing&&atTop;
     pullStartY=null;pullDistance=0;
     if(pullIndicator)pullIndicator.style.transform="";
     if(shouldRefresh)finishPullRefresh();
-    else setPullIndicator("hidden");
+    else{pullScroller=null;setPullIndicator("hidden");}
   }
   document.addEventListener("touchend",endFeedPull,{passive:true});
   document.addEventListener("touchcancel",endFeedPull,{passive:true});
