@@ -7765,7 +7765,7 @@ async function runUniversalSearch(term){
   }))};
  });
  const memberTask=universalSearchFilter==="all"||universalSearchFilter==="members"
-  ?supabaseClient.rpc("search_member_profiles_by_location",{p_query:query,p_location:locationTerm||null})
+  ?supabaseClient.rpc("search_member_profiles_by_location",{p_query:safeTerm,p_location:locationTerm||null})
   :Promise.resolve({data:[],error:null});
  const marketplaceTask=universalSearchFilter==="all"||universalSearchFilter==="marketplace"
   ?supabaseClient.rpc("get_marketplace_ads",{p_category:null})
