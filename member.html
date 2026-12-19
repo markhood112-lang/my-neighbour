@@ -5039,13 +5039,16 @@ async function loadCommunityGroups(options={}){
   let query=supabaseClient.from("neighbourhood_groups").select("id,name,description,category,neighbourhood,created_by,status,created_at").eq("neighbourhood",area).order("created_at",{ascending:false}).limit(50);
   const {data,error}=await query;
   if(error){if(silent){memberToast("Couldn't refresh");return;}host.replaceChildren(communityNode("div","home-feed-empty","Groups could not be loaded. Please refresh and try again."));return;}
-  communityFeatureState.groups=data||[];
-  const ids=communityFeatureState.groups.map(group=>group.id);
-  communityFeatureState.groupMemberships=new Set();
+  const nextGroups=data||[];
+  const ids=nextGroups.map(group=>group.id);
+  const nextMemberships=new Set();
   if(ids.length){
     const memberships=await supabaseClient.from("neighbourhood_group_members").select("group_id").eq("user_id",communityFeatureState.userId).in("group_id",ids);
-    if(!memberships.error)(memberships.data||[]).forEach(row=>communityFeatureState.groupMemberships.add(row.group_id));
+    if(memberships.error&&silent){memberToast("Couldn't refresh");return;}
+    if(!memberships.error)(memberships.data||[]).forEach(row=>nextMemberships.add(row.group_id));
   }
+  communityFeatureState.groups=nextGroups;
+  communityFeatureState.groupMemberships=nextMemberships;
   host.replaceChildren();
   if(!communityFeatureState.groups.length){host.append(communityNode("div","home-feed-empty","No groups have been approved in your neighbourhood yet. You can submit the first one for review."));return;}
   communityFeatureState.groups.forEach(group=>{
@@ -5099,13 +5102,16 @@ async function loadCommunityEvents(options={}){
   if(!area){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile before browsing local events."));return;}
   const {data,error}=await supabaseClient.from("community_events").select("id,title,description,event_type,neighbourhood,venue,starts_at,ends_at,capacity,created_by,status").eq("neighbourhood",area).order("starts_at",{ascending:true}).limit(50);
   if(error){if(silent){memberToast("Couldn't refresh");return;}host.replaceChildren(communityNode("div","home-feed-empty","Events could not be loaded. Please refresh and try again."));return;}
-  communityFeatureState.events=data||[];
-  const ids=communityFeatureState.events.map(event=>event.id);
-  communityFeatureState.eventRsvps=new Set();
+  const nextEvents=data||[];
+  const ids=nextEvents.map(event=>event.id);
+  const nextRsvps=new Set();
   if(ids.length){
     const rsvps=await supabaseClient.from("community_event_rsvps").select("event_id").eq("user_id",communityFeatureState.userId).in("event_id",ids);
-    if(!rsvps.error)(rsvps.data||[]).forEach(row=>communityFeatureState.eventRsvps.add(row.event_id));
+    if(rsvps.error&&silent){memberToast("Couldn't refresh");return;}
+    if(!rsvps.error)(rsvps.data||[]).forEach(row=>nextRsvps.add(row.event_id));
   }
+  communityFeatureState.events=nextEvents;
+  communityFeatureState.eventRsvps=nextRsvps;
   host.replaceChildren();
   if(!communityFeatureState.events.length){host.append(communityNode("div","home-feed-empty","No approved events are listed for your neighbourhood yet."));return;}
   communityFeatureState.events.forEach(event=>{
