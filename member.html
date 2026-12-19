@@ -858,6 +858,11 @@ body.profile-page-open .topbar{display:none!important}
 .home-feed-composer button,.home-feed-refresh{border:0;border-radius:8px;background:#d71920;color:#fff;padding:10px 16px;font-weight:700}
 .home-feed-message{font-size:11px;color:#aaa;min-height:16px;margin:8px 0 0}
 .home-feed-list{display:grid;gap:10px;margin-top:12px}
+.home-feed-pull-indicator{display:none;align-items:center;justify-content:center;gap:9px;min-height:0;height:0;overflow:hidden;color:#aaa;font-size:11px;transition:height .16s ease,min-height .16s ease}
+.home-feed-pull-indicator.is-pulling,.home-feed-pull-indicator.is-refreshing{display:flex;height:38px;min-height:38px}
+.home-feed-pull-spinner{width:17px;height:17px;border:2px solid #555;border-top-color:#e13a40;border-radius:50%;flex:0 0 auto}
+.home-feed-pull-indicator.is-refreshing .home-feed-pull-spinner{animation:homeFeedPullSpin .7s linear infinite}
+@keyframes homeFeedPullSpin{to{transform:rotate(360deg)}}
 .home-feed-post-head{display:flex;align-items:center;gap:10px}
 .home-feed-post-avatar{width:38px;height:38px;border-radius:50%;background:#281012;color:#ff6268;display:grid;place-items:center;font-weight:800;flex:0 0 auto;background-size:cover;background-position:center}
 .home-feed-post-author{min-width:0;flex:1}
@@ -1796,6 +1801,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
       <div class="status-card"><div class="status-symbol">✓</div><div class="status-copy"><strong>Account status</strong><p id="membershipStatusDescription">Your account status will appear here when your member profile is available.</p></div><span class="status-badge" id="membershipStatusBadge">UNAVAILABLE</span></div>
       <section class="section" id="homeFeedSection" aria-label="Community feed">
         <div class="section-head"><div><h2>Community Feed</h2><p>Updates shared by members of your community.</p></div><button type="button" class="home-feed-refresh" id="refreshHomeFeed">Refresh</button></div>
+        <div class="home-feed-pull-indicator" id="homeFeedPullIndicator" aria-live="polite" aria-hidden="true"><span class="home-feed-pull-spinner" aria-hidden="true"></span><span id="homeFeedPullLabel">Pull to refresh</span></div>
         <button type="button" class="home-feed-compose-trigger" id="openCreatePostPage"><span class="home-feed-compose-avatar" aria-hidden="true">✎</span><span>What's on your mind?</span></button>
         <div class="home-feed-list" id="homeFeedList"><div class="home-feed-empty">Loading community posts...</div></div>
       </section>
@@ -4432,7 +4438,6 @@ async function loadHomeFeed(options={}){
     return;
   }
   if(!posts||!posts.length){
-    if(options.silent)return;
     list.replaceChildren();
     const empty=document.createElement("div");
     empty.className="home-feed-empty";
@@ -4628,21 +4633,10 @@ async function loadHomeFeed(options={}){
     });
     commentSection.append(commentList,commentForm);card.append(commentSection);feedFragment.append(card);
   }
-  if(options.silent){
-    const existingCards=new Map(Array.from(list.querySelectorAll(".home-feed-post[data-post-id]")).map(card=>[card.dataset.postId,card]));
-    const orderedCards=Array.from(feedFragment.children).map(card=>existingCards.get(card.dataset.postId)||card);
-    const keepCards=new Set(orderedCards);
-    Array.from(list.querySelectorAll(".home-feed-post[data-post-id]")).forEach(card=>{
-      if(!keepCards.has(card))card.remove();
-    });
-    orderedCards.forEach((card,index)=>{
-      const currentAtIndex=list.children[index]||null;
-      if(currentAtIndex!==card)list.insertBefore(card,currentAtIndex);
-    });
-  }else{
-    list.replaceChildren(feedFragment);
-  }
-  const sharedPostId=String(window.location.hash||"").slice(1);
+  // Replace the feed only after fresh posts and engagement data are ready.
+  // Old posts remain visible while the background request is running.
+  list.replaceChildren(feedFragment);
+  const sharedPostId=options.silent?"":String(window.location.hash||"").slice(1);
   if(sharedPostId.startsWith("post-")){
     const sharedPost=document.getElementById(sharedPostId);
     if(sharedPost)sharedPost.scrollIntoView({behavior:"smooth",block:"start"});
@@ -4657,6 +4651,61 @@ function initHomeFeed(userId,profile,meta){
   const textInput=document.getElementById("homeFeedPostText");
   const submit=document.getElementById("publishHomePost");
   const refresh=document.getElementById("refreshHomeFeed");
+  const pullIndicator=document.getElementById("homeFeedPullIndicator");
+  const pullLabel=document.getElementById("homeFeedPullLabel");
+  let pullStartY=null,pullDistance=0,pullRefreshing=false;
+  const pullThreshold=62;
+  function setPullIndicator(mode){
+    if(!pullIndicator)return;
+    pullIndicator.classList.toggle("is-pulling",mode==="pulling");
+    pullIndicator.classList.toggle("is-refreshing",mode==="refreshing");
+    pullIndicator.setAttribute("aria-hidden",String(mode==="hidden"));
+    if(pullLabel)pullLabel.textContent=mode==="refreshing"?"Refreshing...":mode==="pulling"?"Release to refresh":"Pull to refresh";
+  }
+  async function finishPullRefresh(){
+    if(pullRefreshing)return;
+    pullRefreshing=true;setPullIndicator("refreshing");
+    try{
+      await loadHomeFeed({silent:true});
+    }catch(_){
+      memberToast("Couldn't refresh");
+    }finally{
+      pullRefreshing=false;pullStartY=null;pullDistance=0;setPullIndicator("hidden");
+      if(pullIndicator)pullIndicator.style.transform="";
+      window.scrollTo(0,0);
+    }
+  }
+  function canStartFeedPull(event){
+    return currentMemberPage==="home"&&document.getElementById("page-home")?.classList.contains("active")&&
+      (window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0)<=2&&
+      !event.target.closest?.("input,textarea,select,button,a,[contenteditable=true]");
+  }
+  document.addEventListener("touchstart",event=>{
+    if(pullRefreshing||!event.touches||event.touches.length!==1||!canStartFeedPull(event)){pullStartY=null;return;}
+    pullStartY=event.touches[0].clientY;pullDistance=0;
+  },{passive:true});
+  document.addEventListener("touchmove",event=>{
+    if(pullStartY===null||pullRefreshing||!event.touches||event.touches.length!==1)return;
+    const delta=event.touches[0].clientY-pullStartY;
+    if(delta<=0){pullDistance=0;setPullIndicator("hidden");return;}
+    if((window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0)>2){pullStartY=null;setPullIndicator("hidden");return;}
+    pullDistance=Math.min(delta,100);
+    if(pullDistance>8){
+      event.preventDefault();
+      setPullIndicator("pulling");
+      if(pullIndicator)pullIndicator.style.transform="translateY("+Math.min(pullDistance*.22,18)+"px)";
+    }
+  },{passive:false});
+  function endFeedPull(){
+    if(pullStartY===null)return;
+    const shouldRefresh=pullDistance>=pullThreshold&&!pullRefreshing;
+    pullStartY=null;pullDistance=0;
+    if(pullIndicator)pullIndicator.style.transform="";
+    if(shouldRefresh)finishPullRefresh();
+    else setPullIndicator("hidden");
+  }
+  document.addEventListener("touchend",endFeedPull,{passive:true});
+  document.addEventListener("touchcancel",endFeedPull,{passive:true});
   const openCreatePost=document.getElementById("openCreatePostPage");
   const closeCreatePost=document.getElementById("closeCreatePostPage");
   if(openCreatePost)openCreatePost.addEventListener("click",()=>{showPage("create-post");setTimeout(()=>textInput?.focus(),0);});
