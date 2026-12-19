@@ -4256,16 +4256,18 @@ function renderMemberNotifications(){
   host.append(card);
  });
 }
-async function loadMemberNotifications(){
+async function loadMemberNotifications(options={}){
  if(!memberNotificationUserId)return;
+ const silent=!!options.silent;
  const status=document.getElementById("memberNotificationStatus");
- if(status)status.textContent="Loading notifications...";
+ if(status&&!silent)status.textContent="Loading notifications...";
  const [listResult,countResult]=await Promise.all([
   supabaseClient.rpc("get_my_notifications_inbox",{p_limit:50}),
   supabaseClient.rpc("get_my_notification_unread_count_inbox")
  ]);
  if(listResult.error||countResult.error){
-  if(status)status.textContent="Notifications could not be loaded. Please refresh and try again.";
+  if(silent)memberToast("Could not refresh");
+  else if(status)status.textContent="Notifications could not be loaded. Please refresh and try again.";
   return;
  }
  memberNotificationRows=Array.isArray(listResult.data)?listResult.data:[];
@@ -4370,7 +4372,7 @@ let memberNotificationChannel=null;
 let memberNotificationRefreshTimer=null;
 function initMemberNotifications(userId){
  memberNotificationUserId=userId;
- document.getElementById("refreshMemberNotifications").addEventListener("click",loadMemberNotifications);
+ document.getElementById("refreshMemberNotifications").addEventListener("click",()=>loadMemberNotifications({silent:true}));
  document.getElementById("markAllMemberNotificationsRead").addEventListener("click",markAllMemberNotificationsRead);
  document.getElementById("clearAllMemberNotifications").addEventListener("click",dismissAllMemberNotifications);
  document.getElementById("saveMemberNotificationPreferences").addEventListener("click",saveMemberNotificationPreferences);
