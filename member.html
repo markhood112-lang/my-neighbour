@@ -7865,7 +7865,7 @@ function memberPagePullEnd(){
   if(shouldRefresh)memberPageRunPullRefresh();else memberPagePullShow("hidden");
 }
 document.addEventListener("touchend",memberPagePullEnd,{passive:true});
-document.addEventListener("touchcancel",memberPagePullEnd,{passive:true});
+document.addEventListener("touchcancel",()=>{memberPagePullState=null;memberPagePullShow("hidden");},{passive:true});
 
 function restoreMemberPageFromUrl(event, options = {}){
   let page;
