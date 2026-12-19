@@ -1390,6 +1390,28 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 #page-social-rewards .social-rewards-close:hover{background:#f7eeee;border-color:#d71920;color:#d71920}
 @media(max-width:560px){#page-social-rewards.social-rewards-subpage-open>[data-social-rewards-panel]:not([hidden]){padding:15px 12px calc(40px + env(safe-area-inset-bottom))}#page-social-rewards .social-rewards-close{width:39px;height:39px;min-height:39px;font-size:27px}}
 </style>
+
+<style id="socialRewardsImageMenu">
+#page-social-rewards .social-rewards-menu-card{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;min-height:0;padding:0;overflow:hidden;border:1px solid #e8dfe0;border-radius:15px;background:linear-gradient(155deg,#fff 0%,#fffafa 100%);box-shadow:0 5px 18px rgba(35,18,18,.07);color:#202124}
+#page-social-rewards .social-rewards-menu-card:hover{transform:translateY(-3px);border-color:#d71920;box-shadow:0 10px 24px rgba(80,20,20,.13)}
+#page-social-rewards .social-rewards-menu-image{display:block;width:100%;height:112px;flex:0 0 112px;object-fit:cover;object-position:center}
+#page-social-rewards .social-rewards-menu-content{display:flex;align-items:center;gap:8px;min-width:0;min-height:76px;padding:12px 12px 13px}
+#page-social-rewards .social-rewards-menu-copy{display:grid;gap:5px;min-width:0;flex:1}
+#page-social-rewards .social-rewards-menu-copy strong{font-size:13px;line-height:1.25;color:#222}
+#page-social-rewards .social-rewards-menu-copy small{font-size:10px;line-height:1.45;color:#6f6f74}
+#page-social-rewards .social-rewards-menu-arrow{display:grid;place-items:center;width:27px;height:27px;flex:0 0 27px;border-radius:50%;background:#fff0f0;color:#c51b22;font-size:23px;line-height:1}
+@media(max-width:560px){
+ #page-social-rewards .social-rewards-section-menu{gap:10px}
+ #page-social-rewards .social-rewards-menu-card{border-radius:12px}
+ #page-social-rewards .social-rewards-menu-image{height:88px;flex-basis:88px}
+ #page-social-rewards .social-rewards-menu-content{min-height:76px;padding:10px 9px 11px;gap:5px}
+ #page-social-rewards .social-rewards-menu-copy strong{font-size:11px}
+ #page-social-rewards .social-rewards-menu-copy small{font-size:9px;line-height:1.35}
+ #page-social-rewards .social-rewards-menu-arrow{width:23px;height:23px;flex-basis:23px;font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){#page-social-rewards .social-rewards-menu-card{transition:none}}
+</style>
+
 </head>
 <body>
 <header class="topbar">
@@ -1943,10 +1965,10 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 
 
   <div class="social-rewards-section-menu" id="socialRewardsSectionMenu" aria-label="Social Rewards">
-    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="campaigns"><span class="social-rewards-menu-icon" aria-hidden="true">◎</span><span class="social-rewards-menu-copy"><strong>Available campaigns</strong><small>Explore approved campaigns and earn rewards.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></button>
-    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="my-campaigns"><span class="social-rewards-menu-icon" aria-hidden="true">▤</span><span class="social-rewards-menu-copy"><strong>My campaigns</strong><small>Manage your submitted promotions.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></button>
-    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="my-tasks"><span class="social-rewards-menu-icon" aria-hidden="true">✓</span><span class="social-rewards-menu-copy"><strong>My tasks</strong><small>Track completed tasks and earnings.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></button>
-    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="advertise"><span class="social-rewards-menu-icon" aria-hidden="true">↗</span><span class="social-rewards-menu-copy"><strong>Advertise</strong><small>Create a campaign to promote your account.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></button>
+    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="campaigns"><img class="social-rewards-menu-image" src="https://media.licdn.com/dms/image/v2/D5612AQG5UrW2-sX3nA/article-cover_image-shrink_720_1280/B56ZfV9W_xGQAM-/0/1751641322884?e=2147483647&t=t6gPPhGmDOdeOcoKHaYKeRStVwIchjoE2mCm8UBzROQ&v=beta" alt="Social media campaign promotion"><span class="social-rewards-menu-content"><span class="social-rewards-menu-copy"><strong>Available campaigns</strong><small>Explore approved campaigns and earn rewards.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></span></button>
+    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="my-campaigns"><img class="social-rewards-menu-image" src="https://static.wixstatic.com/media/010991_ec5ad2d7f061495b93b0074ba5bb0d66~mv2.jpeg/v1/fill/w_1000%2Ch_667%2Cal_c%2Cq_85%2Cusm_0.66_1.00_0.01/010991_ec5ad2d7f061495b93b0074ba5bb0d66~mv2.jpeg" alt="Campaign management dashboard"><span class="social-rewards-menu-content"><span class="social-rewards-menu-copy"><strong>My campaigns</strong><small>Manage your submitted promotions.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></span></button>
+    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="my-tasks"><img class="social-rewards-menu-image" src="https://www.findlaw.com/static/c/images/images/c_limit%2Cw_600/f_auto%2Cq_auto/v1669925109/diy/checklist/checklist.png?_i=AA" alt="Completed task checklist"><span class="social-rewards-menu-content"><span class="social-rewards-menu-copy"><strong>My tasks</strong><small>Track completed tasks and earnings.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></span></button>
+    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="advertise"><img class="social-rewards-menu-image" src="https://www.sellsuki.co.th/_nuxt/img/img-service-2.2b25e2e.png" alt="Digital advertising and social media promotion"><span class="social-rewards-menu-content"><span class="social-rewards-menu-copy"><strong>Advertise</strong><small>Create a campaign to promote your account.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></span></button>
   </div>
 
   <section class="social-rewards-panel" data-social-rewards-panel="campaigns" hidden>
