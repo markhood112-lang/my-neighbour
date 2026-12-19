@@ -32,9 +32,7 @@ try{
    html.member-page-restoring-inbox #page-inbox{display:flex!important}
  html.member-page-restoring-chat #page-home{display:none!important}
  html.member-page-restoring-chat #page-chat{display:block!important}
-   html.member-page-restoring-chat #page-home{display:none!important}
-   html.member-page-restoring-chat #page-chat{display:block!important}
-  `;
+
   document.head.appendChild(restoreStyle);
  }
  if(page==="inbox"&&sessionStorage.getItem("myNeighbourSelectedPrivateConversation")){
@@ -1332,6 +1330,7 @@ body.inbox-page-open .mobile-nav,body.inbox-page-open .topbar{display:none!impor
 
 /* Restore the last active member section before the browser paints Home. */
 html.member-page-restoring .page-panel{display:none!important}
+html.member-page-restoring-create-post #page-create-post,
 html.member-page-restoring-marketplace #page-marketplace,
 html.member-page-restoring-explore #page-explore,
 html.member-page-restoring-community #page-community,
@@ -1353,7 +1352,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 
 
 /* Profile column sections: keep member information separate from account settings. */
-#page-profile #page-profile .profile-tabs{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin:16px 0 0!important;padding:5px!important;border:1px solid #303036!important;border-radius:13px!important;background:#111!important}
+#page-profile .profile-tabs{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin:16px 0 0!important;padding:5px!important;border:1px solid #303036!important;border-radius:13px!important;background:#111!important}
 #page-profile .profile-tab{min-height:44px!important;padding:10px 12px!important;border:1px solid #713035!important;border-radius:9px!important;background:#1a1a1a!important;color:#eee!important;font-size:13px!important;font-weight:750!important;cursor:pointer!important}
 #page-profile .profile-tab:active,#page-profile .profile-tab:focus-visible{outline:2px solid #e45b61!important;outline-offset:2px!important;background:#281012!important}
 #page-profile .profile-subpage[hidden],#page-profile .profile-top[hidden]{display:none!important}
@@ -1444,7 +1443,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
   line-height:1.2!important;
   font-size:11px!important;
   font-weight:800!important;
-  color:#202124!important;
+  color:#f5f5f5!important;
  }
 
 /* MY Neighbour in-app dialogs: never expose browser-origin alert boxes. */
@@ -1546,7 +1545,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 #topAvatar{width:40px!important;height:40px!important;overflow:hidden!important;position:relative!important}
 #topAvatar img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;display:block!important}
 #topAvatar img[hidden]{display:none!important}
-.top-profile-label{display:block!important;font-size:10px!important;font-weight:800!important;color:#202124!important;white-space:nowrap!important}
+.top-profile-label{display:block!important;font-size:10px!important;font-weight:800!important;color:#f5f5f5!important;white-space:nowrap!important}
 </style>
 <link rel="stylesheet" href="nextdoor-community.css?v=socialrewards1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1611,66 +1610,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
  #page-social-rewards .social-reward-bank-row{flex-direction:column;gap:4px}
 }
 </style>
-<style id="socialRewardsProfessionalLayout">
-#page-social-rewards{--sr-red:#d71920;--sr-ink:#171717;--sr-muted:#707070;--sr-line:#e8e8e8;--sr-surface:#fff;max-width:1180px;margin:0 auto;padding:clamp(14px,2.4vw,28px);color:var(--sr-ink)}
-#page-social-rewards [hidden]{display:none!important}
-#page-social-rewards .social-rewards-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);align-items:center;gap:22px;padding:clamp(20px,3vw,32px);border:1px solid var(--sr-line);border-radius:20px;background:linear-gradient(135deg,#fff 0%,#fff7f7 100%);box-shadow:0 8px 28px rgba(0,0,0,.045)}
-#page-social-rewards .social-rewards-eyebrow{margin:0 0 8px;color:var(--sr-red);font-size:11px;font-weight:800;letter-spacing:.13em}
-#page-social-rewards .social-rewards-heading h2{margin:0;font-size:clamp(25px,4vw,34px);line-height:1.12;font-weight:800}
-#page-social-rewards .social-rewards-heading>div:first-child>p:last-child{max-width:650px;margin:10px 0 0;color:var(--sr-muted);font-size:14px;line-height:1.6}
-#page-social-rewards .social-rewards-balance{display:flex;flex-direction:column;gap:7px;padding:20px;border-radius:16px;background:#171717;color:#fff;min-height:116px;justify-content:center}
-#page-social-rewards .social-rewards-balance span{font-size:12px;color:#dedede;font-weight:600}
-#page-social-rewards .social-rewards-balance strong{font-size:clamp(25px,3vw,32px);line-height:1.15;letter-spacing:-.03em}
-#page-social-rewards .social-rewards-balance small{font-size:11px;color:#c8c8c8}
-#page-social-rewards .social-rewards-tabs{display:flex;gap:8px;overflow-x:auto;padding:7px;margin:20px 0 16px;border:1px solid var(--sr-line);border-radius:15px;background:#f7f7f7;scrollbar-width:thin}
-#page-social-rewards .social-rewards-tabs button{flex:0 0 auto;min-height:42px;padding:10px 16px;border:1px solid transparent;border-radius:10px;background:transparent;color:#555;font-size:13px;font-weight:700;white-space:nowrap}
-#page-social-rewards .social-rewards-tabs button.active{background:#fff;color:var(--sr-red);border-color:#f0d0d1;box-shadow:0 2px 8px rgba(0,0,0,.05)}
-#page-social-rewards .social-rewards-panel,#page-social-rewards .social-rewards-admin{padding:clamp(16px,2.5vw,24px);margin:0 0 18px;border:1px solid var(--sr-line);border-radius:18px;background:var(--sr-surface);box-shadow:0 5px 20px rgba(0,0,0,.035)}
-#page-social-rewards .social-rewards-panel-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 18px;padding:0 0 15px;border-bottom:1px solid var(--sr-line)}
-#page-social-rewards .social-rewards-panel-head h3,#page-social-rewards .social-rewards-ledger-wrap h3{margin:0;font-size:18px;font-weight:800}
-#page-social-rewards .social-rewards-panel-head p{margin:5px 0 0;color:var(--sr-muted);font-size:12px;line-height:1.5}
-#page-social-rewards .social-rewards-panel-head>button,#page-social-rewards .social-reward-button,#page-social-rewards .social-rewards-panel button[type="submit"],#page-social-rewards .social-rewards-panel>button{min-height:40px;padding:10px 15px;border:0;border-radius:10px;background:var(--sr-red);color:#fff;font-size:12px;font-weight:750}
-#page-social-rewards .social-reward-card,#page-social-rewards .social-reward-bank-card,#page-social-rewards .social-reward-member-bank-card,#page-social-rewards .social-reward-bank-settings{margin:0 0 18px;padding:clamp(16px,2vw,22px);border:1px solid var(--sr-line);border-radius:15px;background:#fff}
-#page-social-rewards .social-reward-card h4,#page-social-rewards .social-reward-bank-card h3,#page-social-rewards .social-reward-member-bank-card h3,#page-social-rewards .social-reward-bank-settings h4{margin:0 0 8px;font-size:16px;font-weight:800}
-#page-social-rewards .social-reward-card>p,#page-social-rewards .social-reward-bank-card>p,#page-social-rewards .social-reward-member-bank-card>p,#page-social-rewards .social-reward-bank-settings>p{color:var(--sr-muted);font-size:12px;line-height:1.6}
-#page-social-rewards .social-reward-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
-#page-social-rewards .social-reward-form>label{display:flex;flex-direction:column;gap:7px;min-width:0;color:#333;font-size:12px;font-weight:700}
-#page-social-rewards .social-reward-form input:not([type="checkbox"]):not([type="hidden"]),#page-social-rewards .social-reward-form select,#page-social-rewards .social-reward-form textarea{width:100%;min-width:0;min-height:43px;padding:11px 12px;border:1px solid #dedede;border-radius:9px;background:#fff;color:#171717;font:inherit;font-size:13px;box-sizing:border-box}
-#page-social-rewards .social-reward-form textarea{min-height:82px;resize:vertical}
-#page-social-rewards .social-reward-form input:focus,#page-social-rewards .social-reward-form select:focus,#page-social-rewards .social-reward-form textarea:focus{outline:2px solid rgba(215,25,32,.15);border-color:var(--sr-red)}
-#page-social-rewards .social-reward-form>button,#page-social-rewards .social-reward-form>.social-reward-button,#page-social-rewards .social-reward-form>p,#page-social-rewards .social-reward-form>.social-reward-form-grid,#page-social-rewards .social-reward-form>.social-reward-confirm{grid-column:1/-1}
-#page-social-rewards .social-reward-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-#page-social-rewards .social-reward-form-grid label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700}
-#page-social-rewards .social-reward-confirm{display:flex;align-items:flex-start;gap:9px;padding:12px;border-radius:10px;background:#fafafa;color:#555;font-size:12px;line-height:1.5}
-#page-social-rewards .social-reward-confirm input{margin-top:2px;accent-color:var(--sr-red)}
-#page-social-rewards .social-reward-status{font-size:12px;line-height:1.5}
-#page-social-rewards .social-reward-small,#page-social-rewards .social-reward-payout-note{color:var(--sr-muted);font-size:11px;line-height:1.55}
-#page-social-rewards .social-reward-bank-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--sr-line);font-size:12px}
-#page-social-rewards .social-reward-bank-row span{color:var(--sr-muted)}
-#page-social-rewards .social-reward-list{display:grid;gap:12px;min-width:0}
-#page-social-rewards .social-rewards-ledger-wrap{margin-top:22px}
-#page-social-rewards .social-rewards-ledger-wrap h3{margin-bottom:12px}
-#page-social-rewards .social-rewards-admin>h4{margin:20px 0 8px;font-size:16px;font-weight:800}
-#page-social-rewards .social-rewards-admin .social-rewards-panel-head{margin-bottom:16px}
-#page-social-rewards .social-rewards-admin .social-reward-form{margin-bottom:12px}
-@media(max-width:700px){
- #page-social-rewards{padding:12px}
- #page-social-rewards .social-rewards-heading{grid-template-columns:1fr;gap:16px;padding:19px;border-radius:16px}
- #page-social-rewards .social-rewards-balance{min-height:100px}
- #page-social-rewards .social-rewards-tabs{margin:14px 0 12px;padding:5px}
- #page-social-rewards .social-rewards-tabs button{padding:9px 12px;font-size:12px}
- #page-social-rewards .social-rewards-panel,#page-social-rewards .social-rewards-admin{padding:15px;border-radius:14px}
- #page-social-rewards .social-rewards-panel-head{align-items:flex-start}
- #page-social-rewards .social-rewards-panel-head>button{flex:0 0 auto}
- #page-social-rewards .social-reward-form,#page-social-rewards .social-reward-form-grid{grid-template-columns:1fr}
- #page-social-rewards .social-reward-form>label,#page-social-rewards .social-reward-form-grid label{grid-column:1}
-}
-@media(max-width:420px){
- #page-social-rewards .social-rewards-panel-head{flex-direction:column}
- #page-social-rewards .social-rewards-panel-head>button{width:100%}
- #page-social-rewards .social-reward-bank-row{flex-direction:column;gap:4px}
-}
-</style>
+
 <style id="socialRewardsSmallerEarningsColumn">
 /* Keep the MY EARNINGS panel compact without changing its figures or behaviour. */
 #page-social-rewards.social-rewards-page{max-width:420px}
@@ -2498,6 +2438,8 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
   <button data-page="coin-admin" id="coinAdminMobileNav" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v12M9 9h4a2 2 0 1 1 0 4H9"/></svg>COINS</button>
 </nav>
 <script>
+const MEMBER_PAGES = ["home","create-post","marketplace","explore","community","social-rewards","chat","inbox","coin-admin","notifications","profile"];
+
 
 function memberToast(message){
  const host=memberEnsureToastHost();const item=document.createElement("div");
@@ -3934,7 +3876,7 @@ async function reviewCoinPurchase(id,approve){
 }
 
 
-let publicChatState={userId:null,hideOnlineStatus:false,role:"member",rooms:[],memberships:[],roomSettings:{},activeRoomId:null,activeRoom:null,roomChannel:null,onlineChannel:null,onlineDrift:0,pendingReplyId:null,unreadCounts:{},ageConfirmed:false,autoOpeningRoom:false};
+let publicChatState={userId:null,hideOnlineStatus:false,role:"member",rooms:[],memberships:[],roomSettings:{},activeRoomId:null,activeRoom:null,roomChannel:null,onlineChannel:null,pendingReplyId:null,unreadCounts:{},ageConfirmed:false,autoOpeningRoom:false};
 function publicChatIsAdmin(){return publicChatState.role==="owner"||publicChatState.role==="admin";}
 function publicChatMembership(roomId){return publicChatState.memberships.find(m=>m.room_id===roomId&&!m.left_at)||null;}
 function publicChatShowMessage(text){const el=document.getElementById("publicChatRoomPanel");if(!el)return;let status=document.getElementById("publicChatRoomStatus");if(!status){status=document.createElement("p");status.id="publicChatRoomStatus";status.className="chat-muted";const compose=el.querySelector(".public-chat-compose");if(compose)el.insertBefore(status,compose);else el.append(status);}status.textContent=text;}
@@ -4131,8 +4073,7 @@ async function initPublicChat(userId,role){
  document.getElementById("refreshPublicChatAdmin").addEventListener("click",loadPublicChatAdmin);
  if(publicChatState.role==="owner"){document.getElementById("ownerCreatePublicRoom").addEventListener("click",async()=>{const name=document.getElementById("ownerPublicRoomName").value.trim(),description=document.getElementById("ownerPublicRoomDescription").value.trim(),msg=document.getElementById("ownerPublicRoomMessage");const {error}=await supabaseClient.rpc("public_chat_owner_create_room",{p_name:name,p_description:description});msg.textContent=error?error.message:"Public room created.";if(!error){document.getElementById("ownerPublicRoomName").value="";document.getElementById("ownerPublicRoomDescription").value="";await loadPublicChatRooms();}});}
  if(publicChatState.ageConfirmed)await Promise.all([loadPublicChatRooms(),loadPublicChatAdmin()]);
- publicChatState.onlineChannel=supabaseClient.channel("public-chat-online",{config:{presence:{key:userId}}}).on("presence",{event:"sync"},()=>{const count=Object.keys(publicChatState.onlineChannel.presenceState()).length;document.querySelector("#publicChatOnlineCount strong").textContent=String(Math.max(1,87+count+publicChatState.onlineDrift));}).on("postgres_changes",{event:"INSERT",schema:"public",table:"public_chat_messages"},payload=>{if(payload&&payload.new&&payload.new.sender_id===userId)return;if(publicChatState.ageConfirmed)loadPublicChatRooms();}).subscribe(async status=>{if(status==="SUBSCRIBED"&&!publicChatState.hideOnlineStatus)await publicChatState.onlineChannel.track({user_id:userId,online_at:new Date().toISOString()});});
- setInterval(()=>{publicChatState.onlineDrift=Math.floor(Math.random()*5)-2;const count=publicChatState.onlineChannel?Object.keys(publicChatState.onlineChannel.presenceState()).length:0;const target=document.querySelector("#publicChatOnlineCount strong");if(target)target.textContent=String(Math.max(1,87+count+publicChatState.onlineDrift));},5000);
+ publicChatState.onlineChannel=supabaseClient.channel("public-chat-online",{config:{presence:{key:userId}}}).on("presence",{event:"sync"},()=>{const count=Object.keys(publicChatState.onlineChannel.presenceState()).length;const target=document.querySelector("#publicChatOnlineCount strong");if(target)target.textContent=String(count);}).on("postgres_changes",{event:"INSERT",schema:"public",table:"public_chat_messages"},payload=>{if(payload&&payload.new&&payload.new.sender_id===userId)return;if(publicChatState.ageConfirmed)loadPublicChatRooms();}).subscribe(async status=>{if(status==="SUBSCRIBED"&&!publicChatState.hideOnlineStatus)await publicChatState.onlineChannel.track({user_id:userId,online_at:new Date().toISOString()});});
 }
 
 async function initPrivateChat(userId){
@@ -4500,7 +4441,7 @@ async function loadHomeFeed(options={}){
     if(!nearbyIds.length){list.replaceChildren();const empty=document.createElement("div");empty.className="home-feed-empty";empty.textContent="No members have shared updates from your neighbourhood yet.";list.append(empty);return;}
     postQuery=postQuery.in("author_id",nearbyIds);
   }
-  const {data:posts,error}=await postQuery.order("created_at",{ascending:false}).limit(30);
+  const {data:posts,error}=await postQuery.order("created_at",{ascending:false}).limit(Number.isFinite(Number(options.limit))?Math.max(1,Math.min(1000,Math.floor(Number(options.limit)))):30);
   if(error){
     if(options.silent)throw error;
     list.replaceChildren();
@@ -6114,7 +6055,7 @@ async function submitCommunityLostFoundReport(item,reason,details,button,message
     listing_id:item.id,reported_by:communityFeatureState.userId,reason,details:details||null
   });
   if(result.error){
-    message.textContent=result.code==="23505"?"You have already reported this notice.":"Report could not be submitted. Please try again.";
+    message.textContent=result.error.code==="23505"?"You have already reported this notice.":"Report could not be submitted. Please try again.";
     button.disabled=false;return;
   }
   message.textContent="Report submitted for administrator review.";
@@ -6592,7 +6533,6 @@ function initCommunityFeatures(userId,profile){
   communityFeatureState={userId,profile:profile||null,role:String(profile&&profile.role||"member").toLowerCase(),tab:"feed",groups:[],events:[],groupMemberships:new Set(),eventRsvps:new Set(),selectedGroup:null};
   ensureCommunityModerationDashboard();
   document.querySelectorAll("[data-community-tab]").forEach(button=>button.addEventListener("click",()=>communitySetTab(button.dataset.communityTab)));
-  document.getElementById("refreshCommunityFeed").addEventListener("click",()=>loadHomeFeed({listId:"communityFeedList"}));
   document.getElementById("refreshCommunityGroups").addEventListener("click",loadCommunityGroups);
   document.getElementById("refreshCommunityEvents").addEventListener("click",loadCommunityEvents);
   document.getElementById("refreshCommunityNews").addEventListener("click",loadCommunityNews);
@@ -6633,9 +6573,7 @@ function initCommunityFeatures(userId,profile){
   document.getElementById("communityLostFoundPetFilter").addEventListener("change",loadCommunityLostFound);
   document.getElementById("communityRecommendationForm").addEventListener("submit",submitCommunityRecommendation);
   document.getElementById("communityNewsForm").addEventListener("submit",submitCommunityNews);
-  document.getElementById("refreshCommunityLostFound").addEventListener("click",loadCommunityLostFound);
-  document.getElementById("communityLostFoundForm").addEventListener("submit",submitCommunityLostFound);
-  document.getElementById("communitySafetyForm").addEventListener("submit",submitCommunitySafetyAlert);
+
   document.getElementById("communityGroupForm").addEventListener("submit",async event=>{
     event.preventDefault();
     const button=document.getElementById("submitCommunityGroup");
@@ -7676,7 +7614,7 @@ function initSocialRewards(userId,profile){
  loadSocialRewards();
 }
 
-const MEMBER_PAGES = ["home","create-post","marketplace","explore","community","social-rewards","chat","inbox","coin-admin","notifications","profile"];
+
 
 const MEMBER_PAGE_STORAGE_KEY = "myNeighbourLastMemberPage";
 let currentMemberPage = "home";
@@ -9515,7 +9453,7 @@ html.member-page-restoring-inbox #page-inbox,
 html.private-chat-conversation-restoring #page-inbox{
  position:relative!important;inset:auto!important;top:auto!important;bottom:auto!important;
  width:100%!important;height:auto!important;min-height:calc(100dvh - 70px)!important;
- max-height:none!important;overflow:visible!important;display:block!important;
+ max-height:none!important;overflow:visible!important;display:flex!important;flex-direction:column!important;
  margin:0!important;padding:0 0 calc(100px + env(safe-area-inset-bottom))!important;
 }
 #page-chat #publicChatSection,#page-chat #publicChatGateContent,
