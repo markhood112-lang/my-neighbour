@@ -7723,7 +7723,7 @@ async function runUniversalSearch(term){
  const tasks=universalSearchSources.map(async source=>{
   if(universalSearchFilter!=="all"&&universalSearchFilter!==source.category)return {source,items:[]};
   const locationFields=universalSearchLocationFields[source.table]||[];
-  if(locationTerm&&source.table!=="member_posts"&&!locationFields.length)return {source,items:[]};
+  if((locationTerm||universalSearchLocationFilter==="neighbourhood")&&source.table!=="member_posts"&&!locationFields.length)return {source,items:[]};
   let q=supabaseClient.from(source.table).select(source.fields);
   q=q.or(source.searchFields.map(field=>field+".ilike.%"+safeTerm+"%").join(","));
   q=source.prepare(q);
@@ -7832,7 +7832,7 @@ async function runUniversalSearch(term){
  });
  const failed=results.some(result=>result.error)||marketplace.error;
  message.textContent=count
-  ?"Found "+count+" result"+(count===1?"":"s")+" for “"+query+"”"+(locationTerm?" in "+universalSearchLocationTerm.trim():"")+". Results are limited to active or published content available to your neighbourhood."
+  ?"Found "+count+" result"+(count===1?"":"s")+" for “"+query+"”"+(locationTerm?" in "+universalSearchLocationTerm.trim():"")+". Results include only active or published content and respect member privacy and listing approval."
   :(members.error||failed?"Some search categories are temporarily unavailable, or no visible results matched.":"No visible results found for “"+query+"”. Try another word.");
 }
 document.getElementById("universalSearchFilter").addEventListener("change",event=>{
