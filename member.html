@@ -4468,6 +4468,15 @@ async function loadHomeFeed(options={}){
     if(!extraProfiles.error)profiles=profiles.concat(extraProfiles.data||[]);
   }
   const profileById=new Map(profiles.map(profile=>[profile.user_id,profile]));
+  // Sign feed images in batches so refresh does not wait for one image request per post.
+  const avatarPaths=[...new Set(profiles.map(profile=>profile.avatar_path).filter(Boolean))];
+  const postMediaPaths=[...new Set(posts.flatMap(post=>Array.isArray(post.media_paths)?post.media_paths:[]).filter(Boolean))];
+  const [avatarSignedResult,postMediaSignedResult]=await Promise.all([
+    avatarPaths.length?supabaseClient.storage.from("member-avatars").createSignedUrls(avatarPaths,3600):Promise.resolve({data:[],error:null}),
+    postMediaPaths.length?supabaseClient.storage.from("member-posts").createSignedUrls(postMediaPaths,3600):Promise.resolve({data:[],error:null})
+  ]);
+  const avatarUrlByPath=new Map((avatarSignedResult.data||[]).filter(item=>item.signedUrl).map(item=>[item.path,item.signedUrl]));
+  const postMediaUrlByPath=new Map((postMediaSignedResult.data||[]).filter(item=>item.signedUrl).map(item=>[item.path,item.signedUrl]));
   const likesByPost=new Map();
   for(const like of likes){
     if(!likesByPost.has(like.post_id))likesByPost.set(like.post_id,[]);
@@ -4488,10 +4497,8 @@ async function loadHomeFeed(options={}){
     const card=document.createElement("article");card.className="home-feed-post";card.dataset.postId=post.id;card.id="post-"+post.id;
     const head=document.createElement("div");head.className="home-feed-post-head";
     const avatar=document.createElement("span");avatar.className="home-feed-post-avatar";avatar.textContent=homeFeedInitials(displayName);
-    if(author.avatar_path){
-      const {data:signed,error:signedError}=await supabaseClient.storage.from("member-avatars").createSignedUrl(author.avatar_path,3600);
-      if(!signedError&&signed&&signed.signedUrl)avatar.style.backgroundImage='url("'+signed.signedUrl.replace(/"/g,"%22")+'")';
-    }
+    const avatarSignedUrl=author.avatar_path?avatarUrlByPath.get(author.avatar_path):null;
+    if(avatarSignedUrl)avatar.style.backgroundImage='url("'+avatarSignedUrl.replace(/"/g,"%22")+'")';
     const authorBox=document.createElement("div");authorBox.className="home-feed-post-author";
     const name=document.createElement("strong");name.textContent=displayName;
     const meta=document.createElement("small");const username=author.username?"@"+author.username+" · ":"";
@@ -4517,16 +4524,16 @@ async function loadHomeFeed(options={}){
     const mediaPaths=Array.isArray(post.media_paths)?post.media_paths:[];
     if(mediaPaths.length){
       const photoGrid=document.createElement("div");photoGrid.className="home-feed-post-photos";
-      const signedPhotos=await Promise.all(mediaPaths.map(path=>supabaseClient.storage.from("member-posts").createSignedUrl(path,3600)));
-      signedPhotos.forEach((result,index)=>{
-        if(result.error||!result.data||!result.data.signedUrl)return;
-        const photo=document.createElement("img");photo.className="home-feed-post-photo";photo.src=result.data.signedUrl;photo.alt="Photo shared in a community post";photo.loading="lazy";
+      mediaPaths.forEach(path=>{
+        const signedUrl=postMediaUrlByPath.get(path);
+        if(!signedUrl)return;
+        const photo=document.createElement("img");photo.className="home-feed-post-photo";photo.src=signedUrl;photo.alt="Photo shared in a community post";photo.loading="lazy";
         photo.addEventListener("click",()=>{
           const overlay=document.getElementById("photoPreviewOverlay");
           const previewImage=document.getElementById("photoPreviewImage");
           const closeButton=document.getElementById("photoPreviewClose");
           if(!overlay||!previewImage||!closeButton)return;
-          previewImage.src=result.data.signedUrl;previewImage.alt="Expanded community post photo";overlay.hidden=false;closeButton.focus();
+          previewImage.src=signedUrl;previewImage.alt="Expanded community post photo";overlay.hidden=false;closeButton.focus();
         });
         photoGrid.append(photo);
       });
