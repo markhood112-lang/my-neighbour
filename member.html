@@ -7835,7 +7835,7 @@ async function memberPageRunPullRefresh(){
   const page=currentMemberPage;
   memberPagePullRefreshing=true;memberPagePullShow("refreshing");
   try{
-    if(page==="marketplace")await Promise.all([loadMarketplace({silent:true}),loadMyUniversalListings({silent:true}),...(document.getElementById("universalListingAdminPanel")&&!document.getElementById("universalListingAdminPanel").hidden?[loadUniversalListingAdmin({silent:true})]:[])]);
+    if(page==="marketplace")await Promise.all([loadMarketplace({silent:true}),loadMyUniversalListings({silent:true}),...(document.getElementById("marketplaceAdminPanel")&&!document.getElementById("marketplaceAdminPanel").hidden?[loadMarketplaceAdmin({silent:true})]:[]),...(document.getElementById("universalListingAdminPanel")&&!document.getElementById("universalListingAdminPanel").hidden?[loadUniversalListingAdmin({silent:true})]:[])]);
     else if(page==="notifications")await loadMemberNotifications({silent:true});
     else if(page==="profile")await refreshOwnProfileDetails();
     else if(page==="inbox")await loadPrivateChatOverview({silent:true});
