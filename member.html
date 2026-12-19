@@ -1392,22 +1392,22 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 </style>
 
 <style id="socialRewardsImageMenu">
-#page-social-rewards .social-rewards-menu-card{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;min-height:0;padding:0;overflow:hidden;border:1px solid #e8dfe0;border-radius:15px;background:linear-gradient(155deg,#fff 0%,#fffafa 100%);box-shadow:0 5px 18px rgba(35,18,18,.07);color:#202124}
-#page-social-rewards .social-rewards-menu-card:hover{transform:translateY(-3px);border-color:#d71920;box-shadow:0 10px 24px rgba(80,20,20,.13)}
-#page-social-rewards .social-rewards-menu-image{display:block;width:100%;height:112px;flex:0 0 112px;object-fit:cover;object-position:center}
-#page-social-rewards .social-rewards-menu-content{display:flex;align-items:center;gap:8px;min-width:0;min-height:76px;padding:12px 12px 13px}
-#page-social-rewards .social-rewards-menu-copy{display:grid;gap:5px;min-width:0;flex:1}
-#page-social-rewards .social-rewards-menu-copy strong{font-size:13px;line-height:1.25;color:#222}
-#page-social-rewards .social-rewards-menu-copy small{font-size:10px;line-height:1.45;color:#6f6f74}
-#page-social-rewards .social-rewards-menu-arrow{display:grid;place-items:center;width:27px;height:27px;flex:0 0 27px;border-radius:50%;background:#fff0f0;color:#c51b22;font-size:23px;line-height:1}
+#page-social-rewards .social-rewards-menu-card{display:flex;flex-direction:row;align-items:center;gap:12px;min-height:88px;padding:12px;border:1px solid #e8dfe0;border-radius:14px;background:linear-gradient(135deg,#fff 0%,#fffafa 100%);box-shadow:0 4px 14px rgba(35,18,18,.055);color:#202124;text-align:left}
+#page-social-rewards .social-rewards-menu-card:hover{transform:translateY(-2px);border-color:#d71920;box-shadow:0 8px 20px rgba(80,20,20,.1)}
+#page-social-rewards .social-rewards-menu-image{display:block;width:54px;height:54px;flex:0 0 54px;object-fit:cover;border-radius:12px}
+#page-social-rewards .social-rewards-menu-content{display:flex;align-items:center;gap:7px;min-width:0;flex:1;padding:0}
+#page-social-rewards .social-rewards-menu-copy{display:grid;gap:4px;min-width:0;flex:1}
+#page-social-rewards .social-rewards-menu-copy strong{font-size:12px;line-height:1.25;color:#222}
+#page-social-rewards .social-rewards-menu-copy small{font-size:10px;line-height:1.4;color:#6f6f74}
+#page-social-rewards .social-rewards-menu-arrow{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border-radius:50%;background:#fff0f0;color:#c51b22;font-size:22px;line-height:1}
 @media(max-width:560px){
- #page-social-rewards .social-rewards-section-menu{gap:10px}
- #page-social-rewards .social-rewards-menu-card{border-radius:12px}
- #page-social-rewards .social-rewards-menu-image{height:88px;flex-basis:88px}
- #page-social-rewards .social-rewards-menu-content{min-height:76px;padding:10px 9px 11px;gap:5px}
- #page-social-rewards .social-rewards-menu-copy strong{font-size:11px}
- #page-social-rewards .social-rewards-menu-copy small{font-size:9px;line-height:1.35}
- #page-social-rewards .social-rewards-menu-arrow{width:23px;height:23px;flex-basis:23px;font-size:20px}
+ #page-social-rewards .social-rewards-section-menu{gap:9px}
+ #page-social-rewards .social-rewards-menu-card{min-height:76px;padding:9px;gap:8px;border-radius:12px}
+ #page-social-rewards .social-rewards-menu-image{width:42px;height:42px;flex-basis:42px;border-radius:10px}
+ #page-social-rewards .social-rewards-menu-content{gap:4px}
+ #page-social-rewards .social-rewards-menu-copy strong{font-size:10px}
+ #page-social-rewards .social-rewards-menu-copy small{font-size:8px;line-height:1.35}
+ #page-social-rewards .social-rewards-menu-arrow{width:21px;height:21px;flex-basis:21px;font-size:19px}
 }
 @media(prefers-reduced-motion:reduce){#page-social-rewards .social-rewards-menu-card{transition:none}}
 </style>
@@ -1965,10 +1965,10 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 
 
   <div class="social-rewards-section-menu" id="socialRewardsSectionMenu" aria-label="Social Rewards">
-    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="campaigns"><img class="social-rewards-menu-image" src="https://media.licdn.com/dms/image/v2/D5612AQG5UrW2-sX3nA/article-cover_image-shrink_720_1280/B56ZfV9W_xGQAM-/0/1751641322884?e=2147483647&t=t6gPPhGmDOdeOcoKHaYKeRStVwIchjoE2mCm8UBzROQ&v=beta" alt="Social media campaign promotion"><span class="social-rewards-menu-content"><span class="social-rewards-menu-copy"><strong>Available campaigns</strong><small>Explore approved campaigns and earn rewards.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></span></button>
-    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="my-campaigns"><img class="social-rewards-menu-image" src="https://static.wixstatic.com/media/010991_ec5ad2d7f061495b93b0074ba5bb0d66~mv2.jpeg/v1/fill/w_1000%2Ch_667%2Cal_c%2Cq_85%2Cusm_0.66_1.00_0.01/010991_ec5ad2d7f061495b93b0074ba5bb0d66~mv2.jpeg" alt="Campaign management dashboard"><span class="social-rewards-menu-content"><span class="social-rewards-menu-copy"><strong>My campaigns</strong><small>Manage your submitted promotions.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></span></button>
-    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="my-tasks"><img class="social-rewards-menu-image" src="https://www.findlaw.com/static/c/images/images/c_limit%2Cw_600/f_auto%2Cq_auto/v1669925109/diy/checklist/checklist.png?_i=AA" alt="Completed task checklist"><span class="social-rewards-menu-content"><span class="social-rewards-menu-copy"><strong>My tasks</strong><small>Track completed tasks and earnings.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></span></button>
-    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="advertise"><img class="social-rewards-menu-image" src="https://www.sellsuki.co.th/_nuxt/img/img-service-2.2b25e2e.png" alt="Digital advertising and social media promotion"><span class="social-rewards-menu-content"><span class="social-rewards-menu-copy"><strong>Advertise</strong><small>Create a campaign to promote your account.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></span></button>
+    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="campaigns"><img class="social-rewards-menu-image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='16' fill='%23fff0f0'/%3E%3Cpath d='M17 35h10l27-14v38L27 45H17z' fill='%23d71920'/%3E%3Cpath d='M27 45l7 17h10l-8-21' fill='%23a9141a'/%3E%3Cpath d='M60 31q8 8 0 16M65 25q14 14 0 28' fill='none' stroke='%23d71920' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" alt="Megaphone representing approved social campaigns"><span class="social-rewards-menu-content"><span class="social-rewards-menu-copy"><strong>Available campaigns</strong><small>Explore approved campaigns and earn rewards.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></span></button>
+    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="my-campaigns"><img class="social-rewards-menu-image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='16' fill='%23f0f4ff'/%3E%3Cpath d='M13 27a5 5 0 0 1 5-5h17l6 7h21a5 5 0 0 1 5 5v25a5 5 0 0 1-5 5H18a5 5 0 0 1-5-5z' fill='%233d65bd'/%3E%3Cpath d='M13 37h54' stroke='%23fff' stroke-width='3' opacity='.8'/%3E%3Cpath d='M25 48h13M25 55h25' stroke='%23dce7ff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" alt="Folder representing your submitted campaigns"><span class="social-rewards-menu-content"><span class="social-rewards-menu-copy"><strong>My campaigns</strong><small>Manage your submitted promotions.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></span></button>
+    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="my-tasks"><img class="social-rewards-menu-image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='16' fill='%23effaf3'/%3E%3Crect x='20' y='13' width='41' height='55' rx='6' fill='%232c9a5b'/%3E%3Crect x='26' y='21' width='29' height='39' rx='3' fill='%23fff'/%3E%3Cpath d='m31 32 4 4 7-8m-11 17 4 4 7-8m5-9h5m-5 17h5' fill='none' stroke='%232c9a5b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" alt="Checklist representing tasks and completed rewards"><span class="social-rewards-menu-content"><span class="social-rewards-menu-copy"><strong>My tasks</strong><small>Track completed tasks and earnings.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></span></button>
+    <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="advertise"><img class="social-rewards-menu-image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='16' fill='%23fff6e9'/%3E%3Cpath d='M15 51 57 18l8 8-33 42-17-17z' fill='%23e28a19'/%3E%3Cpath d='m52 23 8 8M22 58l-5 8 9-3' stroke='%23a95b0b' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='m52 12 2-7m12 19 7-2M18 25l-6-4' stroke='%23e28a19' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" alt="Promotion pencil representing account advertising"><span class="social-rewards-menu-content"><span class="social-rewards-menu-copy"><strong>Advertise</strong><small>Create a campaign to promote your account.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></span></button>
   </div>
 
   <section class="social-rewards-panel" data-social-rewards-panel="campaigns" hidden>
