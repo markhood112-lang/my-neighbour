@@ -8332,6 +8332,8 @@ restorePrivateConversationSnapshot();
   // Feed author details are fetched independently; own-profile fields are
   // filled in as soon as the profile request completes.
   initHomeFeed(user.id,null,meta);
+  // Reveal the already-restored page now; profile and section data continue loading independently.
+  restoreMemberPageFromUrl(null, {preserveStack:true,releaseRestoration:true});
   let profile=null;
   let profileLoadStatus="not completed";
   try {
@@ -8374,8 +8376,6 @@ restorePrivateConversationSnapshot();
   // behind the first-paint shield while room and message requests finish.
   initPublicChat(user.id,profile&&profile.role?String(profile.role).toLowerCase():"member")
     .catch(error=>console.warn("Public chat restore delayed:",error));
-  // The saved section is already selected; release the shield immediately.
-  restoreMemberPageFromUrl(null, {preserveStack:true,releaseRestoration:true});
   const name=(profile&&profile.full_name)||meta.full_name||"MY Neighbour Member";
   const username=(profile&&profile.username)||meta.username;
   const area=(profile&&profile.neighbourhood)||meta.neighbourhood||"Neighbourhood not added";
