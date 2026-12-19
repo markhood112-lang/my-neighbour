@@ -6811,9 +6811,11 @@ async function loadSocialRewardCampaigns(options={}){
  if(!options.silent)host.replaceChildren(socialRewardNode("div","home-feed-empty","Loading campaigns..."));
  const {data,error}=await supabaseClient.from("social_reward_campaigns").select("id,advertiser_id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("status","active").eq("funding_status","funded").order("created_at",{ascending:false}).limit(100);
  if(error){if(!options.silent||!host.children.length)host.replaceChildren(socialRewardNode("div","home-feed-empty","Campaigns could not be loaded. Please refresh."));if(options.silent)memberToast("Couldn't refresh");return;}
- socialRewardsState.campaigns=data||[];host.replaceChildren();
- if(!socialRewardsState.campaigns.length){host.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));return;}
- socialRewardsState.campaigns.forEach(c=>host.append(socialRewardCampaignCard(c,"available")));
+ const campaigns=data||[];const fragment=document.createDocumentFragment();
+ if(!campaigns.length)fragment.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));
+ else campaigns.forEach(c=>fragment.append(socialRewardCampaignCard(c,"available")));
+ socialRewardsState.campaigns=campaigns;
+ host.replaceChildren(fragment);
 }
 async function loadMySocialRewardCampaigns(options={}){
  const host=document.getElementById("mySocialRewardCampaignList");if(!host)return;
