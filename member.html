@@ -19,6 +19,7 @@ try{
   restoreStyle.id="memberPageFirstPaintRestore";
   restoreStyle.textContent=`
    html.member-page-restoring .page-panel{display:none!important}
+   html.member-page-restoring-create-post .topbar{display:none!important}
    html.member-page-restoring-create-post #page-create-post,
    html.member-page-restoring-marketplace #page-marketplace,
    html.member-page-restoring-social-rewards #page-social-rewards,
@@ -777,6 +778,9 @@ body{background:#080808;color:#f2f2f2}
  #page-profile .profile-details,#page-profile .privacy-settings{margin-left:16px!important;margin-right:16px!important}
 }
 
+
+/* Hide the top bar while the dedicated Create post page is open. */
+body.create-post-page-open .topbar{display:none!important}
 
 /* Hide the mobile bottom navigation while the Chat page is open. */
 body.chat-page-open .mobile-nav{display:none!important}
@@ -7578,6 +7582,7 @@ function showPage(page, options = {}){
   if (page !== "profile") lastNonProfilePage = page;
   if (page !== "chat") lastNonChatPage = page;
   document.body.classList.toggle("member-section-open", page !== "home");
+  document.body.classList.toggle("create-post-page-open", page === "create-post");
   document.body.classList.toggle("chat-page-open", page === "chat");
   document.body.classList.toggle("inbox-page-open", page === "inbox");
   if(page!=="inbox")document.body.classList.remove("private-chat-conversation-open");
