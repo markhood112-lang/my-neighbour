@@ -9378,8 +9378,18 @@ document.addEventListener("keydown", function(event) {
   const messageMap=new Map(messages.map(m=>[m.message_id,m]));
   const timer=Number(state.settings.disappearing_seconds)||0,cutoff=timer?Date.now()-timer*1000:0;
   messages.forEach(m=>{
-   if(cutoff&&new Date(m.created_at).getTime()<cutoff)return;
-   if(host.querySelector(`[data-message-id="${m.message_id}"]`))return;
+   const existing=host.querySelector(`[data-message-id="${m.message_id}"]`);
+   if(cutoff&&new Date(m.created_at).getTime()<cutoff){existing?.remove();return;}
+   if(existing){
+    const author=existing.querySelector(".public-chat-message-author");
+    const body=existing.querySelector(".public-chat-message-body");
+    const meta=existing.querySelector(".public-chat-message-meta > span");
+    if(author)author.textContent=m.sender_id===publicChatState.userId?"You":(m.sender_display_name||"MY Neighbour member");
+    if(body&&body.textContent!==String(m.body||""))body.textContent=m.body||"";
+    if(meta)meta.textContent=(m.is_pinned?"📌 Pinned · ":"")+new Date(m.created_at).toLocaleString()+(m.edited_at?" · Edited":"");
+    existing.classList.toggle("mine",m.sender_id===publicChatState.userId);
+    return;
+   }
    const bubble=document.createElement("article");bubble.className="public-chat-message"+(m.sender_id===publicChatState.userId?" mine":"");bubble.tabIndex=0;bubble.dataset.messageId=m.message_id;
    const author=document.createElement("div");author.className="public-chat-message-author";author.textContent=m.sender_id===publicChatState.userId?"You":(m.sender_display_name||"MY Neighbour member");
    if(m.reply_to_message_id&&messageMap.has(m.reply_to_message_id)){const parent=messageMap.get(m.reply_to_message_id),quote=document.createElement("div");quote.className="public-chat-reply-quote";quote.textContent="Replying to "+(parent.sender_display_name||"member")+": "+String(parent.body||"").slice(0,120);bubble.append(quote);}
