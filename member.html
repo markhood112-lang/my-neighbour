@@ -6818,10 +6818,10 @@ async function loadMySocialRewardCampaigns(options={}){
  const host=document.getElementById("mySocialRewardCampaignList");if(!host)return;
  const {data,error}=await supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,platform_fee_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100);
  if(error){if(!options.silent||!host.children.length)host.replaceChildren(socialRewardNode("div","home-feed-empty","Your campaigns could not be loaded."));if(options.silent)memberToast("Couldn't refresh");return;}
- socialRewardsState.myCampaigns=data||[];
- if(!data?.length){host.replaceChildren(socialRewardNode("div","home-feed-empty","You have not submitted a campaign yet."));return;}
+ if(!data?.length){socialRewardsState.myCampaigns=[];host.replaceChildren(socialRewardNode("div","home-feed-empty","You have not submitted a campaign yet."));return;}
  const fundingResult=await supabaseClient.from("social_reward_funding_records").select("campaign_id,status,review_note,created_at").in("campaign_id",data.map(c=>c.id)).order("created_at",{ascending:false});
  if(fundingResult.error){if(options.silent){memberToast("Couldn't refresh");return;}host.replaceChildren(socialRewardNode("div","home-feed-empty","Your campaign funding details could not be loaded."));return;}
+ socialRewardsState.myCampaigns=data||[];
  const fundingByCampaign=new Map();
  (fundingResult.data||[]).forEach(record=>{if(!fundingByCampaign.has(record.campaign_id))fundingByCampaign.set(record.campaign_id,record);});
  const fragment=document.createDocumentFragment();data.forEach(c=>{c.funding_record=fundingByCampaign.get(c.id)||null;fragment.append(socialRewardCampaignCard(c,"mine"));});host.replaceChildren(fragment);
