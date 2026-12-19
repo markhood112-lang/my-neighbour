@@ -6752,26 +6752,26 @@ async function socialRewardSubmitFunding(campaign){
  memberToast("Payment reference submitted. The campaign will remain inactive until an administrator confirms the payment.");
  await loadSocialRewards();
 }
-async function loadSocialRewardCampaigns(){
+async function loadSocialRewardCampaigns(options={}){
  const host=document.getElementById("socialRewardCampaignList");if(!host)return;
- host.replaceChildren(socialRewardNode("div","home-feed-empty","Loading campaigns..."));
+ if(!options.silent)host.replaceChildren(socialRewardNode("div","home-feed-empty","Loading campaigns..."));
  const {data,error}=await supabaseClient.from("social_reward_campaigns").select("id,advertiser_id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("status","active").eq("funding_status","funded").order("created_at",{ascending:false}).limit(100);
- if(error){host.replaceChildren(socialRewardNode("div","home-feed-empty","Campaigns could not be loaded. Please refresh."));return;}
+ if(error){if(!options.silent||!host.children.length)host.replaceChildren(socialRewardNode("div","home-feed-empty","Campaigns could not be loaded. Please refresh."));if(options.silent)memberToast("Couldn't refresh");return;}
  socialRewardsState.campaigns=data||[];host.replaceChildren();
  if(!socialRewardsState.campaigns.length){host.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));return;}
  socialRewardsState.campaigns.forEach(c=>host.append(socialRewardCampaignCard(c,"available")));
 }
-async function loadMySocialRewardCampaigns(){
+async function loadMySocialRewardCampaigns(options={}){
  const host=document.getElementById("mySocialRewardCampaignList");if(!host)return;
  const {data,error}=await supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,platform_fee_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100);
- host.replaceChildren();
- if(error){host.append(socialRewardNode("div","home-feed-empty","Your campaigns could not be loaded."));return;}
+ if(error){if(!options.silent||!host.children.length)host.replaceChildren(socialRewardNode("div","home-feed-empty","Your campaigns could not be loaded."));if(options.silent)memberToast("Couldn't refresh");return;}
  socialRewardsState.myCampaigns=data||[];
- if(!data?.length){host.append(socialRewardNode("div","home-feed-empty","You have not submitted a campaign yet."));return;}
+ if(!data?.length){host.replaceChildren(socialRewardNode("div","home-feed-empty","You have not submitted a campaign yet."));return;}
  const fundingResult=await supabaseClient.from("social_reward_funding_records").select("campaign_id,status,review_note,created_at").in("campaign_id",data.map(c=>c.id)).order("created_at",{ascending:false});
+ if(fundingResult.error){if(options.silent){memberToast("Couldn't refresh");return;}host.replaceChildren(socialRewardNode("div","home-feed-empty","Your campaign funding details could not be loaded."));return;}
  const fundingByCampaign=new Map();
  (fundingResult.data||[]).forEach(record=>{if(!fundingByCampaign.has(record.campaign_id))fundingByCampaign.set(record.campaign_id,record);});
- data.forEach(c=>{c.funding_record=fundingByCampaign.get(c.id)||null;host.append(socialRewardCampaignCard(c,"mine"));});
+ const fragment=document.createDocumentFragment();data.forEach(c=>{c.funding_record=fundingByCampaign.get(c.id)||null;fragment.append(socialRewardCampaignCard(c,"mine"));});host.replaceChildren(fragment);
 }
 async function loadAllMySocialRewardLedgerRows(){
  const rows=[],pageSize=1000;let offset=0;const snapshotAt=new Date().toISOString();
@@ -6784,19 +6784,16 @@ async function loadAllMySocialRewardLedgerRows(){
  }
  return {data:rows,error:null};
 }
-async function loadMySocialRewardTasks(){
+async function loadMySocialRewardTasks(options={}){
  const host=document.getElementById("mySocialRewardTaskList"),ledgerHost=document.getElementById("socialRewardLedgerList");if(!host||!ledgerHost)return;
  const [tasks,ledger]=await Promise.all([
   supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_social_handle,proof_note,status,reward_ngn,review_note,created_at").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100),
   loadAllMySocialRewardLedgerRows()
  ]);
- await loadSocialRewardMemberBankAccount();
- host.replaceChildren();ledgerHost.replaceChildren();
- if(tasks.error){host.append(socialRewardNode("div","home-feed-empty","Your tasks could not be loaded."));}
- else if(!(tasks.data||[]).length){host.append(socialRewardNode("div","home-feed-empty","You have not submitted any tasks yet."));}
- else (tasks.data||[]).forEach(t=>{const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",socialRewardStatusLabel(t.status)),socialRewardNode("p","",t.member_social_handle+" · "+socialRewardMoney(t.reward_ngn)),socialRewardNode("p","",t.proof_note));if(t.review_note)card.append(socialRewardNode("small","",t.review_note));host.append(card);});
- if(!tasks.error&&(tasks.data||[]).length===100)host.append(socialRewardNode("p","social-reward-muted","Showing up to your latest 100 task submissions."));
- if(ledger.error){ledgerHost.append(socialRewardNode("div","home-feed-empty","Reward history could not be loaded."));return;}
+ if(!options.silent)await loadSocialRewardMemberBankAccount();
+ if(tasks.error){if(!options.silent||!host.children.length)host.replaceChildren(socialRewardNode("div","home-feed-empty","Your tasks could not be loaded."));if(options.silent)memberToast("Couldn't refresh");}
+ else{const taskFragment=document.createDocumentFragment();if(!(tasks.data||[]).length)taskFragment.append(socialRewardNode("div","home-feed-empty","You have not submitted any tasks yet."));else (tasks.data||[]).forEach(t=>{const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",socialRewardStatusLabel(t.status)),socialRewardNode("p","",t.member_social_handle+" · "+socialRewardMoney(t.reward_ngn)),socialRewardNode("p","",t.proof_note));if(t.review_note)card.append(socialRewardNode("small","",t.review_note));taskFragment.append(card);});if((tasks.data||[]).length===100)taskFragment.append(socialRewardNode("p","social-reward-muted","Showing up to your latest 100 task submissions."));host.replaceChildren(taskFragment);}
+ if(ledger.error){if(!options.silent||!ledgerHost.children.length)ledgerHost.replaceChildren(socialRewardNode("div","home-feed-empty","Reward history could not be loaded."));if(options.silent)memberToast("Couldn't refresh");return;}
  const rows=ledger.data||[];
  const creditedRows=rows.filter(r=>["available","paid"].includes(String(r.entry_status||"").toLowerCase()));
  const available=rows.filter(r=>r.entry_status==="available").reduce((sum,r)=>sum+Number(r.amount_ngn||0),0);
@@ -6831,7 +6828,7 @@ function updateSocialRewardCampaignFundingGate(){
   else hint.textContent="Your confirmed wallet balance covers this campaign. You can now submit it for immediate publication.";
  }
 }
-async function loadSocialRewardAdvertiserWallet(){
+async function loadSocialRewardAdvertiserWallet(options={}){
  const balanceNode=document.getElementById("socialRewardAdvertiserWalletBalance");
  const historyNode=document.getElementById("socialRewardWalletDepositHistory");
  const transactionNode=document.getElementById("socialRewardWalletTransactionHistory");
@@ -6841,9 +6838,9 @@ async function loadSocialRewardAdvertiserWallet(){
   supabaseClient.from("social_reward_wallet_deposits").select("id,amount_ngn,status,payment_reference,review_note,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(10),
   supabaseClient.from("social_reward_wallet_ledger").select("id,transaction_type,amount_ngn,balance_after_ngn,deposit_id,campaign_id,created_at,social_reward_wallet_deposits(payment_reference),social_reward_campaigns(campaign_title)").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(50)
  ]);
- if(wallet.error){balanceNode.textContent="Unavailable";socialRewardWalletAvailableBalance=0;}else{socialRewardWalletAvailableBalance=Number(wallet.data?.balance_ngn||0);balanceNode.textContent=socialRewardMoney(socialRewardWalletAvailableBalance);}
+ if(wallet.error){if(!options.silent){balanceNode.textContent="Unavailable";socialRewardWalletAvailableBalance=0;}else memberToast("Couldn't refresh");}else{socialRewardWalletAvailableBalance=Number(wallet.data?.balance_ngn||0);balanceNode.textContent=socialRewardMoney(socialRewardWalletAvailableBalance);}
  updateSocialRewardCampaignFundingGate();
- if(historyNode){
+ if(historyNode&&!deposits.error){
   historyNode.replaceChildren();
   if(deposits.error)historyNode.append(socialRewardNode("p","social-reward-small","Deposit history could not be loaded."));
   else if(!(deposits.data||[]).length)historyNode.append(socialRewardNode("p","social-reward-small","No wallet deposits submitted yet."));
@@ -6854,7 +6851,7 @@ async function loadSocialRewardAdvertiserWallet(){
    historyNode.append(item);
   });
  }
- if(transactionNode){
+ if(transactionNode&&!transactions.error){
   transactionNode.replaceChildren();
   if(transactions.error)transactionNode.append(socialRewardNode("p","social-reward-small","Wallet transactions could not be loaded."));
   else if(!(transactions.data||[]).length)transactionNode.append(socialRewardNode("p","social-reward-small","No confirmed wallet transactions yet."));
@@ -7627,9 +7624,9 @@ async function saveSocialRewardBankAccount(event){
  await loadSocialRewardBankAccount();
 }
 
-async function loadSocialRewards(){
- await Promise.all([loadSocialRewardCampaigns(),loadMySocialRewardCampaigns(),loadMySocialRewardTasks(),loadSocialRewardAdvertiserWallet()]);
- if(socialRewardsState.admin)await loadSocialRewardsAdmin();
+async function loadSocialRewards(options={}){
+ await Promise.all([loadSocialRewardCampaigns(options),loadMySocialRewardCampaigns(options),loadMySocialRewardTasks(options),loadSocialRewardAdvertiserWallet(options)]);
+ if(socialRewardsState.admin&&!options.silent)await loadSocialRewardsAdmin();
 }
 function initSocialRewards(userId,profile){
  socialRewardsState={userId,role:String(profile?.role||"member").toLowerCase(),campaigns:[],myCampaigns:[],myTasks:[],ledger:[],admin:["owner","admin"].includes(String(profile?.role||"member").toLowerCase())};
@@ -7749,6 +7746,7 @@ async function memberPageRunPullRefresh(){
     else if(page==="notifications")await loadMemberNotifications({silent:true});
     else if(page==="profile")await loadHomeFeed({listId:"profileOwnPostsList",authorId:homeFeedUserId,limit:1000,emptyMessage:"No post made yet.",silent:true});
     else if(page==="inbox")await loadPrivateChatOverview({silent:true});
+    else if(page==="social-rewards")await loadSocialRewards({silent:true});
     else if(page==="community"&&communityFeatureState.tab==="feed")await loadHomeFeed({listId:"communityFeedList",silent:true});
     else if(page==="community"&&communityFeatureState.tab==="weather")await loadCommunityWeather({silent:true});
     else if(page==="community"&&communityFeatureState.tab==="groups")await loadCommunityGroups({silent:true});
