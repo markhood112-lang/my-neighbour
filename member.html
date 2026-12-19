@@ -7791,7 +7791,7 @@ async function refreshOwnProfileDetails(){
   publicChatState.hideOnlineStatus=Boolean(profile.hide_online_status);
   const usernameLink=document.getElementById("publicProfileLink");
   if(usernameLink&&profile.username){usernameLink.href="member-profile.html?username="+encodeURIComponent(profile.username);usernameLink.hidden=false;}
-  const userNameFirst=name.split(/\\s+/)[0];
+  const userNameFirst=name.split(/\s+/)[0];
   setText("welcomeTitle","Welcome, "+userNameFirst);setText("welcomeArea",area);setText("topName",userNameFirst);
   const mark=initials(name);setText("topAvatarInitials",mark);setText("profileAvatar",mark);setText("sidebarProfileAvatarInitials",mark);
   if(profile.avatar_path){
