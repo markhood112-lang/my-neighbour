@@ -7760,6 +7760,56 @@ function memberPagePullShow(mode,distance=0){
   memberPagePullIndicator.style.opacity=mode==="hidden"?"0":"1";
   memberPagePullIndicator.style.transform=mode==="hidden"?"translate(-50%,-48px)":"translate(-50%,"+Math.min(mode==="refreshing"?8:distance*.2,22)+"px)";
 }
+async function refreshOwnProfileDetails(){
+  if(!homeFeedUserId)throw new Error("Profile user is unavailable");
+  const {data:profile,error}=await supabaseClient.from("member_profiles")
+    .select("membership_number,full_name,username,date_of_birth,sex,neighbourhood,phone_e164,membership_status,is_profile_locked,show_phone,hide_online_status,hide_last_seen,avatar_path,cover_path")
+    .eq("user_id",homeFeedUserId).maybeSingle();
+  if(error||!profile)throw error||new Error("Profile could not be loaded");
+  homeFeedOwnProfile=profile;
+  const name=profile.full_name||"MY Neighbour Member";
+  const area=profile.neighbourhood||"Neighbourhood not added";
+  const setText=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+  setText("profileName",name);
+  setText("profileUsername",profile.username?"@"+profile.username:"MY Neighbour member");
+  setText("profilePhone",profile.phone_e164||"Not added");
+  setText("profileDateOfBirth",profile.date_of_birth?String(profile.date_of_birth).split("-").reverse().join("/"):"Not available");
+  setText("profileSex",profile.sex||"Not available");
+  setText("profileArea",area);
+  setText("profileMembershipNumber",profile.membership_number||"Not assigned yet");
+  const status=profile.membership_status?String(profile.membership_status).toLowerCase():null;
+  setText("profileMembershipStatus",status?status.charAt(0).toUpperCase()+status.slice(1):"Status unavailable");
+  const statusBadge=document.getElementById("membershipStatusBadge");
+  if(statusBadge){statusBadge.textContent=status?status.toUpperCase():"UNAVAILABLE";statusBadge.classList.toggle("active",status==="active");}
+  const statusDescription=document.getElementById("membershipStatusDescription");
+  if(statusDescription)statusDescription.textContent=status==="active"?"Your account is active and ready to use MY Neighbour. Commercial adverts require administrator approval before publication.":status?"Your current account status is "+status.charAt(0).toUpperCase()+status.slice(1)+". If you believe this is incorrect, contact MY Neighbour support.":"Your account status is unavailable because your member profile could not be loaded. This does not mean your account is pending.";
+  const lock=document.getElementById("lockProfileSetting"),phone=document.getElementById("showPhoneSetting"),online=document.getElementById("showOnlineStatusSetting"),last=document.getElementById("showLastSeenSetting");
+  if(lock&&document.activeElement!==lock)lock.checked=Boolean(profile.is_profile_locked);
+  if(phone&&document.activeElement!==phone)phone.checked=Boolean(profile.show_phone);
+  if(online&&document.activeElement!==online)online.checked=!Boolean(profile.hide_online_status);
+  if(last&&document.activeElement!==last)last.checked=!Boolean(profile.hide_last_seen);
+  publicChatState.hideOnlineStatus=Boolean(profile.hide_online_status);
+  const usernameLink=document.getElementById("publicProfileLink");
+  if(usernameLink&&profile.username){usernameLink.href="member-profile.html?username="+encodeURIComponent(profile.username);usernameLink.hidden=false;}
+  const userNameFirst=name.split(/\\s+/)[0];
+  setText("welcomeTitle","Welcome, "+userNameFirst);setText("welcomeArea",area);setText("topName",userNameFirst);
+  const mark=initials(name);setText("topAvatarInitials",mark);setText("profileAvatar",mark);setText("sidebarProfileAvatarInitials",mark);
+  if(profile.avatar_path){
+    const {data,error:signError}=await supabaseClient.storage.from("member-avatars").createSignedUrl(profile.avatar_path,3600);
+    if(!signError&&data?.signedUrl){
+      const url=data.signedUrl;
+      ["topAvatar","profileAvatar"].forEach(id=>{const el=document.getElementById(id);if(el){el.classList.add("has-photo");el.style.backgroundImage='url("'+url.replace(/"/g,"%22")+'")';}});
+      const img=document.getElementById("topAvatarImage");if(img){img.src=url;img.hidden=false;}
+      const initialsEl=document.getElementById("topAvatarInitials");if(initialsEl)initialsEl.hidden=true;
+      const sidebar=document.getElementById("sidebarProfileAvatar"),sidebarImg=document.getElementById("sidebarProfileAvatarImage");if(sidebar&&sidebarImg){sidebarImg.src=url;sidebarImg.hidden=false;sidebar.classList.add("has-photo");}
+    }
+  }
+  if(profile.cover_path){
+    const {data,error:signError}=await supabaseClient.storage.from("member-covers").createSignedUrl(profile.cover_path,3600);
+    if(!signError&&data?.signedUrl){const cover=document.getElementById("profileCoverPhoto");if(cover){cover.style.backgroundImage='url("'+data.signedUrl.replace(/"/g,"%22")+'")';cover.classList.add("has-photo");}}
+  }
+  await loadHomeFeed({listId:"profileOwnPostsList",authorId:homeFeedUserId,limit:1000,emptyMessage:"No post made yet.",silent:true});
+}
 async function memberPageRunPullRefresh(){
   if(memberPagePullRefreshing)return;
   const page=currentMemberPage;
@@ -7767,7 +7817,7 @@ async function memberPageRunPullRefresh(){
   try{
     if(page==="marketplace")await Promise.all([loadMarketplace(),loadMyUniversalListings({silent:true}),...(document.getElementById("marketplaceAdminPanel")&&!document.getElementById("marketplaceAdminPanel").hidden?[loadMarketplaceAdmin({silent:true})]:[]),...(document.getElementById("universalListingAdminPanel")&&!document.getElementById("universalListingAdminPanel").hidden?[loadUniversalListingAdmin({silent:true})]:[])]);
     else if(page==="notifications")await loadMemberNotifications({silent:true});
-    else if(page==="profile")await loadHomeFeed({listId:"profileOwnPostsList",authorId:homeFeedUserId,limit:1000,emptyMessage:"No post made yet.",silent:true});
+    else if(page==="profile")await refreshOwnProfileDetails();
     else if(page==="inbox")await loadPrivateChatOverview({silent:true});
     else if(page==="social-rewards")await loadSocialRewards({silent:true});
     else if(page==="coin-admin")await Promise.all([loadCoinAdminData({silent:true}),...(document.getElementById("deviceSecurityAdminPanel")&&!document.getElementById("deviceSecurityAdminPanel").hidden?[loadDeviceSecurityIncidents({silent:true})]:[])]);
