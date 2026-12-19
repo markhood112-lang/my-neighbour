@@ -375,7 +375,8 @@ function restoreAuthPanelFromUrl() {
 }
 
 window.addEventListener("popstate", restoreAuthPanelFromUrl);
-window.addEventListener("DOMContentLoaded", restoreAuthPanelFromUrl);
+// Restore the saved authentication panel before the browser paints the page.
+restoreAuthPanelFromUrl();
 
 document.getElementById("headerAction").addEventListener("click",function(event){
     event.preventDefault();
