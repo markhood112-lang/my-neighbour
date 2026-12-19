@@ -7725,11 +7725,21 @@ function memberPagePullTarget(){
   const panel=document.getElementById("page-"+currentMemberPage);
   return panel&&panel.classList.contains("active")?panel:null;
 }
-function memberPagePullAtTop(){
+function memberPagePullScroller(target,panel){
+  let node=target&&target.nodeType===1?target:target?.parentElement;
+  while(node&&node!==panel.parentElement){
+    if(node===panel||node===document.body||node===document.documentElement)break;
+    const style=window.getComputedStyle(node);
+    if(/auto|scroll|overlay/.test(style.overflowY)&&node.scrollHeight>node.clientHeight+2)return node;
+    node=node.parentElement;
+  }
+  return null;
+}
+function memberPagePullAtTop(target,scroller){
   const panel=memberPagePullTarget();
   if(!panel)return false;
-  const scroller=panel.querySelector(".page-scroll-content,[data-page-scroll]");
-  return scroller?(scroller.scrollTop<=2):(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0)<=2;
+  const activeScroller=scroller||memberPagePullScroller(target,panel);
+  return activeScroller?activeScroller.scrollTop<=2:(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0)<=2;
 }
 function memberPagePullShow(mode,distance=0){
   if(!memberPagePullIndicator){
@@ -7781,12 +7791,14 @@ async function memberPageRunPullRefresh(){
   finally{memberPagePullRefreshing=false;memberPagePullState=null;memberPagePullShow("hidden");}
 }
 document.addEventListener("touchstart",event=>{
-  if(memberPagePullRefreshing||!event.touches||event.touches.length!==1||!memberPagePullTarget()||!memberPagePullAtTop()||event.target.closest?.("input,textarea,select,button,a,[contenteditable=true]")){memberPagePullState=null;return;}
-  memberPagePullState={y:event.touches[0].clientY,distance:0,page:currentMemberPage};
+  const panel=memberPagePullTarget();
+  const scroller=panel?memberPagePullScroller(event.target,panel):null;
+  if(memberPagePullRefreshing||!event.touches||event.touches.length!==1||!panel||!memberPagePullAtTop(event.target,scroller)||event.target.closest?.("input,textarea,select,button,a,[contenteditable=true]")){memberPagePullState=null;return;}
+  memberPagePullState={y:event.touches[0].clientY,distance:0,page:currentMemberPage,scroller};
 },{passive:true});
 document.addEventListener("touchmove",event=>{
   if(!memberPagePullState||memberPagePullRefreshing||!event.touches||event.touches.length!==1)return;
-  if(memberPagePullState.page!==currentMemberPage||!memberPagePullAtTop()){memberPagePullState=null;memberPagePullShow("hidden");return;}
+  if(memberPagePullState.page!==currentMemberPage||!memberPagePullAtTop(null,memberPagePullState.scroller)){memberPagePullState=null;memberPagePullShow("hidden");return;}
   const distance=event.touches[0].clientY-memberPagePullState.y;
   if(distance<=0){memberPagePullState.distance=0;memberPagePullShow("hidden");return;}
   memberPagePullState.distance=Math.min(distance,110);
@@ -7794,7 +7806,7 @@ document.addEventListener("touchmove",event=>{
 },{passive:false});
 function memberPagePullEnd(){
   if(!memberPagePullState)return;
-  const shouldRefresh=memberPagePullState.distance>=60&&memberPagePullState.page===currentMemberPage&&memberPagePullAtTop();
+  const shouldRefresh=memberPagePullState.distance>=60&&memberPagePullState.page===currentMemberPage&&memberPagePullAtTop(null,memberPagePullState.scroller);
   memberPagePullState=null;
   if(shouldRefresh)memberPageRunPullRefresh();else memberPagePullShow("hidden");
 }
