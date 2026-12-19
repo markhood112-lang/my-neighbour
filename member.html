@@ -9323,6 +9323,63 @@ html.private-chat-conversation-restoring #page-inbox{
   z-index:8!important;
  }
 }
+
+/* Final public-room composer layout: keep the message input visible at the bottom. */
+@media(max-width:560px){
+ #page-chat.active{
+  position:fixed!important;
+  top:var(--public-chat-viewport-top,0px)!important;
+  right:0!important;bottom:auto!important;left:0!important;
+  width:100%!important;
+  height:var(--public-chat-viewport-height,100dvh)!important;
+  min-height:0!important;max-height:none!important;
+  display:flex!important;flex-direction:column!important;
+  overflow:hidden!important;
+  padding:0!important;margin:0!important;
+  z-index:30!important;
+ }
+ #page-chat>.section-head{flex:0 0 auto!important}
+ #page-chat #publicChatSection{
+  display:flex!important;flex:1 1 0!important;
+  flex-direction:column!important;min-height:0!important;
+  height:0!important;overflow:hidden!important;
+ }
+ #page-chat #publicChatGateContent{
+  display:flex!important;flex:1 1 0!important;
+  flex-direction:column!important;min-height:0!important;
+  height:0!important;overflow:hidden!important;
+ }
+ #page-chat .public-chat-layout{
+  display:flex!important;flex:1 1 0!important;
+  flex-direction:column!important;min-height:0!important;
+  height:0!important;overflow:hidden!important;
+ }
+ #page-chat .public-chat-room-panel{
+  display:flex!important;flex:1 1 0!important;
+  flex-direction:column!important;min-height:0!important;
+  height:0!important;max-height:none!important;
+  overflow:hidden!important;
+ }
+ #page-chat .public-chat-room-head,
+ #page-chat .public-chat-welcome,
+ #page-chat .public-chat-reply-notice{flex:0 0 auto!important}
+ #page-chat .public-chat-messages{
+  display:flex!important;flex:1 1 0!important;
+  min-height:0!important;height:0!important;
+  max-height:none!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+ }
+ #page-chat .public-chat-compose{
+  display:flex!important;flex:0 0 auto!important;
+  align-self:stretch!important;width:100%!important;
+  min-height:60px!important;height:auto!important;
+  margin:0!important;padding:10px 11px max(10px,env(safe-area-inset-bottom))!important;
+  position:relative!important;bottom:auto!important;
+  z-index:9!important;background:#202c33!important;
+ }
+ #page-chat .public-chat-compose input{display:block!important;min-width:0!important;flex:1 1 auto!important}
+ #page-chat .public-chat-compose button{display:block!important;flex:0 0 auto!important}
+}
 </style>
 </body>
 </html>
