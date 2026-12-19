@@ -10,7 +10,7 @@
 try{
  const pages=["home","marketplace","explore","community","social-rewards","chat","inbox","coin-admin","notifications","profile"];
  const requested=location.hash.replace(/^#/,"").toLowerCase();
- const saved=sessionStorage.getItem("myNeighbourLastMemberPage")||"";
+ const saved=sessionStorage.getItem("myNeighbourLastMemberPage")||localStorage.getItem("myNeighbourLastMemberPage")||"";
  const deepMessage=(new URLSearchParams(location.search).get("message")||"").trim().toLowerCase();
  const page=pages.includes(requested)?requested:/^[a-z0-9_]{3,20}$/.test(deepMessage)?"inbox":pages.includes(saved)?saved:"home";
  if(page!=="home"){
@@ -7516,7 +7516,7 @@ function showPage(page, options = {}){
   document.querySelectorAll("[data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===page));
   document.getElementById("marketplaceNavButton")?.classList.toggle("active",page==="marketplace");
   document.getElementById("marketplaceMobileNavButton")?.classList.toggle("active",page==="marketplace");
-  try { sessionStorage.setItem(MEMBER_PAGE_STORAGE_KEY, page); } catch (_) {}
+  try { sessionStorage.setItem(MEMBER_PAGE_STORAGE_KEY, page); localStorage.setItem(MEMBER_PAGE_STORAGE_KEY, page); } catch (_) {}
   if (options.history !== false) {
     const nextHash = "#" + page;
     if (window.location.hash !== nextHash) window.history.pushState({ memberPage: page }, "", nextHash);
@@ -7537,7 +7537,7 @@ function restoreMemberPageFromUrl(event, options = {}){
     const requestedPage = rawHash.toLowerCase();
     const isSharedPostLink = requestedPage.startsWith("post-");
     let savedPage = "";
-    try { savedPage = sessionStorage.getItem(MEMBER_PAGE_STORAGE_KEY) || ""; } catch (_) {}
+    try { savedPage = sessionStorage.getItem(MEMBER_PAGE_STORAGE_KEY) || localStorage.getItem(MEMBER_PAGE_STORAGE_KEY) || ""; } catch (_) {}
     const deepMessage = (new URLSearchParams(window.location.search).get("message") || "").trim().toLowerCase();
     page = isSharedPostLink ? "home" : MEMBER_PAGES.includes(requestedPage) ? requestedPage
       : /^[a-z0-9_]{3,20}$/.test(deepMessage) ? "inbox"
