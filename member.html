@@ -9173,7 +9173,7 @@ document.addEventListener("keydown", function(event) {
  if(typeof supabaseClient==="undefined"||typeof window.renderPublicChatRoom!=="function")return;
  const originalRender=window.renderPublicChatRoom;
  const originalLoadMessages=window.loadPublicChatMessages;
- const state={settings:{archived:false,disappearing_seconds:0,mute_until:null},starred:new Set(),messagesById:new Map(),messageRoomId:null,typingTimer:null,typingStartTimer:null,statusTimer:null,muteTimer:null,typingSound:false,lastTypingSound:false,emojiOpen:false};
+ const state={settings:{archived:false,disappearing_seconds:0,mute_until:null},starred:new Set(),messagesById:new Map(),messageRoomId:null,loadingRooms:new Set(),typingTimer:null,typingStartTimer:null,statusTimer:null,muteTimer:null,typingSound:false,lastTypingSound:false,emojiOpen:false};
  const emojis=["😀","😂","🥰","😍","😊","😉","😎","😭","😅","🙏","👍","❤️","🔥","🎉","👏","🤝","💯","😢","🤔","🙌","🥳","😘","😇","💪","🌹","☀️","🎂","🍀","💐","🤣","😮","😡"];
  let showArchivedRooms=false;
  window.renderPublicChatRoomList=function(){
@@ -9349,15 +9349,16 @@ document.addEventListener("keydown", function(event) {
  }
  window.loadPublicChatMessages=async function(options={}){
   if(options&&options.older&&typeof originalLoadMessages==="function")return originalLoadMessages({older:true});
-  const host=document.getElementById("publicChatMessages"),roomId=currentRoom();if(!host||!roomId)return;
+  const host=document.getElementById("publicChatMessages"),roomId=currentRoom();if(!host||!roomId||state.loadingRooms.has(roomId))return;
+  state.loadingRooms.add(roomId);
   const oldTop=host.scrollTop,nearBottom=host.scrollHeight-host.scrollTop-host.clientHeight<70;
   let spinner=host.parentElement?.querySelector(":scope > .public-chat-refresh-indicator");
   if(!spinner){spinner=document.createElement("div");spinner.className="public-chat-refresh-indicator";spinner.setAttribute("role","status");spinner.textContent="Refreshing messages…";host.before(spinner);}
   let data=null,error=null;
   try{({data,error}=await supabaseClient.rpc("public_chat_get_room_messages",{p_room_id:roomId}));}
-  catch(_){spinner.remove();toast("Couldn’t refresh");return;}
-  if(error){spinner.remove();toast("Couldn’t refresh");return;}
-  if(roomId!==currentRoom()){spinner.remove();return;}
+  catch(_){spinner.remove();state.loadingRooms.delete(roomId);toast("Couldn’t refresh");return;}
+  if(error){spinner.remove();state.loadingRooms.delete(roomId);toast("Couldn’t refresh");return;}
+  if(roomId!==currentRoom()){spinner.remove();state.loadingRooms.delete(roomId);return;}
   loadSettings().catch(()=>{});
   supabaseClient.rpc("public_chat_mark_room_messages_delivered",{p_room_id:roomId}).catch(()=>{});
   if(document.visibilityState==="visible"&&document.getElementById("page-chat")?.classList.contains("active")){
@@ -9370,7 +9371,7 @@ document.addEventListener("keydown", function(event) {
    (ids.length?supabaseClient.from("public_chat_message_reactions").select("message_id,user_id,reaction").in("message_id",ids):Promise.resolve({data:[]})).catch(()=>({data:[]})),
    supabaseClient.rpc("public_chat_get_starred_messages",{p_room_id:roomId}).catch(()=>({data:[]}))
   ]);
-  if(roomId!==currentRoom()){spinner.remove();return;}
+  if(roomId!==currentRoom()){spinner.remove();state.loadingRooms.delete(roomId);return;}
   const [{data:receipts},{data:reactions},{data:stars}]=supplemental;
   const receiptMap=new Map((receipts||[]).map(r=>[r.message_id,r]));
   state.starred=new Set((stars||[]).map(x=>x.message_id));
@@ -9461,6 +9462,7 @@ document.addEventListener("keydown", function(event) {
   });
   if(nearBottom)host.scrollTop=host.scrollHeight;else host.scrollTop=oldTop;
   spinner.remove();
+  state.loadingRooms.delete(roomId);
   updateTypingIndicator();
  };
  const originalLoadMembers=window.loadPublicChatRoomMembers;
