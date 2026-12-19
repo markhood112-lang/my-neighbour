@@ -1385,10 +1385,10 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 </style>
 <style id="socialRewardsSeparatePages">
 #page-social-rewards.social-rewards-subpage-open>.social-rewards-heading,#page-social-rewards.social-rewards-subpage-open>#socialRewardsSectionMenu{display:none!important}
-#page-social-rewards.social-rewards-subpage-open>[data-social-rewards-panel]:not([hidden]){position:fixed;inset:0;z-index:1000;width:100%;height:100%;height:100dvh;max-width:none;margin:0;padding:clamp(16px,3vw,28px);overflow-y:auto;overscroll-behavior:contain;border:0;border-radius:0;background:var(--sr-surface,#fff);box-shadow:none}
+#page-social-rewards.social-rewards-subpage-open>[data-social-rewards-panel]:not([hidden]){position:relative;inset:auto;z-index:1;width:100%;height:auto;min-height:100dvh;max-height:none;max-width:none;margin:0;padding:clamp(16px,3vw,28px) clamp(16px,3vw,28px) calc(40px + env(safe-area-inset-bottom));overflow:visible;overscroll-behavior:auto;border:0;border-radius:0;background:var(--sr-surface,#fff);box-shadow:none}
 #page-social-rewards .social-rewards-close{display:grid;place-items:center;width:42px;height:42px;min-height:42px;margin:0 0 16px auto;padding:0;border:1px solid #dedee1;border-radius:50%;background:#fff;color:#222;font-size:29px;font-weight:400;line-height:1}
 #page-social-rewards .social-rewards-close:hover{background:#f7eeee;border-color:#d71920;color:#d71920}
-@media(max-width:560px){#page-social-rewards.social-rewards-subpage-open>[data-social-rewards-panel]:not([hidden]){padding:15px 12px calc(22px + env(safe-area-inset-bottom))}#page-social-rewards .social-rewards-close{width:39px;height:39px;min-height:39px;font-size:27px}}
+@media(max-width:560px){#page-social-rewards.social-rewards-subpage-open>[data-social-rewards-panel]:not([hidden]){padding:15px 12px calc(40px + env(safe-area-inset-bottom))}#page-social-rewards .social-rewards-close{width:39px;height:39px;min-height:39px;font-size:27px}}
 </style>
 </head>
 <body>
