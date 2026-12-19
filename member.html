@@ -7699,6 +7699,68 @@ function showPage(page, options = {}){
   if (options.scroll !== false) window.scrollTo({top:0,behavior:"smooth"});
 }
 
+// Lightweight pull-to-refresh for pages with their own background data loaders.
+let memberPagePullState=null;
+let memberPagePullRefreshing=false;
+let memberPagePullIndicator=null;
+function memberPagePullTarget(){
+  if(!["marketplace","notifications"].includes(currentMemberPage))return null;
+  const panel=document.getElementById("page-"+currentMemberPage);
+  return panel&&panel.classList.contains("active")?panel:null;
+}
+function memberPagePullAtTop(){
+  const panel=memberPagePullTarget();
+  if(!panel)return false;
+  const scroller=panel.querySelector(".page-scroll-content,[data-page-scroll]");
+  return scroller?(scroller.scrollTop<=2):(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0)<=2;
+}
+function memberPagePullShow(mode,distance=0){
+  if(!memberPagePullIndicator){
+    memberPagePullIndicator=document.createElement("div");
+    memberPagePullIndicator.className="member-page-pull-indicator";
+    memberPagePullIndicator.innerHTML='<span class="member-page-pull-spinner"></span><span class="member-page-pull-label">Pull to refresh</span>';
+    memberPagePullIndicator.style.cssText="position:fixed;z-index:9998;top:6px;left:50%;transform:translate(-50%,-48px);display:flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid #383838;border-radius:20px;background:#171717;color:#ddd;font-size:11px;opacity:0;pointer-events:none;transition:transform .15s ease,opacity .15s ease";
+    const style=document.createElement("style");
+    style.textContent=".member-page-pull-spinner{width:14px;height:14px;border:2px solid #555;border-top-color:#e13a40;border-radius:50%;display:inline-block;flex:0 0 auto}.member-page-pull-indicator.is-refreshing .member-page-pull-spinner{animation:memberPagePullSpin .7s linear infinite}@keyframes memberPagePullSpin{to{transform:rotate(360deg)}}";
+    document.head.append(style);document.body.append(memberPagePullIndicator);
+  }
+  const label=memberPagePullIndicator.querySelector(".member-page-pull-label");
+  label.textContent=mode==="refreshing"?"Refreshing...":mode==="pulling"?"Release to refresh":"Pull to refresh";
+  memberPagePullIndicator.classList.toggle("is-refreshing",mode==="refreshing");
+  memberPagePullIndicator.style.opacity=mode==="hidden"?"0":"1";
+  memberPagePullIndicator.style.transform=mode==="hidden"?"translate(-50%,-48px)":"translate(-50%,"+Math.min(mode==="refreshing"?8:distance*.2,22)+"px)";
+}
+async function memberPageRunPullRefresh(){
+  if(memberPagePullRefreshing)return;
+  const page=currentMemberPage;
+  memberPagePullRefreshing=true;memberPagePullShow("refreshing");
+  try{
+    if(page==="marketplace")await loadMarketplace();
+    else if(page==="notifications")await loadMemberNotifications({silent:true});
+  }catch(_){memberToast("Couldn't refresh");}
+  finally{memberPagePullRefreshing=false;memberPagePullState=null;memberPagePullShow("hidden");}
+}
+document.addEventListener("touchstart",event=>{
+  if(memberPagePullRefreshing||!event.touches||event.touches.length!==1||!memberPagePullTarget()||!memberPagePullAtTop()||event.target.closest?.("input,textarea,select,button,a,[contenteditable=true]")){memberPagePullState=null;return;}
+  memberPagePullState={y:event.touches[0].clientY,distance:0,page:currentMemberPage};
+},{passive:true});
+document.addEventListener("touchmove",event=>{
+  if(!memberPagePullState||memberPagePullRefreshing||!event.touches||event.touches.length!==1)return;
+  if(memberPagePullState.page!==currentMemberPage||!memberPagePullAtTop()){memberPagePullState=null;memberPagePullShow("hidden");return;}
+  const distance=event.touches[0].clientY-memberPagePullState.y;
+  if(distance<=0){memberPagePullState.distance=0;memberPagePullShow("hidden");return;}
+  memberPagePullState.distance=Math.min(distance,110);
+  if(distance>8){event.preventDefault();memberPagePullShow("pulling",memberPagePullState.distance);}
+},{passive:false});
+function memberPagePullEnd(){
+  if(!memberPagePullState)return;
+  const shouldRefresh=memberPagePullState.distance>=60&&memberPagePullState.page===currentMemberPage&&memberPagePullAtTop();
+  memberPagePullState=null;
+  if(shouldRefresh)memberPageRunPullRefresh();else memberPagePullShow("hidden");
+}
+document.addEventListener("touchend",memberPagePullEnd,{passive:true});
+document.addEventListener("touchcancel",memberPagePullEnd,{passive:true});
+
 function restoreMemberPageFromUrl(event, options = {}){
   let page;
   if (event) {
