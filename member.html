@@ -5738,10 +5738,10 @@ async function communitySubmitFaveReview(fave,form){
   button.disabled=false;button.textContent="Submit review";
   await loadCommunityFaves();
 }
-async function loadCommunityFaves(){
+async function loadCommunityFaves(options={}){
   const host=document.getElementById("communityFaveList");
   if(!host||!communityFeatureState.userId)return;
-  host.replaceChildren(communityNode("div","home-feed-empty","Loading neighbourhood Faves..."));
+  if(!options.silent) host.replaceChildren(communityNode("div","home-feed-empty","Loading neighbourhood Faves..."));
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
   if(!area&&!communityIsAdmin()){
     host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to view local Faves."));return;
@@ -5751,7 +5751,7 @@ async function loadCommunityFaves(){
     .order("created_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())query=query.eq("neighbourhood",area);
   const {data,error}=await query;
-  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Faves could not be loaded. Please refresh and try again."));return;}
+  if(error){if(!options.silent)host.replaceChildren(communityNode("div","home-feed-empty","Faves could not be loaded. Please refresh and try again."));else memberToast("Refresh failed");return;}
   const faves=data||[];
   const ids=faves.filter(item=>item.status==="published").map(item=>item.id);
   let reviews=[];
@@ -5759,7 +5759,7 @@ async function loadCommunityFaves(){
     const result=await supabaseClient.from("community_fave_reviews")
       .select("id,fave_id,user_id,rating,review,status,review_note,created_at")
       .in("fave_id",ids).order("created_at",{ascending:false}).limit(500);
-    if(result.error){host.replaceChildren(communityNode("div","home-feed-empty","Business listings loaded, but reviews could not be loaded."));return;}
+    if(result.error){if(options.silent)memberToast("Refresh failed");else host.replaceChildren(communityNode("div","home-feed-empty","Business listings loaded, but reviews could not be loaded."));return;}
     reviews=result.data||[];
   }
   const reviewsByFave=new Map();
@@ -5878,10 +5878,10 @@ async function submitCommunityFreeItem(event){
   button.disabled=false;button.textContent="Submit free item for review";
   await loadCommunityFreeItems();
 }
-async function loadCommunityFreeItems(){
+async function loadCommunityFreeItems(options={}){
   const host=document.getElementById("communityFreeItemList");
   if(!host||!communityFeatureState.userId)return;
-  host.replaceChildren(communityNode("div","home-feed-empty","Loading free items..."));
+  if(!options.silent) host.replaceChildren(communityNode("div","home-feed-empty","Loading free items..."));
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
   if(!area&&!communityIsAdmin()){
     host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to browse free items."));return;
@@ -5891,7 +5891,7 @@ async function loadCommunityFreeItems(){
     .order("created_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())query=query.eq("neighbourhood",area);
   const {data,error}=await query;
-  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Free items could not be loaded. Please refresh and try again."));return;}
+  if(error){if(!options.silent)host.replaceChildren(communityNode("div","home-feed-empty","Free items could not be loaded. Please refresh and try again."));else memberToast("Refresh failed");return;}
   const items=data||[];
   host.replaceChildren();
   if(!items.length){host.append(communityNode("div","home-feed-empty","There are no free items listed in your neighbourhood yet."));return;}
@@ -6006,10 +6006,10 @@ async function communityUpdateHelpPost(item,status){
   communityMessage("communityHelpMessage",status==="hidden"?"Post hidden by moderation.":"Post marked as resolved.");
   await loadCommunityHelpPosts();
 }
-async function loadCommunityHelpPosts(){
+async function loadCommunityHelpPosts(options={}){
   const host=document.getElementById("communityHelpList");
   if(!host||!communityFeatureState.userId)return;
-  host.replaceChildren(communityNode("div","home-feed-empty","Loading neighbourhood help posts..."));
+  if(!options.silent) host.replaceChildren(communityNode("div","home-feed-empty","Loading neighbourhood help posts..."));
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
   if(!area&&!communityIsAdmin()){
     host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to view local help posts."));return;
@@ -6019,7 +6019,7 @@ async function loadCommunityHelpPosts(){
     .order("created_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())query=query.eq("neighbourhood",area);
   const {data,error}=await query;
-  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Help posts could not be loaded. Please refresh."));return;}
+  if(error){if(!options.silent)host.replaceChildren(communityNode("div","home-feed-empty","Help posts could not be loaded. Please refresh."));else memberToast("Refresh failed");return;}
   host.replaceChildren();
   if(!(data||[]).length){
     host.append(communityNode("div","home-feed-empty","There are no open help requests or offers in your neighbourhood yet."));return;
@@ -6131,10 +6131,10 @@ async function reviewCommunityLostFoundReport(report,status){
   }
   await loadCommunityLostFound();
 }
-async function loadCommunityLostFound(){
+async function loadCommunityLostFound(options={}){
   const host=document.getElementById("communityLostFoundList");
   if(!host||!communityFeatureState.userId)return;
-  host.replaceChildren(communityNode("div","home-feed-empty","Loading lost and found notices..."));
+  if(!options.silent) host.replaceChildren(communityNode("div","home-feed-empty","Loading lost and found notices..."));
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
   if(!area&&!communityIsAdmin()){
     host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to browse notices."));return;
@@ -6144,7 +6144,7 @@ async function loadCommunityLostFound(){
     .order("created_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())query=query.eq("neighbourhood",area);
   const {data,error}=await query;
-  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Lost and found notices could not be loaded. Please refresh."));return;}
+  if(error){if(!options.silent)host.replaceChildren(communityNode("div","home-feed-empty","Lost and found notices could not be loaded. Please refresh."));else memberToast("Refresh failed");return;}
   host.replaceChildren();
   const petFilter=document.getElementById("communityLostFoundPetFilter");
   const filterValue=petFilter?petFilter.value:"all";
@@ -6227,17 +6227,17 @@ async function loadCommunityLostFound(){
 }
 
 
-async function loadCommunityPolls(){
+async function loadCommunityPolls(options={}){
   const host=document.getElementById("communityPollList");
   if(!host||!communityFeatureState.userId)return;
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
   if(!area){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile before viewing local polls."));return;}
-  host.replaceChildren(communityNode("div","home-feed-empty","Loading neighbourhood polls..."));
+  if(!options.silent) host.replaceChildren(communityNode("div","home-feed-empty","Loading neighbourhood polls..."));
   let pollQuery=supabaseClient.from("neighbourhood_polls")
     .select("id,neighbourhood,question,options,option_counts,vote_count,status,closes_at,created_by,created_at");
   if(!communityIsAdmin())pollQuery=pollQuery.eq("neighbourhood",area);
   const result=await pollQuery.order("created_at",{ascending:false}).limit(100);
-  if(result.error){host.replaceChildren(communityNode("div","home-feed-empty","Polls could not be loaded. Please refresh and try again."));return;}
+  if(result.error){if(!options.silent)host.replaceChildren(communityNode("div","home-feed-empty","Polls could not be loaded. Please refresh and try again."));else memberToast("Refresh failed");return;}
   const polls=result.data||[];
   const myVotes=new Map();
   if(polls.length){
@@ -6377,18 +6377,18 @@ function communityQACreateReportForm(targetType,targetId){
   return form;
 }
 
-async function loadCommunityQA(){
+async function loadCommunityQA(options={}){
   const host=document.getElementById("communityQAList");
   if(!host||!communityFeatureState.userId)return;
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
   if(!area){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile before using Questions & Answers."));return;}
-  host.replaceChildren(communityNode("div","home-feed-empty","Loading neighbourhood questions..."));
+  if(!options.silent) host.replaceChildren(communityNode("div","home-feed-empty","Loading neighbourhood questions..."));
   let questionQuery=supabaseClient.from("neighbourhood_questions")
     .select("id,neighbourhood,title,body,status,created_by,created_at")
     .order("created_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())questionQuery=questionQuery.eq("neighbourhood",area);
   const questionResult=await questionQuery;
-  if(questionResult.error){host.replaceChildren(communityNode("div","home-feed-empty","Questions could not be loaded. Please refresh and try again."));return;}
+  if(questionResult.error){if(!options.silent)host.replaceChildren(communityNode("div","home-feed-empty","Questions could not be loaded. Please refresh and try again."));else memberToast("Refresh failed");return;}
   const questions=questionResult.data||[];
   const answersByQuestion=new Map();
   if(questions.length){
@@ -7755,6 +7755,12 @@ async function memberPageRunPullRefresh(){
     else if(page==="community"&&communityFeatureState.tab==="news")await loadCommunityNews({silent:true});
     else if(page==="community"&&communityFeatureState.tab==="safety")await loadCommunitySafetyAlerts({silent:true});
     else if(page==="community"&&communityFeatureState.tab==="recommendations")await loadCommunityRecommendations({silent:true});
+    else if(page==="community"&&communityFeatureState.tab==="faves")await loadCommunityFaves({silent:true});
+    else if(page==="community"&&communityFeatureState.tab==="freeitems")await loadCommunityFreeItems({silent:true});
+    else if(page==="community"&&communityFeatureState.tab==="help")await loadCommunityHelpPosts({silent:true});
+    else if(page==="community"&&communityFeatureState.tab==="lostfound")await loadCommunityLostFound({silent:true});
+    else if(page==="community"&&communityFeatureState.tab==="polls")await loadCommunityPolls({silent:true});
+    else if(page==="community"&&communityFeatureState.tab==="qa")await loadCommunityQA({silent:true});
     else if(page==="explore")await loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory,silent:true});
     else return;
   }catch(_){memberToast("Couldn't refresh");}
