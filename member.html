@@ -3660,16 +3660,18 @@ function updateUniversalListingForm(){
   subtype.hidden=true;label.hidden=true;
  }
 }
-async function loadMyUniversalListings(){
+async function loadMyUniversalListings(options={}){
+ const silent=!!options.silent;
  const host=document.getElementById("universalMyListings");
  const {data:userResult}=await supabaseClient.auth.getUser();
  const user=userResult&&userResult.user;
- if(!user){host.textContent="Sign in to view your listings.";return;}
+ if(!user){if(!silent)host.textContent="Sign in to view your listings.";return;}
  const configs=Object.entries(universalListingConfigs);
  const results=await Promise.all(configs.map(async([category,config])=>{
   const result=await supabaseClient.from(config.table).select("id,title,status,created_at,review_note").eq("owner_id",user.id).order("created_at",{ascending:false}).limit(30);
   return {category,result};
  }));
+ if(silent&&results.some(item=>item.result.error)){memberToast("Couldn't refresh");return;}
  host.replaceChildren();
  let count=0;
  results.forEach(({category,result})=>{
@@ -3684,14 +3686,16 @@ async function loadMyUniversalListings(){
  });
  if(!count)host.textContent="You have not submitted any community listings yet.";
 }
-async function loadUniversalListingAdmin(){
+async function loadUniversalListingAdmin(options={}){
+ const silent=!!options.silent;
  const host=document.getElementById("universalListingPendingQueue");
  if(marketplaceRole!=="owner"&&marketplaceRole!=="admin")return;
- host.replaceChildren(mpNode("p","chat-muted","Loading pending listings..."));
+ if(!silent)host.replaceChildren(mpNode("p","chat-muted","Loading pending listings..."));
  const results=await Promise.all(Object.entries(universalListingConfigs).map(async([category,config])=>{
   const result=await supabaseClient.from(config.table).select("*").eq("status","pending").order("created_at",{ascending:true}).limit(100);
   return {category,config,result};
  }));
+ if(silent&&results.some(item=>item.result.error)){memberToast("Couldn't refresh");return;}
  host.replaceChildren();
  let count=0;
  results.forEach(({category,config,result})=>{
@@ -7748,7 +7752,7 @@ async function memberPageRunPullRefresh(){
   const page=currentMemberPage;
   memberPagePullRefreshing=true;memberPagePullShow("refreshing");
   try{
-    if(page==="marketplace")await Promise.all([loadMarketplace(),...(document.getElementById("marketplaceAdminPanel")&&!document.getElementById("marketplaceAdminPanel").hidden?[loadMarketplaceAdmin({silent:true})]:[])]);
+    if(page==="marketplace")await Promise.all([loadMarketplace(),loadMyUniversalListings({silent:true}),...(document.getElementById("marketplaceAdminPanel")&&!document.getElementById("marketplaceAdminPanel").hidden?[loadMarketplaceAdmin({silent:true})]:[]),...(document.getElementById("universalListingAdminPanel")&&!document.getElementById("universalListingAdminPanel").hidden?[loadUniversalListingAdmin({silent:true})]:[])]);
     else if(page==="notifications")await loadMemberNotifications({silent:true});
     else if(page==="profile")await loadHomeFeed({listId:"profileOwnPostsList",authorId:homeFeedUserId,limit:1000,emptyMessage:"No post made yet.",silent:true});
     else if(page==="inbox")await loadPrivateChatOverview({silent:true});
