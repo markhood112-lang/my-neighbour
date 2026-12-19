@@ -5456,15 +5456,16 @@ async function communityModerateTraffic(item,status){
   if(result.error||!result.data||!result.data.length){communityMessage("communityTrafficMessage","Could not update this traffic alert. Refresh and try again.");return;}
   communityMessage("communityTrafficMessage",status==="active"?"Traffic alert published.":status==="resolved"?"Traffic alert marked resolved.":"Traffic alert rejected.");await loadCommunityTrafficAlerts();
 }
-async function loadCommunityTrafficAlerts(){
+async function loadCommunityTrafficAlerts(options={}){
+  const silent=!!options.silent;
   const host=document.getElementById("communityTrafficList");if(!host||!communityFeatureState.userId)return;
-  host.replaceChildren(communityNode("div","home-feed-empty","Loading traffic alerts..."));
+  if(!silent)host.replaceChildren(communityNode("div","home-feed-empty","Loading traffic alerts..."));
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
   if(!area&&!communityIsAdmin()){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to view traffic alerts."));return;}
   let query=supabaseClient.from("neighbourhood_traffic_alerts").select("id,neighbourhood,incident_type,title,description,location_description,started_at,expected_end_at,status,created_by,review_note,created_at,published_at,resolved_at").order("started_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())query=query.eq("neighbourhood",area);
   const {data,error}=await query;
-  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Traffic alerts could not be loaded. Please refresh."));return;}
+  if(error){if(silent){memberToast("Couldn't refresh");return;}host.replaceChildren(communityNode("div","home-feed-empty","Traffic alerts could not be loaded. Please refresh."));return;}
   host.replaceChildren();
   if(!(data||[]).length){host.append(communityNode("div","home-feed-empty","There are no traffic alerts or pending reports for your neighbourhood."));return;}
   data.forEach(item=>{
@@ -5493,15 +5494,16 @@ async function communityModeratePowerOutage(item,status){
   if(result.error||!result.data||!result.data.length){communityMessage("communityPowerMessage","Could not update this outage report. Refresh and try again.");return;}
   communityMessage("communityPowerMessage",status==="active"?"Outage report published.":status==="restored"?"Outage marked as restored.":"Outage report rejected.");await loadCommunityPowerOutages();
 }
-async function loadCommunityPowerOutages(){
+async function loadCommunityPowerOutages(options={}){
+  const silent=!!options.silent;
   const host=document.getElementById("communityPowerList");if(!host||!communityFeatureState.userId)return;
-  host.replaceChildren(communityNode("div","home-feed-empty","Loading power outage reports..."));
+  if(!silent)host.replaceChildren(communityNode("div","home-feed-empty","Loading power outage reports..."));
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
   if(!area&&!communityIsAdmin()){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to view outage reports."));return;}
   let query=supabaseClient.from("neighbourhood_power_outages").select("id,neighbourhood,distribution_company,outage_type,title,description,affected_location,started_at,estimated_restoration_at,status,created_by,review_note,created_at,published_at,restored_at").order("started_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())query=query.eq("neighbourhood",area);
   const {data,error}=await query;
-  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Power outage reports could not be loaded. Please refresh."));return;}
+  if(error){if(silent){memberToast("Couldn't refresh");return;}host.replaceChildren(communityNode("div","home-feed-empty","Power outage reports could not be loaded. Please refresh."));return;}
   host.replaceChildren();if(!(data||[]).length){host.append(communityNode("div","home-feed-empty","There are no outage reports or pending submissions for your neighbourhood."));return;}
   const companies={BEDC:"BEDC",EEDC:"EEDC",IKEDC:"IKEDC",IBEDC:"IBEDC",AEDC:"AEDC",JEDC:"JEDC",KEDCO:"KEDCO",PHED:"PHED",YEDC:"YEDC",other:"Other / not sure"};
   data.forEach(item=>{
@@ -5537,15 +5539,16 @@ function communityAddModerationButtons(card,kind,item){
   });
   if(actions.childNodes.length)card.append(actions);
 }
-async function loadCommunityNews(){
+async function loadCommunityNews(options={}){
+  const silent=!!options.silent;
   const host=document.getElementById("communityNewsList");if(!host||!communityFeatureState.userId)return;
-  host.replaceChildren(communityNode("div","home-feed-empty","Loading local news..."));
+  if(!silent)host.replaceChildren(communityNode("div","home-feed-empty","Loading local news..."));
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
   if(!area&&!communityIsAdmin()){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to view local news."));return;}
   let query=supabaseClient.from("neighbourhood_news").select("id,neighbourhood,category,title,content,status,created_by,review_note,created_at,published_at").order("created_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())query=query.eq("neighbourhood",area);
   const {data,error}=await query;
-  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Local news could not be loaded. Please refresh."));return;}
+  if(error){if(silent){memberToast("Couldn't refresh");return;}host.replaceChildren(communityNode("div","home-feed-empty","Local news could not be loaded. Please refresh."));return;}
   host.replaceChildren();
   if(!(data||[]).length){host.append(communityNode("div","home-feed-empty","No local news has been published or submitted yet."));return;}
   data.forEach(item=>{
@@ -5558,15 +5561,16 @@ async function loadCommunityNews(){
     communityAddModerationButtons(card,"news",item);host.append(card);
   });
 }
-async function loadCommunitySafetyAlerts(){
+async function loadCommunitySafetyAlerts(options={}){
+  const silent=!!options.silent;
   const host=document.getElementById("communitySafetyList");if(!host||!communityFeatureState.userId)return;
-  host.replaceChildren(communityNode("div","home-feed-empty","Loading safety alerts..."));
+  if(!silent)host.replaceChildren(communityNode("div","home-feed-empty","Loading safety alerts..."));
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
   if(!area&&!communityIsAdmin()){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to view safety alerts."));return;}
   let query=supabaseClient.from("neighbourhood_safety_alerts").select("id,neighbourhood,alert_type,severity,title,description,location_description,status,created_by,review_note,created_at,published_at,resolved_at").order("created_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())query=query.eq("neighbourhood",area);
   const {data,error}=await query;
-  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Safety alerts could not be loaded. Please refresh."));return;}
+  if(error){if(silent){memberToast("Couldn't refresh");return;}host.replaceChildren(communityNode("div","home-feed-empty","Safety alerts could not be loaded. Please refresh."));return;}
   host.replaceChildren();
   if(!(data||[]).length){host.append(communityNode("div","home-feed-empty","There are no active safety alerts or pending submissions for your neighbourhood."));return;}
   data.forEach(item=>{
@@ -5623,10 +5627,11 @@ async function communityModerateRecommendation(item,status){
   communityMessage("communityRecommendationMessage",status==="published"?"Recommendation published.":"Recommendation rejected.");
   await loadCommunityRecommendations();
 }
-async function loadCommunityRecommendations(){
+async function loadCommunityRecommendations(options={}){
+  const silent=!!options.silent;
   const host=document.getElementById("communityRecommendationList");
   if(!host||!communityFeatureState.userId)return;
-  host.replaceChildren(communityNode("div","home-feed-empty","Loading neighbourhood recommendations..."));
+  if(!silent)host.replaceChildren(communityNode("div","home-feed-empty","Loading neighbourhood recommendations..."));
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
   if(!area&&!communityIsAdmin()){
     host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to view local recommendations."));return;
@@ -5636,7 +5641,7 @@ async function loadCommunityRecommendations(){
     .order("created_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())query=query.eq("neighbourhood",area);
   const {data,error}=await query;
-  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Recommendations could not be loaded. Please refresh."));return;}
+  if(error){if(silent){memberToast("Couldn't refresh");return;}host.replaceChildren(communityNode("div","home-feed-empty","Recommendations could not be loaded. Please refresh."));return;}
   host.replaceChildren();
   if(!(data||[]).length){
     host.append(communityNode("div","home-feed-empty","No approved recommendations are listed for your neighbourhood yet. You can submit the first one for review."));return;
@@ -7745,6 +7750,11 @@ async function memberPageRunPullRefresh(){
     else if(page==="community"&&communityFeatureState.tab==="weather")await loadCommunityWeather({silent:true});
     else if(page==="community"&&communityFeatureState.tab==="groups")await loadCommunityGroups({silent:true});
     else if(page==="community"&&communityFeatureState.tab==="events")await loadCommunityEvents({silent:true});
+    else if(page==="community"&&communityFeatureState.tab==="traffic")await loadCommunityTrafficAlerts({silent:true});
+    else if(page==="community"&&communityFeatureState.tab==="power")await loadCommunityPowerOutages({silent:true});
+    else if(page==="community"&&communityFeatureState.tab==="news")await loadCommunityNews({silent:true});
+    else if(page==="community"&&communityFeatureState.tab==="safety")await loadCommunitySafetyAlerts({silent:true});
+    else if(page==="community"&&communityFeatureState.tab==="recommendations")await loadCommunityRecommendations({silent:true});
     else if(page==="explore")await loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory,silent:true});
     else return;
   }catch(_){memberToast("Couldn't refresh");}
