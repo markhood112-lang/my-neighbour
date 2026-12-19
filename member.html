@@ -4422,14 +4422,14 @@ async function loadHomeFeed(options={}){
     const neighbourhood=String(homeFeedOwnProfile&&homeFeedOwnProfile.neighbourhood||"").trim();
     if(!neighbourhood){list.replaceChildren();const empty=document.createElement("div");empty.className="home-feed-empty";empty.textContent="Add your neighbourhood to your profile to see updates from your area.";list.append(empty);return;}
     const {data:nearbyProfiles,error:nearbyError}=await supabaseClient.from("member_profiles").select("user_id").eq("neighbourhood",neighbourhood);
-    if(nearbyError){if(!options.silent){list.replaceChildren();const failed=document.createElement("div");failed.className="home-feed-empty";failed.textContent="Could not load neighbourhood updates. Please refresh and try again.";list.append(failed);}return;}
+    if(nearbyError){if(options.silent)throw nearbyError;list.replaceChildren();const failed=document.createElement("div");failed.className="home-feed-empty";failed.textContent="Could not load neighbourhood updates. Please refresh and try again.";list.append(failed);return;}
     const nearbyIds=(nearbyProfiles||[]).map(profile=>profile.user_id).filter(Boolean);
     if(!nearbyIds.length){list.replaceChildren();const empty=document.createElement("div");empty.className="home-feed-empty";empty.textContent="No members have shared updates from your neighbourhood yet.";list.append(empty);return;}
     postQuery=postQuery.in("author_id",nearbyIds);
   }
   const {data:posts,error}=await postQuery.order("created_at",{ascending:false}).limit(30);
   if(error){
-    if(options.silent)return;
+    if(options.silent)throw error;
     list.replaceChildren();
     const failed=document.createElement("div");
     failed.className="home-feed-empty";
@@ -4454,6 +4454,7 @@ async function loadHomeFeed(options={}){
     supabaseClient.from("member_post_comments").select("id,post_id,author_id,content,created_at").in("post_id",postIds).order("created_at",{ascending:true}),
     campaignIds.length?supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,max_completions,approved_completions,status,funding_status").in("id",campaignIds):Promise.resolve({data:[],error:null})
   ]);
+  if(options.silent&&(profileResult.error||likeResult.error||commentResult.error||campaignResult.error))throw (profileResult.error||likeResult.error||commentResult.error||campaignResult.error);
   let profiles=profileResult.error?[]:(profileResult.data||[]);
   const likes=likeResult.error?[]:(likeResult.data||[]);
   const comments=commentResult.error?[]:(commentResult.data||[]);
