@@ -3879,44 +3879,34 @@ async function loadPublicChatRooms(){
  try{savedRoomId=sessionStorage.getItem("myNeighbourSelectedPublicRoom")||"";doNotAutoOpen=sessionStorage.getItem("myNeighbourPublicChatNoAutoOpen")==="1";}catch(_){}
  const joined=publicChatState.rooms.filter(room=>!!publicChatMembership(room.id));
  const candidate=joined.find(room=>room.id===savedRoomId)||joined[0]||publicChatState.rooms[0]||null;
- // Only wait for the selected room's settings. Other room settings are loaded after
- // the selected room is already visible, rather than delaying the typing box.
- if(candidate&&publicChatMembership(candidate.id)){
-  const {data,error}=await supabaseClient.rpc("public_chat_get_member_room_settings",{p_room_id:candidate.id});
-  publicChatState.roomSettings[candidate.id]=!error&&data&&data[0]?data[0]:{archived:false,disappearing_seconds:0,mute_until:null};
- }
+ // Open the saved/first room immediately after the room and membership lists arrive.
+ // Room settings are supplementary and must never hold up the composer.
  if(publicChatState.activeRoomId||publicChatState.autoOpeningRoom){
   if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();
  }else if(!doNotAutoOpen){
-  let selected=candidate&&!publicChatState.roomSettings[candidate.id]?.archived?candidate:null;
-  if(!selected){
-   const fallback=joined.filter(room=>room.id!==candidate?.id);
-   const checks=await Promise.all(fallback.map(async room=>{
-    const {data,error}=await supabaseClient.rpc("public_chat_get_member_room_settings",{p_room_id:room.id});
-    const settings=!error&&data&&data[0]?data[0]:{archived:false,disappearing_seconds:0,mute_until:null};
-    publicChatState.roomSettings[room.id]=settings;
-    return {room,settings};
-   }));
-   selected=checks.find(x=>!x.settings.archived)?.room||publicChatState.rooms.find(room=>!publicChatMembership(room.id))||null;
-  }
-  if(!selected){publicChatShowMessage(publicChatState.rooms.length?"All your rooms are archived. Open one from Archived Rooms when you want to return.":"No public chat room is currently available.");}
-  else{
+  if(!candidate){
+   publicChatShowMessage(publicChatState.rooms.length?"No joined room is available yet.":"No public chat room is currently available.");
+  }else{
    publicChatState.autoOpeningRoom=true;
-   try{await openPublicChatRoom(selected.id);}finally{publicChatState.autoOpeningRoom=false;}
+   try{await openPublicChatRoom(candidate.id);}finally{publicChatState.autoOpeningRoom=false;}
   }
  }
  if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();
- // Populate remaining room settings without holding up the active room.
- const remaining=publicChatState.rooms.filter(room=>!!publicChatMembership(room.id)&&!publicChatState.roomSettings[room.id]);
- if(remaining.length){
-  Promise.all(remaining.map(async room=>{
-   const {data,error}=await supabaseClient.rpc("public_chat_get_member_room_settings",{p_room_id:room.id});
-   return [room.id,!error&&data&&data[0]?data[0]:{archived:false,disappearing_seconds:0,mute_until:null}];
-  })).then(entries=>{
-   Object.assign(publicChatState.roomSettings,Object.fromEntries(entries));
-   if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();
-  }).catch(()=>{});
- }
+ // Load archived/mute/expiry settings after the selected room and typing box are visible.
+ const joinedForSettings=publicChatState.rooms.filter(room=>!!publicChatMembership(room.id));
+ Promise.all(joinedForSettings.map(async room=>{
+  const {data,error}=await supabaseClient.rpc("public_chat_get_member_room_settings",{p_room_id:room.id});
+  return [room.id,!error&&data&&data[0]?data[0]:{archived:false,disappearing_seconds:0,mute_until:null}];
+ })).then(entries=>{
+  Object.assign(publicChatState.roomSettings,Object.fromEntries(entries));
+  const selectedSettings=publicChatState.activeRoomId&&publicChatState.roomSettings[publicChatState.activeRoomId];
+  if(selectedSettings?.archived){
+   const fallback=joinedForSettings.find(room=>room.id!==publicChatState.activeRoomId&&!publicChatState.roomSettings[room.id]?.archived);
+   if(fallback)openPublicChatRoom(fallback.id);
+   else{publicChatShowMessage("All your rooms are archived. Open one from Archived Rooms when you want to return.");}
+  }
+  if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();
+ }).catch(()=>{});
 }
 
 async function openPublicChatRoom(roomId){
