@@ -6822,10 +6822,11 @@ async function loadMySocialRewardCampaigns(options={}){
  if(!data?.length){socialRewardsState.myCampaigns=[];host.replaceChildren(socialRewardNode("div","home-feed-empty","You have not submitted a campaign yet."));return;}
  const fundingResult=await supabaseClient.from("social_reward_funding_records").select("campaign_id,status,review_note,created_at").in("campaign_id",data.map(c=>c.id)).order("created_at",{ascending:false});
  if(fundingResult.error){if(options.silent){memberToast("Couldn't refresh");return;}host.replaceChildren(socialRewardNode("div","home-feed-empty","Your campaign funding details could not be loaded."));return;}
- socialRewardsState.myCampaigns=data||[];
  const fundingByCampaign=new Map();
  (fundingResult.data||[]).forEach(record=>{if(!fundingByCampaign.has(record.campaign_id))fundingByCampaign.set(record.campaign_id,record);});
- const fragment=document.createDocumentFragment();data.forEach(c=>{c.funding_record=fundingByCampaign.get(c.id)||null;fragment.append(socialRewardCampaignCard(c,"mine"));});host.replaceChildren(fragment);
+ const fragment=document.createDocumentFragment();data.forEach(c=>{c.funding_record=fundingByCampaign.get(c.id)||null;fragment.append(socialRewardCampaignCard(c,"mine"));});
+ socialRewardsState.myCampaigns=data||[];
+ host.replaceChildren(fragment);
 }
 async function loadAllMySocialRewardLedgerRows(){
  const rows=[],pageSize=1000;let offset=0;const snapshotAt=new Date().toISOString();
