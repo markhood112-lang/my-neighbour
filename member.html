@@ -2676,16 +2676,17 @@ async function showPrivateChatStarredMessages(conversationId){
   await memberDialog({kind:"alert",title:"Starred messages",message:content});
 }
 
-async function loadPrivateChatOverview(){
+async function loadPrivateChatOverview(options={}){
   const list=document.getElementById("privateConversationList");
   const [overviewResult,presenceResult]=await Promise.all([
     supabaseClient.rpc("get_private_chat_overview"),
     supabaseClient.rpc("get_private_chat_status")
   ]);
   const {data,error}=overviewResult;
-  if(error){list.innerHTML='<p class="chat-muted">Could not load conversations. Please refresh and try again.</p>';return;}
+  if(error){if(options.silent)memberToast("Could not refresh");else list.innerHTML='<p class="chat-muted">Could not load conversations. Please refresh and try again.</p>';return;}
   const presenceByConversation=Object.fromEntries((presenceResult.data||[]).map(item=>[item.conversation_id,item]));
   const settingsResult=await supabaseClient.from("private_chat_user_settings").select("conversation_id,is_pinned,is_archived,muted_until,read_receipts_enabled").eq("user_id",privateChatState.userId);
+  if(settingsResult.error){if(options.silent)memberToast("Could not refresh");else list.innerHTML='<p class="chat-muted">Could not load conversation settings. Please refresh and try again.</p>';return;}
   const settingsByConversation=Object.fromEntries((settingsResult.data||[]).map(item=>[item.conversation_id,item]));
   privateChatState.conversations=(data||[]).map(item=>{
     const presence=presenceByConversation[item.conversation_id]||{};
@@ -7713,7 +7714,7 @@ let memberPagePullState=null;
 let memberPagePullRefreshing=false;
 let memberPagePullIndicator=null;
 function memberPagePullTarget(){
-  if(!["marketplace","notifications","community","explore"].includes(currentMemberPage))return null;
+  if(!["marketplace","notifications","community","explore","profile","inbox"].includes(currentMemberPage))return null;
   const panel=document.getElementById("page-"+currentMemberPage);
   return panel&&panel.classList.contains("active")?panel:null;
 }
@@ -7746,6 +7747,8 @@ async function memberPageRunPullRefresh(){
   try{
     if(page==="marketplace")await loadMarketplace();
     else if(page==="notifications")await loadMemberNotifications({silent:true});
+    else if(page==="profile")await loadHomeFeed({listId:"profileOwnPostsList",authorId:homeFeedUserId,limit:1000,emptyMessage:"No post made yet.",silent:true});
+    else if(page==="inbox")await loadPrivateChatOverview({silent:true});
     else if(page==="community"&&communityFeatureState.tab==="feed")await loadHomeFeed({listId:"communityFeedList",silent:true});
     else if(page==="community"&&communityFeatureState.tab==="weather")await loadCommunityWeather({silent:true});
     else if(page==="community"&&communityFeatureState.tab==="groups")await loadCommunityGroups({silent:true});
