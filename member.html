@@ -8747,31 +8747,9 @@ document.addEventListener("keydown", function(event) {
  let showArchivedRooms=false;
  window.renderPublicChatRoomList=function(){
   const layout=document.querySelector("#page-chat .public-chat-layout");if(!layout)return;
-  let list=layout.querySelector(".public-chat-rooms-panel");
-  if(!list){list=document.createElement("aside");list.className="public-chat-rooms-panel";list.id="publicChatRoomsPanel";layout.insertBefore(list,layout.firstChild);}
-  list.replaceChildren();
-  const head=document.createElement("div");head.className="public-chat-panel-head";
-  const heading=document.createElement("strong");heading.textContent="Chat rooms";
-  const refresh=document.createElement("button");refresh.type="button";refresh.textContent="↻";refresh.setAttribute("aria-label","Refresh rooms");refresh.addEventListener("click",()=>window.loadPublicChatRooms());
-  head.append(heading,refresh);list.append(head);
-  const activeRooms=(publicChatState.rooms||[]).filter(room=>!publicChatState.roomSettings?.[room.id]?.archived);
-  const archivedRooms=(publicChatState.rooms||[]).filter(room=>!!publicChatState.roomSettings?.[room.id]?.archived);
-  const addRooms=(rooms,archived)=>{
-   if(!rooms.length){const empty=document.createElement("p");empty.className="chat-muted";empty.style.padding="10px 13px";empty.textContent=archived?"No archived rooms.":"No active rooms.";list.append(empty);return;}
-   rooms.forEach(room=>{
-    const row=document.createElement("div");row.className="public-chat-room-item"+(publicChatState.activeRoomId===room.id?" active":"");
-    const copy=document.createElement("div");copy.className="public-chat-room-copy";
-    const name=document.createElement("strong");name.textContent=room.name;
-    const detail=document.createElement("small");const joined=!!publicChatMembership(room.id);const unread=Number(publicChatState.unreadCounts?.[room.id])||0;detail.textContent=(joined?"Joined":"Tap to join")+(unread?" · "+unread+" unread":"")+(archived?" · Archived":"");
-    copy.append(name,detail);
-    const open=document.createElement("button");open.type="button";open.textContent=publicChatState.activeRoomId===room.id?"Open":"View";open.addEventListener("click",()=>window.openPublicChatRoom(room.id));
-    row.append(copy,open);list.append(row);
-   });
-  };
-  const activeTitle=document.createElement("div");activeTitle.className="public-chat-room-list-heading";activeTitle.textContent="All rooms";list.append(activeTitle);addRooms(activeRooms,false);
-  const archiveHead=document.createElement("div");archiveHead.className="public-chat-room-list-archive-head";
-  const archiveToggle=document.createElement("button");archiveToggle.type="button";archiveToggle.textContent=(showArchivedRooms?"▾ ":"▸ ")+"Archived Rooms ("+archivedRooms.length+")";archiveToggle.setAttribute("aria-expanded",String(showArchivedRooms));archiveToggle.addEventListener("click",()=>{showArchivedRooms=!showArchivedRooms;window.renderPublicChatRoomList();});archiveHead.append(archiveToggle);list.append(archiveHead);
-  if(showArchivedRooms)addRooms(archivedRooms,true);
+  const list=layout.querySelector(".public-chat-rooms-panel");
+  if(list)list.remove();
+  layout.style.gridTemplateColumns="minmax(0,1fr)";
  };
  function currentRoom(){return publicChatState&&publicChatState.activeRoomId;}
  function toast(message){if(typeof window.memberToast==="function")window.memberToast(message);else alert(message);}
@@ -9112,6 +9090,11 @@ html.private-chat-conversation-restoring #page-inbox{
   bottom:auto!important;
  }
 }
+
+/* Hide the public chat room directory; keep the opened room full width. */
+#page-chat .public-chat-rooms-panel{display:none!important}
+#page-chat .public-chat-layout{display:block!important;grid-template-columns:minmax(0,1fr)!important}
+#page-chat .public-chat-room-panel{width:100%!important}
 </style>
 </body>
 </html>
