@@ -6899,6 +6899,7 @@ async function loadSocialRewardAdvertiserWallet(options={}){
   supabaseClient.from("social_reward_wallet_deposits").select("id,amount_ngn,status,payment_reference,review_note,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(10),
   supabaseClient.from("social_reward_wallet_ledger").select("id,transaction_type,amount_ngn,balance_after_ngn,deposit_id,campaign_id,created_at,social_reward_wallet_deposits(payment_reference),social_reward_campaigns(campaign_title)").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(50)
  ]);
+ if(options.silent&&(wallet.error||deposits.error||transactions.error)){memberToast("Couldn't refresh");return;}
  if(wallet.error){if(!options.silent){balanceNode.textContent="Unavailable";socialRewardWalletAvailableBalance=0;}else memberToast("Couldn't refresh");}else{socialRewardWalletAvailableBalance=Number(wallet.data?.balance_ngn||0);balanceNode.textContent=socialRewardMoney(socialRewardWalletAvailableBalance);}
  updateSocialRewardCampaignFundingGate();
  if(historyNode&&!deposits.error){
