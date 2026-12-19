@@ -7574,6 +7574,26 @@ function universalSearchNode(tag,className,text){
 function universalSearchSafeTerm(value){
  return String(value||"").replace(/[^a-zA-Z0-9\s@_-]/g," ").replace(/\s+/g," ").trim();
 }
+function universalSearchSmartTerm(value){
+ const source=universalSearchSafeTerm(value).toLowerCase();
+ const stopWords=new Set(["a","an","and","around","at","for","find","from","get","give","i","in","is","looking","me","near","need","of","please","show","some","the","to","want","with"]);
+ const vocabulary=["plumber","plumbing","electrician","electrical","mechanic","mechanics","carpenter","carpentry","tailor","tailoring","hairdresser","barber","doctor","clinic","hospital","pharmacy","school","teacher","training","job","jobs","work","vacancy","house","home","rent","rental","property","land","shop","store","business","restaurant","food","farm","farming","phone","laptop","computer","vehicle","car","motorcycle","spare","parts","task","tasks","reward","event","events","group","groups","help","support","lost","found","church","mosque","churches","mosques","marketplace","seller","buy","sell","service","services","cleaner","cleaning","delivery","driver","transport","security","welding","welder"];
+ const distance=(a,b)=>{
+  if(Math.abs(a.length-b.length)>2)return 3;
+  let previous=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+   const current=[i];
+   for(let j=1;j<=b.length;j++)current[j]=Math.min(current[j-1]+1,previous[j]+1,previous[j-1]+(a[i-1]===b[j-1]?0:1));
+   previous=current;
+  }
+  return previous[b.length];
+ };
+ return source.split(" ").filter(Boolean).filter(word=>!stopWords.has(word)).map(word=>{
+  if(word.length<5||vocabulary.includes(word))return word;
+  const candidates=vocabulary.map(candidate=>({candidate,distance:distance(word,candidate)})).filter(item=>item.distance<=(word.length>=8?2:1)).sort((a,b)=>a.distance-b.distance);
+  return candidates.length&&(!candidates[1]||candidates[0].distance<candidates[1].distance)?candidates[0].candidate:word;
+ }).join(" ");
+}
 function universalSearchPriceValue(value){
  const source=String(value||"");
  const matches=source.match(/\d[\d,]*(?:\.\d+)?/g);
@@ -7705,7 +7725,7 @@ async function openUniversalSearchResult(item){
 }
 async function runUniversalSearch(term){
  const query=String(term||"").trim();
- const safeTerm=universalSearchSafeTerm(query);
+ const safeTerm=universalSearchSmartTerm(query);
  const locationTerm=universalSearchSafeTerm(universalSearchLocationTerm).toLowerCase();
  const request=++universalSearchRequestNumber;
  const panel=document.getElementById("universalSearchPanel");
