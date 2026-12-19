@@ -5186,23 +5186,25 @@ function communityReportForm(postId,container){
   form.addEventListener("submit",async event=>{event.preventDefault();send.disabled=true;const r=await supabaseClient.from("neighbourhood_group_post_reports").insert({group_id:communityFeatureState.selectedGroup.id,post_id:postId,reported_by:communityFeatureState.userId,reason:reason.value,details:details.value.trim()||null});send.disabled=false;if(r.error){note.textContent=r.error.code==="23505"?"You have already reported this post.":"Your report could not be submitted.";return;}note.textContent="Report submitted for moderator review.";send.disabled=true;cancel.disabled=true;toggle.disabled=true;});
  });container.append(toggle);
 }
-async function loadCommunityGroupReportQueue(){
+async function loadCommunityGroupReportQueue(options={}){
  if(!communityIsAdmin())return;
  const host=document.getElementById("communityDiscussionReports");if(!host)return;
- host.replaceChildren(communityNode("p","community-feature-meta","Loading moderation dashboard..."));
+ if(!options.silent)host.replaceChildren(communityNode("p","community-feature-meta","Loading moderation dashboard..."));
  const {data:reports,error}=await supabaseClient.from("neighbourhood_group_post_reports").select("id,group_id,post_id,reported_by,reason,details,status,reviewed_by,review_note,reviewed_at,created_at").order("created_at",{ascending:false}).limit(500);
- if(error){host.replaceChildren(communityNode("p","community-feature-meta","Could not load moderation reports."));return;}
+ if(error){if(!options.silent)host.replaceChildren(communityNode("p","community-feature-meta","Could not load moderation reports."));else memberToast("Couldn't refresh");return;}
  const rows=reports||[];
  const postIds=[...new Set(rows.map(x=>x.post_id))],groupIds=[...new Set(rows.map(x=>x.group_id))],memberIds=[...new Set(rows.map(x=>x.reported_by))];
  const [postResult,groupResult]=await Promise.all([
   postIds.length?supabaseClient.from("neighbourhood_group_posts").select("id,author_id,content").in("id",postIds):Promise.resolve({data:[],error:null}),
   groupIds.length?supabaseClient.from("neighbourhood_groups").select("id,name,neighbourhood").in("id",groupIds):Promise.resolve({data:[],error:null})
  ]);
+ if(postResult.error||groupResult.error){if(options.silent)memberToast("Couldn't refresh");else host.replaceChildren(communityNode("p","community-feature-meta","Could not load moderation report details."));return;}
  const posts={},groups={},offenderIds=[...new Set((postResult.data||[]).map(x=>x.author_id))];
  (postResult.data||[]).forEach(x=>posts[x.id]=x);
  (groupResult.data||[]).forEach(x=>groups[x.id]=x);
  const allMemberIds=[...new Set([...memberIds,...offenderIds,...rows.map(x=>x.reviewed_by).filter(Boolean)])];
  const profileResult=allMemberIds.length?await supabaseClient.from("member_profiles").select("user_id,full_name,username").in("user_id",allMemberIds):{data:[],error:null};
+ if(profileResult.error){if(options.silent)memberToast("Couldn't refresh");else host.replaceChildren(communityNode("p","community-feature-meta","Could not load member details for moderation reports."));return;}
  const names={};(profileResult.data||[]).forEach(p=>names[p.user_id]=p.full_name||("@"+(p.username||"member")));
  const counts={};rows.forEach(r=>{const author=posts[r.post_id]&&posts[r.post_id].author_id;if(author)counts[author]=(counts[author]||0)+1;});
  host.replaceChildren();
@@ -7855,7 +7857,7 @@ async function memberPageRunPullRefresh(){
     else if(page==="coin-admin")await Promise.all([loadCoinAdminData({silent:true}),...(document.getElementById("deviceSecurityAdminPanel")&&!document.getElementById("deviceSecurityAdminPanel").hidden?[loadDeviceSecurityIncidents({silent:true})]:[])]);
     else if(page==="community"&&communityFeatureState.tab==="feed")await loadHomeFeed({listId:"communityFeedList",silent:true});
     else if(page==="community"&&communityFeatureState.tab==="weather")await loadCommunityWeather({silent:true});
-    else if(page==="community"&&communityFeatureState.tab==="groups")await Promise.all([loadCommunityGroups({silent:true}),...(communityFeatureState.selectedGroup?[loadCommunityGroupPosts({silent:true})]:[])]);
+    else if(page==="community"&&communityFeatureState.tab==="groups")await Promise.all([loadCommunityGroups({silent:true}),...(communityFeatureState.selectedGroup?[loadCommunityGroupPosts({silent:true})]:[]),...(document.getElementById("communityDiscussionReports")&&!document.getElementById("communityDiscussionReports").hidden?[loadCommunityGroupReportQueue({silent:true})]:[])]);
     else if(page==="community"&&communityFeatureState.tab==="events")await loadCommunityEvents({silent:true});
     else if(page==="community"&&communityFeatureState.tab==="traffic")await loadCommunityTrafficAlerts({silent:true});
     else if(page==="community"&&communityFeatureState.tab==="power")await loadCommunityPowerOutages({silent:true});
