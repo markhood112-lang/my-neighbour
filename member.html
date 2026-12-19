@@ -9173,7 +9173,7 @@ document.addEventListener("keydown", function(event) {
  if(typeof supabaseClient==="undefined"||typeof window.renderPublicChatRoom!=="function")return;
  const originalRender=window.renderPublicChatRoom;
  const originalLoadMessages=window.loadPublicChatMessages;
- const state={settings:{archived:false,disappearing_seconds:0,mute_until:null},starred:new Set(),typingTimer:null,typingStartTimer:null,statusTimer:null,muteTimer:null,typingSound:false,lastTypingSound:false,emojiOpen:false};
+ const state={settings:{archived:false,disappearing_seconds:0,mute_until:null},starred:new Set(),messagesById:new Map(),messageRoomId:null,typingTimer:null,typingStartTimer:null,statusTimer:null,muteTimer:null,typingSound:false,lastTypingSound:false,emojiOpen:false};
  const emojis=["😀","😂","🥰","😍","😊","😉","😎","😭","😅","🙏","👍","❤️","🔥","🎉","👏","🤝","💯","😢","🤔","🙌","🥳","😘","😇","💪","🌹","☀️","🎂","🍀","💐","🤣","😮","😡"];
  let showArchivedRooms=false;
  window.renderPublicChatRoomList=function(){
@@ -9183,6 +9183,7 @@ document.addEventListener("keydown", function(event) {
   layout.style.gridTemplateColumns="minmax(0,1fr)";
  };
  function currentRoom(){return publicChatState&&publicChatState.activeRoomId;}
+ function latestMessage(id,fallback){return state.messageRoomId===currentRoom()?(state.messagesById.get(id)||fallback):fallback;}
  function toast(message){if(typeof window.memberToast==="function")window.memberToast(message);else alert(message);}
  function saveSound(value){state.typingSound=value;try{localStorage.setItem("myNeighbourPublicChatTypingSound",value?"1":"0");}catch(_){}}
  try{state.typingSound=localStorage.getItem("myNeighbourPublicChatTypingSound")==="1";}catch(_){}
@@ -9376,6 +9377,8 @@ document.addEventListener("keydown", function(event) {
   const reactionMap=new Map();
   (reactions||[]).forEach(r=>{if(!reactionMap.has(r.message_id))reactionMap.set(r.message_id,[]);reactionMap.get(r.message_id).push(r);});
   const messageMap=new Map(messages.map(m=>[m.message_id,m]));
+  if(state.messageRoomId!==roomId){state.messagesById.clear();state.messageRoomId=roomId;}
+  messages.forEach(m=>state.messagesById.set(m.message_id,m));
   const timer=Number(state.settings.disappearing_seconds)||0,cutoff=timer?Date.now()-timer*1000:0;
   if(messages.length){
    const oldestFetched=messages.reduce((oldest,m)=>{const time=new Date(m.created_at).getTime();return Number.isFinite(time)?Math.min(oldest,time):oldest;},Infinity);
@@ -9437,18 +9440,18 @@ document.addEventListener("keydown", function(event) {
    const reactionRows=reactionMap.get(m.message_id)||[];
    if(reactionRows.length){const summary=document.createElement("div");summary.className="public-chat-message-reactions";const counts=new Map();reactionRows.forEach(r=>counts.set(r.reaction,(counts.get(r.reaction)||0)+1));counts.forEach((count,symbol)=>{const chip=document.createElement("button");chip.type="button";chip.textContent=symbol+" "+count;chip.addEventListener("click",async e=>{e.stopPropagation();const {error}=await supabaseClient.rpc("public_chat_toggle_reaction",{p_message_id:m.message_id,p_reaction:symbol});if(error)toast(error.message);else window.loadPublicChatMessages();});summary.append(chip);});bubble.append(summary);}
    const controls=document.createElement("div");controls.className="public-chat-message-actions";controls.hidden=true;
-   addActionButton(controls,"Reply",()=>{publicChatState.pendingReplyId=m.message_id;const notice=document.getElementById("publicChatReplyNotice");if(notice){notice.hidden=false;notice.replaceChildren();const label=document.createElement("span");label.textContent="Replying to "+(m.sender_display_name||"member")+": "+String(m.body).slice(0,90);const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";cancel.addEventListener("click",()=>{publicChatState.pendingReplyId=null;notice.hidden=true;});notice.append(label,cancel);}document.getElementById("publicChatMessageInput")?.focus();});
-   addActionButton(controls,"Copy",()=>copyText(m.body));
-   addActionButton(controls,state.starred.has(m.message_id)?"Unstar":"Star",async()=>{const {error}=await supabaseClient.rpc("public_chat_toggle_star_message",{p_message_id:m.message_id,p_starred:!state.starred.has(m.message_id)});if(error)toast(error.message);else window.loadPublicChatMessages();});
-   ["👍","❤️","😂","🙏","🎉","👏","🤝","🔥"].forEach(symbol=>addActionButton(controls,symbol,async()=>{const {error}=await supabaseClient.rpc("public_chat_toggle_reaction",{p_message_id:m.message_id,p_reaction:symbol});if(error)toast(error.message);else window.loadPublicChatMessages();}));
+   addActionButton(controls,"Reply",()=>{const fresh=latestMessage(m.message_id,m);publicChatState.pendingReplyId=fresh.message_id;const notice=document.getElementById("publicChatReplyNotice");if(notice){notice.hidden=false;notice.replaceChildren();const label=document.createElement("span");label.textContent="Replying to "+(fresh.sender_display_name||"member")+": "+String(fresh.body).slice(0,90);const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";cancel.addEventListener("click",()=>{publicChatState.pendingReplyId=null;notice.hidden=true;});notice.append(label,cancel);}document.getElementById("publicChatMessageInput")?.focus();});
+   addActionButton(controls,"Copy",()=>copyText(latestMessage(m.message_id,m).body));
+   addActionButton(controls,state.starred.has(m.message_id)?"Unstar":"Star",async()=>{const fresh=latestMessage(m.message_id,m);const {error}=await supabaseClient.rpc("public_chat_toggle_star_message",{p_message_id:fresh.message_id,p_starred:!state.starred.has(fresh.message_id)});if(error)toast(error.message);else window.loadPublicChatMessages();});
+   ["👍","❤️","😂","🙏","🎉","👏","🤝","🔥"].forEach(symbol=>addActionButton(controls,symbol,async()=>{const fresh=latestMessage(m.message_id,m);const {error}=await supabaseClient.rpc("public_chat_toggle_reaction",{p_message_id:fresh.message_id,p_reaction:symbol});if(error)toast(error.message);else window.loadPublicChatMessages();}));
    if(m.sender_id===publicChatState.userId){
-    addActionButton(controls,"Edit",async()=>{const value=await memberPrompt("Edit your message",m.body);if(value===null)return;const {error}=await supabaseClient.rpc("public_chat_edit_message",{p_message_id:m.message_id,p_body:value});if(error)toast(error.message);else window.loadPublicChatMessages();});
-    addActionButton(controls,"Delete for me",async()=>{const {error}=await supabaseClient.rpc("public_chat_hide_message",{p_message_id:m.message_id});if(error)toast(error.message);else window.loadPublicChatMessages();});
+    addActionButton(controls,"Edit",async()=>{const fresh=latestMessage(m.message_id,m);const value=await memberPrompt("Edit your message",fresh.body);if(value===null)return;const {error}=await supabaseClient.rpc("public_chat_edit_message",{p_message_id:fresh.message_id,p_body:value});if(error)toast(error.message);else window.loadPublicChatMessages();});
+    addActionButton(controls,"Delete for me",async()=>{const fresh=latestMessage(m.message_id,m);const {error}=await supabaseClient.rpc("public_chat_hide_message",{p_message_id:fresh.message_id});if(error)toast(error.message);else window.loadPublicChatMessages();});
    }
-   addActionButton(controls,"Report",async()=>{const reason=await memberPrompt("Report reason: harassment, bullying, spam, hate, threats, inappropriate or other","other");if(reason===null)return;const details=await memberPrompt("Add details (optional)","")||"";const {error}=await supabaseClient.rpc("public_chat_report_message",{p_message_id:m.message_id,p_reason:reason.trim().toLowerCase(),p_details:details});toast(error?error.message:"Your report has been sent to the administrators.");});
+   addActionButton(controls,"Report",async()=>{const fresh=latestMessage(m.message_id,m);const reason=await memberPrompt("Report reason: harassment, bullying, spam, hate, threats, inappropriate or other","other");if(reason===null)return;const details=await memberPrompt("Add details (optional)","")||"";const {error}=await supabaseClient.rpc("public_chat_report_message",{p_message_id:fresh.message_id,p_reason:reason.trim().toLowerCase(),p_details:details});toast(error?error.message:"Your report has been sent to the administrators.");});
    if(publicChatIsAdmin&&publicChatIsAdmin()){
-    addActionButton(controls,m.is_pinned?"Unpin":"Pin",async()=>{const {error}=await supabaseClient.rpc("public_chat_admin_set_message_pinned",{p_message_id:m.message_id,p_is_pinned:!m.is_pinned});if(error)toast(error.message);else window.loadPublicChatMessages();});
-    if(m.sender_id!==publicChatState.userId)addActionButton(controls,"Remove",async()=>{if(!await memberConfirm("Remove this message for everyone?"))return;const {error}=await supabaseClient.rpc("public_chat_admin_delete_message",{p_message_id:m.message_id});if(error)toast(error.message);else window.loadPublicChatMessages();});
+    addActionButton(controls,m.is_pinned?"Unpin":"Pin",async()=>{const fresh=latestMessage(m.message_id,m);const {error}=await supabaseClient.rpc("public_chat_admin_set_message_pinned",{p_message_id:fresh.message_id,p_is_pinned:!fresh.is_pinned});if(error)toast(error.message);else window.loadPublicChatMessages();});
+    if(m.sender_id!==publicChatState.userId)addActionButton(controls,"Remove",async()=>{const fresh=latestMessage(m.message_id,m);if(!await memberConfirm("Remove this message for everyone?"))return;const {error}=await supabaseClient.rpc("public_chat_admin_delete_message",{p_message_id:fresh.message_id});if(error)toast(error.message);else window.loadPublicChatMessages();});
    }
    bubble.append(controls);
    const toggle=()=>{const top=host.scrollTop;host.querySelectorAll(".public-chat-message-actions").forEach(x=>{if(x!==controls)x.hidden=true;});controls.hidden=!controls.hidden;host.scrollTop=top;};
