@@ -28,6 +28,10 @@ try{
    html.member-page-restoring-profile #page-profile,
    html.member-page-restoring-coin-admin #page-coin-admin{display:block!important}
    html.member-page-restoring-inbox #page-inbox{display:flex!important}
+ html.member-page-restoring-chat #page-home{display:none!important}
+ html.member-page-restoring-chat #page-chat{display:block!important}
+   html.member-page-restoring-chat #page-home{display:none!important}
+   html.member-page-restoring-chat #page-chat{display:block!important}
   `;
   document.head.appendChild(restoreStyle);
  }
@@ -8240,7 +8244,10 @@ restorePrivateConversationSnapshot();
   initCoinAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member");
   initDeviceSecurityAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member");
   initMarketplace(profile&&profile.role?String(profile.role).toLowerCase():"member",profileLoadStatus);
-  initPublicChat(user.id,profile&&profile.role?String(profile.role).toLowerCase():"member");
+  const publicChatReady=initPublicChat(user.id,profile&&profile.role?String(profile.role).toLowerCase():"member");
+  // Keep the first-paint page shield active until the saved public room has
+  // finished restoring, so Home cannot flash while chat data is loading.
+  await publicChatReady.catch(error=>console.warn("Public chat restore delayed:",error));
   // Re-check access after the member role is known without clearing
   // navigation history created while the account request was loading.
   restoreMemberPageFromUrl(null, {preserveStack:true,releaseRestoration:true});
