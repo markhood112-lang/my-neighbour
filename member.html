@@ -3863,15 +3863,17 @@ function publicChatIsAdmin(){return publicChatState.role==="owner"||publicChatSt
 function publicChatMembership(roomId){return publicChatState.memberships.find(m=>m.room_id===roomId&&!m.left_at)||null;}
 function publicChatShowMessage(text){const el=document.getElementById("publicChatRoomPanel");if(el){el.replaceChildren();const p=document.createElement("p");p.className="chat-muted";p.textContent=text;el.append(p);}}
 async function loadPublicChatRooms(){
- const [rr,mr,ur]=await Promise.all([
+ const [rr,mr]=await Promise.all([
   supabaseClient.from("public_chat_rooms").select("id,name,description,is_active").eq("is_active",true).order("name"),
-  supabaseClient.from("public_chat_memberships").select("room_id,user_id,joined_at,muted,left_at,hide_online").eq("user_id",publicChatState.userId),
-  supabaseClient.rpc("public_chat_get_unread_counts")
+  supabaseClient.from("public_chat_memberships").select("room_id,user_id,joined_at,muted,left_at,hide_online").eq("user_id",publicChatState.userId)
  ]);
  if(rr.error){if(!publicChatState.activeRoom)publicChatShowMessage("Public chat is temporarily unavailable. Please try again.");return;}
  publicChatState.rooms=rr.data||[];
  publicChatState.memberships=mr.data||[];
- publicChatState.unreadCounts=Object.fromEntries((ur.data||[]).map(x=>[x.room_id,Number(x.unread_count)||0]));
+ // Unread totals are not needed to open the selected room; refresh them in the background.
+ supabaseClient.rpc("public_chat_get_unread_counts").then(({data,error})=>{
+  if(!error){publicChatState.unreadCounts=Object.fromEntries((data||[]).map(x=>[x.room_id,Number(x.unread_count)||0]));if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();}
+ }).catch(()=>{});
  if(publicChatState.activeRoomId&&!publicChatState.rooms.some(room=>room.id===publicChatState.activeRoomId)){publicChatState.activeRoomId=null;publicChatState.activeRoom=null;}
  let savedRoomId="",doNotAutoOpen=false;
  try{savedRoomId=sessionStorage.getItem("myNeighbourSelectedPublicRoom")||"";doNotAutoOpen=sessionStorage.getItem("myNeighbourPublicChatNoAutoOpen")==="1";}catch(_){}
@@ -3940,9 +3942,14 @@ async function renderPublicChatRoom(){
  const messages=document.createElement("div");messages.className="public-chat-messages";messages.id="publicChatMessages";panel.append(messages);
  const reply=document.createElement("div");reply.id="publicChatReplyNotice";reply.className="public-chat-reply-notice";reply.hidden=true;panel.append(reply);
  const compose=document.createElement("div");compose.className="public-chat-compose";const input=document.createElement("input");input.id="publicChatMessageInput";input.maxLength=2000;input.placeholder="Write a message...";input.autocomplete="off";const send=document.createElement("button");send.id="publicChatSendButton";send.type="button";send.textContent="Send";send.addEventListener("click",()=>sendPublicChatMessage(input.value));input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendPublicChatMessage(input.value);}});compose.append(input,send);panel.append(compose);
- 
- await loadPublicChatMessages();
- await supabaseClient.rpc("public_chat_mark_room_read",{p_room_id:room.id});await loadPublicChatRooms();
+
+ // The room header, message area and composer are now on screen. Load history
+ // and mark the room read without delaying room opening or the live subscription.
+ loadPublicChatMessages().catch(()=>{});
+ supabaseClient.rpc("public_chat_mark_room_read",{p_room_id:room.id}).then(()=>{
+  if(publicChatState.unreadCounts)publicChatState.unreadCounts[room.id]=0;
+  if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();
+ }).catch(()=>{});
 }
 async function loadPublicChatMessages(){
  const host=document.getElementById("publicChatMessages");if(!host||!publicChatState.activeRoomId)return;
