@@ -3326,6 +3326,31 @@ function syncPrivateChatKeyboardViewport(){
   });
   sync();
 })();
+
+/* Keep the public-room composer aligned with Android's visible viewport. */
+function syncPublicChatKeyboardViewport(){
+  const chat=document.getElementById("page-chat");
+  if(!chat||!chat.classList.contains("active")||!window.matchMedia("(max-width: 560px)").matches)return;
+  const viewport=window.visualViewport;
+  if(!viewport)return;
+  chat.style.setProperty("--public-chat-viewport-height",Math.max(0,viewport.height)+"px");
+  chat.style.setProperty("--public-chat-viewport-top",Math.max(0,viewport.offsetTop)+"px");
+}
+(function initPublicChatKeyboardViewport(){
+  const sync=()=>syncPublicChatKeyboardViewport();
+  window.addEventListener("resize",sync,{passive:true});
+  if(window.visualViewport){
+    window.visualViewport.addEventListener("resize",sync,{passive:true});
+    window.visualViewport.addEventListener("scroll",sync,{passive:true});
+  }
+  document.addEventListener("focusin",event=>{
+    if(event.target&&event.target.id==="publicChatMessageInput")requestAnimationFrame(sync);
+  });
+  document.addEventListener("focusout",event=>{
+    if(event.target&&event.target.id==="publicChatMessageInput")requestAnimationFrame(sync);
+  });
+  sync();
+})();
 let marketplaceRole="member",marketplaceInitialized=false,marketplaceSelectedSellerId="";
 function mpNode(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el;}
 function mpCategory(value){return ({product:"Product",service:"Service",job:"Job",property:"Property"})[value]||value;}
@@ -9038,6 +9063,54 @@ html.private-chat-conversation-restoring #page-inbox{
  }
  #page-chat .public-chat-room-panel{min-height:65dvh!important}
  #page-chat .public-chat-messages,#page-inbox .chat-messages{min-height:180px!important;max-height:none!important;overflow:visible!important}
+}
+
+/* Public room: keep the composer at the visible screen edge, including when the Android keyboard opens. */
+@media(max-width:560px){
+ #page-chat.active{
+  top:var(--public-chat-viewport-top,0px)!important;
+  bottom:auto!important;
+  height:var(--public-chat-viewport-height,100dvh)!important;
+  min-height:0!important;
+  padding:0!important;
+ }
+ #page-chat #publicChatSection,
+ #page-chat #publicChatSection:not([hidden]){
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  min-height:0!important;
+  height:auto!important;
+  overflow:hidden!important;
+ }
+ #page-chat .public-chat-layout{
+  display:flex!important;
+  flex:1 1 auto!important;
+  min-height:0!important;
+  height:auto!important;
+  overflow:hidden!important;
+ }
+ #page-chat .public-chat-room-panel{
+  display:flex!important;
+  flex:1 1 auto!important;
+  min-height:0!important;
+  height:100%!important;
+  max-height:none!important;
+  overflow:hidden!important;
+ }
+ #page-chat .public-chat-messages{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+ }
+ #page-chat .public-chat-compose{
+  position:relative!important;
+  flex:0 0 auto!important;
+  bottom:auto!important;
+ }
 }
 </style>
 </body>
