@@ -8,7 +8,7 @@
 <title>MY Neighbour | Community</title>
 <script>
 try{
- const pages=["home","marketplace","explore","community","social-rewards","chat","inbox","coin-admin","notifications","profile"];
+ const pages=["home","create-post","marketplace","explore","community","social-rewards","chat","inbox","coin-admin","notifications","profile"];
  const requested=location.hash.replace(/^#/,"").toLowerCase();
  const saved=sessionStorage.getItem("myNeighbourLastMemberPage")||localStorage.getItem("myNeighbourLastMemberPage")||"";
  const deepMessage=(new URLSearchParams(location.search).get("message")||"").trim().toLowerCase();
@@ -19,6 +19,7 @@ try{
   restoreStyle.id="memberPageFirstPaintRestore";
   restoreStyle.textContent=`
    html.member-page-restoring .page-panel{display:none!important}
+   html.member-page-restoring-create-post #page-create-post,
    html.member-page-restoring-marketplace #page-marketplace,
    html.member-page-restoring-social-rewards #page-social-rewards,
    html.member-page-restoring-explore #page-explore,
@@ -1101,6 +1102,26 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
 
 
 
+/* Dedicated create-post screen; the dashboard keeps only the entry prompt. */
+#page-home .home-feed-compose-trigger{display:flex;align-items:center;gap:11px;width:100%;min-height:58px;margin:0 0 16px;padding:10px 14px;border:1px solid #303036;border-radius:15px;background:#19191d;color:#d7d7dc;text-align:left;font-size:13px}
+#page-home .home-feed-compose-trigger:hover{border-color:#743039;background:#202025}
+#page-home .home-feed-compose-avatar{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:50%;background:#2b1519;color:#ff858a;font-size:18px}
+#page-create-post{max-width:760px;margin:0 auto}
+#page-create-post .create-post-page-head{display:flex;align-items:center;gap:12px;margin:0 0 18px;padding:0 0 13px;border-bottom:1px solid #303036}
+#page-create-post .create-post-page-head button{width:38px;height:38px;border:1px solid #393940;border-radius:11px;background:#202025;color:#fff;font-size:22px}
+#page-create-post .create-post-page-head h1{margin:0;color:#fff;font-size:20px}
+#page-create-post .home-feed-composer{margin:0;padding:16px;border:1px solid #303036;border-radius:17px;background:linear-gradient(150deg,#19191d,#121215)}
+#page-create-post .home-feed-composer>label{display:block;margin:0 0 9px;color:#f5f5f5;font-size:13px}
+#page-create-post .home-feed-composer textarea{width:100%;min-height:180px;padding:13px;border:1px solid #35353c;border-radius:13px;background:#202025;color:#fff;font-size:13px;line-height:1.55}
+#page-create-post .home-feed-composer select{display:block;width:100%;min-height:40px;margin:0 0 15px;padding:8px 10px;border:1px solid #393940;border-radius:9px;background:#202025;color:#f2f2f2;font-size:12px}
+#page-create-post .home-feed-photo-tools{display:flex;align-items:center;gap:9px;margin-top:12px}
+#page-create-post .home-feed-photo-picker{display:inline-flex;align-items:center;padding:9px 12px;border:1px solid #593036;border-radius:22px;background:#291518;color:#ff858a;font-size:11px}
+#page-create-post .home-feed-photo-tools>span{color:#999;font-size:10px}
+#page-create-post .home-feed-composer-actions{margin-top:15px;padding-top:13px;border-top:1px solid #2c2c32}
+#page-create-post .home-feed-composer-actions button{min-width:90px;border-radius:22px;background:#d71920;color:#fff;padding:10px 18px;font-size:12px}
+#page-create-post .home-feed-message{min-height:14px;margin:7px 0 0;color:#aaa;font-size:10px}
+@media(max-width:600px){#page-create-post .home-feed-composer{padding:13px}#page-create-post .home-feed-composer textarea{min-height:165px}}
+ 
 /* Chat interface visual refresh — existing chat, request, moderation and coin logic unchanged. */
 #page-chat{min-width:0}
 #page-chat>.section-head{display:flex;align-items:center;gap:10px;margin:0 0 15px;padding:0 0 12px;border-bottom:1px solid #29292f}
@@ -1771,26 +1792,33 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
       <div class="status-card"><div class="status-symbol">✓</div><div class="status-copy"><strong>Account status</strong><p id="membershipStatusDescription">Your account status will appear here when your member profile is available.</p></div><span class="status-badge" id="membershipStatusBadge">UNAVAILABLE</span></div>
       <section class="section" id="homeFeedSection" aria-label="Community feed">
         <div class="section-head"><div><h2>Community Feed</h2><p>Updates shared by members of your community.</p></div><button type="button" class="home-feed-refresh" id="refreshHomeFeed">Refresh</button></div>
-        <form class="home-feed-composer" id="homeFeedComposer">
-          <label for="homeFeedPostText"><strong>What's on your mind?</strong></label>
-          <textarea id="homeFeedPostText" maxlength="3000" placeholder="Share an update with your community..."></textarea>
-          <label for="homeFeedPostCategory"><strong>Post category (optional)</strong></label>
-          <select id="homeFeedPostCategory" aria-label="Choose a category for your post">
-            <option value="">General update (no category)</option>
-            <option>Agriculture &amp; Farming</option><option>Women &amp; Family</option><option>Children &amp; Development</option><option>Skills &amp; Talent</option><option>Freelance &amp; Remote</option><option>Free Items</option><option>Pets &amp; Veterinary</option><option>Home &amp; Living</option><option>Fashion &amp; Beauty</option><option>Technology</option><option>Jobs &amp; Temporary Work</option><option>Delivery &amp; Logistics</option><option>Wholesale &amp; Local Food</option><option>Religious Directory</option><option>Community Media</option><option>Charity &amp; Support</option><option>Auctions &amp; Local Deals</option><option>Professional Services</option>
-          </select>
-          <div class="home-feed-photo-tools">
-            <label class="home-feed-photo-picker" for="homeFeedPhotoInput">＋ Add photos</label>
-            <input id="homeFeedPhotoInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
-            <span>Up to 5 MB per photo</span>
-          </div>
-          <div class="home-feed-photo-previews" id="homeFeedPhotoPreviews" aria-live="polite"></div>
-          <div class="home-feed-composer-actions"><button type="submit" id="publishHomePost">Post</button></div>
-          <p class="home-feed-message" id="homeFeedComposerMessage" role="status" aria-live="polite"></p>
-        </form>
+        <button type="button" class="home-feed-compose-trigger" id="openCreatePostPage"><span class="home-feed-compose-avatar" aria-hidden="true">✎</span><span>What's on your mind?</span></button>
         <div class="home-feed-list" id="homeFeedList"><div class="home-feed-empty">Loading community posts...</div></div>
       </section>
 </section>
+    <section class="page-panel" id="page-create-post">
+      <div class="create-post-page-head">
+        <button type="button" id="closeCreatePostPage" aria-label="Back to dashboard">←</button>
+        <h1>Create post</h1>
+      </div>
+      <form class="home-feed-composer" id="homeFeedComposer">
+        <label for="homeFeedPostText"><strong>What's on your mind?</strong></label>
+        <textarea id="homeFeedPostText" maxlength="3000" placeholder="Share an update with your community..."></textarea>
+        <label for="homeFeedPostCategory"><strong>Post category (optional)</strong></label>
+        <select id="homeFeedPostCategory" aria-label="Choose a category for your post">
+          <option value="">General update (no category)</option>
+          <option>Agriculture &amp; Farming</option><option>Women &amp; Family</option><option>Children &amp; Development</option><option>Skills &amp; Talent</option><option>Freelance &amp; Remote</option><option>Free Items</option><option>Pets &amp; Veterinary</option><option>Home &amp; Living</option><option>Fashion &amp; Beauty</option><option>Technology</option><option>Jobs &amp; Temporary Work</option><option>Delivery &amp; Logistics</option><option>Wholesale &amp; Local Food</option><option>Religious Directory</option><option>Community Media</option><option>Charity &amp; Support</option><option>Auctions &amp; Local Deals</option><option>Professional Services</option>
+        </select>
+        <div class="home-feed-photo-tools">
+          <label class="home-feed-photo-picker" for="homeFeedPhotoInput">＋ Add photos</label>
+          <input id="homeFeedPhotoInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
+          <span>Up to 5 MB per photo</span>
+        </div>
+        <div class="home-feed-photo-previews" id="homeFeedPhotoPreviews" aria-live="polite"></div>
+        <div class="home-feed-composer-actions"><button type="submit" id="publishHomePost">Post</button></div>
+        <p class="home-feed-message" id="homeFeedComposerMessage" role="status" aria-live="polite"></p>
+      </form>
+    </section>
     <section class="page-panel" id="page-marketplace">
       <section class="marketplace-section" aria-label="Marketplace">
        <div class="marketplace-head"><div><h2>Marketplace</h2><p>Approved adverts from members around your community.</p></div><button type="button" id="openMarketplaceForm">+ Sell</button></div><p id="marketplaceRoleDiagnostic" class="chat-muted" role="status" aria-live="polite"></p>
@@ -4625,6 +4653,10 @@ function initHomeFeed(userId,profile,meta){
   const textInput=document.getElementById("homeFeedPostText");
   const submit=document.getElementById("publishHomePost");
   const refresh=document.getElementById("refreshHomeFeed");
+  const openCreatePost=document.getElementById("openCreatePostPage");
+  const closeCreatePost=document.getElementById("closeCreatePostPage");
+  if(openCreatePost)openCreatePost.addEventListener("click",()=>{showPage("create-post");setTimeout(()=>textInput?.focus(),0);});
+  if(closeCreatePost)closeCreatePost.addEventListener("click",()=>showPage("home"));
   const photoInput=document.getElementById("homeFeedPhotoInput");
   const photoPreviews=document.getElementById("homeFeedPhotoPreviews");
   let selectedPostPhotos=[];
@@ -7522,7 +7554,7 @@ function initSocialRewards(userId,profile){
  loadSocialRewards();
 }
 
-const MEMBER_PAGES = ["home","marketplace","explore","community","social-rewards","chat","inbox","coin-admin","notifications","profile"];
+const MEMBER_PAGES = ["home","create-post","marketplace","explore","community","social-rewards","chat","inbox","coin-admin","notifications","profile"];
 
 const MEMBER_PAGE_STORAGE_KEY = "myNeighbourLastMemberPage";
 let currentMemberPage = "home";
