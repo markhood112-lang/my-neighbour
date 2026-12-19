@@ -3790,13 +3790,13 @@ async function initCoinAdmin(role){
   }
   await loadCoinAdminData();
 }
-async function loadDeviceSecurityIncidents(){
+async function loadDeviceSecurityIncidents(options={}){
   const host=document.getElementById("deviceSecurityIncidentList");
-  host.replaceChildren();
   const {data,error}=await supabaseClient.functions.invoke("register-device",{body:{action:"list"}});
-  if(error){host.textContent="Security incidents could not be loaded: "+(error.message||"Please try again.");return;}
+  if(error){if(!options.silent||!host.children.length)host.textContent="Security incidents could not be loaded: "+(error.message||"Please try again.");if(options.silent)memberToast("Couldn't refresh");return;}
   const incidents=data&&Array.isArray(data.incidents)?data.incidents:[];
-  if(!incidents.length){host.textContent="No multiple-account security incidents have been detected.";return;}
+  const fragment=document.createDocumentFragment();
+  if(!incidents.length)fragment.append("No multiple-account security incidents have been detected.");
   incidents.forEach(incident=>{
     const row=document.createElement("div");row.className="coin-admin-purchase";
     const title=document.createElement("strong");title.textContent="Shared browser used by "+incident.detected_account_count+" accounts";
@@ -3818,8 +3818,9 @@ async function loadDeviceSecurityIncidents(){
         row.append(button);
       });
     }
-    host.append(row);
+    fragment.append(row);
   });
+  host.replaceChildren(fragment);
 }
 function initDeviceSecurityAdmin(role){
   if(role!=="owner"&&role!=="admin")return;
@@ -7749,7 +7750,7 @@ async function memberPageRunPullRefresh(){
     else if(page==="profile")await loadHomeFeed({listId:"profileOwnPostsList",authorId:homeFeedUserId,limit:1000,emptyMessage:"No post made yet.",silent:true});
     else if(page==="inbox")await loadPrivateChatOverview({silent:true});
     else if(page==="social-rewards")await loadSocialRewards({silent:true});
-    else if(page==="coin-admin")await loadCoinAdminData({silent:true});
+    else if(page==="coin-admin")await Promise.all([loadCoinAdminData({silent:true}),...(document.getElementById("deviceSecurityAdminPanel")&&!document.getElementById("deviceSecurityAdminPanel").hidden?[loadDeviceSecurityIncidents({silent:true})]:[])]);
     else if(page==="community"&&communityFeatureState.tab==="feed")await loadHomeFeed({listId:"communityFeedList",silent:true});
     else if(page==="community"&&communityFeatureState.tab==="weather")await loadCommunityWeather({silent:true});
     else if(page==="community"&&communityFeatureState.tab==="groups")await loadCommunityGroups({silent:true});
