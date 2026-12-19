@@ -6848,6 +6848,7 @@ async function loadMySocialRewardTasks(options={}){
   supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_social_handle,proof_note,status,reward_ngn,review_note,created_at").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100),
   loadAllMySocialRewardLedgerRows()
  ]);
+ if(options.silent&&(tasks.error||ledger.error)){memberToast("Couldn't refresh");return;}
  if(!options.silent)await loadSocialRewardMemberBankAccount();
  if(tasks.error){if(!options.silent||!host.children.length)host.replaceChildren(socialRewardNode("div","home-feed-empty","Your tasks could not be loaded."));if(options.silent)memberToast("Couldn't refresh");}
  else{const taskFragment=document.createDocumentFragment();if(!(tasks.data||[]).length)taskFragment.append(socialRewardNode("div","home-feed-empty","You have not submitted any tasks yet."));else (tasks.data||[]).forEach(t=>{const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",socialRewardStatusLabel(t.status)),socialRewardNode("p","",t.member_social_handle+" · "+socialRewardMoney(t.reward_ngn)),socialRewardNode("p","",t.proof_note));if(t.review_note)card.append(socialRewardNode("small","",t.review_note));taskFragment.append(card);});if((tasks.data||[]).length===100)taskFragment.append(socialRewardNode("p","social-reward-muted","Showing up to your latest 100 task submissions."));host.replaceChildren(taskFragment);}
