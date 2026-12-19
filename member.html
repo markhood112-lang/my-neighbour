@@ -1801,7 +1801,6 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
       <div class="status-card"><div class="status-symbol">✓</div><div class="status-copy"><strong>Account status</strong><p id="membershipStatusDescription">Your account status will appear here when your member profile is available.</p></div><span class="status-badge" id="membershipStatusBadge">UNAVAILABLE</span></div>
       <section class="section" id="homeFeedSection" aria-label="Community feed">
         <div class="section-head"><div><h2>Community Feed</h2><p>Updates shared by members of your community.</p></div><button type="button" class="home-feed-refresh" id="refreshHomeFeed">Refresh</button></div>
-        <div class="home-feed-pull-indicator" id="homeFeedPullIndicator" aria-live="polite" aria-hidden="true"><span class="home-feed-pull-spinner" aria-hidden="true"></span><span id="homeFeedPullLabel">Pull to refresh</span></div>
         <button type="button" class="home-feed-compose-trigger" id="openCreatePostPage"><span class="home-feed-compose-avatar" aria-hidden="true">✎</span><span>What's on your mind?</span></button>
         <div class="home-feed-list" id="homeFeedList"></div>
       </section>
@@ -4732,63 +4731,6 @@ function initHomeFeed(userId,profile,meta){
   const textInput=document.getElementById("homeFeedPostText");
   const submit=document.getElementById("publishHomePost");
   const refresh=document.getElementById("refreshHomeFeed");
-  const pullIndicator=document.getElementById("homeFeedPullIndicator");
-  const pullLabel=document.getElementById("homeFeedPullLabel");
-  let pullStartY=null,pullDistance=0,pullRefreshing=false,pullScroller=null;
-  const pullThreshold=62;
-  function setPullIndicator(mode){
-    if(!pullIndicator)return;
-    pullIndicator.classList.toggle("is-pulling",mode==="pulling");
-    pullIndicator.classList.toggle("is-refreshing",mode==="refreshing");
-    pullIndicator.setAttribute("aria-hidden",String(mode==="hidden"));
-    if(pullLabel)pullLabel.textContent=mode==="refreshing"?"Refreshing...":mode==="pulling"?"Release to refresh":"Pull to refresh";
-  }
-  async function finishPullRefresh(){
-    if(pullRefreshing)return;
-    pullRefreshing=true;setPullIndicator("refreshing");
-    try{
-      await loadHomeFeed({silent:true});
-    }catch(_){
-      memberToast("Couldn't refresh");
-    }finally{
-      pullRefreshing=false;pullStartY=null;pullDistance=0;setPullIndicator("hidden");
-      if(pullIndicator)pullIndicator.style.transform="";
-      pullScroller=null;
-    }
-  }
-  function canStartFeedPull(event){
-    const panel=document.getElementById("page-home");
-    if(currentMemberPage!=="home"||!panel?.classList.contains("active")||event.target.closest?.("input,textarea,select,button,a,[contenteditable=true]"))return false;
-    pullScroller=memberPagePullScroller(event.target,panel);
-    return pullScroller?pullScroller.scrollTop<=2:(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0)<=2;
-  }
-  document.addEventListener("touchstart",event=>{
-    if(pullRefreshing||!event.touches||event.touches.length!==1||!canStartFeedPull(event)){pullStartY=null;pullScroller=null;return;}
-    pullStartY=event.touches[0].clientY;pullDistance=0;
-  },{passive:true});
-  document.addEventListener("touchmove",event=>{
-    if(pullStartY===null||pullRefreshing||!event.touches||event.touches.length!==1)return;
-    const delta=event.touches[0].clientY-pullStartY;
-    if(delta<=0){pullDistance=0;setPullIndicator("hidden");return;}
-    if(pullScroller?pullScroller.scrollTop>2:(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0)>2){pullStartY=null;pullScroller=null;setPullIndicator("hidden");return;}
-    pullDistance=Math.min(delta,100);
-    if(pullDistance>8){
-      event.preventDefault();
-      setPullIndicator("pulling");
-      if(pullIndicator)pullIndicator.style.transform="translateY("+Math.min(pullDistance*.22,18)+"px)";
-    }
-  },{passive:false});
-  function endFeedPull(){
-    if(pullStartY===null)return;
-    const atTop=pullScroller?pullScroller.scrollTop<=2:(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0)<=2;
-    const shouldRefresh=pullDistance>=pullThreshold&&!pullRefreshing&&atTop;
-    pullStartY=null;pullDistance=0;
-    if(pullIndicator)pullIndicator.style.transform="";
-    if(shouldRefresh)finishPullRefresh();
-    else{pullScroller=null;setPullIndicator("hidden");}
-  }
-  document.addEventListener("touchend",endFeedPull,{passive:true});
-  document.addEventListener("touchcancel",endFeedPull,{passive:true});
   const openCreatePost=document.getElementById("openCreatePostPage");
   const closeCreatePost=document.getElementById("closeCreatePostPage");
   if(openCreatePost)openCreatePost.addEventListener("click",()=>{showPage("create-post");setTimeout(()=>textInput?.focus(),0);});
@@ -7782,7 +7724,7 @@ let memberPagePullState=null;
 let memberPagePullRefreshing=false;
 let memberPagePullIndicator=null;
 function memberPagePullTarget(){
-  if(!["marketplace","notifications","community","explore","profile","inbox","social-rewards","coin-admin"].includes(currentMemberPage))return null;
+  if(!["home","marketplace","notifications","community","explore","profile","inbox","social-rewards","coin-admin"].includes(currentMemberPage))return null;
   const panel=document.getElementById("page-"+currentMemberPage);
   return panel&&panel.classList.contains("active")?panel:null;
 }
@@ -7874,7 +7816,8 @@ async function memberPageRunPullRefresh(){
   const page=currentMemberPage;
   memberPagePullRefreshing=true;memberPagePullShow("refreshing");
   try{
-    if(page==="marketplace")await Promise.all([loadMarketplace({silent:true}),loadMyUniversalListings({silent:true}),...(document.getElementById("marketplaceAdminPanel")&&!document.getElementById("marketplaceAdminPanel").hidden?[loadMarketplaceAdmin({silent:true})]:[]),...(document.getElementById("universalListingAdminPanel")&&!document.getElementById("universalListingAdminPanel").hidden?[loadUniversalListingAdmin({silent:true})]:[])]);
+    if(page==="home")await loadHomeFeed({silent:true});
+    else if(page==="marketplace")await Promise.all([loadMarketplace({silent:true}),loadMyUniversalListings({silent:true}),...(document.getElementById("marketplaceAdminPanel")&&!document.getElementById("marketplaceAdminPanel").hidden?[loadMarketplaceAdmin({silent:true})]:[]),...(document.getElementById("universalListingAdminPanel")&&!document.getElementById("universalListingAdminPanel").hidden?[loadUniversalListingAdmin({silent:true})]:[])]);
     else if(page==="notifications")await loadMemberNotifications({silent:true});
     else if(page==="profile")await refreshOwnProfileDetails();
     else if(page==="inbox")await loadPrivateChatOverview({silent:true});
