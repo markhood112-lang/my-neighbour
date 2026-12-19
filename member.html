@@ -7704,7 +7704,7 @@ let memberPagePullState=null;
 let memberPagePullRefreshing=false;
 let memberPagePullIndicator=null;
 function memberPagePullTarget(){
-  if(!["marketplace","notifications"].includes(currentMemberPage))return null;
+  if(!["marketplace","notifications","community"].includes(currentMemberPage))return null;
   const panel=document.getElementById("page-"+currentMemberPage);
   return panel&&panel.classList.contains("active")?panel:null;
 }
@@ -7737,6 +7737,8 @@ async function memberPageRunPullRefresh(){
   try{
     if(page==="marketplace")await loadMarketplace();
     else if(page==="notifications")await loadMemberNotifications({silent:true});
+    else if(page==="community"&&communityFeatureState.tab==="feed")await loadHomeFeed({listId:"communityFeedList",silent:true});
+    else return;
   }catch(_){memberToast("Couldn't refresh");}
   finally{memberPagePullRefreshing=false;memberPagePullState=null;memberPagePullShow("hidden");}
 }
