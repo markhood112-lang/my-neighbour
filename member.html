@@ -3937,7 +3937,7 @@ async function reviewCoinPurchase(id,approve){
 let publicChatState={userId:null,hideOnlineStatus:false,role:"member",rooms:[],memberships:[],roomSettings:{},activeRoomId:null,activeRoom:null,roomChannel:null,onlineChannel:null,onlineDrift:0,pendingReplyId:null,unreadCounts:{},ageConfirmed:false,autoOpeningRoom:false};
 function publicChatIsAdmin(){return publicChatState.role==="owner"||publicChatState.role==="admin";}
 function publicChatMembership(roomId){return publicChatState.memberships.find(m=>m.room_id===roomId&&!m.left_at)||null;}
-function publicChatShowMessage(text){const el=document.getElementById("publicChatRoomPanel");if(el){el.replaceChildren();const p=document.createElement("p");p.className="chat-muted";p.textContent=text;el.append(p);}}
+function publicChatShowMessage(text){const el=document.getElementById("publicChatRoomPanel");if(!el)return;let status=document.getElementById("publicChatRoomStatus");if(!status){status=document.createElement("p");status.id="publicChatRoomStatus";status.className="chat-muted";const compose=el.querySelector(".public-chat-compose");if(compose)el.insertBefore(status,compose);else el.append(status);}status.textContent=text;}
 async function loadPublicChatRooms(){
  const [rr,mr]=await Promise.all([
   supabaseClient.from("public_chat_rooms").select("id,name,description,is_active").eq("is_active",true).order("name"),
@@ -9352,7 +9352,9 @@ document.addEventListener("keydown", function(event) {
   const oldTop=host.scrollTop,nearBottom=host.scrollHeight-host.scrollTop-host.clientHeight<70;
   let spinner=host.parentElement?.querySelector(":scope > .public-chat-refresh-indicator");
   if(!spinner){spinner=document.createElement("div");spinner.className="public-chat-refresh-indicator";spinner.setAttribute("role","status");spinner.textContent="Refreshing messages…";host.before(spinner);}
-  const {data,error}=await supabaseClient.rpc("public_chat_get_room_messages",{p_room_id:roomId});
+  let data=null,error=null;
+  try{({data,error}=await supabaseClient.rpc("public_chat_get_room_messages",{p_room_id:roomId}));}
+  catch(_){spinner.remove();toast("Couldn’t refresh");return;}
   if(error){spinner.remove();toast("Couldn’t refresh");return;}
   if(roomId!==currentRoom()){spinner.remove();return;}
   loadSettings().catch(()=>{});
@@ -9362,11 +9364,13 @@ document.addEventListener("keydown", function(event) {
    supabaseClient.rpc("public_chat_mark_room_read",{p_room_id:roomId}).catch(()=>{});
   }
   const messages=data||[],ids=messages.map(m=>m.message_id);
-  const [{data:receipts},{data:reactions},{data:stars}]=await Promise.all([
-   supabaseClient.rpc("public_chat_get_room_message_receipts",{p_room_id:roomId}),
-   ids.length?supabaseClient.from("public_chat_message_reactions").select("message_id,user_id,reaction").in("message_id",ids):Promise.resolve({data:[]}),
-   supabaseClient.rpc("public_chat_get_starred_messages",{p_room_id:roomId})
+  const supplemental=await Promise.all([
+   supabaseClient.rpc("public_chat_get_room_message_receipts",{p_room_id:roomId}).catch(()=>({data:[]})),
+   (ids.length?supabaseClient.from("public_chat_message_reactions").select("message_id,user_id,reaction").in("message_id",ids):Promise.resolve({data:[]})).catch(()=>({data:[]})),
+   supabaseClient.rpc("public_chat_get_starred_messages",{p_room_id:roomId}).catch(()=>({data:[]}))
   ]);
+  if(roomId!==currentRoom()){spinner.remove();return;}
+  const [{data:receipts},{data:reactions},{data:stars}]=supplemental;
   const receiptMap=new Map((receipts||[]).map(r=>[r.message_id,r]));
   state.starred=new Set((stars||[]).map(x=>x.message_id));
   const reactionMap=new Map();
