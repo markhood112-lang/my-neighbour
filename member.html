@@ -3488,8 +3488,6 @@ async function loadMarketplace(options={}){
  const [adsR,myAdsR,enquiriesR]=await Promise.all([supabaseClient.rpc("get_marketplace_ads_with_images"),supabaseClient.rpc("get_my_marketplace_ads_with_images"),supabaseClient.rpc("get_my_marketplace_enquiries")]);
  // Preserve the last successful content if an individual refresh request fails.
  
- if(!myAdsR.error)myAdsHost.replaceChildren();
- if(!enquiriesR.error)myEnquiriesHost.replaceChildren();
  if(adsR.error){if(!adsHost.childNodes.length)adsHost.textContent="Approved adverts could not be loaded.";if(!sellersHost.childNodes.length)sellersHost.textContent="Approved sellers could not be loaded.";memberToast("Refresh failed");}
  else{
   const ads=adsR.data||[];
@@ -3509,11 +3507,11 @@ async function loadMarketplace(options={}){
   }
  }
  if(myAdsR.error){if(!myAdsHost.childNodes.length)myAdsHost.textContent="Your adverts could not be loaded.";memberToast("Refresh failed");}
- else if(!myAdsR.data||!myAdsR.data.length)myAdsHost.textContent="You have not submitted any adverts yet.";
- else{const stack=mpNode("div","marketplace-list-stack");const rows=await Promise.all(myAdsR.data.map(async ad=>{const row=mpNode("div","marketplace-list-row");if(ad.image_path){const url=await marketplaceSignedImage(ad.image_path);if(url){const image=mpNode("img","marketplace-list-image");image.src=url;image.alt=ad.title||"Advert image";row.append(image);}}row.append(mpNode("strong","",ad.title),mpNode("small","",mpCategory(ad.category)+" · "+new Date(ad.created_at).toLocaleString()),mpNode("span","marketplace-status",ad.status==="approved"?"Approved and published":ad.status==="rejected"?"Not approved":"Awaiting administrator approval"));if(ad.review_note)row.append(mpNode("small","","Admin note: "+ad.review_note));return row;}));rows.forEach(row=>stack.append(row));myAdsHost.append(stack);}
+ else if(!myAdsR.data||!myAdsR.data.length)myAdsHost.replaceChildren("You have not submitted any adverts yet.");
+ else{const stack=mpNode("div","marketplace-list-stack");const rows=await Promise.all(myAdsR.data.map(async ad=>{const row=mpNode("div","marketplace-list-row");if(ad.image_path){const url=await marketplaceSignedImage(ad.image_path);if(url){const image=mpNode("img","marketplace-list-image");image.src=url;image.alt=ad.title||"Advert image";row.append(image);}}row.append(mpNode("strong","",ad.title),mpNode("small","",mpCategory(ad.category)+" · "+new Date(ad.created_at).toLocaleString()),mpNode("span","marketplace-status",ad.status==="approved"?"Approved and published":ad.status==="rejected"?"Not approved":"Awaiting administrator approval"));if(ad.review_note)row.append(mpNode("small","","Admin note: "+ad.review_note));return row;}));rows.forEach(row=>stack.append(row));myAdsHost.replaceChildren(stack);}
  if(enquiriesR.error)myEnquiriesHost.textContent="Your enquiry activity could not be loaded.";
- else if(!enquiriesR.data||!enquiriesR.data.length)myEnquiriesHost.textContent="No enquiries have been sent by you or forwarded to you yet.";
- else{const stack=mpNode("div","marketplace-list-stack");enquiriesR.data.forEach(item=>{const row=mpNode("div","marketplace-list-row");row.append(mpNode("strong","",item.ad_title),mpNode("small","","Other member: "+item.other_member_name+" · @"+item.other_username),mpNode("p","",item.message),mpNode("span","marketplace-status",item.status==="pending"?"Waiting for Admin Support review":item.status==="forwarded"?"Forwarded to seller":"Closed"));if(item.admin_note)row.append(mpNode("small","","Admin Support note: "+item.admin_note));stack.append(row);});myEnquiriesHost.append(stack);}
+ else if(!enquiriesR.data||!enquiriesR.data.length)myEnquiriesHost.replaceChildren("No enquiries have been sent by you or forwarded to you yet.");
+ else{const stack=mpNode("div","marketplace-list-stack");enquiriesR.data.forEach(item=>{const row=mpNode("div","marketplace-list-row");row.append(mpNode("strong","",item.ad_title),mpNode("small","","Other member: "+item.other_member_name+" · @"+item.other_username),mpNode("p","",item.message),mpNode("span","marketplace-status",item.status==="pending"?"Waiting for Admin Support review":item.status==="forwarded"?"Forwarded to seller":"Closed"));if(item.admin_note)row.append(mpNode("small","","Admin Support note: "+item.admin_note));stack.append(row);});myEnquiriesHost.replaceChildren(stack);}
  if(marketplaceRole==="owner"||marketplaceRole==="admin")await loadMarketplaceAdmin({silent});
  applyMarketplaceFilters();
 }
