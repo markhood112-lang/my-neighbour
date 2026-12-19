@@ -1803,7 +1803,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
         <div class="section-head"><div><h2>Community Feed</h2><p>Updates shared by members of your community.</p></div><button type="button" class="home-feed-refresh" id="refreshHomeFeed">Refresh</button></div>
         <div class="home-feed-pull-indicator" id="homeFeedPullIndicator" aria-live="polite" aria-hidden="true"><span class="home-feed-pull-spinner" aria-hidden="true"></span><span id="homeFeedPullLabel">Pull to refresh</span></div>
         <button type="button" class="home-feed-compose-trigger" id="openCreatePostPage"><span class="home-feed-compose-avatar" aria-hidden="true">✎</span><span>What's on your mind?</span></button>
-        <div class="home-feed-list" id="homeFeedList"><div class="home-feed-empty">Loading community posts...</div></div>
+        <div class="home-feed-list" id="homeFeedList"></div>
       </section>
 </section>
     <section class="page-panel" id="page-create-post">
@@ -4480,10 +4480,12 @@ async function loadHomeFeed(options={}){
   if(!list||!homeFeedUserId)return;
   if(!options.silent){
     list.replaceChildren();
-    const loading=document.createElement("div");
-    loading.className="home-feed-empty";
-    loading.textContent="Loading community posts...";
-    list.append(loading);
+    if(list.id!=="homeFeedList"){
+      const loading=document.createElement("div");
+      loading.className="home-feed-empty";
+      loading.textContent="Loading community posts...";
+      list.append(loading);
+    }
   }
   let postQuery=supabaseClient.from("member_posts").select("id,author_id,content,media_paths,created_at,category,social_reward_campaign_id").is("deleted_at",null);
   if(options.authorId)postQuery=postQuery.eq("author_id",options.authorId);
