@@ -3314,7 +3314,7 @@ async function loadMyUniversalListings(){
  if(!user){host.textContent="Sign in to view your listings.";return;}
  const configs=Object.entries(universalListingConfigs);
  const results=await Promise.all(configs.map(async([category,config])=>{
-  const result=await supabaseClient.from(config.table).select("id,title,status,created_at,review_note").eq("owner_id",user.id).order("created_at",{ascending:false}).limit(Math.min(Math.max(Number(options.limit)||30,1),1000));
+  const result=await supabaseClient.from(config.table).select("id,title,status,created_at,review_note").eq("owner_id",user.id).order("created_at",{ascending:false}).limit(30);
   return {category,result};
  }));
  host.replaceChildren();
