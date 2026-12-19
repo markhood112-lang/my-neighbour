@@ -6856,9 +6856,13 @@ async function loadMySocialRewardTasks(options={}){
  
  document.getElementById("socialRewardPaidEarnings").textContent=socialRewardMoney(paid);
  document.getElementById("socialRewardPendingEarnings").textContent=socialRewardMoney(pending);
- if(!rows.length){ledgerHost.append(socialRewardNode("div","home-feed-empty","No verified rewards yet."));return;}
- rows.slice(0,100).forEach(r=>{const card=socialRewardNode("article","social-reward-card compact");card.append(socialRewardNode("strong","",socialRewardMoney(r.amount_ngn)),socialRewardNode("span","social-reward-status-pill",socialRewardStatusLabel(r.entry_status)),socialRewardNode("small","",new Date(r.created_at).toLocaleString()));if(r.entry_status==="paid"){if(r.paid_at)card.append(socialRewardNode("small","","Paid: "+new Date(r.paid_at).toLocaleString()));if(r.payout_reference)card.append(socialRewardNode("small","","Transfer reference: "+r.payout_reference));}ledgerHost.append(card);});
- if(rows.length>100)ledgerHost.append(socialRewardNode("p","social-reward-muted","Showing the latest 100 of "+rows.length+" reward entries. Your balance includes all entries."));
+ const ledgerFragment=document.createDocumentFragment();
+ if(!rows.length)ledgerFragment.append(socialRewardNode("div","home-feed-empty","No verified rewards yet."));
+ else{
+  rows.slice(0,100).forEach(r=>{const card=socialRewardNode("article","social-reward-card compact");card.append(socialRewardNode("strong","",socialRewardMoney(r.amount_ngn)),socialRewardNode("span","social-reward-status-pill",socialRewardStatusLabel(r.entry_status)),socialRewardNode("small","",new Date(r.created_at).toLocaleString()));if(r.entry_status==="paid"){if(r.paid_at)card.append(socialRewardNode("small","","Paid: "+new Date(r.paid_at).toLocaleString()));if(r.payout_reference)card.append(socialRewardNode("small","","Transfer reference: "+r.payout_reference));}ledgerFragment.append(card);});
+  if(rows.length>100)ledgerFragment.append(socialRewardNode("p","social-reward-muted","Showing the latest 100 of "+rows.length+" reward entries. Your balance includes all entries."));
+ }
+ ledgerHost.replaceChildren(ledgerFragment);
 }
 let socialRewardWalletAvailableBalance=0;
 function updateSocialRewardCampaignFundingGate(){
