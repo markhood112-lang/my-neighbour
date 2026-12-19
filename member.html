@@ -8286,12 +8286,11 @@ restorePrivateConversationSnapshot();
   initCoinAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member");
   initDeviceSecurityAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member");
   initMarketplace(profile&&profile.role?String(profile.role).toLowerCase():"member",profileLoadStatus);
-  const publicChatReady=initPublicChat(user.id,profile&&profile.role?String(profile.role).toLowerCase():"member");
-  // Keep the first-paint page shield active until the saved public room has
-  // finished restoring, so Home cannot flash while chat data is loading.
-  await publicChatReady.catch(error=>console.warn("Public chat restore delayed:",error));
-  // Re-check access after the member role is known without clearing
-  // navigation history created while the account request was loading.
+  // Start public chat restoration in the background. Do not hold the page
+  // behind the first-paint shield while room and message requests finish.
+  initPublicChat(user.id,profile&&profile.role?String(profile.role).toLowerCase():"member")
+    .catch(error=>console.warn("Public chat restore delayed:",error));
+  // The saved section is already selected; release the shield immediately.
   restoreMemberPageFromUrl(null, {preserveStack:true,releaseRestoration:true});
   const name=(profile&&profile.full_name)||meta.full_name||"MY Neighbour Member";
   const username=(profile&&profile.username)||meta.username;
@@ -9250,7 +9249,7 @@ html.private-chat-conversation-restoring #page-inbox{
 }
 
 
-/* Final mobile public-room correction: the room fills the available chat viewport and the composer stays at its bottom edge. */
+/* Public chat mobile layout: keep the message list scrollable and the composer at the room's bottom edge. */
 @media(max-width:560px){
  #page-chat.active{
   position:fixed!important;
@@ -9264,9 +9263,33 @@ html.private-chat-conversation-restoring #page-inbox{
   overflow:hidden!important;
  }
  #page-chat .chat-mode-tabs{flex:0 0 auto!important}
- #page-chat #publicChatSection,
- #page-chat #publicChatGateContent,
- #page-chat .public-chat-layout,
+ #page-chat #publicChatSection{
+  display:flex!important;
+  flex:1 1 0!important;
+  flex-direction:column!important;
+  width:100%!important;
+  height:0!important;
+  min-height:0!important;
+  overflow:hidden!important;
+ }
+ #page-chat #publicChatGateContent{
+  display:flex!important;
+  flex:1 1 0!important;
+  flex-direction:column!important;
+  width:100%!important;
+  height:0!important;
+  min-height:0!important;
+  overflow:hidden!important;
+ }
+ #page-chat .public-chat-layout{
+  display:flex!important;
+  flex:1 1 0!important;
+  flex-direction:column!important;
+  width:100%!important;
+  height:0!important;
+  min-height:0!important;
+  overflow:hidden!important;
+ }
  #page-chat .public-chat-room-panel{
   display:flex!important;
   flex:1 1 0!important;
@@ -9284,6 +9307,7 @@ html.private-chat-conversation-restoring #page-inbox{
   height:0!important;
   max-height:none!important;
   overflow-y:auto!important;
+  overscroll-behavior:contain!important;
  }
  #page-chat .public-chat-compose{
   position:relative!important;
@@ -9293,42 +9317,11 @@ html.private-chat-conversation-restoring #page-inbox{
   width:100%!important;
   min-height:60px!important;
   margin:0!important;
+  margin-top:auto!important;
   bottom:auto!important;
+  padding-bottom:max(9px,env(safe-area-inset-bottom))!important;
+  z-index:8!important;
  }
-}
-/* Final composer positioning: keep the message box at the bottom of the open room. */
-#page-chat .public-chat-room-panel{
- display:flex!important;
- flex-direction:column!important;
- min-height:0!important;
-}
-#page-chat .public-chat-messages{
- flex:1 1 auto!important;
- min-height:0!important;
- overflow-y:auto!important;
-}
-#page-chat .public-chat-compose{
- position:sticky!important;
- bottom:0!important;
- z-index:8!important;
- display:flex!important;
- flex:0 0 auto!important;
- align-self:stretch!important;
- width:100%!important;
- margin-top:auto!important;
-}
-@media(max-width:560px){
- #page-chat #publicChatSection,
- #page-chat #publicChatGateContent,
- #page-chat .public-chat-layout,
- #page-chat .public-chat-room-panel{
-  min-height:0!important;
-  height:100%!important;
-  overflow:hidden!important;
- }
- #page-chat .public-chat-room-panel{flex:1 1 auto!important}
- #page-chat .public-chat-messages{flex:1 1 0!important;min-height:0!important}
- #page-chat .public-chat-compose{flex:0 0 auto!important;margin-top:auto!important}
 }
 </style>
 </body>
