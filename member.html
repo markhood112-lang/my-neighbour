@@ -9377,6 +9377,16 @@ document.addEventListener("keydown", function(event) {
   (reactions||[]).forEach(r=>{if(!reactionMap.has(r.message_id))reactionMap.set(r.message_id,[]);reactionMap.get(r.message_id).push(r);});
   const messageMap=new Map(messages.map(m=>[m.message_id,m]));
   const timer=Number(state.settings.disappearing_seconds)||0,cutoff=timer?Date.now()-timer*1000:0;
+  if(messages.length){
+   const oldestFetched=messages.reduce((oldest,m)=>{const time=new Date(m.created_at).getTime();return Number.isFinite(time)?Math.min(oldest,time):oldest;},Infinity);
+   if(Number.isFinite(oldestFetched)){
+    const visibleIds=new Set(messages.map(m=>String(m.message_id)));
+    host.querySelectorAll(".public-chat-message[data-message-id]").forEach(node=>{
+     const created=Date.parse(node.dataset.createdAt||"");
+     if(!visibleIds.has(String(node.dataset.messageId))&&Number.isFinite(created)&&created>=oldestFetched)node.remove();
+    });
+   }
+  }
   messages.forEach(m=>{
    const existing=host.querySelector(`[data-message-id="${m.message_id}"]`);
    if(cutoff&&new Date(m.created_at).getTime()<cutoff){existing?.remove();return;}
@@ -9388,9 +9398,34 @@ document.addEventListener("keydown", function(event) {
     if(body&&body.textContent!==String(m.body||""))body.textContent=m.body||"";
     if(meta)meta.textContent=(m.is_pinned?"📌 Pinned · ":"")+new Date(m.created_at).toLocaleString()+(m.edited_at?" · Edited":"");
     existing.classList.toggle("mine",m.sender_id===publicChatState.userId);
+    const messageMeta=existing.querySelector(".public-chat-message-meta");
+    if(messageMeta){
+     const oldStatus=messageMeta.querySelector(".public-chat-message-status");
+     if(m.sender_id===publicChatState.userId){
+      const freshStatus=statusNode(receiptMap.get(m.message_id));
+      if(oldStatus)oldStatus.replaceWith(freshStatus);else messageMeta.append(freshStatus);
+     }else oldStatus?.remove();
+     let star=messageMeta.querySelector(".public-chat-message-star");
+     if(state.starred.has(m.message_id)&&!star){star=document.createElement("span");star.className="public-chat-message-star";star.textContent="★";messageMeta.append(star);}
+     else if(!state.starred.has(m.message_id))star?.remove();
+    }
+    let summary=existing.querySelector(".public-chat-message-reactions");
+    const rows=reactionMap.get(m.message_id)||[];
+    if(rows.length){
+     if(!summary){summary=document.createElement("div");summary.className="public-chat-message-reactions";existing.querySelector(".public-chat-message-meta")?.after(summary);}
+     summary.replaceChildren();
+     const counts=new Map();rows.forEach(r=>counts.set(r.reaction,(counts.get(r.reaction)||0)+1));
+     counts.forEach((count,symbol)=>{const chip=document.createElement("button");chip.type="button";chip.textContent=symbol+" "+count;chip.addEventListener("click",async e=>{e.stopPropagation();const {error}=await supabaseClient.rpc("public_chat_toggle_reaction",{p_message_id:m.message_id,p_reaction:symbol});if(error)toast(error.message);else window.loadPublicChatMessages();});summary.append(chip);});
+    }else summary?.remove();
+    const quote=existing.querySelector(".public-chat-reply-quote");
+    if(m.reply_to_message_id&&messageMap.has(m.reply_to_message_id)){
+     const parent=messageMap.get(m.reply_to_message_id);
+     if(quote)quote.textContent="Replying to "+(parent.sender_display_name||"member")+": "+String(parent.body||"").slice(0,120);
+     else{const fresh=document.createElement("div");fresh.className="public-chat-reply-quote";fresh.textContent="Replying to "+(parent.sender_display_name||"member")+": "+String(parent.body||"").slice(0,120);existing.insertBefore(fresh,body);}
+    }else quote?.remove();
     return;
    }
-   const bubble=document.createElement("article");bubble.className="public-chat-message"+(m.sender_id===publicChatState.userId?" mine":"");bubble.tabIndex=0;bubble.dataset.messageId=m.message_id;
+   const bubble=document.createElement("article");bubble.className="public-chat-message"+(m.sender_id===publicChatState.userId?" mine":"");bubble.tabIndex=0;bubble.dataset.messageId=m.message_id;bubble.dataset.createdAt=m.created_at||"";
    const author=document.createElement("div");author.className="public-chat-message-author";author.textContent=m.sender_id===publicChatState.userId?"You":(m.sender_display_name||"MY Neighbour member");
    if(m.reply_to_message_id&&messageMap.has(m.reply_to_message_id)){const parent=messageMap.get(m.reply_to_message_id),quote=document.createElement("div");quote.className="public-chat-reply-quote";quote.textContent="Replying to "+(parent.sender_display_name||"member")+": "+String(parent.body||"").slice(0,120);bubble.append(quote);}
    const body=document.createElement("p");body.className="public-chat-message-body";body.textContent=m.body;
