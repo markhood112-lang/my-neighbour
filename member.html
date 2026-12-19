@@ -6255,7 +6255,7 @@ async function loadCommunityLostFound(options={}){
   const reportSection=document.getElementById("communityLostFoundReports");
   const reportHost=document.getElementById("communityLostFoundReportList");
   if(reportSection&&reportHost&&communityIsAdmin()){
-    reportSection.hidden=false;if(!options.silent)reportHost.replaceChildren(communityNode("div","home-feed-empty","Loading reports..."));
+    if(!options.silent){reportSection.hidden=false;reportHost.replaceChildren(communityNode("div","home-feed-empty","Loading reports..."));}
     const reports=await supabaseClient.from("neighbourhood_lost_found_reports")
       .select("id,listing_id,reported_by,reason,details,status,created_at,review_note")
       .order("created_at",{ascending:false}).limit(100);
