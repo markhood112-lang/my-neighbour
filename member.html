@@ -4334,8 +4334,11 @@ async function loadMemberNotifications(options={}){
   else if(status)status.textContent="Notifications could not be loaded. Please refresh and try again.";
   return;
  }
- memberNotificationRows=Array.isArray(listResult.data)?listResult.data:[];
-  if(memberNotificationRows.some(row=>row.notification_type==="suspension")){const suspensionResult=await supabaseClient.rpc("public_chat_get_my_suspension");memberPublicChatSuspension=Array.isArray(suspensionResult.data)?suspensionResult.data[0]||null:null;}else{memberPublicChatSuspension=null;}
+ const nextNotificationRows=Array.isArray(listResult.data)?listResult.data:[];
+  let nextSuspension=memberPublicChatSuspension;
+  if(nextNotificationRows.some(row=>row.notification_type==="suspension")){const suspensionResult=await supabaseClient.rpc("public_chat_get_my_suspension");if(suspensionResult.error){if(silent)memberToast("Could not refresh");else if(status)status.textContent="Notifications could not be loaded. Please refresh and try again.";return;}nextSuspension=Array.isArray(suspensionResult.data)?suspensionResult.data[0]||null:null;}else{nextSuspension=null;}
+  memberNotificationRows=nextNotificationRows;
+  memberPublicChatSuspension=nextSuspension;
  updateMemberNotificationBadge(countResult.data||0);
  const editingAppeal=document.activeElement&&document.activeElement.tagName==="TEXTAREA"&&document.activeElement.closest("#memberNotificationList");
  if(!editingAppeal)renderMemberNotifications();
