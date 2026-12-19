@@ -6534,7 +6534,7 @@ async function loadCommunityQA(options={}){
     const term=search.value.trim().toLowerCase();
     host.querySelectorAll(".community-qa-question-card").forEach(card=>{card.hidden=!!term&&!card.dataset.search.includes(term);});
   }
-  if(communityIsAdmin())await loadCommunityQAReports();
+  if(communityIsAdmin())await loadCommunityQAReports({silent:!!options.silent});
 }
 
 async function submitCommunityQAQuestion(event){
@@ -6593,14 +6593,14 @@ async function moderateCommunityQAAnswer(answerId,status){
   await loadCommunityQA();
 }
 
-async function loadCommunityQAReports(){
+async function loadCommunityQAReports(options={}){
   const section=document.getElementById("communityQAReports"),host=document.getElementById("communityQAReportList");
   if(!section||!host||!communityIsAdmin())return;
-  section.hidden=false;host.replaceChildren(communityNode("div","home-feed-empty","Loading reports..."));
+  section.hidden=false;if(!options.silent)host.replaceChildren(communityNode("div","home-feed-empty","Loading reports..."));
   const result=await supabaseClient.from("neighbourhood_qa_reports")
     .select("id,target_type,question_id,answer_id,reported_by,reason,details,status,review_note,created_at")
     .order("created_at",{ascending:false}).limit(150);
-  if(result.error){host.replaceChildren(communityNode("div","home-feed-empty","Reports could not be loaded."));return;}
+  if(result.error){if(!options.silent)host.replaceChildren(communityNode("div","home-feed-empty","Reports could not be loaded."));else memberToast("Refresh failed");return;}
   host.replaceChildren();
   if(!(result.data||[]).length){host.append(communityNode("div","home-feed-empty","There are no reports yet."));return;}
   result.data.forEach(report=>{
