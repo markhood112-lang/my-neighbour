@@ -9453,9 +9453,12 @@ html.member-page-restoring-inbox #page-inbox,
 html.private-chat-conversation-restoring #page-inbox{
  position:relative!important;inset:auto!important;top:auto!important;bottom:auto!important;
  width:100%!important;height:auto!important;min-height:calc(100dvh - 70px)!important;
- max-height:none!important;overflow:visible!important;display:flex!important;flex-direction:column!important;
+ max-height:none!important;overflow:visible!important;display:block!important;
  margin:0!important;padding:0 0 calc(100px + env(safe-area-inset-bottom))!important;
 }
+#page-inbox.active,
+html.member-page-restoring-inbox #page-inbox,
+html.private-chat-conversation-restoring #page-inbox{display:flex!important}
 #page-chat #publicChatSection,#page-chat #publicChatGateContent,
 #page-chat .public-chat-layout,#page-chat .public-chat-room-panel,
 #page-chat #privateChatSection,
