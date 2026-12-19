@@ -6428,7 +6428,9 @@ async function loadCommunityQA(options={}){
     const answerResult=await supabaseClient.from("neighbourhood_answers")
       .select("id,question_id,parent_answer_id,content,status,accepted,created_by,created_at")
       .in("question_id",questions.map(q=>q.id)).order("created_at",{ascending:true});
-    if(!answerResult.error)(answerResult.data||[]).forEach(answer=>{
+    if(answerResult.error){
+      if(options.silent){memberToast("Refresh failed");return;}
+    }else (answerResult.data||[]).forEach(answer=>{
       if(!answersByQuestion.has(answer.question_id))answersByQuestion.set(answer.question_id,[]);
       answersByQuestion.get(answer.question_id).push(answer);
     });
