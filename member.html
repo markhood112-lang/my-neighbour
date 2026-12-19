@@ -4400,7 +4400,7 @@ async function loadHomeFeed(options={}){
     if(sharedPostMatch)options={...options,postId:sharedPostMatch[1]};
   }
   const list=document.getElementById(options.listId||"homeFeedList");
-  if(!list)return;
+  if(!list||!homeFeedUserId)return;
   if(!options.silent){
     list.replaceChildren();
     const loading=document.createElement("div");
@@ -4742,7 +4742,9 @@ function initHomeFeed(userId,profile,meta){
     homeFeedMessage("homeFeedComposerMessage","Your post has been published.");
     await loadHomeFeed({silent:true});
   });
-  loadHomeFeed();
+  if(currentMemberPage==="community")loadHomeFeed({listId:"communityFeedList"});
+  else if(currentMemberPage==="explore")loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory});
+  else loadHomeFeed();
 }
 
 
@@ -8326,6 +8328,10 @@ restorePrivateConversationSnapshot();
   initPrivateChat(user.id);
   initMemberNotifications(user.id);
   const meta=user.user_metadata||{};
+  // Start the visible feed while the profile request is still in flight.
+  // Feed author details are fetched independently; own-profile fields are
+  // filled in as soon as the profile request completes.
+  initHomeFeed(user.id,null,meta);
   let profile=null;
   let profileLoadStatus="not completed";
   try {
@@ -8341,7 +8347,10 @@ restorePrivateConversationSnapshot();
     // Keep the homepage usable if the profile request fails.
   }
 
-  initHomeFeed(user.id,profile,meta);
+  homeFeedOwnProfile=profile||{};
+  if(currentMemberPage==="explore"&&exploreNeighbourhoodOnly){
+    loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:true,category:exploreSelectedCategory});
+  }
   initCommunityFeatures(user.id,profile);
   initSocialRewards(user.id,profile);
 
