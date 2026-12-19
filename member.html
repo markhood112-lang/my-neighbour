@@ -2684,6 +2684,7 @@ async function loadPrivateChatOverview(options={}){
   ]);
   const {data,error}=overviewResult;
   if(error){if(options.silent)memberToast("Could not refresh");else list.innerHTML='<p class="chat-muted">Could not load conversations. Please refresh and try again.</p>';return;}
+  if(presenceResult.error&&options.silent){memberToast("Could not refresh");return;}
   const presenceByConversation=Object.fromEntries((presenceResult.data||[]).map(item=>[item.conversation_id,item]));
   const settingsResult=await supabaseClient.from("private_chat_user_settings").select("conversation_id,is_pinned,is_archived,muted_until,read_receipts_enabled").eq("user_id",privateChatState.userId);
   if(settingsResult.error){if(options.silent)memberToast("Could not refresh");else list.innerHTML='<p class="chat-muted">Could not load conversation settings. Please refresh and try again.</p>';return;}
