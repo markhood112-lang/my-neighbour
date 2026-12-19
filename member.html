@@ -5057,14 +5057,15 @@ async function loadCommunityGroups(options={}){
     host.append(card);
   });
 }
-async function loadCommunityEvents(){
+async function loadCommunityEvents(options={}){
+  const silent=!!options.silent;
   const host=document.getElementById("communityEventList");
   if(!host||!communityFeatureState.userId)return;
-  host.replaceChildren(communityNode("div","home-feed-empty","Loading community events..."));
+  if(!silent)host.replaceChildren(communityNode("div","home-feed-empty","Loading community events..."));
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
   if(!area){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile before browsing local events."));return;}
   const {data,error}=await supabaseClient.from("community_events").select("id,title,description,event_type,neighbourhood,venue,starts_at,ends_at,capacity,created_by,status").eq("neighbourhood",area).order("starts_at",{ascending:true}).limit(50);
-  if(error){host.replaceChildren(communityNode("div","home-feed-empty","Events could not be loaded. Please refresh and try again."));return;}
+  if(error){if(silent){memberToast("Couldn't refresh");return;}host.replaceChildren(communityNode("div","home-feed-empty","Events could not be loaded. Please refresh and try again."));return;}
   communityFeatureState.events=data||[];
   const ids=communityFeatureState.events.map(event=>event.id);
   communityFeatureState.eventRsvps=new Set();
@@ -7743,6 +7744,7 @@ async function memberPageRunPullRefresh(){
     else if(page==="community"&&communityFeatureState.tab==="feed")await loadHomeFeed({listId:"communityFeedList",silent:true});
     else if(page==="community"&&communityFeatureState.tab==="weather")await loadCommunityWeather({silent:true});
     else if(page==="community"&&communityFeatureState.tab==="groups")await loadCommunityGroups({silent:true});
+    else if(page==="community"&&communityFeatureState.tab==="events")await loadCommunityEvents({silent:true});
     else if(page==="explore")await loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory,silent:true});
     else return;
   }catch(_){memberToast("Couldn't refresh");}
