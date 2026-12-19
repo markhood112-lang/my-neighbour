@@ -7576,7 +7576,7 @@ function universalSearchSafeTerm(value){
 }
 function universalSearchSmartTerm(value){
  const source=universalSearchSafeTerm(value).toLowerCase();
- const stopWords=new Set(["a","an","and","around","at","for","find","from","get","give","i","in","is","looking","me","near","need","of","please","show","some","the","to","want","with"]);
+ const stopWords=new Set(["a","all","am","an","and","any","area","around","at","available","can","community","could","do","does","for","find","from","get","give","i","in","is","looking","me","my","near","need","of","please","show","some","the","this","that","to","town","want","what","where","which","who","with"]);
  const vocabulary=["plumber","plumbing","electrician","electrical","mechanic","mechanics","carpenter","carpentry","tailor","tailoring","hairdresser","barber","doctor","clinic","hospital","pharmacy","school","teacher","training","job","jobs","work","vacancy","house","home","rent","rental","property","land","shop","store","business","restaurant","food","farm","farming","phone","laptop","computer","vehicle","car","motorcycle","spare","parts","task","tasks","reward","event","events","group","groups","help","support","lost","found","church","mosque","churches","mosques","marketplace","seller","buy","sell","service","services","cleaner","cleaning","delivery","driver","transport","security","welding","welder"];
  const distance=(a,b)=>{
   if(Math.abs(a.length-b.length)>2)return 3;
