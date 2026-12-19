@@ -3487,16 +3487,16 @@ async function loadMarketplace(options={}){
  const adsHost=document.getElementById("marketplaceAdList"),sellersHost=document.getElementById("marketplaceSellerRow"),myAdsHost=document.getElementById("marketplaceMyAds"),myEnquiriesHost=document.getElementById("marketplaceMyEnquiries");
  const [adsR,myAdsR,enquiriesR]=await Promise.all([supabaseClient.rpc("get_marketplace_ads_with_images"),supabaseClient.rpc("get_my_marketplace_ads_with_images"),supabaseClient.rpc("get_my_marketplace_enquiries")]);
  // Preserve the last successful content if an individual refresh request fails.
- if(!adsR.error){adsHost.replaceChildren();sellersHost.replaceChildren();}
+ 
  if(!myAdsR.error)myAdsHost.replaceChildren();
  if(!enquiriesR.error)myEnquiriesHost.replaceChildren();
  if(adsR.error){if(!adsHost.childNodes.length)adsHost.textContent="Approved adverts could not be loaded.";if(!sellersHost.childNodes.length)sellersHost.textContent="Approved sellers could not be loaded.";memberToast("Refresh failed");}
  else{
   const ads=adsR.data||[];
-  if(!ads.length){adsHost.textContent="There are no approved adverts yet. Check back soon.";sellersHost.textContent="Approved sellers will appear here.";}
+  if(!ads.length){adsHost.textContent="There are no approved adverts yet. Check back soon.";sellersHost.textContent="Approved sellers will appear here."; }
   else{
-   const sellers=new Map();ads.forEach(ad=>{if(!sellers.has(ad.seller_id))sellers.set(ad.seller_id,ad);});
-   const sellerItems=await Promise.all(Array.from(sellers.values()).map(async ad=>{const item=mpNode("button","marketplace-seller");item.type="button";item.dataset.sellerId=String(ad.seller_id||"");item.setAttribute("aria-pressed","false");const avatar=mpNode("span","marketplace-seller-avatar",initials(ad.seller_name||ad.seller_username));if(ad.image_path){const url=await marketplaceSignedImage(ad.image_path);if(url){const image=mpNode("img","marketplace-seller-image");image.src=url;image.alt=ad.title||"Seller advert";avatar.replaceChildren(image);}}item.append(avatar,mpNode("span","",ad.seller_name||("@"+ad.seller_username)));item.addEventListener("click",()=>{marketplaceSelectedSellerId=marketplaceSelectedSellerId===item.dataset.sellerId?"":item.dataset.sellerId;applyMarketplaceFilters();document.getElementById("marketplaceAdList").scrollIntoView({behavior:"smooth",block:"start"});});return item;}));sellerItems.forEach(item=>sellersHost.append(item));
+   const sellers=new Map();ads.forEach(ad=>{if(!sellers.has(ad.seller_id))sellers.set(ad.seller_id,ad);});const nextSellers=document.createDocumentFragment();const nextAds=document.createDocumentFragment();
+   const sellerItems=await Promise.all(Array.from(sellers.values()).map(async ad=>{const item=mpNode("button","marketplace-seller");item.type="button";item.dataset.sellerId=String(ad.seller_id||"");item.setAttribute("aria-pressed","false");const avatar=mpNode("span","marketplace-seller-avatar",initials(ad.seller_name||ad.seller_username));if(ad.image_path){const url=await marketplaceSignedImage(ad.image_path);if(url){const image=mpNode("img","marketplace-seller-image");image.src=url;image.alt=ad.title||"Seller advert";avatar.replaceChildren(image);}}item.append(avatar,mpNode("span","",ad.seller_name||("@"+ad.seller_username)));item.addEventListener("click",()=>{marketplaceSelectedSellerId=marketplaceSelectedSellerId===item.dataset.sellerId?"":item.dataset.sellerId;applyMarketplaceFilters();document.getElementById("marketplaceAdList").scrollIntoView({behavior:"smooth",block:"start"});});return item;}));sellerItems.forEach(item=>nextSellers.append(item));
    const adCards=await Promise.all(ads.map(async ad=>{
     const card=mpNode("article","marketplace-ad-card");card.dataset.adId=String(ad.ad_id||"");card.dataset.category=String(ad.category||"").toLowerCase();card.dataset.neighbourhood=String(ad.seller_neighbourhood||"").trim().toLowerCase();card.dataset.sellerId=String(ad.seller_id||"");if(ad.image_path){const imageUrl=await marketplaceSignedImage(ad.image_path);if(imageUrl){const image=mpNode("img","marketplace-ad-image");image.src=imageUrl;image.alt=ad.title||"Advert image";image.loading="lazy";card.append(image);}}card.append(mpNode("div","marketplace-ad-meta",mpCategory(ad.category)+" · "+(ad.seller_neighbourhood||"Neighbourhood not listed")),mpNode("h3","",ad.title),mpNode("p","",ad.description));
     if(ad.price_text)card.append(mpNode("div","marketplace-ad-price",ad.price_text));
@@ -3505,7 +3505,7 @@ async function loadMarketplace(options={}){
     btn.addEventListener("click",async()=>{const message=await memberPrompt("Write your enquiry. Admin Support will review it and forward it to the seller.");if(message===null)return;btn.disabled=true;btn.textContent="Sending...";const result=await supabaseClient.rpc("submit_marketplace_enquiry",{p_ad_id:ad.ad_id,p_message:message});if(result.error){memberToast(result.error.message||"Your enquiry could not be submitted.");btn.disabled=false;btn.textContent="Enquire";return;}memberToast("Your enquiry has been sent to Admin Support. It will be forwarded to the seller after review.");await loadMarketplace();});
     card.append(btn);return card;
    }));
-   adCards.forEach(card=>adsHost.append(card));
+   adCards.forEach(card=>nextAds.append(card));sellersHost.replaceChildren(nextSellers);adsHost.replaceChildren(nextAds);
   }
  }
  if(myAdsR.error){if(!myAdsHost.childNodes.length)myAdsHost.textContent="Your adverts could not be loaded.";memberToast("Refresh failed");}
