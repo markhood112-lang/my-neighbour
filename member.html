@@ -504,16 +504,20 @@ body{background:#080808;color:#f2f2f2}
   border-top:1px solid #3a5056;
   color:#edf3f5;
 }
+#page-chat .public-chat-menu-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:5px;padding:5px 12px;background:#202c33;border-bottom:1px solid #344149}
+#page-chat .public-chat-menu-button{width:34px;height:30px;border:0;border-radius:7px;background:#34434b;color:#f1f3f4;font-size:23px;line-height:1;cursor:pointer}
 #page-chat .public-chat-tools{
   display:flex;
   align-items:center;
   flex-wrap:wrap;
   gap:7px;
-  padding:9px 12px;
+  width:min(100%,520px);
+  padding:9px 10px;
   background:#17252c;
-  border-top:1px solid #2d414a;
-  border-bottom:1px solid #2d414a;
+  border:1px solid #2d414a;
+  border-radius:10px;
 }
+#page-chat .public-chat-tools[hidden]{display:none!important}
 #page-chat .public-chat-tools button{
   min-height:31px;
   padding:6px 10px;
@@ -552,6 +556,7 @@ body{background:#080808;color:#f2f2f2}
   white-space:nowrap;
 }
 #page-chat .public-chat-emoji-picker{
+  flex:1 1 100%;
   display:flex;
   flex-wrap:wrap;
   gap:6px;
@@ -8878,7 +8883,9 @@ document.addEventListener("keydown", function(event) {
   const panel=document.getElementById("publicChatRoomPanel"),compose=panel&&panel.querySelector(".public-chat-compose"),input=document.getElementById("publicChatMessageInput");
   if(!compose||!input||compose.dataset.experienceReady==="1")return;
   compose.dataset.experienceReady="1";
-  const tools=document.createElement("div");tools.className="public-chat-tools";
+  const menuWrap=document.createElement("div");menuWrap.className="public-chat-menu-wrap";
+  const menuButton=document.createElement("button");menuButton.type="button";menuButton.className="public-chat-menu-button";menuButton.textContent="⋮";menuButton.setAttribute("aria-label","Open message settings");menuButton.setAttribute("aria-expanded","false");
+  const tools=document.createElement("div");tools.className="public-chat-tools";tools.hidden=true;
   const emoji=document.createElement("button");emoji.type="button";emoji.textContent="😊";emoji.setAttribute("aria-label","Choose emoji");
   const paste=document.createElement("button");paste.type="button";paste.textContent="Paste";
   const search=document.createElement("input");search.type="search";search.placeholder="Search messages";search.setAttribute("aria-label","Search messages");
@@ -8890,10 +8897,15 @@ document.addEventListener("keydown", function(event) {
   const readLabel=document.createElement("label"),readToggle=document.createElement("input");readToggle.type="checkbox";readToggle.checked=true;readLabel.append(readToggle,document.createTextNode("Read receipts"));
   supabaseClient.rpc("public_chat_get_read_receipts_hidden").then(({data,error})=>{if(!error)readToggle.checked=!data;});
   readToggle.addEventListener("change",async()=>{const {error}=await supabaseClient.rpc("public_chat_set_read_receipts_hidden",{p_hidden:!readToggle.checked});if(error){readToggle.checked=!readToggle.checked;toast(error.message);}else toast(readToggle.checked?"Read receipts enabled.":"Read receipts hidden from other members.");});
-  tools.append(emoji,paste,search,starred,settings,clear,soundLabel,readLabel);const roomHead=panel.querySelector('.public-chat-room-head');if(roomHead)roomHead.after(tools);else compose.before(tools);
-  const typing=document.createElement("div");typing.id="publicChatTypingIndicator";typing.className="public-chat-typing";compose.before(typing);
   const picker=document.createElement("div");picker.className="public-chat-emoji-picker";picker.hidden=true;
   emojis.forEach(symbol=>{const b=document.createElement("button");b.type="button";b.textContent=symbol;b.addEventListener("click",()=>{insertEmoji(input,symbol);picker.hidden=true;});picker.append(b);});
+  tools.append(emoji,paste,search,starred,settings,clear,soundLabel,readLabel,picker);
+  menuWrap.append(menuButton,tools);
+  const page=document.getElementById("page-chat"),screenHead=page&&page.querySelector(".section-head");
+  if(screenHead)screenHead.after(menuWrap);else panel.before(menuWrap);
+  menuButton.addEventListener("click",()=>{tools.hidden=!tools.hidden;menuButton.setAttribute("aria-expanded",String(!tools.hidden));});
+  document.addEventListener("click",event=>{if(!menuWrap.contains(event.target)){tools.hidden=true;menuButton.setAttribute("aria-expanded","false");}});
+  const typing=document.createElement("div");typing.id="publicChatTypingIndicator";typing.className="public-chat-typing";compose.before(typing);
   emoji.addEventListener("click",()=>{picker.hidden=!picker.hidden;});
   paste.addEventListener("click",async()=>{try{if(!navigator.clipboard||!navigator.clipboard.readText)throw new Error("Use your keyboard's Paste option.");const value=await navigator.clipboard.readText();if(value)insertEmoji(input,value);}catch(e){toast(e.message||"Long-press the message box and choose Paste.");}});
   search.addEventListener("input",()=>{document.querySelectorAll("#publicChatMessages .public-chat-message").forEach(b=>{b.hidden=!!search.value&&!b.textContent.toLowerCase().includes(search.value.toLowerCase());});});
