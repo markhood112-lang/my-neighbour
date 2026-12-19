@@ -9199,6 +9199,41 @@ html.private-chat-conversation-restoring #page-inbox{
   margin-top:auto!important;
  }
 }
+
+/* Final composer positioning: keep the message box at the bottom of the open room. */
+#page-chat .public-chat-room-panel{
+ display:flex!important;
+ flex-direction:column!important;
+ min-height:0!important;
+}
+#page-chat .public-chat-messages{
+ flex:1 1 auto!important;
+ min-height:0!important;
+ overflow-y:auto!important;
+}
+#page-chat .public-chat-compose{
+ position:sticky!important;
+ bottom:0!important;
+ z-index:8!important;
+ display:flex!important;
+ flex:0 0 auto!important;
+ align-self:stretch!important;
+ width:100%!important;
+ margin-top:auto!important;
+}
+@media(max-width:560px){
+ #page-chat #publicChatSection,
+ #page-chat #publicChatGateContent,
+ #page-chat .public-chat-layout,
+ #page-chat .public-chat-room-panel{
+  min-height:0!important;
+  height:100%!important;
+  overflow:hidden!important;
+ }
+ #page-chat .public-chat-room-panel{flex:1 1 auto!important}
+ #page-chat .public-chat-messages{flex:1 1 0!important;min-height:0!important}
+ #page-chat .public-chat-compose{flex:0 0 auto!important;margin-top:auto!important}
+}
 </style>
 </body>
 </html>
