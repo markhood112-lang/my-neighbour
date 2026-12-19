@@ -3828,42 +3828,43 @@ function initDeviceSecurityAdmin(role){
   document.getElementById("refreshDeviceSecurityIncidents").addEventListener("click",loadDeviceSecurityIncidents);
   loadDeviceSecurityIncidents();
 }
-async function loadCoinAdminData(){
+async function loadCoinAdminData(options={}){
   if(coinAdminRole==="owner"){
     const [packages,bank]=await Promise.all([
       supabaseClient.from("coin_packages").select("id,package_name,coin_quantity,price_ngn,is_active").order("created_at",{ascending:false}),
       supabaseClient.from("coin_bank_account").select("bank_name,account_name,account_number").eq("singleton",true).maybeSingle()
     ]);
-    const host=document.getElementById("adminCoinPackages");host.replaceChildren();
-    if(packages.error)host.textContent="Could not load packages.";
-    else if(!packages.data.length)host.textContent="No coin packages have been created.";
-    else packages.data.forEach(pkg=>{
-      const row=document.createElement("div");row.className="coin-admin-package";
-      row.innerHTML="<strong>"+chatEscape(pkg.package_name)+"</strong> · "+Number(pkg.coin_quantity).toLocaleString()+" coins · ₦"+Number(pkg.price_ngn).toLocaleString("en-NG")+" · "+(pkg.is_active?"Active":"Inactive");
-      const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";
-      edit.addEventListener("click",async()=>{
-        const name=await memberPrompt("Package name",pkg.package_name);if(name===null)return;
-        const qty=await memberPrompt("Coin quantity",String(pkg.coin_quantity));if(qty===null)return;
-        const price=await memberPrompt("Price in Naira",String(pkg.price_ngn));if(price===null)return;
-        const active=await memberConfirm("Make this package available to members? Select Cancel to deactivate it.");
-        const {error}=await supabaseClient.rpc("owner_save_coin_package",{p_package_id:pkg.id,p_package_name:name,p_coin_quantity:Number(qty),p_price_ngn:Number(price),p_is_active:active});
-        document.getElementById("coinOwnerMessage").textContent=error?error.message:"Package updated.";
-        await loadCoinAdminData();
+    const host=document.getElementById("adminCoinPackages");
+    if(!packages.error){
+      const fragment=document.createDocumentFragment();
+      if(!packages.data.length)fragment.append("No coin packages have been created.");
+      else packages.data.forEach(pkg=>{
+        const row=document.createElement("div");row.className="coin-admin-package";
+        row.innerHTML="<strong>"+chatEscape(pkg.package_name)+"</strong> · "+Number(pkg.coin_quantity).toLocaleString()+" coins · ₦"+Number(pkg.price_ngn).toLocaleString("en-NG")+" · "+(pkg.is_active?"Active":"Inactive");
+        const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";
+        edit.addEventListener("click",async()=>{
+          const name=await memberPrompt("Package name",pkg.package_name);if(name===null)return;
+          const qty=await memberPrompt("Coin quantity",String(pkg.coin_quantity));if(qty===null)return;
+          const price=await memberPrompt("Price in Naira",String(pkg.price_ngn));if(price===null)return;
+          const active=await memberConfirm("Make this package available to members? Select Cancel to deactivate it.");
+          const {error}=await supabaseClient.rpc("owner_save_coin_package",{p_package_id:pkg.id,p_package_name:name,p_coin_quantity:Number(qty),p_price_ngn:Number(price),p_is_active:active});
+          document.getElementById("coinOwnerMessage").textContent=error?error.message:"Package updated.";
+          await loadCoinAdminData();
+        });
+        row.append(edit);fragment.append(row);
       });
-      row.append(edit);host.append(row);
-    });
-    if(bank.data){
-      document.getElementById("adminBankName").value=bank.data.bank_name;
-      document.getElementById("adminAccountName").value=bank.data.account_name;
-      document.getElementById("adminAccountNumber").value=bank.data.account_number;
-    }
+      host.replaceChildren(fragment);
+    }else if(!options.silent||!host.children.length)host.textContent="Could not load packages.";
+    if(!bank.error&&bank.data){
+      ["adminBankName","adminAccountName","adminAccountNumber"].forEach(id=>{const field=document.getElementById(id);if(field&&document.activeElement!==field)field.value=bank.data[id==="adminBankName"?"bank_name":id==="adminAccountName"?"account_name":"account_number"]||"";});
+    }else if(bank.error&&options.silent)memberToast("Couldn't refresh");
   }
   const queue=document.getElementById("adminCoinPurchaseQueue");
   const {data,error}=await supabaseClient.rpc("admin_list_coin_purchases");
-  queue.replaceChildren();
-  if(error){queue.textContent="Payment queue could not be loaded: "+error.message;return;}
-  if(!data||!data.length){queue.textContent="No coin purchase requests yet.";return;}
-  data.forEach(p=>{
+  if(error){if(!options.silent||!queue.children.length)queue.textContent="Payment queue could not be loaded: "+error.message;if(options.silent)memberToast("Couldn't refresh");return;}
+  const fragment=document.createDocumentFragment();
+  if(!data||!data.length)fragment.append("No coin purchase requests yet.");
+  else data.forEach(p=>{
     const row=document.createElement("div");row.className="coin-admin-purchase";
     row.innerHTML="<strong>"+chatEscape(p.member_name||("@"+p.username||"Member"))+"</strong> · @"+chatEscape(p.username||"unknown")+"<small>"+chatEscape(p.package_name)+" · "+Number(p.coin_quantity).toLocaleString()+" coins · ₦"+Number(p.price_ngn).toLocaleString("en-NG")+"</small><small>Transfer reference: "+chatEscape(p.payment_reference)+"</small><small>Member note: "+chatEscape(p.member_note||"None")+" · Status: "+chatEscape(p.status)+"</small>"+(p.review_note?"<small>Review note: "+chatEscape(p.review_note)+"</small>":"");
     if(p.status==="pending"){
@@ -3873,8 +3874,9 @@ async function loadCoinAdminData(){
       reject.addEventListener("click",()=>reviewCoinPurchase(p.purchase_id,false));
       row.append(approve,reject);
     }
-    queue.append(row);
+    fragment.append(row);
   });
+  queue.replaceChildren(fragment);
 }
 async function saveOwnerCoinPackage(){
   const name=document.getElementById("adminPackageName").value.trim();
@@ -7711,7 +7713,7 @@ let memberPagePullState=null;
 let memberPagePullRefreshing=false;
 let memberPagePullIndicator=null;
 function memberPagePullTarget(){
-  if(!["marketplace","notifications","community","explore","profile","inbox","social-rewards"].includes(currentMemberPage))return null;
+  if(!["marketplace","notifications","community","explore","profile","inbox","social-rewards","coin-admin"].includes(currentMemberPage))return null;
   const panel=document.getElementById("page-"+currentMemberPage);
   return panel&&panel.classList.contains("active")?panel:null;
 }
@@ -7747,6 +7749,7 @@ async function memberPageRunPullRefresh(){
     else if(page==="profile")await loadHomeFeed({listId:"profileOwnPostsList",authorId:homeFeedUserId,limit:1000,emptyMessage:"No post made yet.",silent:true});
     else if(page==="inbox")await loadPrivateChatOverview({silent:true});
     else if(page==="social-rewards")await loadSocialRewards({silent:true});
+    else if(page==="coin-admin")await loadCoinAdminData({silent:true});
     else if(page==="community"&&communityFeatureState.tab==="feed")await loadHomeFeed({listId:"communityFeedList",silent:true});
     else if(page==="community"&&communityFeatureState.tab==="weather")await loadCommunityWeather({silent:true});
     else if(page==="community"&&communityFeatureState.tab==="groups")await loadCommunityGroups({silent:true});
