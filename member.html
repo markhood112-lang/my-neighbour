@@ -6607,7 +6607,7 @@ async function moderateCommunityQAAnswer(answerId,status){
 async function loadCommunityQAReports(options={}){
   const section=document.getElementById("communityQAReports"),host=document.getElementById("communityQAReportList");
   if(!section||!host||!communityIsAdmin())return;
-  section.hidden=false;if(!options.silent)host.replaceChildren(communityNode("div","home-feed-empty","Loading reports..."));
+  if(!options.silent){section.hidden=false;host.replaceChildren(communityNode("div","home-feed-empty","Loading reports..."));}
   const result=await supabaseClient.from("neighbourhood_qa_reports")
     .select("id,target_type,question_id,answer_id,reported_by,reason,details,status,review_note,created_at")
     .order("created_at",{ascending:false}).limit(150);
