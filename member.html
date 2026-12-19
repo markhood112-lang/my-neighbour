@@ -3863,25 +3863,60 @@ function publicChatIsAdmin(){return publicChatState.role==="owner"||publicChatSt
 function publicChatMembership(roomId){return publicChatState.memberships.find(m=>m.room_id===roomId&&!m.left_at)||null;}
 function publicChatShowMessage(text){const el=document.getElementById("publicChatRoomPanel");if(el){el.replaceChildren();const p=document.createElement("p");p.className="chat-muted";p.textContent=text;el.append(p);}}
 async function loadPublicChatRooms(){
- const [rr,mr,ur]=await Promise.all([supabaseClient.from("public_chat_rooms").select("id,name,description,is_active").eq("is_active",true).order("name"),supabaseClient.from("public_chat_memberships").select("room_id,user_id,joined_at,muted,left_at,hide_online").eq("user_id",publicChatState.userId),supabaseClient.rpc("public_chat_get_unread_counts")]);
+ const [rr,mr,ur]=await Promise.all([
+  supabaseClient.from("public_chat_rooms").select("id,name,description,is_active").eq("is_active",true).order("name"),
+  supabaseClient.from("public_chat_memberships").select("room_id,user_id,joined_at,muted,left_at,hide_online").eq("user_id",publicChatState.userId),
+  supabaseClient.rpc("public_chat_get_unread_counts")
+ ]);
  if(rr.error){if(!publicChatState.activeRoom)publicChatShowMessage("Public chat is temporarily unavailable. Please try again.");return;}
- publicChatState.rooms=rr.data||[];publicChatState.memberships=mr.data||[];publicChatState.unreadCounts=Object.fromEntries((ur.data||[]).map(x=>[x.room_id,Number(x.unread_count)||0]));
- const settingsEntries=await Promise.all(publicChatState.rooms.filter(room=>!!publicChatMembership(room.id)).map(async room=>{const {data,error}=await supabaseClient.rpc("public_chat_get_member_room_settings",{p_room_id:room.id});return [room.id,!error&&data&&data[0]?data[0]:{archived:false,disappearing_seconds:0,mute_until:null}];}));
- publicChatState.roomSettings=Object.fromEntries(settingsEntries);
- if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();
+ publicChatState.rooms=rr.data||[];
+ publicChatState.memberships=mr.data||[];
+ publicChatState.unreadCounts=Object.fromEntries((ur.data||[]).map(x=>[x.room_id,Number(x.unread_count)||0]));
  if(publicChatState.activeRoomId&&!publicChatState.rooms.some(room=>room.id===publicChatState.activeRoomId)){publicChatState.activeRoomId=null;publicChatState.activeRoom=null;}
- if(publicChatState.activeRoomId||publicChatState.autoOpeningRoom)return;
- let savedRoomId="";let doNotAutoOpen=false;
+ let savedRoomId="",doNotAutoOpen=false;
  try{savedRoomId=sessionStorage.getItem("myNeighbourSelectedPublicRoom")||"";doNotAutoOpen=sessionStorage.getItem("myNeighbourPublicChatNoAutoOpen")==="1";}catch(_){}
- if(doNotAutoOpen)return;
- const available=publicChatState.rooms.filter(room=>!publicChatState.roomSettings[room.id]?.archived);
- const selected=available.find(room=>room.id===savedRoomId)
-   ||available.find(room=>!!publicChatMembership(room.id))
-   ||available[0];
- if(!selected){publicChatShowMessage(publicChatState.rooms.length?"All your rooms are archived. Open one from Archived Rooms when you want to return.":"No public chat room is currently available.");return;}
- publicChatState.autoOpeningRoom=true;
- try{await openPublicChatRoom(selected.id);}finally{publicChatState.autoOpeningRoom=false;}
+ const joined=publicChatState.rooms.filter(room=>!!publicChatMembership(room.id));
+ const candidate=joined.find(room=>room.id===savedRoomId)||joined[0]||publicChatState.rooms[0]||null;
+ // Only wait for the selected room's settings. Other room settings are loaded after
+ // the selected room is already visible, rather than delaying the typing box.
+ if(candidate&&publicChatMembership(candidate.id)){
+  const {data,error}=await supabaseClient.rpc("public_chat_get_member_room_settings",{p_room_id:candidate.id});
+  publicChatState.roomSettings[candidate.id]=!error&&data&&data[0]?data[0]:{archived:false,disappearing_seconds:0,mute_until:null};
+ }
+ if(publicChatState.activeRoomId||publicChatState.autoOpeningRoom){
+  if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();
+ }else if(!doNotAutoOpen){
+  let selected=candidate&&!publicChatState.roomSettings[candidate.id]?.archived?candidate:null;
+  if(!selected){
+   const fallback=joined.filter(room=>room.id!==candidate?.id);
+   const checks=await Promise.all(fallback.map(async room=>{
+    const {data,error}=await supabaseClient.rpc("public_chat_get_member_room_settings",{p_room_id:room.id});
+    const settings=!error&&data&&data[0]?data[0]:{archived:false,disappearing_seconds:0,mute_until:null};
+    publicChatState.roomSettings[room.id]=settings;
+    return {room,settings};
+   }));
+   selected=checks.find(x=>!x.settings.archived)?.room||publicChatState.rooms.find(room=>!publicChatMembership(room.id))||null;
+  }
+  if(!selected){publicChatShowMessage(publicChatState.rooms.length?"All your rooms are archived. Open one from Archived Rooms when you want to return.":"No public chat room is currently available.");}
+  else{
+   publicChatState.autoOpeningRoom=true;
+   try{await openPublicChatRoom(selected.id);}finally{publicChatState.autoOpeningRoom=false;}
+  }
+ }
+ if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();
+ // Populate remaining room settings without holding up the active room.
+ const remaining=publicChatState.rooms.filter(room=>!!publicChatMembership(room.id)&&!publicChatState.roomSettings[room.id]);
+ if(remaining.length){
+  Promise.all(remaining.map(async room=>{
+   const {data,error}=await supabaseClient.rpc("public_chat_get_member_room_settings",{p_room_id:room.id});
+   return [room.id,!error&&data&&data[0]?data[0]:{archived:false,disappearing_seconds:0,mute_until:null}];
+  })).then(entries=>{
+   Object.assign(publicChatState.roomSettings,Object.fromEntries(entries));
+   if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();
+  }).catch(()=>{});
+ }
 }
+
 async function openPublicChatRoom(roomId){
  const room=publicChatState.rooms.find(r=>r.id===roomId);if(!room)return;
  if(!publicChatMembership(roomId)){const {error}=await supabaseClient.rpc("public_chat_join_room",{p_room_id:roomId});if(error){memberToast(error.message);return;}await loadPublicChatRooms();}
