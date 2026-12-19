@@ -7730,9 +7730,10 @@ function memberPagePullTarget(){
 function memberPagePullScroller(target,panel){
   let node=target&&target.nodeType===1?target:target?.parentElement;
   while(node&&node!==panel.parentElement){
-    if(node===panel||node===document.body||node===document.documentElement)break;
+    if(node===document.body||node===document.documentElement)break;
     const style=window.getComputedStyle(node);
     if(/auto|scroll|overlay/.test(style.overflowY)&&node.scrollHeight>node.clientHeight+2)return node;
+    if(node===panel)break;
     node=node.parentElement;
   }
   return null;
