@@ -9139,7 +9139,7 @@ html.private-chat-conversation-restoring #page-inbox{
 
 /* Hide the public chat room directory; keep the opened room full width. */
 #page-chat .public-chat-rooms-panel{display:none!important}
-#page-chat .public-chat-layout{display:block!important;grid-template-columns:minmax(0,1fr)!important}
+#page-chat .public-chat-layout{display:flex!important;flex-direction:column!important;grid-template-columns:minmax(0,1fr)!important}
 #page-chat .public-chat-room-panel{width:100%!important}
 
 /* Keep the public chat screen as a full-height flex layout so the composer stays at the bottom even before typing. */
@@ -9159,17 +9159,26 @@ html.private-chat-conversation-restoring #page-inbox{
  #page-chat .chat-mode-tabs{flex:0 0 auto!important}
  #page-chat #publicChatSection{
   display:flex!important;
-  flex:1 1 0!important;
+  flex:1 1 auto!important;
   flex-direction:column!important;
   min-height:0!important;
-  height:0!important;
+  height:auto!important;
+  overflow:hidden!important;
+ }
+ #page-chat #publicChatGateContent{
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  min-height:0!important;
+  height:100%!important;
   overflow:hidden!important;
  }
  #page-chat .public-chat-layout{
   display:flex!important;
-  flex:1 1 0!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
   min-height:0!important;
-  height:0!important;
+  height:100%!important;
   overflow:hidden!important;
  }
  #page-chat .public-chat-room-panel{
