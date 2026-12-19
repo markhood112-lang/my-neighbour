@@ -8639,5 +8639,58 @@ document.addEventListener("keydown", function(event) {
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&currentRoom()&&document.getElementById("page-chat")?.classList.contains("active"))window.loadPublicChatMessages();});
 })();
 </script>
+
+<style id="full-page-scrolling-safety">
+/* All member sections use normal document scrolling so their final content stays reachable. */
+html,body{min-height:100%;height:auto;overflow-x:hidden;overflow-y:auto}
+body{overscroll-behavior-y:auto}
+.layout{height:auto;min-height:calc(100dvh - 66px);max-height:none;overflow:visible;align-items:start}
+.content{height:auto;min-height:0;max-height:none;overflow:visible}
+.page-panel,.page-panel.active{height:auto;min-height:0;max-height:none;overflow:visible;overscroll-behavior:auto}
+#page-home #homeFeedSection{height:auto;max-height:none;overflow:visible}
+@media(max-width:560px){
+ .layout{height:auto;min-height:calc(100dvh - 58px);max-height:none;overflow:visible;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+ .page-panel,.page-panel.active{height:auto;min-height:0;max-height:none;overflow:visible}
+}
+/* Chat and inbox also follow page scrolling instead of trapping the screen in a fixed viewport. */
+#page-chat.active,#page-inbox.active,
+html.member-page-restoring-chat #page-chat,
+html.member-page-restoring-inbox #page-inbox,
+html.private-chat-conversation-restoring #page-inbox{
+ position:relative!important;inset:auto!important;top:auto!important;bottom:auto!important;
+ width:100%!important;height:auto!important;min-height:calc(100dvh - 70px)!important;
+ max-height:none!important;overflow:visible!important;display:block!important;
+ margin:0!important;padding:0 0 calc(100px + env(safe-area-inset-bottom))!important;
+}
+#page-chat #publicChatSection,#page-chat #publicChatGateContent,
+#page-chat .public-chat-layout,#page-chat .public-chat-room-panel,
+#page-chat #privateChatSection,
+#page-inbox #privateChatSection,#page-inbox .chat-layout,
+#page-inbox .chat-window{
+ height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
+}
+#page-chat .public-chat-room-panel{display:flex!important;flex-direction:column!important;min-height:65dvh!important}
+#page-chat .public-chat-messages,#page-inbox .chat-messages{
+ flex:0 0 auto!important;height:auto!important;min-height:180px!important;
+ max-height:none!important;overflow:visible!important;overscroll-behavior:auto!important;
+}
+#page-chat .public-chat-compose,#page-inbox .chat-compose{position:relative!important;bottom:auto!important;flex:0 0 auto!important}
+#page-inbox .chat-contacts{max-height:none!important;overflow:visible!important}
+@media(max-width:560px){
+ #page-chat.active,#page-inbox.active,
+ html.member-page-restoring-chat #page-chat,
+ html.member-page-restoring-inbox #page-inbox,
+ html.private-chat-conversation-restoring #page-inbox{
+  min-height:calc(100dvh - 58px)!important;padding:0 0 calc(100px + env(safe-area-inset-bottom))!important;
+ }
+ #page-chat #publicChatSection,#page-chat .public-chat-layout,
+ #page-chat .public-chat-room-panel,#page-chat #privateChatSection,
+ #page-inbox #privateChatSection,#page-inbox .chat-layout,#page-inbox .chat-window{
+  flex:0 0 auto!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;
+ }
+ #page-chat .public-chat-room-panel{min-height:65dvh!important}
+ #page-chat .public-chat-messages,#page-inbox .chat-messages{min-height:180px!important;max-height:none!important;overflow:visible!important}
+}
+</style>
 </body>
 </html>
