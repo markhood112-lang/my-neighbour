@@ -418,6 +418,205 @@ body{background:#080808;color:#f2f2f2}
   
   #page-chat #privateChatSection{flex:1 1 auto;min-height:0;overflow-y:auto;padding:0 10px}
 }
+/* Professional public chat refinement */
+#page-chat .public-chat-room-panel{
+  background:#0d171d;
+  border:1px solid #2b3a42;
+  border-radius:14px;
+  box-shadow:0 12px 32px rgba(0,0,0,.24);
+}
+#page-chat .public-chat-room-head{
+  min-height:68px;
+  padding:12px 16px;
+  background:linear-gradient(135deg,#1d3039,#17252d);
+  border-bottom:1px solid #34464f;
+}
+#page-chat .public-chat-room-avatar{
+  display:grid;
+  place-items:center;
+  background:#304b56;
+  border:1px solid #49616b;
+  color:#fff;
+}
+#page-chat .public-chat-room-title strong{font-size:15px;font-weight:750;letter-spacing:.1px}
+#page-chat .public-chat-room-title small{display:block;color:#aabac1;font-size:10px}
+#page-chat .public-chat-room-actions button{
+  min-height:32px;
+  padding:7px 10px;
+  border:1px solid #40545e;
+  border-radius:8px;
+  background:#263943;
+  color:#edf3f5;
+  font-size:10px;
+  font-weight:650;
+  transition:background .15s ease,border-color .15s ease;
+}
+#page-chat .public-chat-room-actions button:hover,
+#page-chat .public-chat-message-actions button:hover{background:#344c57;border-color:#58717c}
+#page-chat .public-chat-messages{
+  padding:18px 16px;
+  gap:10px;
+  background-color:#0b151b;
+  background-image:radial-gradient(rgba(190,215,225,.045) .7px,transparent .7px);
+  background-size:20px 20px;
+  scrollbar-width:thin;
+  scrollbar-color:#40545e transparent;
+}
+#page-chat .public-chat-message{
+  max-width:min(80%,580px);
+  padding:10px 12px 8px;
+  border:1px solid #30424b;
+  border-radius:12px 12px 12px 4px;
+  background:#1b2a32;
+  box-shadow:0 2px 5px rgba(0,0,0,.16);
+}
+#page-chat .public-chat-message:before{border-top-color:#1b2a32}
+#page-chat .public-chat-message.mine{
+  border-color:#34584a;
+  border-radius:12px 12px 4px 12px;
+  background:#203b31;
+}
+#page-chat .public-chat-message.mine:before{border-top-color:#203b31}
+#page-chat .public-chat-message-author{color:#ffb2b5;font-size:10px;font-weight:750}
+#page-chat .public-chat-message-body{color:#f0f4f5;font-size:13px;line-height:1.55}
+#page-chat .public-chat-message-meta{color:#9eafb6;font-size:9px}
+#page-chat .public-chat-message-actions{gap:6px;margin-top:8px}
+#page-chat .public-chat-message-actions button{
+  padding:6px 9px;
+  border:1px solid #40545e;
+  border-radius:7px;
+  background:#243842;
+  color:#e9f0f2;
+  font-size:10px;
+}
+#page-chat .public-chat-reply-quote{
+  padding:7px 9px;
+  border-left:3px solid #d71920;
+  border-radius:6px;
+  background:#14232a;
+  color:#cbd7db;
+  line-height:1.45;
+}
+#page-chat .public-chat-reply-notice{
+  align-items:center;
+  padding:9px 13px;
+  background:#263b40;
+  border-top:1px solid #3a5056;
+  color:#edf3f5;
+}
+#page-chat .public-chat-tools{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:7px;
+  padding:9px 12px;
+  background:#17252c;
+  border-top:1px solid #2d414a;
+  border-bottom:1px solid #2d414a;
+}
+#page-chat .public-chat-tools button{
+  min-height:31px;
+  padding:6px 10px;
+  border:1px solid #3b505a;
+  border-radius:8px;
+  background:#243741;
+  color:#e8eff2;
+  font-size:10px;
+  font-weight:600;
+}
+#page-chat .public-chat-tools button:first-child{font-size:15px;padding:4px 9px}
+#page-chat .public-chat-tools input[type="search"]{
+  flex:1 1 125px;
+  min-width:100px;
+  max-width:220px;
+  height:31px;
+  padding:0 10px;
+  border:1px solid #3b505a;
+  border-radius:8px;
+  outline:none;
+  background:#0e1a20;
+  color:#f1f5f6;
+  font-size:10px;
+}
+#page-chat .public-chat-tools input[type="search"]:focus,
+#page-chat .public-chat-compose input:focus{
+  border-color:#d71920;
+  box-shadow:0 0 0 2px rgba(215,25,32,.15);
+}
+#page-chat .public-chat-tools label{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  color:#b9c7cc;
+  font-size:9px;
+  white-space:nowrap;
+}
+#page-chat .public-chat-emoji-picker{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  max-height:118px;
+  overflow-y:auto;
+  padding:10px 12px;
+  background:#17252c;
+  border-top:1px solid #2d414a;
+}
+#page-chat .public-chat-emoji-picker[hidden]{display:none!important}
+#page-chat .public-chat-emoji-picker button{
+  width:36px;
+  height:36px;
+  border:1px solid #3b505a;
+  border-radius:9px;
+  background:#243741;
+  font-size:19px;
+}
+#page-chat .public-chat-typing{
+  flex:0 0 auto;
+  min-height:0;
+  padding:0 13px;
+  background:#17252c;
+  color:#aebfc5;
+  font-size:10px;
+}
+#page-chat .public-chat-compose{
+  gap:9px;
+  padding:11px 13px;
+  background:#17252c;
+  border-top:1px solid #2d414a;
+}
+#page-chat .public-chat-compose input{
+  height:44px;
+  min-height:44px;
+  padding:0 17px;
+  border:1px solid #40545e;
+  background:#0e1a20;
+  color:#f1f5f6;
+  font-size:13px;
+}
+#page-chat .public-chat-compose>button{
+  min-width:76px;
+  height:44px;
+  border-radius:22px;
+  background:#d71920;
+  color:#fff;
+  font-weight:750;
+}
+#page-chat .public-chat-compose>button:disabled{opacity:.6}
+@media(max-width:560px){
+  #page-chat .public-chat-room-head{gap:8px;padding:9px 10px}
+  #page-chat .public-chat-room-actions{max-width:48%;flex-wrap:wrap;justify-content:flex-end}
+  #page-chat .public-chat-room-actions button{min-height:30px;padding:6px 7px;font-size:9px}
+  #page-chat .public-chat-messages{padding:13px 10px;gap:8px}
+  #page-chat .public-chat-message{max-width:90%;padding:9px 10px}
+  #page-chat .public-chat-tools{gap:6px;padding:8px}
+  #page-chat .public-chat-tools button{min-height:30px;padding:5px 8px;font-size:9px}
+  #page-chat .public-chat-tools input[type="search"]{flex:1 1 100%;max-width:none;order:2}
+  #page-chat .public-chat-tools label{font-size:9px}
+  #page-chat .public-chat-compose{padding:8px 9px}
+  #page-chat .public-chat-compose input{height:43px;min-height:43px;font-size:13px}
+  #page-chat .public-chat-compose>button{min-width:64px;height:43px}
+}
+
 /* Gold dashboard B */
 .gold-dash{background:#000;border:1px solid #6b5518;border-radius:18px;padding:18px;margin:16px 0;background-image:radial-gradient(circle at 85% 0,#332600,transparent 40%)}
 .gold-dash .logo{text-align:center;font-size:27px;font-weight:800;color:#e9c46a}
