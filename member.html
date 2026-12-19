@@ -8890,7 +8890,7 @@ document.addEventListener("keydown", function(event) {
   const readLabel=document.createElement("label"),readToggle=document.createElement("input");readToggle.type="checkbox";readToggle.checked=true;readLabel.append(readToggle,document.createTextNode("Read receipts"));
   supabaseClient.rpc("public_chat_get_read_receipts_hidden").then(({data,error})=>{if(!error)readToggle.checked=!data;});
   readToggle.addEventListener("change",async()=>{const {error}=await supabaseClient.rpc("public_chat_set_read_receipts_hidden",{p_hidden:!readToggle.checked});if(error){readToggle.checked=!readToggle.checked;toast(error.message);}else toast(readToggle.checked?"Read receipts enabled.":"Read receipts hidden from other members.");});
-  tools.append(emoji,paste,search,starred,settings,clear,soundLabel,readLabel);compose.before(tools);
+  tools.append(emoji,paste,search,starred,settings,clear,soundLabel,readLabel);const roomHead=panel.querySelector('.public-chat-room-head');if(roomHead)roomHead.after(tools);else compose.before(tools);
   const typing=document.createElement("div");typing.id="publicChatTypingIndicator";typing.className="public-chat-typing";compose.before(typing);
   const picker=document.createElement("div");picker.className="public-chat-emoji-picker";picker.hidden=true;
   emojis.forEach(symbol=>{const b=document.createElement("button");b.type="button";b.textContent=symbol;b.addEventListener("click",()=>{insertEmoji(input,symbol);picker.hidden=true;});picker.append(b);});
