@@ -1352,6 +1352,18 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
  #page-social-rewards .social-reward-bank-row{flex-direction:column;gap:4px}
 }
 </style>
+<style id="socialRewardsSmallerEarningsColumn">
+/* Keep the MY EARNINGS panel compact without changing its figures or behaviour. */
+#page-social-rewards.social-rewards-page{max-width:420px}
+#page-social-rewards .social-rewards-heading{gap:8px;padding:9px 12px;border-radius:12px}
+#page-social-rewards .social-rewards-eyebrow{font-size:8px;margin-bottom:2px}
+#page-social-rewards .social-reward-earnings-summary{gap:4px;margin-top:6px}
+#page-social-rewards .social-reward-earning-stat:not([hidden]){min-height:49px;padding:5px;border-radius:13px}
+#page-social-rewards .social-reward-earning-stat span{font-size:7px}
+#page-social-rewards .social-reward-earning-stat strong{font-size:10px}
+#page-social-rewards .social-reward-earning-stat small{font-size:6px}
+@media(max-width:700px){#page-social-rewards .social-rewards-heading{gap:7px;padding:8px 10px}}
+</style>
 <style id="socialRewardsRoundedEarningCards">
 /* Rounded styling for the three visible earnings summary cards only. */
 #page-social-rewards .social-reward-earning-stat:not([hidden]){border-radius:16px;box-shadow:0 3px 10px rgba(0,0,0,.12)}
