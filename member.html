@@ -4970,13 +4970,14 @@ function communityRenderWeather(payload){
     forecastHost.append(card);
   });
 }
-async function loadCommunityWeather(){
+async function loadCommunityWeather(options={}){
+  const silent=!!options.silent;
   const message=document.getElementById("communityWeatherMessage");
   const button=document.getElementById("refreshCommunityWeather");
   const location=document.getElementById("communityWeatherLocation");
   if(!message||!location||!communityFeatureState.userId)return;
-  message.textContent="Loading weather for "+location.value+"...";
-  if(button){button.disabled=true;button.textContent="Loading...";}
+  if(!silent)message.textContent="Loading weather for "+location.value+"...";
+  if(button&&!silent){button.disabled=true;button.textContent="Loading...";}
   try{
     const {data,error}=await supabaseClient.functions.invoke("weather-alerts",{body:{location:location.value}});
     if(error){
@@ -4988,9 +4989,10 @@ async function loadCommunityWeather(){
     communityRenderWeather(data);
     message.textContent="Updated "+communityFormatDate(data.fetchedAt)+" · Forecasts are guidance, not official emergency alerts.";
   }catch(error){
-    message.textContent=error.message||"Weather data could not be loaded. Please try again.";
+    if(silent){memberToast("Couldn't refresh");}
+    else message.textContent=error.message||"Weather data could not be loaded. Please try again.";
   }finally{
-    if(button){button.disabled=false;button.textContent="Refresh";}
+    if(button&&!silent){button.disabled=false;button.textContent="Refresh";}
   }
 }
 
@@ -7738,6 +7740,7 @@ async function memberPageRunPullRefresh(){
     if(page==="marketplace")await loadMarketplace();
     else if(page==="notifications")await loadMemberNotifications({silent:true});
     else if(page==="community"&&communityFeatureState.tab==="feed")await loadHomeFeed({listId:"communityFeedList",silent:true});
+    else if(page==="community"&&communityFeatureState.tab==="weather")await loadCommunityWeather({silent:true});
     else if(page==="explore")await loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory,silent:true});
     else return;
   }catch(_){memberToast("Couldn't refresh");}
