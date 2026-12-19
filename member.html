@@ -8333,7 +8333,8 @@ restorePrivateConversationSnapshot();
   // filled in as soon as the profile request completes.
   initHomeFeed(user.id,null,meta);
   // Reveal the already-restored page now; profile and section data continue loading independently.
-  restoreMemberPageFromUrl(null, {preserveStack:true,releaseRestoration:true});
+  document.documentElement.classList.remove("member-page-restoring");
+  document.getElementById("memberPageFirstPaintRestore")?.remove();
   let profile=null;
   let profileLoadStatus="not completed";
   try {
