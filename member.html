@@ -3991,6 +3991,7 @@ async function renderPublicChatRoom(){
 async function loadPublicChatMessages(options={}){
  const host=document.getElementById("publicChatMessages");if(!host||!publicChatState.activeRoomId)return;
  const older=!!options.older,silent=!!options.silent,previousScrollTop=host.scrollTop,previousHeight=host.scrollHeight,roomId=publicChatState.activeRoomId;
+ if(publicChatState.loadedMessageRoomId!==roomId){publicChatState.loadedMessageRoomId=roomId;publicChatState.oldestMessageCursor=null;publicChatState.hasOlderMessages=true;}
  if(!host.dataset.olderPullBound){
   let startY=null,armed=false;
   host.addEventListener("touchstart",event=>{startY=event.touches.length===1&&host.scrollTop<=2?event.touches[0].clientY:null;armed=false;},{passive:true});
@@ -4015,7 +4016,7 @@ async function loadPublicChatMessages(options={}){
  if(older&&!messageRows.length){indicator?.remove();publicChatState.hasOlderMessages=false;publicChatState.olderLoading=false;return;}
  const messageMap=new Map(messageRows.map(x=>[x.message_id,x])),fragment=document.createDocumentFragment();
  if(messageRows.length){const oldest=messageRows[0];publicChatState.oldestMessageCursor={created_at:oldest.created_at,message_id:oldest.message_id};}
- if(!older)publicChatState.hasOlderMessages=true;
+ if(!older)publicChatState.hasOlderMessages=messageRows.length>0;
  messageRows.forEach(m=>{
   const bubble=document.createElement("article");bubble.className="public-chat-message"+(m.sender_id===publicChatState.userId?" mine":"");bubble.tabIndex=0; bubble.setAttribute("aria-label","Message. Tap to show actions.");
   const author=document.createElement("div");author.className="public-chat-message-author";author.textContent=m.sender_id===publicChatState.userId?"You":(m.sender_display_name||"MY Neighbour member");
