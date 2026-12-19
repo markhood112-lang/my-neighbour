@@ -2462,6 +2462,8 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let privateChatState={userId:null,activeConversationId:null,conversations:[],messages:[],reactions:[],starredIds:new Set(),settings:{},showArchived:false,pendingReplyMessageId:null,lastSeenTouchedAt:0,presenceTimer:null,messageChannel:null,reactionChannel:null,typingTimer:null,typingHideTimer:null,typingSoundEnabled:false};
 try{privateChatState.typingSoundEnabled=localStorage.getItem("myNeighbourPrivateTypingSound")==="on";}catch(_){}
 function renderPrivateChatMessageMeta(bubble,message,delivered=false,read=false){const meta=bubble&&bubble.querySelector("small");if(!meta)return;meta.textContent=new Date(message.created_at).toLocaleString()+(message.edited_at?" · Edited":"");if(bubble.classList.contains("mine")){const ticks=document.createElement("span");ticks.className="private-chat-ticks"+(read?" read":delivered?" delivered":"");ticks.textContent=delivered?"✓✓":"✓";ticks.setAttribute("aria-label",read?"Read":delivered?"Delivered":"Sent");meta.append(ticks);}}
+function prepareMessageSentSound(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;const ctx=new AC();if(ctx.state==="suspended")ctx.resume().catch(()=>{});return ctx;}catch(_){return null;}}
+function playMessageSentSound(ctx){if(!ctx)return;try{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";osc.frequency.setValueAtTime(880,ctx.currentTime);osc.frequency.exponentialRampToValueAtTime(1175,ctx.currentTime+.075);gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.045,ctx.currentTime+.012);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.16);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.17);osc.onended=()=>ctx.close();}catch(_){try{ctx.close();}catch(__){}}}
 function playPrivateChatTypingSound(){if(!privateChatState.typingSoundEnabled)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ctx=new AC(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=740;gain.gain.setValueAtTime(.035,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.09);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.09);osc.onended=()=>ctx.close();}catch(_){}}
 function sendPrivateChatTyping(isTyping){const channel=privateChatState.messageChannel;if(!channel||!privateChatState.userId)return;channel.send({type:"broadcast",event:"typing",payload:{user_id:privateChatState.userId,typing:!!isTyping}}).catch(()=>{});}
 function showPrivateChatTyping(isTyping){const indicator=document.getElementById("privateChatTypingIndicator");if(!indicator)return;const wasVisible=!indicator.hidden;indicator.hidden=!isTyping;if(isTyping&&!wasVisible)playPrivateChatTypingSound();if(privateChatState.typingHideTimer)clearTimeout(privateChatState.typingHideTimer);if(isTyping)privateChatState.typingHideTimer=setTimeout(()=>{indicator.hidden=true;},3500);}
@@ -3291,6 +3293,7 @@ async function sendPrivateChatMessage(conversationId){
   if(!body||!button||button.dataset.sending==="1")return;
   const messagesBox=document.getElementById("privateChatMessages");
   if(!messagesBox)return;
+  const sentSoundContext=prepareMessageSentSound();
   button.dataset.sending="1";
   button.disabled=true;
   if(input){input.value="";input.dispatchEvent(new Event("input"));}
@@ -3324,6 +3327,7 @@ async function sendPrivateChatMessage(conversationId){
     edited_at:null,
     reply_to_message_id:replyToMessageId
   };
+  playMessageSentSound(sentSoundContext);
   privateChatState.messages.push(sentMessage);
   if(sentMessage.id)bubble.dataset.messageId=sentMessage.id;
   if(sentMessage.id)addPrivateChatMessageActions(bubble,sentMessage);
@@ -9031,10 +9035,12 @@ document.addEventListener("keydown", function(event) {
  window.sendPublicChatMessage=async function(value){
   const body=String(value||"").trim(),roomId=currentRoom(),input=document.getElementById("publicChatMessageInput"),send=document.getElementById("publicChatSendButton");
   if(!body||!roomId||!input||!send||send.dataset.sending==="1")return;
+  const sentSoundContext=prepareMessageSentSound();
   send.dataset.sending="1";send.disabled=true;input.value="";clearTimeout(state.typingTimer);trackTyping(false);
   const {data,error}=await supabaseClient.rpc("public_chat_send_message",{p_room_id:roomId,p_body:body,p_reply_to_message_id:publicChatState.pendingReplyId||null});
   send.dataset.sending="";send.disabled=false;
-  if(error){input.value=body;toast(error.message||"Message could not be sent.");return;}
+  if(error){if(sentSoundContext)sentSoundContext.close();input.value=body;toast(error.message||"Message could not be sent.");return;}
+  playMessageSentSound(sentSoundContext);
   publicChatState.pendingReplyId=null;const notice=document.getElementById("publicChatReplyNotice");if(notice){notice.hidden=true;notice.replaceChildren();}
   await window.loadPublicChatMessages();const host=document.getElementById("publicChatMessages");if(host)host.scrollTop=host.scrollHeight;
  };
