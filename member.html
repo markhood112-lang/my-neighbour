@@ -4009,7 +4009,8 @@ async function renderPublicChatRoom(){
   input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendPublicChatMessage(input.value);}});
   input.dataset.publicChatBound="1";
  }
- if(send)send.disabled=false;
+ if(send)send.disabled=!publicChatState.userId;
+ if(input&&!publicChatState.userId){input.disabled=true;input.placeholder="Login to chat";}else if(input){input.disabled=false;input.placeholder="Write a message...";}
  // Keep the complete room shell in place. Only message history is fetched asynchronously.
  loadPublicChatMessages().catch(()=>{});
  supabaseClient.rpc("public_chat_mark_room_read",{p_room_id:room.id}).then(()=>{
@@ -9171,6 +9172,7 @@ document.addEventListener("keydown", function(event) {
 (function(){
  if(typeof supabaseClient==="undefined"||typeof window.renderPublicChatRoom!=="function")return;
  const originalRender=window.renderPublicChatRoom;
+ const originalLoadMessages=window.loadPublicChatMessages;
  const state={settings:{archived:false,disappearing_seconds:0,mute_until:null},starred:new Set(),typingTimer:null,typingStartTimer:null,statusTimer:null,muteTimer:null,typingSound:false,lastTypingSound:false,emojiOpen:false};
  const emojis=["😀","😂","🥰","😍","😊","😉","😎","😭","😅","🙏","👍","❤️","🔥","🎉","👏","🤝","💯","😢","🤔","🙌","🥳","😘","😇","💪","🌹","☀️","🎂","🍀","💐","🤣","😮","😡"];
  let showArchivedRooms=false;
@@ -9344,16 +9346,20 @@ document.addEventListener("keydown", function(event) {
  function addActionButton(host,label,handler){
   const b=document.createElement("button");b.type="button";b.textContent=label;b.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();await handler();});host.append(b);return b;
  }
- window.loadPublicChatMessages=async function(){
+ window.loadPublicChatMessages=async function(options={}){
+  if(options&&options.older&&typeof originalLoadMessages==="function")return originalLoadMessages({older:true});
   const host=document.getElementById("publicChatMessages"),roomId=currentRoom();if(!host||!roomId)return;
   const oldTop=host.scrollTop,nearBottom=host.scrollHeight-host.scrollTop-host.clientHeight<70;
+  let spinner=host.parentElement?.querySelector(":scope > .public-chat-refresh-indicator");
+  if(!spinner){spinner=document.createElement("div");spinner.className="public-chat-refresh-indicator";spinner.setAttribute("role","status");spinner.textContent="Refreshing messages…";host.before(spinner);}
   const {data,error}=await supabaseClient.rpc("public_chat_get_room_messages",{p_room_id:roomId});
-  if(error){host.textContent=error.message||"Could not load room messages.";return;}
-  await loadSettings();
-  await supabaseClient.rpc("public_chat_mark_room_messages_delivered",{p_room_id:roomId});
+  if(error){spinner.remove();toast("Couldn’t refresh");return;}
+  if(roomId!==currentRoom()){spinner.remove();return;}
+  loadSettings().catch(()=>{});
+  supabaseClient.rpc("public_chat_mark_room_messages_delivered",{p_room_id:roomId}).catch(()=>{});
   if(document.visibilityState==="visible"&&document.getElementById("page-chat")?.classList.contains("active")){
-   await supabaseClient.rpc("public_chat_mark_room_messages_read",{p_room_id:roomId});
-   await supabaseClient.rpc("public_chat_mark_room_read",{p_room_id:roomId});
+   supabaseClient.rpc("public_chat_mark_room_messages_read",{p_room_id:roomId}).catch(()=>{});
+   supabaseClient.rpc("public_chat_mark_room_read",{p_room_id:roomId}).catch(()=>{});
   }
   const messages=data||[],ids=messages.map(m=>m.message_id);
   const [{data:receipts},{data:reactions},{data:stars}]=await Promise.all([
@@ -9367,9 +9373,9 @@ document.addEventListener("keydown", function(event) {
   (reactions||[]).forEach(r=>{if(!reactionMap.has(r.message_id))reactionMap.set(r.message_id,[]);reactionMap.get(r.message_id).push(r);});
   const messageMap=new Map(messages.map(m=>[m.message_id,m]));
   const timer=Number(state.settings.disappearing_seconds)||0,cutoff=timer?Date.now()-timer*1000:0;
-  host.replaceChildren();
   messages.forEach(m=>{
    if(cutoff&&new Date(m.created_at).getTime()<cutoff)return;
+   if(host.querySelector(`[data-message-id="${m.message_id}"]`))return;
    const bubble=document.createElement("article");bubble.className="public-chat-message"+(m.sender_id===publicChatState.userId?" mine":"");bubble.tabIndex=0;bubble.dataset.messageId=m.message_id;
    const author=document.createElement("div");author.className="public-chat-message-author";author.textContent=m.sender_id===publicChatState.userId?"You":(m.sender_display_name||"MY Neighbour member");
    if(m.reply_to_message_id&&messageMap.has(m.reply_to_message_id)){const parent=messageMap.get(m.reply_to_message_id),quote=document.createElement("div");quote.className="public-chat-reply-quote";quote.textContent="Replying to "+(parent.sender_display_name||"member")+": "+String(parent.body||"").slice(0,120);bubble.append(quote);}
@@ -9401,7 +9407,8 @@ document.addEventListener("keydown", function(event) {
    bubble.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle();}});
    host.append(bubble);
   });
-  host.scrollTop=nearBottom?host.scrollHeight:oldTop;
+  if(nearBottom)host.scrollTop=host.scrollHeight;else host.scrollTop=oldTop;
+  spinner.remove();
   updateTypingIndicator();
  };
  const originalLoadMembers=window.loadPublicChatRoomMembers;
@@ -9409,6 +9416,7 @@ document.addEventListener("keydown", function(event) {
   window.loadPublicChatRoomMembers=async function(){await originalLoadMembers.apply(this,arguments);updateTypingIndicator();};
  }
  window.renderPublicChatRoom=async function(){
+  setupComposer();
   await originalRender.apply(this,arguments);
   setupComposer();
   await loadSettings();
@@ -9420,7 +9428,7 @@ document.addEventListener("keydown", function(event) {
  };
  window.sendPublicChatMessage=async function(value){
   const body=String(value||"").trim(),roomId=currentRoom(),input=document.getElementById("publicChatMessageInput"),send=document.getElementById("publicChatSendButton");
-  if(!body||!roomId||!input||!send||send.dataset.sending==="1")return;
+  if(!publicChatState.userId||!body||!roomId||!input||!send||send.dataset.sending==="1")return;
   const sentSoundContext=prepareMessageSentSound();
   send.dataset.sending="1";send.disabled=true;input.value="";clearTimeout(state.typingTimer);trackTyping(false);
   const {data,error}=await supabaseClient.rpc("public_chat_send_message",{p_room_id:roomId,p_body:body,p_reply_to_message_id:publicChatState.pendingReplyId||null});
@@ -9729,6 +9737,9 @@ html.private-chat-conversation-restoring #page-inbox{
  #page-chat .public-chat-compose input{display:block!important;min-width:0!important;flex:1 1 auto!important}
  #page-chat .public-chat-compose button{display:block!important;flex:0 0 auto!important}
 }
+ #page-chat .public-chat-refresh-indicator{display:flex;align-items:center;justify-content:center;min-height:22px;padding:3px 8px;color:#9fb0ba;font-size:11px;gap:6px}
+ #page-chat .public-chat-refresh-indicator:before{content:"";width:12px;height:12px;border:2px solid #607d8b;border-top-color:#00a884;border-radius:50%;animation:publicChatRefreshSpin .7s linear infinite}
+ @keyframes publicChatRefreshSpin{to{transform:rotate(360deg)}}
 </style>
 </body>
 </html>
