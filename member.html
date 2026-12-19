@@ -5946,8 +5946,8 @@ async function loadCommunityFreeItems(options={}){
   const {data,error}=await query;
   if(error){if(!options.silent)host.replaceChildren(communityNode("div","home-feed-empty","Free items could not be loaded. Please refresh and try again."));else memberToast("Refresh failed");return;}
   const items=data||[];
-  host.replaceChildren();
-  if(!items.length){host.append(communityNode("div","home-feed-empty","There are no free items listed in your neighbourhood yet."));return;}
+  const fragment=document.createDocumentFragment();
+  if(!items.length){fragment.append(communityNode("div","home-feed-empty","There are no free items listed in your neighbourhood yet."));host.replaceChildren(fragment);return;}
   for(const item of items){
     const card=communityNode("article","community-feature-card community-free-item-card");
     card.dataset.searchResultId=String(item.id);
@@ -5993,8 +5993,9 @@ async function loadCommunityFreeItems(options={}){
       });
       card.append(actions);
     }
-    host.append(card);
+    fragment.append(card);
   }
+  host.replaceChildren(fragment);
 }
 async function communityModerateFreeItem(item,status){
   const note=await memberPrompt("Optional moderator note:","")||null;
