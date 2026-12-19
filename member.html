@@ -7711,7 +7711,7 @@ let memberPagePullState=null;
 let memberPagePullRefreshing=false;
 let memberPagePullIndicator=null;
 function memberPagePullTarget(){
-  if(!["marketplace","notifications","community","explore","profile","inbox"].includes(currentMemberPage))return null;
+  if(!["marketplace","notifications","community","explore","profile","inbox","social-rewards"].includes(currentMemberPage))return null;
   const panel=document.getElementById("page-"+currentMemberPage);
   return panel&&panel.classList.contains("active")?panel:null;
 }
