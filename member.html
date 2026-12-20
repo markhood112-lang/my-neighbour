@@ -9139,16 +9139,18 @@ document.addEventListener("keydown", function(event) {
  async function updateSettings(patch){
   const roomId=currentRoom();if(!roomId)return;
   const next={...state.settings,...patch};
-  const {error}=await supabaseClient.rpc("public_chat_set_member_room_settings",{
+  let error=null;
+  try{({error}=await supabaseClient.rpc("public_chat_set_member_room_settings",{
    p_room_id:roomId,p_archived:!!next.archived,p_disappearing_seconds:Number(next.disappearing_seconds)||0,p_mute_until:next.mute_until||null
-  });
+  }));}catch(err){error=err||new Error("Could not save chat settings.");}
+  if(roomId!==currentRoom())return false;
   if(error){toast(error.message||"Could not save chat settings.");return false;}
   state.settings=next;scheduleMuteExpiry();
   if(Object.prototype.hasOwnProperty.call(patch,"archived")){
    publicChatState.roomSettings={...(publicChatState.roomSettings||{}),[roomId]:{...next}};
    if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();
    if(next.archived){
-    if(publicChatState.roomChannel){await supabaseClient.removeChannel(publicChatState.roomChannel);publicChatState.roomChannel=null;}
+    if(publicChatState.roomChannel){try{await supabaseClient.removeChannel(publicChatState.roomChannel);}catch(error){console.warn("Public chat room channel removal failed:",error);}if(publicChatState.roomChannel)publicChatState.roomChannel=null;}
     publicChatState.activeRoomId=null;publicChatState.activeRoom=null;if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();
     try{sessionStorage.removeItem("myNeighbourSelectedPublicRoom");sessionStorage.setItem("myNeighbourPublicChatNoAutoOpen","1");}catch(_){}
     const panel=document.getElementById("publicChatRoomPanel");if(panel){panel.replaceChildren();const note=document.createElement("p");note.className="chat-muted";note.textContent="This room is archived for you. Open it from Archived Rooms whenever you want to return.";panel.append(note);}
