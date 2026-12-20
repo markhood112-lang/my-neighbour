@@ -5479,16 +5479,18 @@ async function submitCommunityAgencyUpdate(event){
 }
 async function communityAgencyModerate(item,status){
   const note=await memberPrompt("Optional verification note:","")||null;const now=new Date().toISOString();const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,verification_note:note,updated_at:now};if(status==="verified")update.verified_at=now;
-  const result=await supabaseClient.from("community_public_agencies").update(update).eq("id",item.id).select("id");
-  if(result.error||!result.data||!result.data.length){communityMessage("communityAgencyRegisterMessage","Only the active Owner can verify or change agency status.");return;}await loadCommunityAgencyUpdates();
+  try{const result=await supabaseClient.from("community_public_agencies").update(update).eq("id",item.id).select("id");if(result.error||!result.data||!result.data.length)throw result.error||new Error("No record was updated.");await loadCommunityAgencyUpdates();}
+  catch(error){console.warn("Community agency moderation failed:",error);communityMessage("communityAgencyRegisterMessage","Only the active Owner can verify or change agency status. Please try again.");}
 }
 async function communityAgencyRepModerate(item,status){
-  const note=await memberPrompt("Optional representative verification note:","")||null;const result=await supabaseClient.from("community_public_agency_representatives").update({status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note,updated_at:new Date().toISOString()}).eq("id",item.id).select("id");
-  if(result.error||!result.data||!result.data.length){communityMessage("communityAgencyRepMessage","Only the active Owner can approve or revoke representatives.");return;}await loadCommunityAgencyUpdates();
+  const note=await memberPrompt("Optional representative verification note:","")||null;
+  try{const result=await supabaseClient.from("community_public_agency_representatives").update({status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note,updated_at:new Date().toISOString()}).eq("id",item.id).select("id");if(result.error||!result.data||!result.data.length)throw result.error||new Error("No record was updated.");await loadCommunityAgencyUpdates();}
+  catch(error){console.warn("Community agency representative moderation failed:",error);communityMessage("communityAgencyRepMessage","Only the active Owner can approve or revoke representatives. Please try again.");}
 }
 async function communityAgencyUpdateModerate(item,status){
-  const note=await memberPrompt("Optional moderator note:","")||null;const result=await supabaseClient.from("community_public_agency_updates").update({status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note,published_at:status==="published"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",item.id).eq("status","pending").select("id");
-  if(result.error||!result.data||!result.data.length){communityMessage("communityAgencyUpdateMessage","Could not moderate this announcement. Refresh and try again.");return;}await loadCommunityAgencyUpdates();
+  const note=await memberPrompt("Optional moderator note:","")||null;
+  try{const result=await supabaseClient.from("community_public_agency_updates").update({status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note,published_at:status==="published"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",item.id).eq("status","pending").select("id");if(result.error||!result.data||!result.data.length)throw result.error||new Error("No record was updated.");await loadCommunityAgencyUpdates();}
+  catch(error){console.warn("Community agency announcement moderation failed:",error);communityMessage("communityAgencyUpdateMessage","Could not moderate this announcement. Refresh and try again.");}
 }
 async function loadCommunityAgencyUpdates(options={}){
   const list=document.getElementById("communityAgencyUpdatesList");if(!list||!communityFeatureState.userId)return;
