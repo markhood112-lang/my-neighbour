@@ -3898,16 +3898,24 @@ async function openPublicChatRoom(roomId){
  const channel=supabaseClient.channel("public-chat-room-"+roomId,{config:{presence:{key:publicChatState.userId}}});
  publicChatState.roomChannel=channel;
  channel.on("postgres_changes",{event:"*",schema:"public",table:"public_chat_messages",filter:"room_id=eq."+roomId},async payload=>{
-  if(publicChatState.activeRoomId!==roomId)return;
-  if(payload&&payload.eventType==="INSERT"&&payload.new&&payload.new.sender_id===publicChatState.userId)return;
-  await loadPublicChatMessages();
-  if(publicChatState.activeRoomId!==roomId)return;
-  await supabaseClient.rpc("public_chat_mark_room_read",{p_room_id:roomId});
-  if(publicChatState.activeRoomId===roomId)await loadPublicChatRooms();
- }).on("presence",{event:"sync"},()=>{if(publicChatState.activeRoomId===roomId)loadPublicChatRoomMembers();}).subscribe(async status=>{
-  if(status!=="SUBSCRIBED"||publicChatState.activeRoomId!==roomId||publicChatState.roomChannel!==channel)return;
-  if(!publicChatState.hideOnlineStatus&&!publicChatMembership(roomId)?.hide_online)await channel.track({user_id:publicChatState.userId,online_at:new Date().toISOString()});
-  if(publicChatState.activeRoomId===roomId)await loadPublicChatRoomMembers();
+  try{
+   if(publicChatState.activeRoomId!==roomId)return;
+   if(payload&&payload.eventType==="INSERT"&&payload.new&&payload.new.sender_id===publicChatState.userId)return;
+   await loadPublicChatMessages();
+   if(publicChatState.activeRoomId!==roomId)return;
+   const {error}=await supabaseClient.rpc("public_chat_mark_room_read",{p_room_id:roomId});
+   if(error)console.warn("Public chat room read receipt failed:",error);
+   if(publicChatState.activeRoomId===roomId)await loadPublicChatRooms();
+  }catch(error){console.warn("Public chat room message event failed:",error);}
+ }).on("presence",{event:"sync"},()=>{if(publicChatState.activeRoomId===roomId)loadPublicChatRoomMembers().catch(error=>console.warn("Public chat presence member refresh failed:",error));}).subscribe(async status=>{
+  try{
+   if(status!=="SUBSCRIBED"||publicChatState.activeRoomId!==roomId||publicChatState.roomChannel!==channel)return;
+   if(!publicChatState.hideOnlineStatus&&!publicChatMembership(roomId)?.hide_online){
+    try{await channel.track({user_id:publicChatState.userId,online_at:new Date().toISOString()});}
+    catch(error){console.warn("Public chat room presence tracking failed:",error);}
+   }
+   if(publicChatState.activeRoomId===roomId)await loadPublicChatRoomMembers();
+  }catch(error){console.warn("Public chat room subscription setup failed:",error);}
  });
 }
 async function renderPublicChatRoom(){
