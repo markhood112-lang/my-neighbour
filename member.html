@@ -3370,10 +3370,22 @@ async function sendPrivateChatMessage(conversationId){
   bubble.append(messageBody,meta);
   messagesBox.append(bubble);
   messagesBox.scrollTop=messagesBox.scrollHeight;
-  const {data,error}=await supabaseClient.rpc("send_private_message",{p_conversation_id:conversationId,p_body:body,p_message_type:messageType,p_reply_to_message_id:replyToMessageId});
+  let data,error;
+  try{
+    const result=await supabaseClient.rpc("send_private_message",{p_conversation_id:conversationId,p_body:body,p_message_type:messageType,p_reply_to_message_id:replyToMessageId});
+    data=result.data;error=result.error;
+  }catch(requestError){
+    console.warn("Private chat message send failed:",requestError);
+    bubble.remove();
+    if(input&&!input.value)input.value=body;
+    button.dataset.sending="";
+    button.disabled=!input.value.trim();
+    memberToast("Message could not be sent. Please try again.");
+    return;
+  }
   if(error){
     bubble.remove();
-    if(!input.value)input.value=body;
+    if(input&&!input.value)input.value=body;
     button.dataset.sending="";
     button.disabled=!input.value.trim();
     memberToast(error.message||"Message could not be sent.");
