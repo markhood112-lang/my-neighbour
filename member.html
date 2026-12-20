@@ -9121,11 +9121,16 @@ document.addEventListener("keydown", function(event) {
  }
  async function loadSettings(){
   const roomId=currentRoom();if(!roomId)return;
-  const {data,error}=await supabaseClient.rpc("public_chat_get_member_room_settings",{p_room_id:roomId});
+  let data=null,error=null;
+  try{({data,error}=await supabaseClient.rpc("public_chat_get_member_room_settings",{p_room_id:roomId}));}
+  catch(err){error=err||new Error("Could not load room settings.");}
+  if(roomId!==currentRoom())return;
   if(!error&&data&&data[0])state.settings=data[0];
-  else state.settings={archived:false,disappearing_seconds:0,mute_until:null};
+  else{state.settings={archived:false,disappearing_seconds:0,mute_until:null};if(error)console.warn("Public chat room settings load failed:",error);}
   if(state.settings.mute_until&&new Date(state.settings.mute_until).getTime()<=Date.now()){
-   await supabaseClient.rpc("public_chat_set_member_room_settings",{p_room_id:roomId,p_archived:!!state.settings.archived,p_disappearing_seconds:Number(state.settings.disappearing_seconds)||0,p_mute_until:null});
+   try{await supabaseClient.rpc("public_chat_set_member_room_settings",{p_room_id:roomId,p_archived:!!state.settings.archived,p_disappearing_seconds:Number(state.settings.disappearing_seconds)||0,p_mute_until:null});}
+   catch(error){console.warn("Expired public chat mute cleanup failed:",error);}
+   if(roomId!==currentRoom())return;
    state.settings.mute_until=null;
   }
   scheduleMuteExpiry();
