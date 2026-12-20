@@ -4029,7 +4029,14 @@ async function sendPublicChatMessage(value){
  send.dataset.sending="";send.disabled=false;
 }
 async function loadPublicChatRoomMembers(){
- const host=document.getElementById("publicChatMembers");if(!host||!publicChatState.activeRoomId)return;const {data,error}=await supabaseClient.rpc("public_chat_get_room_members",{p_room_id:publicChatState.activeRoomId});if(error){host.textContent=error.message;return;}const presence=publicChatState.roomChannel?publicChatState.roomChannel.presenceState():{};const onlineIds=new Set(Object.keys(presence));host.replaceChildren();const head=document.createElement("strong");head.textContent="Room members ("+(data||[]).length+") · "+onlineIds.size+" online";host.append(head);(data||[]).forEach(member=>{const item=document.createElement("span");item.className="public-chat-member-chip";item.textContent=member.display_name+(onlineIds.has(member.user_id)?" · Online":"");host.append(item);});
+ const host=document.getElementById("publicChatMembers"),roomId=publicChatState.activeRoomId;if(!host||!roomId)return;
+ let response;
+ try{response=await supabaseClient.rpc("public_chat_get_room_members",{p_room_id:roomId});}
+ catch(error){if(publicChatState.activeRoomId===roomId&&document.getElementById("publicChatMembers")===host){console.warn("Public chat member list failed:",error);host.textContent="Could not load room members.";}return;}
+ if(publicChatState.activeRoomId!==roomId||document.getElementById("publicChatMembers")!==host)return;
+ const {data,error}=response||{};
+ if(error){host.textContent=error.message||"Could not load room members.";return;}
+ const presence=publicChatState.roomChannel?publicChatState.roomChannel.presenceState():{},onlineIds=new Set(Object.keys(presence));host.replaceChildren();const head=document.createElement("strong");head.textContent="Room members ("+(data||[]).length+") · "+onlineIds.size+" online";host.append(head);(data||[]).forEach(member=>{const item=document.createElement("span");item.className="public-chat-member-chip";item.textContent=member.display_name+(onlineIds.has(member.user_id)?" · Online":"");host.append(item);});
 }
 async function loadPublicChatAnnouncements(){
  const host=document.getElementById("publicChatAnnouncements");if(!host||!publicChatState.activeRoomId)return;const {data,error}=await supabaseClient.from("public_chat_announcements").select("id,body,scheduled_at,expires_at,is_pinned").eq("room_id",publicChatState.activeRoomId).order("is_pinned",{ascending:false}).order("scheduled_at",{ascending:false}).limit(20);host.replaceChildren();if(error)return;(data||[]).forEach(a=>{const el=document.createElement("div");el.className="public-chat-announcement";el.textContent=a.body;const small=document.createElement("small");small.textContent=(a.is_pinned?"📌 Pinned announcement · ":"Announcement · ")+new Date(a.scheduled_at).toLocaleString();el.append(small);host.append(el);});
