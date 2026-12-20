@@ -2360,10 +2360,10 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <button type="button" class="social-reward-button secondary" id="loadMoreSocialRewardAudit" hidden>Load older activity</button>
   </section>
 
-  <div id="socialRewardTaskDialog" class="social-reward-task-dialog" hidden>
+  <div id="socialRewardTaskDialog" class="social-reward-task-dialog" role="dialog" aria-modal="true" aria-labelledby="socialRewardTaskDialogTitle" hidden>
     <form id="socialRewardTaskForm" class="social-reward-form">
       <button type="button" class="social-reward-dialog-close" id="closeSocialRewardTaskDialog" aria-label="Close task dialog" title="Close task dialog">×</button>
-      <h3>Submit completed task</h3>
+      <h3 id="socialRewardTaskDialogTitle">Submit completed task</h3>
       <p id="socialRewardTaskCampaignName"></p>
       <input id="socialRewardTaskCampaignId" type="hidden">
       <label>Your social media username<input id="socialRewardMemberHandle" required maxlength="80" placeholder="@yourusername"></label>
