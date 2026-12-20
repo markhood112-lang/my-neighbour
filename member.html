@@ -2572,15 +2572,31 @@ async function showPrivateChatStarredMessages(conversationId){
 
 async function loadPrivateChatOverview(options={}){
   const list=document.getElementById("privateConversationList");
-  const [overviewResult,presenceResult]=await Promise.all([
-    supabaseClient.rpc("get_private_chat_overview"),
-    supabaseClient.rpc("get_private_chat_status")
-  ]);
+  let overviewResult,presenceResult;
+  try{
+    [overviewResult,presenceResult]=await Promise.all([
+      supabaseClient.rpc("get_private_chat_overview"),
+      supabaseClient.rpc("get_private_chat_status")
+    ]);
+  }catch(error){
+    console.warn("Private chat overview request failed:",error);
+    if(options.silent)memberToast("Could not refresh");
+    else if(list)list.innerHTML='<p class="chat-muted">Could not load conversations. Please refresh and try again.</p>';
+    return;
+  }
   const {data,error}=overviewResult;
   if(error){if(options.silent)memberToast("Could not refresh");else list.innerHTML='<p class="chat-muted">Could not load conversations. Please refresh and try again.</p>';return;}
   if(presenceResult.error&&options.silent){memberToast("Could not refresh");return;}
   const presenceByConversation=Object.fromEntries((presenceResult.data||[]).map(item=>[item.conversation_id,item]));
-  const settingsResult=await supabaseClient.from("private_chat_user_settings").select("conversation_id,is_pinned,is_archived,muted_until,read_receipts_enabled").eq("user_id",privateChatState.userId);
+  let settingsResult;
+  try{
+    settingsResult=await supabaseClient.from("private_chat_user_settings").select("conversation_id,is_pinned,is_archived,muted_until,read_receipts_enabled").eq("user_id",privateChatState.userId);
+  }catch(error){
+    console.warn("Private chat settings request failed:",error);
+    if(options.silent)memberToast("Could not refresh");
+    else if(list)list.innerHTML='<p class="chat-muted">Could not load conversation settings. Please refresh and try again.</p>';
+    return;
+  }
   if(settingsResult.error){if(options.silent)memberToast("Could not refresh");else list.innerHTML='<p class="chat-muted">Could not load conversation settings. Please refresh and try again.</p>';return;}
   const settingsByConversation=Object.fromEntries((settingsResult.data||[]).map(item=>[item.conversation_id,item]));
   privateChatState.conversations=(data||[]).map(item=>{
