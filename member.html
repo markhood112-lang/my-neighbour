@@ -2677,11 +2677,24 @@ async function searchPrivateChatMembers(){
     const button=document.createElement("button");button.type="button";button.textContent="Request chat";
     button.addEventListener("click",async()=>{
       button.disabled=true;button.textContent="Sending...";
-      const {data:conversationId,error:requestError}=await supabaseClient.rpc("request_private_conversation",{p_recipient_id:person.user_id});
+      let conversationId,requestError;
+      try{
+        const result=await supabaseClient.rpc("request_private_conversation",{p_recipient_id:person.user_id});
+        conversationId=result.data;requestError=result.error;
+      }catch(error){
+        console.warn("Private chat request failed:",error);
+        message.textContent="Could not send request. Please try again.";
+        button.disabled=false;button.textContent="Request chat";return;
+      }
       if(requestError){message.textContent=requestError.message||"Could not send request.";button.disabled=false;button.textContent="Request chat";return;}
       message.textContent="Chat request sent.";
-      await loadPrivateChatOverview();
-      if(conversationId)await openPrivateConversation(conversationId);
+      try{
+        await loadPrivateChatOverview();
+        if(conversationId)await openPrivateConversation(conversationId);
+      }catch(error){
+        console.warn("Private chat request sent, but conversation view could not be opened:",error);
+        message.textContent="Chat request sent, but the conversation could not be opened.";
+      }
     });
     copy.append(title,detail);row.append(copy,button);results.append(row);
   });
@@ -3288,11 +3301,24 @@ async function openPrivateConversation(conversationId){
   }
 }
 async function respondToPrivateRequest(conversationId,accept){
-  const {error}=await supabaseClient.rpc("respond_private_conversation",{p_conversation_id:conversationId,p_accept:accept});
+  let error;
+  try{
+    const result=await supabaseClient.rpc("respond_private_conversation",{p_conversation_id:conversationId,p_accept:accept});
+    error=result.error;
+  }catch(requestError){
+    console.warn("Private chat request response failed:",requestError);
+    memberToast("Could not update this request. Please try again.");
+    return;
+  }
   if(error){memberToast(error.message||"Could not update this request.");return;}
-  await loadPrivateChatOverview();
-  if(accept)await openPrivateConversation(conversationId);
-  else document.getElementById("privateChatWindow").innerHTML='<div class="chat-empty"><strong>Request declined</strong><p>The sender can request again after the 7-day waiting period.</p></div>';
+  try{
+    await loadPrivateChatOverview();
+    if(accept)await openPrivateConversation(conversationId);
+    else document.getElementById("privateChatWindow").innerHTML='<div class="chat-empty"><strong>Request declined</strong><p>The sender can request again after the 7-day waiting period.</p></div>';
+  }catch(refreshError){
+    console.warn("Private chat request response saved, but overview could not refresh:",refreshError);
+    memberToast("Request updated, but the chat could not be refreshed.");
+  }
 }
 async function sendPrivateChatMessage(conversationId){
   const input=document.getElementById("privateChatMessageInput");
