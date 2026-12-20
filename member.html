@@ -9171,12 +9171,15 @@ document.addEventListener("keydown", function(event) {
  }
  async function refreshStatusTicks(){
   const roomId=currentRoom(),host=document.getElementById("publicChatMessages");if(!roomId||!host)return;
-  const {data,error}=await supabaseClient.rpc("public_chat_get_room_message_receipts",{p_room_id:roomId});if(error)return;
-  const map=new Map((data||[]).map(r=>[r.message_id,r]));
-  host.querySelectorAll(".public-chat-message.mine[data-message-id]").forEach(bubble=>{
-   const old=bubble.querySelector(".public-chat-message-status");if(!old)return;
-   const fresh=statusNode(map.get(bubble.dataset.messageId));old.replaceWith(fresh);
-  });
+  try{
+   const {data,error}=await supabaseClient.rpc("public_chat_get_room_message_receipts",{p_room_id:roomId});if(error)return;
+   if(roomId!==currentRoom()||host!==document.getElementById("publicChatMessages"))return;
+   const map=new Map((data||[]).map(r=>[r.message_id,r]));
+   host.querySelectorAll(".public-chat-message.mine[data-message-id]").forEach(bubble=>{
+    const old=bubble.querySelector(".public-chat-message-status");if(!old)return;
+    const fresh=statusNode(map.get(bubble.dataset.messageId));old.replaceWith(fresh);
+   });
+  }catch(error){console.warn("Public chat receipt refresh failed:",error);}
  }
  function insertEmoji(input,emoji){
   const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;
