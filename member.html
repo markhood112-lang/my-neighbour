@@ -4053,7 +4053,15 @@ function showPublicChatAnnouncementForm(){
 }
 async function submitPublicRoomRequest(){const name=document.getElementById("requestPublicRoomName").value.trim(),description=document.getElementById("requestPublicRoomDescription").value.trim(),msg=document.getElementById("publicRoomRequestMessage");const {error}=await supabaseClient.rpc("public_chat_request_room",{p_name:name,p_description:description});msg.textContent=error?error.message:"Your room request has been sent to the Owner.";if(!error){document.getElementById("requestPublicRoomName").value="";document.getElementById("requestPublicRoomDescription").value="";}}
 
-async function loadPublicChatAdmin(){if(!publicChatIsAdmin())return;document.getElementById("publicChatAdminTools").hidden=false;if(publicChatState.role==="owner"){document.getElementById("ownerPublicRoomControls").hidden=false;await loadPublicChatRoomRequests();}await Promise.all([loadPublicChatReports(),loadPublicChatAppeals()]);}
+async function loadPublicChatAdmin(){
+ if(!publicChatIsAdmin())return;
+ const tools=document.getElementById("publicChatAdminTools");if(!tools)return;tools.hidden=false;
+ const tasks=[loadPublicChatReports(),loadPublicChatAppeals()];
+ if(publicChatState.role==="owner"){const controls=document.getElementById("ownerPublicRoomControls");if(controls)controls.hidden=false;tasks.push(loadPublicChatRoomRequests());}
+ const results=await Promise.allSettled(tasks);
+ results.forEach(result=>{if(result.status==="rejected")console.warn("Public chat admin panel task failed:",result.reason);});
+ if(results.some(result=>result.status==="rejected"))memberToast("Some public chat admin information could not be loaded.");
+}
 async function loadPublicChatRoomRequests(){
  const host=document.getElementById("publicChatRoomRequests");if(!host)return;let response;
  try{response=await supabaseClient.rpc("public_chat_admin_list_room_requests");}
