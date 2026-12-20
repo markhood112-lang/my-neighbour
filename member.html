@@ -2745,9 +2745,12 @@ async function subscribePrivateConversationMessages(conversationId){
       box.scrollTop=box.scrollHeight;
       savePrivateChatSnapshot();
       if(document.visibilityState==="visible"){
-        supabaseClient.rpc("mark_private_chat_messages_delivered",{p_conversation_id:conversationId}).then(()=>refreshPrivateChatMessageStatuses(privateChatState.conversations.find(item=>item.conversation_id===conversationId)));
-         supabaseClient.rpc("mark_private_chat_messages_read",{p_conversation_id:conversationId})
-          .then(()=>refreshPrivateChatReadReceipts(privateChatState.conversations.find(item=>item.conversation_id===conversationId)));
+        supabaseClient.rpc("mark_private_chat_messages_delivered",{p_conversation_id:conversationId})
+          .then(()=>refreshPrivateChatMessageStatuses(privateChatState.conversations.find(item=>item.conversation_id===conversationId)))
+          .catch(error=>console.warn("Private chat delivery status update failed:",error));
+        supabaseClient.rpc("mark_private_chat_messages_read",{p_conversation_id:conversationId})
+          .then(()=>refreshPrivateChatReadReceipts(privateChatState.conversations.find(item=>item.conversation_id===conversationId)))
+          .catch(error=>console.warn("Private chat read status update failed:",error));
       }
     })
     .on("postgres_changes",{
@@ -2764,7 +2767,7 @@ async function subscribePrivateConversationMessages(conversationId){
       privateChatState.messages.filter(item=>item.reply_to_message_id===message.id).forEach(updatePrivateChatMessageBubble);
       savePrivateChatSnapshot();
     })
-    .on("postgres_changes",{event:"INSERT",schema:"public",table:"private_chat_message_deliveries",filter:"conversation_id=eq."+conversationId},()=>refreshPrivateChatMessageStatuses(privateChatState.conversations.find(item=>item.conversation_id===conversationId)))
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"private_chat_message_deliveries",filter:"conversation_id=eq."+conversationId},()=>refreshPrivateChatMessageStatuses(privateChatState.conversations.find(item=>item.conversation_id===conversationId)).catch(error=>console.warn("Private chat delivery refresh failed:",error)))
      .on("broadcast",{event:"typing"},({payload})=>{if(payload&&payload.user_id!==privateChatState.userId)showPrivateChatTyping(!!payload.typing);})
      .subscribe(status=>{
       if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
@@ -2784,7 +2787,7 @@ async function subscribePrivateConversationMessages(conversationId){
       const changed=payload&&((payload.new&&payload.new.message_id)||(payload.old&&payload.old.message_id));
       const visibleIds=new Set(privateChatState.messages.map(message=>message.id).filter(Boolean));
       if(changed&&visibleIds.has(changed)&&privateChatState.activeConversationId===conversationId){
-        loadPrivateChatReactions(conversationId);
+        loadPrivateChatReactions(conversationId).catch(error=>console.warn("Private chat reaction refresh failed:",error));
       }
     })
     .subscribe(status=>{
