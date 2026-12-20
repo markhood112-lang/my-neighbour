@@ -7597,8 +7597,15 @@ function showPage(page, options = {}){
   document.body.classList.toggle("profile-page-open", page === "profile");
   document.querySelectorAll(".page-panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+page));
   document.querySelectorAll("[data-page]").forEach(button=>{const isCurrent=button.dataset.page===page;button.classList.toggle("active",isCurrent);if(isCurrent)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});
-  document.getElementById("marketplaceNavButton")?.classList.toggle("active",page==="marketplace");
-  document.getElementById("marketplaceMobileNavButton")?.classList.toggle("active",page==="marketplace");
+  const marketplaceNavButton=document.getElementById("marketplaceNavButton");
+  const marketplaceMobileNavButton=document.getElementById("marketplaceMobileNavButton");
+  [marketplaceNavButton,marketplaceMobileNavButton].forEach(button=>{
+    if(!button)return;
+    const isCurrent=page==="marketplace";
+    button.classList.toggle("active",isCurrent);
+    if(isCurrent)button.setAttribute("aria-current","page");
+    else button.removeAttribute("aria-current");
+  });
   try { sessionStorage.setItem(MEMBER_PAGE_STORAGE_KEY, page); localStorage.setItem(MEMBER_PAGE_STORAGE_KEY, page); } catch (_) {}
   if (options.history !== false) {
     const nextHash = "#" + page;
