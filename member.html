@@ -9164,7 +9164,13 @@ document.addEventListener("keydown", function(event) {
   const until=state.settings.mute_until?new Date(state.settings.mute_until).getTime():0;
   const delay=until-Date.now();
   if(delay>0&&delay<2147483647){
-   state.muteTimer=setTimeout(async()=>{state.settings.mute_until=null;await updateSettings({mute_until:null});toast("Your public chat mute period has ended.");},delay);
+   const roomId=currentRoom();
+   state.muteTimer=setTimeout(async()=>{
+    if(roomId!==currentRoom())return;
+    state.settings.mute_until=null;
+    try{const saved=await updateSettings({mute_until:null});if(saved)toast("Your public chat mute period has ended.");}
+    catch(error){console.warn("Public chat mute expiry update failed:",error);}
+   },delay);
   }
  }
  function statusNode(receipt){
