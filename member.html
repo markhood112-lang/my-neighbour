@@ -2774,7 +2774,8 @@ async function searchPrivateChatMembers(){
 }
 async function subscribePrivateConversationMessages(conversationId){
   if(privateChatState.messageChannel){
-    await supabaseClient.removeChannel(privateChatState.messageChannel);
+    try{await supabaseClient.removeChannel(privateChatState.messageChannel);}
+    catch(error){console.warn("Previous private chat message channel could not be removed:",error);}
     privateChatState.messageChannel=null;
   }
   showPrivateChatTyping(false);
@@ -2825,7 +2826,8 @@ async function subscribePrivateConversationMessages(conversationId){
       }
     });
   if(privateChatState.reactionChannel){
-    await supabaseClient.removeChannel(privateChatState.reactionChannel);
+    try{await supabaseClient.removeChannel(privateChatState.reactionChannel);}
+    catch(error){console.warn("Previous private chat reaction channel could not be removed:",error);}
     privateChatState.reactionChannel=null;
   }
   privateChatState.reactionChannel=supabaseClient.channel("private-chat-reactions-"+conversationId)
