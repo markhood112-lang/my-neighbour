@@ -8013,7 +8013,7 @@ function recordUniversalSearch(term){
   const history=getUniversalSearchHistory().filter(item=>item.toLowerCase()!==query.toLowerCase());
   history.unshift(query);localStorage.setItem(UNIVERSAL_SEARCH_HISTORY_KEY,JSON.stringify(history.slice(0,8)));
   renderUniversalSearchHistory();
- }catch(error){}
+ }catch(error){console.warn("Could not record universal search history:",error);}
 }
 function initUniversalSearchHistory(){
  try{universalSearchHistoryEnabled=localStorage.getItem(UNIVERSAL_SEARCH_HISTORY_ENABLED_KEY)!=="false";}catch(error){universalSearchHistoryEnabled=false;}
