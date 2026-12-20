@@ -9405,7 +9405,9 @@ document.addEventListener("keydown", function(event) {
   if(!publicChatState.userId||!body||!roomId||!input||!send||send.dataset.sending==="1")return;
   const sentSoundContext=prepareMessageSentSound();
   send.dataset.sending="1";send.disabled=true;input.value="";clearTimeout(state.typingTimer);trackTyping(false);
-  const {data,error}=await supabaseClient.rpc("public_chat_send_message",{p_room_id:roomId,p_body:body,p_reply_to_message_id:publicChatState.pendingReplyId||null});
+  let data=null,error=null;
+  try{({data,error}=await supabaseClient.rpc("public_chat_send_message",{p_room_id:roomId,p_body:body,p_reply_to_message_id:publicChatState.pendingReplyId||null}));}
+  catch(err){error=err||new Error("Message could not be sent.");}
   send.dataset.sending="";send.disabled=false;
   if(error){if(sentSoundContext)sentSoundContext.close();input.value=body;toast(error.message||"Message could not be sent.");return;}
   playMessageSentSound(sentSoundContext);
