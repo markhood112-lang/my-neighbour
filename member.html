@@ -2491,21 +2491,36 @@ async function loadPrivateChatMessageSettings(conversationId){
   if(status)status.textContent="Changes to disappearing messages apply to new messages from now on.";
 }
 async function savePrivateChatDisappearing(conversationId,seconds){
-  const {error}=await supabaseClient.rpc("set_private_chat_disappearing_duration",{p_conversation_id:conversationId,p_duration_seconds:seconds});
   const status=document.getElementById("privateChatSettingsStatus");
-  if(status)status.textContent=error?error.message:"Disappearing-message setting saved.";
+  try{
+    const {error}=await supabaseClient.rpc("set_private_chat_disappearing_duration",{p_conversation_id:conversationId,p_duration_seconds:seconds});
+    if(status)status.textContent=error?error.message:"Disappearing-message setting saved.";
+  }catch(error){
+    console.warn("Private chat disappearing-message setting save failed:",error);
+    if(status)status.textContent="Could not save disappearing-message setting. Please try again.";
+  }
 }
 async function savePrivateChatDefaultTimer(seconds){
-  const {error}=await supabaseClient.from("private_chat_member_defaults").upsert({user_id:privateChatState.userId,default_disappearing_seconds:seconds},{onConflict:"user_id"});
   const status=document.getElementById("privateChatSettingsStatus");
-  if(status)status.textContent=error?error.message:"Default timer saved for new conversations you start.";
+  try{
+    const {error}=await supabaseClient.from("private_chat_member_defaults").upsert({user_id:privateChatState.userId,default_disappearing_seconds:seconds},{onConflict:"user_id"});
+    if(status)status.textContent=error?error.message:"Default timer saved for new conversations you start.";
+  }catch(error){
+    console.warn("Private chat default timer save failed:",error);
+    if(status)status.textContent="Could not save default timer. Please try again.";
+  }
 }
 async function savePrivateChatUserSettings(conversationId,patch){
-  const {data:existing,error:readError}=await supabaseClient.from("private_chat_user_settings").select("is_pinned,is_archived,muted_until,read_receipts_enabled").eq("user_id",privateChatState.userId).eq("conversation_id",conversationId).maybeSingle();
-  if(readError)return readError;
-  const values={user_id:privateChatState.userId,conversation_id:conversationId,is_pinned:!!existing?.is_pinned,is_archived:!!existing?.is_archived,muted_until:existing?.muted_until||null,read_receipts_enabled:existing?.read_receipts_enabled!==false,...patch};
-  const {error}=await supabaseClient.from("private_chat_user_settings").upsert(values,{onConflict:"user_id,conversation_id"});
-  return error;
+  try{
+    const {data:existing,error:readError}=await supabaseClient.from("private_chat_user_settings").select("is_pinned,is_archived,muted_until,read_receipts_enabled").eq("user_id",privateChatState.userId).eq("conversation_id",conversationId).maybeSingle();
+    if(readError)return readError;
+    const values={user_id:privateChatState.userId,conversation_id:conversationId,is_pinned:!!existing?.is_pinned,is_archived:!!existing?.is_archived,muted_until:existing?.muted_until||null,read_receipts_enabled:existing?.read_receipts_enabled!==false,...patch};
+    const {error}=await supabaseClient.from("private_chat_user_settings").upsert(values,{onConflict:"user_id,conversation_id"});
+    return error;
+  }catch(error){
+    console.warn("Private chat user settings save failed:",error);
+    return error instanceof Error?error:{message:"Could not save chat settings. Please try again."};
+  }
 }
 async function savePrivateChatReadReceipts(conversationId,value){
   const error=await savePrivateChatUserSettings(conversationId,{read_receipts_enabled:value==="on"});
