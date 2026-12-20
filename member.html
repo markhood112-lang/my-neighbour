@@ -5405,7 +5405,7 @@ async function submitCommunityNews(event){
   const content=document.getElementById("communityNewsContent").value.trim();
   if(title.length<5||content.length<20){communityMessage("communityNewsMessage","Enter a headline of at least 5 characters and details of at least 20 characters.");return;}
   button.disabled=true;button.textContent="Submitting...";
-  const result=await supabaseClient.from("neighbourhood_news").insert({neighbourhood:area,category:document.getElementById("communityNewsCategory").value,title,content,created_by:communityFeatureState.userId,status:"pending"});
+  let result;try{result=await supabaseClient.from("neighbourhood_news").insert({neighbourhood:area,category:document.getElementById("communityNewsCategory").value,title,content,created_by:communityFeatureState.userId,status:"pending"});}catch(error){console.warn("Community news submission failed:",error);result={error};}
   if(result.error){communityMessage("communityNewsMessage",result.error.message||"Your news could not be submitted.");button.disabled=false;button.textContent="Submit for approval";return;}
   document.getElementById("communityNewsForm").reset();
   communityMessage("communityNewsMessage","Your news has been submitted and is waiting for administrator approval.");
@@ -5425,7 +5425,7 @@ async function submitCommunityTrafficAlert(event){
   if(title.length<5||location.length<3||description.length<10){communityMessage("communityTrafficMessage","Complete the headline, affected location and incident details.");return;}
   if(expectedEndAt&&new Date(expectedEndAt)<new Date(startedAt)){communityMessage("communityTrafficMessage","The expected end time cannot be earlier than the start time.");return;}
   const button=document.getElementById("submitCommunityTraffic");button.disabled=true;button.textContent="Submitting...";
-  const result=await supabaseClient.from("neighbourhood_traffic_alerts").insert({neighbourhood:area,incident_type:document.getElementById("communityTrafficType").value,title,location_description:location,description,started_at:startedAt,expected_end_at:expectedEndAt,created_by:communityFeatureState.userId,status:"pending"});
+  let result;try{result=await supabaseClient.from("neighbourhood_traffic_alerts").insert({neighbourhood:area,incident_type:document.getElementById("communityTrafficType").value,title,location_description:location,description,started_at:startedAt,expected_end_at:expectedEndAt,created_by:communityFeatureState.userId,status:"pending"});}catch(error){console.warn("Community traffic alert submission failed:",error);result={error};}
   if(result.error){communityMessage("communityTrafficMessage",result.error.message||"Your traffic report could not be submitted.");button.disabled=false;button.textContent="Submit traffic alert for review";return;}
   document.getElementById("communityTrafficForm").reset();
   communityMessage("communityTrafficMessage","Your traffic report has been submitted and is waiting for Owner/Admin review.");
@@ -5445,7 +5445,7 @@ async function submitCommunityPowerOutage(event){
   if(title.length<5||location.length<3||description.length<10){communityMessage("communityPowerMessage","Complete the headline, affected area and outage details.");return;}
   if(estimatedRestorationAt&&new Date(estimatedRestorationAt)<new Date(startedAt)){communityMessage("communityPowerMessage","The estimated restoration time cannot be earlier than the outage start time.");return;}
   const button=document.getElementById("submitCommunityPower");button.disabled=true;button.textContent="Submitting...";
-  const result=await supabaseClient.from("neighbourhood_power_outages").insert({neighbourhood:area,distribution_company:document.getElementById("communityPowerCompany").value,outage_type:document.getElementById("communityPowerType").value,title,affected_location:location,description,started_at:startedAt,estimated_restoration_at:estimatedRestorationAt,created_by:communityFeatureState.userId,status:"pending"});
+  let result;try{result=await supabaseClient.from("neighbourhood_power_outages").insert({neighbourhood:area,distribution_company:document.getElementById("communityPowerCompany").value,outage_type:document.getElementById("communityPowerType").value,title,affected_location:location,description,started_at:startedAt,estimated_restoration_at:estimatedRestorationAt,created_by:communityFeatureState.userId,status:"pending"});}catch(error){console.warn("Community power outage submission failed:",error);result={error};}
   if(result.error){communityMessage("communityPowerMessage",result.error.message||"Your outage report could not be submitted.");button.disabled=false;button.textContent="Submit outage report for review";return;}
   document.getElementById("communityPowerForm").reset();communityMessage("communityPowerMessage","Your outage report has been submitted and is waiting for Owner/Admin review.");button.disabled=false;button.textContent="Submit outage report for review";await loadCommunityPowerOutages();
 }
