@@ -8909,7 +8909,14 @@ restorePrivateConversationSnapshot();
         console.warn("Privacy setting saved, but chat presence could not be updated:",error);
       }
     }
-    if(field==="hide_online_status"||field==="hide_last_seen")await loadPrivateChatOverview();
+    if(field==="hide_online_status"||field==="hide_last_seen"){
+      try{
+        await loadPrivateChatOverview();
+      }catch(error){
+        console.warn("Privacy setting saved, but private chat overview could not be refreshed:",error);
+        privacySaveMessage.textContent="Privacy setting saved. Chat overview could not be refreshed.";
+      }
+    }
   }
 
   lockProfileSetting.addEventListener("change",()=>{
