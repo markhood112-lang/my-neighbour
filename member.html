@@ -3337,35 +3337,43 @@ function restorePrivateConversationSnapshot(){
   return true;
 }
 async function refreshRestoredPrivateConversation(conversationId){
-  const {data,error}=await supabaseClient.from("private_messages").select("id,sender_id,message_type,body,coin_cost,is_free_message,created_at,edited_at,reply_to_message_id").eq("conversation_id",conversationId).order("created_at",{ascending:false}).limit(200);
-  if(error||privateChatState.activeConversationId!==conversationId)return;
-  const latest=(data||[]).slice().reverse();
-  const box=document.getElementById("privateChatMessages");
-  if(!box)return;
-  const existing=new Set(privateChatState.messages.map(message=>message.id).filter(Boolean));
-  latest.forEach(message=>{
-    const optimisticMatch=privateChatState.messages.some(previous=>
-      !previous.id&&previous.sender_id===message.sender_id&&previous.body===message.body&&
-      Math.abs(new Date(previous.created_at).getTime()-new Date(message.created_at).getTime())<120000
-    );
-    if(message.id&&!existing.has(message.id)&&!optimisticMatch){
-      appendPrivateChatMessageBubble(box,message);
-      existing.add(message.id);
+  try{
+    const {data,error}=await supabaseClient.from("private_messages").select("id,sender_id,message_type,body,coin_cost,is_free_message,created_at,edited_at,reply_to_message_id").eq("conversation_id",conversationId).order("created_at",{ascending:false}).limit(200);
+    if(error)throw error;
+    if(privateChatState.activeConversationId!==conversationId)return;
+    const latest=(data||[]).slice().reverse();
+    const box=document.getElementById("privateChatMessages");
+    if(!box)return;
+    const existing=new Set(privateChatState.messages.map(message=>message.id).filter(Boolean));
+    latest.forEach(message=>{
+      const optimisticMatch=privateChatState.messages.some(previous=>
+        !previous.id&&previous.sender_id===message.sender_id&&previous.body===message.body&&
+        Math.abs(new Date(previous.created_at).getTime()-new Date(message.created_at).getTime())<120000
+      );
+      if(message.id&&!existing.has(message.id)&&!optimisticMatch){
+        appendPrivateChatMessageBubble(box,message);
+        existing.add(message.id);
+      }
+    });
+    privateChatState.messages=latest;
+    latest.forEach(updatePrivateChatMessageBubble);
+    latest.filter(message=>message.reply_to_message_id).forEach(updatePrivateChatMessageBubble);
+    const item=privateChatState.conversations.find(row=>row.conversation_id===conversationId);
+    if(item&&item.conversation_status==="accepted"){
+      await loadPrivateChatMessageSettings(conversationId);
+      if(privateChatState.activeConversationId!==conversationId)return;
+      await supabaseClient.rpc("mark_private_chat_messages_delivered",{p_conversation_id:conversationId});
+      await supabaseClient.rpc("mark_private_chat_messages_read",{p_conversation_id:conversationId});
+      await refreshPrivateChatMessageStatuses(item);
     }
-  });
-  privateChatState.messages=latest;
-  latest.forEach(updatePrivateChatMessageBubble);
-  latest.filter(message=>message.reply_to_message_id).forEach(updatePrivateChatMessageBubble);
-  const item=privateChatState.conversations.find(row=>row.conversation_id===conversationId);
-  if(item&&item.conversation_status==="accepted"){
-    await loadPrivateChatMessageSettings(conversationId);
-    await supabaseClient.rpc("mark_private_chat_messages_delivered",{p_conversation_id:conversationId});
-    await supabaseClient.rpc("mark_private_chat_messages_read",{p_conversation_id:conversationId});
-    await refreshPrivateChatMessageStatuses(item);
+    await loadPrivateChatReactions(conversationId);
+    savePrivateChatSnapshot();
+    if(item&&item.conversation_status==="accepted")await subscribePrivateConversationMessages(conversationId);
+  }catch(error){
+    if(privateChatState.activeConversationId!==conversationId)return;
+    console.warn("Restored private conversation refresh failed:",error);
+    memberToast("Could not refresh this conversation.");
   }
-  await loadPrivateChatReactions(conversationId);
-  savePrivateChatSnapshot();
-  if(item&&item.conversation_status==="accepted")await subscribePrivateConversationMessages(conversationId);
 }
 async function openPrivateConversation(conversationId){
   if(privateChatState.activeConversationId!==conversationId)privateChatState.pendingReplyMessageId=null;
