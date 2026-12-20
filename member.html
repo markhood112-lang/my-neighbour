@@ -2627,19 +2627,27 @@ async function loadPrivateChatOverview(options={}){
 async function touchPrivateChatLastSeen(){
   if(!privateChatState.userId||document.visibilityState!=="visible")return;
   if(Date.now()-privateChatState.lastSeenTouchedAt<55000)return;
-  const {error}=await supabaseClient.rpc("touch_my_private_chat_presence");
-  if(!error)privateChatState.lastSeenTouchedAt=Date.now();
+  try{
+    const {error}=await supabaseClient.rpc("touch_my_private_chat_presence");
+    if(!error)privateChatState.lastSeenTouchedAt=Date.now();
+  }catch(error){
+    console.warn("Private chat last-seen update failed:",error);
+  }
 }
 async function refreshPrivateChatPresence(){
   if(document.visibilityState!=="visible")return;
-  await touchPrivateChatLastSeen();
-  await loadPrivateChatOverview();
-  const activeItem=privateChatState.conversations.find(item=>item.conversation_id===privateChatState.activeConversationId);
-  if(activeItem&&activeItem.conversation_status==="accepted")await refreshPrivateChatReadReceipts(activeItem);
-  const headerStatus=document.querySelector("#privateChatWindow .chat-presence-status");
-  if(activeItem&&headerStatus){
-    headerStatus.textContent=chatPresenceLabel(activeItem);
-    headerStatus.classList.toggle("online",activeItem.other_is_online);
+  try{
+    await touchPrivateChatLastSeen();
+    await loadPrivateChatOverview();
+    const activeItem=privateChatState.conversations.find(item=>item.conversation_id===privateChatState.activeConversationId);
+    if(activeItem&&activeItem.conversation_status==="accepted")await refreshPrivateChatReadReceipts(activeItem);
+    const headerStatus=document.querySelector("#privateChatWindow .chat-presence-status");
+    if(activeItem&&headerStatus){
+      headerStatus.textContent=chatPresenceLabel(activeItem);
+      headerStatus.classList.toggle("online",activeItem.other_is_online);
+    }
+  }catch(error){
+    console.warn("Private chat presence refresh failed:",error);
   }
 }
 async function searchPrivateChatMembers(){
@@ -2649,7 +2657,15 @@ async function searchPrivateChatMembers(){
   results.replaceChildren();
   if(query.length<2){message.textContent="Enter at least 2 characters.";return;}
   message.textContent="Searching...";
-  const {data,error}=await supabaseClient.rpc("search_private_chat_members",{p_query:query});
+  let data,error;
+  try{
+    const result=await supabaseClient.rpc("search_private_chat_members",{p_query:query});
+    data=result.data;error=result.error;
+  }catch(requestError){
+    console.warn("Private chat member search failed:",requestError);
+    message.textContent="Member search is temporarily unavailable.";
+    return;
+  }
   if(error){message.textContent="Member search is temporarily unavailable.";return;}
   if(!data||!data.length){message.textContent="No active members found.";return;}
   message.textContent="Select a member to send a private chat request.";
