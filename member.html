@@ -8865,11 +8865,19 @@ restorePrivateConversationSnapshot();
     privacySaveMessage.textContent="Saving your privacy setting...";
     const update={};
     update[field]=value;
-    const {data:updatedRows,error:updateError}=await supabaseClient
-      .from("member_profiles")
-      .update(update)
-      .eq("user_id",user.id)
-      .select("user_id");
+    let updatedRows=null,updateError=null;
+    try{
+      const result=await supabaseClient
+        .from("member_profiles")
+        .update(update)
+        .eq("user_id",user.id)
+        .select("user_id");
+      updatedRows=result.data;
+      updateError=result.error;
+    }catch(error){
+      console.warn("Privacy setting update failed:",error);
+      updateError=error;
+    }
     lockProfileSetting.disabled=false;
     showPhoneSetting.disabled=false;
     showOnlineStatusSetting.disabled=false;
