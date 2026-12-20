@@ -8873,6 +8873,8 @@ document.addEventListener("keydown", function(event) {
     const isEditable = target && (
         target.isContentEditable ||
         target.tagName === "TEXTAREA" ||
+        target.tagName === "SELECT" ||
+        (target.getAttribute && target.getAttribute("role") === "textbox") ||
         (target.tagName === "INPUT" && !["button","submit","reset","checkbox","radio","file"].includes(target.type))
     );
     if (!isEditable) event.preventDefault();
