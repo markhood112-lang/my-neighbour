@@ -8896,13 +8896,17 @@ restorePrivateConversationSnapshot();
     if(field==="hide_online_status"){
       profile.hide_online_status=value;
       publicChatState.hideOnlineStatus=value;
-      if(publicChatState.onlineChannel){
-        if(value) await publicChatState.onlineChannel.untrack();
-        else await publicChatState.onlineChannel.track({user_id:user.id,online_at:new Date().toISOString()});
-      }
-      if(publicChatState.roomChannel){
-        if(value||publicChatMembership(publicChatState.activeRoomId)?.hide_online) await publicChatState.roomChannel.untrack();
-        else await publicChatState.roomChannel.track({user_id:user.id,online_at:new Date().toISOString()});
+      try{
+        if(publicChatState.onlineChannel){
+          if(value) await publicChatState.onlineChannel.untrack();
+          else await publicChatState.onlineChannel.track({user_id:user.id,online_at:new Date().toISOString()});
+        }
+        if(publicChatState.roomChannel){
+          if(value||publicChatMembership(publicChatState.activeRoomId)?.hide_online) await publicChatState.roomChannel.untrack();
+          else await publicChatState.roomChannel.track({user_id:user.id,online_at:new Date().toISOString()});
+        }
+      }catch(error){
+        console.warn("Privacy setting saved, but chat presence could not be updated:",error);
       }
     }
     if(field==="hide_online_status"||field==="hide_last_seen")await loadPrivateChatOverview();
