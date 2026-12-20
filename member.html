@@ -8904,7 +8904,7 @@ document.addEventListener("keydown", function(event) {
   makePreviewable(document.getElementById("profileAvatar"),"profile picture");
   closeButton.addEventListener("click",closePreview);
   overlay.addEventListener("click",event=>{if(event.target===overlay)closePreview();});
-  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!overlay.hidden)closePreview();});
+  document.addEventListener("keydown",event=>{if(overlay.hidden)return;if(event.key==="Escape"){event.preventDefault();closePreview();}else if(event.key==="Tab"){event.preventDefault();closeButton.focus();}});
 })();
 
 // Draggable MY Neighbour AI shortcut on the Home feed only.
