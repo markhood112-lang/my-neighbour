@@ -7562,7 +7562,7 @@ function initSocialRewards(userId,profile){
  document.getElementById("socialRewardTaskForm").addEventListener("submit",socialRewardSubmitTask);
  document.getElementById("socialRewardMemberBankForm").addEventListener("submit",saveSocialRewardMemberBankAccount);
  document.getElementById("closeSocialRewardTaskDialog").addEventListener("click",socialRewardCloseTaskDialog);
- document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!document.getElementById("socialRewardTaskDialog").hidden){event.preventDefault();socialRewardCloseTaskDialog();}});
+ document.addEventListener("keydown",event=>{const dialog=document.getElementById("socialRewardTaskDialog");if(dialog.hidden)return;if(event.key==="Escape"){event.preventDefault();socialRewardCloseTaskDialog();}else if(event.key==="Tab"){const focusable=Array.from(dialog.querySelectorAll('button:not([hidden]),input:not([type="hidden"]):not([hidden]),textarea:not([hidden]),select:not([hidden]),[tabindex]:not([tabindex="-1"])')).filter(el=>!el.disabled&&el.getClientRects().length);if(!focusable.length)return;const first=focusable[0],last=focusable[focusable.length-1];if(event.shiftKey&&(document.activeElement===first||!dialog.contains(document.activeElement))){event.preventDefault();last.focus();}else if(!event.shiftKey&&(document.activeElement===last||!dialog.contains(document.activeElement))){event.preventDefault();first.focus();}}});
  if(socialRewardsState.admin){
   document.getElementById("socialRewardsAdminPanel").hidden=false;
   document.getElementById("refreshSocialRewardsAdmin").addEventListener("click",loadSocialRewardsAdmin);
