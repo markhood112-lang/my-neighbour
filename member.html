@@ -3930,6 +3930,7 @@ async function renderPublicChatRoom(){
 async function loadPublicChatMessages(options={}){
  const host=document.getElementById("publicChatMessages");if(!host||!publicChatState.activeRoomId)return;
  const older=!!options.older,silent=!!options.silent,previousScrollTop=host.scrollTop,previousHeight=host.scrollHeight,roomId=publicChatState.activeRoomId;
+ const requestId=older?null:(publicChatState.messageLoadRequestId=(publicChatState.messageLoadRequestId||0)+1);
  if(publicChatState.loadedMessageRoomId!==roomId){publicChatState.loadedMessageRoomId=roomId;publicChatState.oldestMessageCursor=null;publicChatState.hasOlderMessages=true;}
  if(!host.dataset.olderPullBound){
   let startY=null,armed=false;
@@ -3957,6 +3958,7 @@ async function loadPublicChatMessages(options={}){
   else if(!host.childElementCount)host.textContent="Could not load room messages.";
   return;
  }
+ if(!older&&requestId!==publicChatState.messageLoadRequestId)return;
  const {data,error}=response||{};
  if(error){indicator?.remove();if(older)publicChatState.olderLoading=false;console.warn("Public chat message load returned an error:",error);if(silent||older)memberToast("Couldn't refresh");else if(!host.childElementCount)host.textContent=error.message||"Could not load room messages.";return;}
  if(roomId!==publicChatState.activeRoomId){indicator?.remove();if(older)publicChatState.olderLoading=false;return;}
