@@ -3577,7 +3577,7 @@ document.addEventListener("click",async event=>{
   button.textContent="Submit for approval";
  }
  if(submitted){
-  try{await loadMarketplace();}catch(_){}
+  try{await loadMarketplace();}catch(error){console.warn("Marketplace refresh after advert submission failed:",error);}
  }
 });
 
@@ -9215,7 +9215,7 @@ document.addEventListener("keydown", function(event) {
   const channel=publicChatState&&publicChatState.roomChannel;
   const membership=publicChatMembership&&publicChatMembership(currentRoom());
   if(!channel||!membership||publicChatState.hideOnlineStatus||membership.hide_online)return;
-  try{await channel.track({user_id:publicChatState.userId,online_at:new Date().toISOString(),typing:!!isTyping});}catch(_){}
+  try{await channel.track({user_id:publicChatState.userId,online_at:new Date().toISOString(),typing:!!isTyping});}catch(error){console.warn("Public chat typing presence update failed:",error);}
  }
  function setupComposer(){
   const panel=document.getElementById("publicChatRoomPanel"),compose=panel&&panel.querySelector(".public-chat-compose"),input=document.getElementById("publicChatMessageInput");
