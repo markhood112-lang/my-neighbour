@@ -8191,10 +8191,14 @@ function highlightUniversalSearchTarget(node){
 }
 async function showUniversalListingDetails(item){
  const existing=document.getElementById("universalListingDetailDialog");existing?.remove();
- const dialog=universalSearchNode("div","universal-listing-detail-dialog");dialog.id="universalListingDetailDialog";
+ const dialog=universalSearchNode("div","universal-listing-detail-dialog");dialog.id="universalListingDetailDialog";dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","universalListingDetailTitle");
+ const opener=document.activeElement;
+ const closeDialog=()=>{dialog.remove();document.removeEventListener("keydown",handleDialogKeydown);if(opener&&document.contains(opener))opener.focus();};
+ const handleDialogKeydown=event=>{if(event.key==="Escape"){event.preventDefault();closeDialog();}};
  const panel=universalSearchNode("div","universal-listing-detail-panel");
- const close=universalSearchNode("button","universal-listing-detail-close","Close");close.type="button";close.addEventListener("click",()=>dialog.remove());
- panel.append(close,universalSearchNode("span","universal-search-result-type",item.label||"Community listing"),universalSearchNode("h2","",item.title||"Listing"));
+ const close=universalSearchNode("button","universal-listing-detail-close","Close");close.type="button";close.setAttribute("aria-label","Close listing details");close.addEventListener("click",closeDialog);
+ const heading=universalSearchNode("h2","","");heading.id="universalListingDetailTitle";heading.textContent=item.title||"Listing";
+ panel.append(close,universalSearchNode("span","universal-search-result-type",item.label||"Community listing"),heading);
  const details=universalSearchNode("div","universal-listing-detail-meta");
  const addDetail=(label,value)=>{
   if(value===null||value===undefined||String(value).trim()==="")return;
@@ -8226,8 +8230,9 @@ async function showUniversalListingDetails(item){
  }
  if(details.childElementCount)panel.append(details);
  panel.append(universalSearchNode("h3","universal-listing-detail-description-heading","Description"),universalSearchNode("p","universal-listing-detail-description",item.rawDescription||item.description||"No additional description."));
- dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.remove();});
- dialog.append(panel);document.body.append(dialog);
+ dialog.addEventListener("click",event=>{if(event.target===dialog)closeDialog();});
+ document.addEventListener("keydown",handleDialogKeydown);
+ dialog.append(panel);document.body.append(dialog);close.focus();
 }
 async function openUniversalSearchResult(item){
  if(item.table==="marketplace_ads"){
