@@ -2465,7 +2465,15 @@ function chatPresenceLabel(item){
 
 async function loadPrivateChatMessageSettings(conversationId){
   const status=document.getElementById("privateChatSettingsStatus");
-  const {data,error}=await supabaseClient.rpc("get_private_chat_message_settings",{p_conversation_id:conversationId});
+  let data,error;
+  try{
+    const result=await supabaseClient.rpc("get_private_chat_message_settings",{p_conversation_id:conversationId});
+    data=result.data;error=result.error;
+  }catch(requestError){
+    console.warn("Private chat message settings could not be loaded:",requestError);
+    if(status)status.textContent="Could not load message settings. Please try again.";
+    return;
+  }
   if(error){if(status)status.textContent=error.message||"Could not load message settings.";return;}
   privateChatState.settings=data||{};
   const duration=document.getElementById("privateChatDisappearingSelect");
@@ -3133,7 +3141,15 @@ async function editPrivateChatMessage(message){
   if(nextBody===null)return;
   const cleanBody=nextBody.trim();
   if(!cleanBody||cleanBody===message.body)return;
-  const {error}=await supabaseClient.rpc("edit_private_chat_message",{p_message_id:message.id,p_body:cleanBody});
+  let error;
+  try{
+    const result=await supabaseClient.rpc("edit_private_chat_message",{p_message_id:message.id,p_body:cleanBody});
+    error=result.error;
+  }catch(requestError){
+    console.warn("Private chat message edit failed:",requestError);
+    memberToast("Your message could not be edited. Please try again.");
+    return;
+  }
   if(error){memberToast(error.message||"Your message could not be edited.");return;}
   message.body=cleanBody;
   message.edited_at=new Date().toISOString();
@@ -3149,7 +3165,15 @@ async function editPrivateChatMessage(message){
 async function hidePrivateChatMessage(message){
   if(!message||message.sender_id!==privateChatState.userId)return;
   if(!await memberConfirm("Delete this message only from your screen? The other member will still see it."))return;
-  const {error}=await supabaseClient.rpc("hide_private_chat_message",{p_message_id:message.id});
+  let error;
+  try{
+    const result=await supabaseClient.rpc("hide_private_chat_message",{p_message_id:message.id});
+    error=result.error;
+  }catch(requestError){
+    console.warn("Private chat message hide failed:",requestError);
+    memberToast("The message could not be hidden. Please try again.");
+    return;
+  }
   if(error){memberToast(error.message||"The message could not be hidden.");return;}
   privateChatState.messages=privateChatState.messages.filter(item=>item.id!==message.id);
   privateChatState.reactions=privateChatState.reactions.filter(item=>item.message_id!==message.id);
