@@ -3951,7 +3951,7 @@ async function loadPublicChatMessages(options={}){
   :supabaseClient.rpc("public_chat_get_room_messages",{p_room_id:roomId});
  let response=null;
  try{response=await request;}catch(error){
-  if(!older&&(requestId!==publicChatState.messageLoadRequestId||roomId!==publicChatState.activeRoomId))return;
+  if(roomId!==publicChatState.activeRoomId||(!older&&requestId!==publicChatState.messageLoadRequestId))return;
   indicator?.remove();
   if(older)publicChatState.olderLoading=false;
   console.warn("Public chat message load failed:",error);
