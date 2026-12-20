@@ -6621,12 +6621,22 @@ function socialRewardCampaignCard(campaign,mode){
  }
  card.append(actions);return card;
 }
+let socialRewardTaskDialogOpener=null;
+function socialRewardCloseTaskDialog(){
+ const dialog=document.getElementById("socialRewardTaskDialog");
+ if(!dialog||dialog.hidden)return;
+ dialog.hidden=true;
+ if(socialRewardTaskDialogOpener&&document.contains(socialRewardTaskDialogOpener))socialRewardTaskDialogOpener.focus();
+ socialRewardTaskDialogOpener=null;
+}
 function socialRewardOpenTask(campaign){
  socialRewardsState.selectedCampaign=campaign;
+ socialRewardTaskDialogOpener=document.activeElement;
  document.getElementById("socialRewardTaskCampaignId").value=campaign.id;
  document.getElementById("socialRewardTaskCampaignName").textContent=campaign.campaign_title+" · "+socialRewardMoney(campaign.reward_per_member_ngn);
  document.getElementById("socialRewardTaskDialog").hidden=false;
  socialRewardMessage("socialRewardTaskFormStatus","");
+ document.getElementById("socialRewardMemberHandle").focus();
 }
 async function socialRewardSubmitFunding(campaign){
  const amount=await memberPrompt("Enter the amount you paid for this campaign (₦)",String(campaign.campaign_budget_ngn));
@@ -6894,7 +6904,7 @@ async function socialRewardSubmitTask(event){
  button.disabled=false;button.textContent="Send for verification";
  if(error){socialRewardMessage("socialRewardTaskFormStatus",error.code==="23505"?"You have already submitted this campaign.":error.message||"Your task could not be submitted.");return;}
  if(!submissionResult?.submission_id){socialRewardMessage("socialRewardTaskFormStatus","The task submission could not be confirmed. Please refresh and check your task list.");return;}
- document.getElementById("socialRewardTaskForm").reset();document.getElementById("socialRewardTaskDialog").hidden=true;
+ document.getElementById("socialRewardTaskForm").reset();socialRewardCloseTaskDialog();
  socialRewardSetTab("my-tasks");await loadMySocialRewardTasks();
 }
 async function loadSocialRewardMemberBankAccount(){
@@ -7550,7 +7560,8 @@ function initSocialRewards(userId,profile){
  });
  document.getElementById("socialRewardTaskForm").addEventListener("submit",socialRewardSubmitTask);
  document.getElementById("socialRewardMemberBankForm").addEventListener("submit",saveSocialRewardMemberBankAccount);
- document.getElementById("closeSocialRewardTaskDialog").addEventListener("click",()=>document.getElementById("socialRewardTaskDialog").hidden=true);
+ document.getElementById("closeSocialRewardTaskDialog").addEventListener("click",socialRewardCloseTaskDialog);
+ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!document.getElementById("socialRewardTaskDialog").hidden){event.preventDefault();socialRewardCloseTaskDialog();}});
  if(socialRewardsState.admin){
   document.getElementById("socialRewardsAdminPanel").hidden=false;
   document.getElementById("refreshSocialRewardsAdmin").addEventListener("click",loadSocialRewardsAdmin);
