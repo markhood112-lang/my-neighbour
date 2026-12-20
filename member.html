@@ -3935,8 +3935,17 @@ async function loadPublicChatMessages(options={}){
  const request=older
   ?supabaseClient.rpc("public_chat_get_older_room_messages",{p_room_id:roomId,p_before_created_at:cursor?.created_at||null,p_before_message_id:cursor?.message_id||null,p_limit:50})
   :supabaseClient.rpc("public_chat_get_room_messages",{p_room_id:roomId});
- const {data,error}=await request;
- if(error){indicator?.remove();if(older)publicChatState.olderLoading=false;if(silent||older)memberToast("Couldn't refresh");else if(!host.childElementCount)host.textContent=error.message||"Could not load room messages.";return;}
+ let response=null;
+ try{response=await request;}catch(error){
+  indicator?.remove();
+  if(older)publicChatState.olderLoading=false;
+  console.warn("Public chat message load failed:",error);
+  if(silent||older)memberToast("Couldn't refresh");
+  else if(!host.childElementCount)host.textContent="Could not load room messages.";
+  return;
+ }
+ const {data,error}=response||{};
+ if(error){indicator?.remove();if(older)publicChatState.olderLoading=false;console.warn("Public chat message load returned an error:",error);if(silent||older)memberToast("Couldn't refresh");else if(!host.childElementCount)host.textContent=error.message||"Could not load room messages.";return;}
  if(roomId!==publicChatState.activeRoomId){indicator?.remove();if(older)publicChatState.olderLoading=false;return;}
  const messageRows=data||[];
  if(older&&!messageRows.length){indicator?.remove();publicChatState.hasOlderMessages=false;publicChatState.olderLoading=false;return;}
