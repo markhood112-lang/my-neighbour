@@ -9310,6 +9310,8 @@ document.addEventListener("keydown", function(event) {
      if(!visibleIds.has(String(node.dataset.messageId))&&Number.isFinite(created)&&created>=oldestFetched)node.remove();
     });
    }
+  }else{
+   host.querySelectorAll(".public-chat-message[data-message-id]").forEach(node=>node.remove());
   }
   messages.forEach(m=>{
    const existing=host.querySelector(`[data-message-id="${m.message_id}"]`);
