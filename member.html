@@ -2528,7 +2528,15 @@ async function togglePrivateChatPreference(conversationId,key){
 }
 async function clearPrivateChatForMe(conversationId){
   if(!await memberConfirm("Clear all messages from this chat on your screen? The other member will keep their messages."))return;
-  const {error}=await supabaseClient.rpc("clear_private_chat_for_me",{p_conversation_id:conversationId});
+  let error;
+  try{
+    const result=await supabaseClient.rpc("clear_private_chat_for_me",{p_conversation_id:conversationId});
+    error=result.error;
+  }catch(requestError){
+    console.warn("Private chat clear failed:",requestError);
+    memberToast("Could not clear this chat. Please try again.");
+    return;
+  }
   if(error){memberToast(error.message||"Could not clear this chat.");return;}
   privateChatState.messages=[];
   privateChatState.reactions=[];
@@ -2551,20 +2559,35 @@ function filterPrivateChatMessages(query){
 async function togglePrivateChatStar(message,button){
   const wasStarred=privateChatState.starredIds.has(message.id);
   let result;
-  if(wasStarred){
-    result=await supabaseClient.from("private_chat_starred_messages").delete().eq("message_id",message.id).eq("user_id",privateChatState.userId);
-  }else{
-    result=await supabaseClient.from("private_chat_starred_messages").upsert({message_id:message.id,conversation_id:privateChatState.activeConversationId,user_id:privateChatState.userId},{onConflict:"message_id,user_id"});
+  try{
+    if(wasStarred){
+      result=await supabaseClient.from("private_chat_starred_messages").delete().eq("message_id",message.id).eq("user_id",privateChatState.userId);
+    }else{
+      result=await supabaseClient.from("private_chat_starred_messages").upsert({message_id:message.id,conversation_id:privateChatState.activeConversationId,user_id:privateChatState.userId},{onConflict:"message_id,user_id"});
+    }
+  }catch(requestError){
+    console.warn("Private chat star update failed:",requestError);
+    memberToast("Could not update starred message. Please try again.");
+    return;
   }
   if(result.error){memberToast(result.error.message||"Could not update starred message.");return;}
   if(wasStarred)privateChatState.starredIds.delete(message.id);else privateChatState.starredIds.add(message.id);
   if(button)button.textContent=wasStarred?"Star":"Unstar";
 }
 async function showPrivateChatStarredMessages(conversationId){
-  const {data,error}=await supabaseClient.from("private_chat_starred_messages").select("message_id").eq("conversation_id",conversationId).eq("user_id",privateChatState.userId);
-  if(error){memberToast(error.message);return;}
-  const ids=(data||[]).map(row=>row.message_id);
-  const {data:messages,error:messageError}=ids.length?await supabaseClient.from("private_messages").select("id,body,created_at").in("id",ids).eq("conversation_id",conversationId).order("created_at",{ascending:false}):{data:[],error:null};
+  let data,error,messages,messageError;
+  try{
+    const starredResult=await supabaseClient.from("private_chat_starred_messages").select("message_id").eq("conversation_id",conversationId).eq("user_id",privateChatState.userId);
+    data=starredResult.data;error=starredResult.error;
+    if(error){memberToast(error.message);return;}
+    const ids=(data||[]).map(row=>row.message_id);
+    const messagesResult=ids.length?await supabaseClient.from("private_messages").select("id,body,created_at").in("id",ids).eq("conversation_id",conversationId).order("created_at",{ascending:false}):{data:[],error:null};
+    messages=messagesResult.data;messageError=messagesResult.error;
+  }catch(requestError){
+    console.warn("Private chat starred messages could not be loaded:",requestError);
+    memberToast("Could not load starred messages. Please try again.");
+    return;
+  }
   if(messageError){memberToast(messageError.message);return;}
   const content=messages&&messages.length?messages.map(message=>new Date(message.created_at).toLocaleString()+" — "+message.body).join("\n\n"):"No starred messages in this chat.";
   await memberDialog({kind:"alert",title:"Starred messages",message:content});
