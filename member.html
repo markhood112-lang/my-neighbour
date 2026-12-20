@@ -9167,7 +9167,6 @@ document.addEventListener("keydown", function(event) {
    const roomId=currentRoom();
    state.muteTimer=setTimeout(async()=>{
     if(roomId!==currentRoom())return;
-    state.settings.mute_until=null;
     try{const saved=await updateSettings({mute_until:null});if(saved)toast("Your public chat mute period has ended.");}
     catch(error){console.warn("Public chat mute expiry update failed:",error);}
    },delay);
