@@ -4066,7 +4066,7 @@ async function loadPublicChatRooms(){
 async function openPublicChatRoom(roomId){
  const openRequestId=publicChatState.roomOpenRequestId=(publicChatState.roomOpenRequestId||0)+1;
  const room=publicChatState.rooms.find(r=>r.id===roomId);if(!room)return;
- if(!publicChatMembership(roomId)){const {error}=await supabaseClient.rpc("public_chat_join_room",{p_room_id:roomId});if(openRequestId!==publicChatState.roomOpenRequestId)return;if(error){memberToast(error.message);return;}await loadPublicChatRooms();if(openRequestId!==publicChatState.roomOpenRequestId)return;}
+ if(!publicChatMembership(roomId)){let joinResult;try{joinResult=await supabaseClient.rpc("public_chat_join_room",{p_room_id:roomId});}catch(error){if(openRequestId===publicChatState.roomOpenRequestId){console.warn("Public chat room join failed:",error);memberToast("Could not join this room. Please try again.");}return;}if(openRequestId!==publicChatState.roomOpenRequestId)return;if(joinResult.error){memberToast(joinResult.error.message);return;}try{await loadPublicChatRooms();}catch(error){console.warn("Public chat room list could not refresh after joining:",error);memberToast("You joined the room, but the room list could not refresh.");return;}if(openRequestId!==publicChatState.roomOpenRequestId)return;}
  if(openRequestId!==publicChatState.roomOpenRequestId)return;
  publicChatState.activeRoomId=roomId;publicChatState.activeRoom=room;publicChatState.pendingReplyId=null;if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();try{sessionStorage.setItem("myNeighbourSelectedPublicRoom",roomId);sessionStorage.removeItem("myNeighbourPublicChatNoAutoOpen");}catch(_){}await renderPublicChatRoom();
  if(openRequestId!==publicChatState.roomOpenRequestId)return;
