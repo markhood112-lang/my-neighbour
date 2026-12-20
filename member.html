@@ -3342,27 +3342,37 @@ async function openPrivateConversation(conversationId){
   if(privateChatState.activeConversationId!==conversationId)privateChatState.pendingReplyMessageId=null;
   privateChatState.activeConversationId=conversationId;
   try{sessionStorage.setItem("myNeighbourSelectedPrivateConversation",conversationId);}catch(_){}
-  await loadPrivateChatOverview();
-  const item=privateChatState.conversations.find(row=>row.conversation_id===conversationId);
   const panel=document.getElementById("privateChatWindow");
-  if(!item){panel.innerHTML='<div class="chat-empty"><strong>Conversation unavailable</strong></div>';return;}
-  const {data:messages,error}=await supabaseClient.from("private_messages").select("id,sender_id,message_type,body,coin_cost,is_free_message,created_at,edited_at,reply_to_message_id").eq("conversation_id",conversationId).order("created_at",{ascending:false}).limit(200);
-  if(error){panel.innerHTML='<div class="chat-empty"><strong>Could not load messages</strong><p>Please refresh and try again.</p></div>';return;}
-  if(privateChatState.activeConversationId!==conversationId)return;
-  const {data:starredRows}=await supabaseClient.from("private_chat_starred_messages").select("message_id").eq("conversation_id",conversationId).eq("user_id",privateChatState.userId);
-  privateChatState.starredIds=new Set((starredRows||[]).map(row=>row.message_id));
-  renderPrivateConversation(item,(messages||[]).slice().reverse(),conversationId);
-  if(item.conversation_status==="accepted"){
-    await loadPrivateChatMessageSettings(conversationId);
-    await supabaseClient.rpc("mark_private_chat_messages_delivered",{p_conversation_id:conversationId});
-     await supabaseClient.rpc("mark_private_chat_messages_read",{p_conversation_id:conversationId});
-    await refreshPrivateChatReadReceipts(item);
-    await loadPrivateChatReactions(conversationId);
-    await subscribePrivateConversationMessages(conversationId);
-  }else{
-    privateChatState.reactions=[];
-    if(privateChatState.messageChannel){await supabaseClient.removeChannel(privateChatState.messageChannel);privateChatState.messageChannel=null;}
-    if(privateChatState.reactionChannel){await supabaseClient.removeChannel(privateChatState.reactionChannel);privateChatState.reactionChannel=null;}
+  try{
+    await loadPrivateChatOverview();
+    if(privateChatState.activeConversationId!==conversationId)return;
+    const item=privateChatState.conversations.find(row=>row.conversation_id===conversationId);
+    if(!item){panel.innerHTML='<div class="chat-empty"><strong>Conversation unavailable</strong></div>';return;}
+    const {data:messages,error}=await supabaseClient.from("private_messages").select("id,sender_id,message_type,body,coin_cost,is_free_message,created_at,edited_at,reply_to_message_id").eq("conversation_id",conversationId).order("created_at",{ascending:false}).limit(200);
+    if(error)throw error;
+    if(privateChatState.activeConversationId!==conversationId)return;
+    const {data:starredRows,error:starredError}=await supabaseClient.from("private_chat_starred_messages").select("message_id").eq("conversation_id",conversationId).eq("user_id",privateChatState.userId);
+    if(starredError)throw starredError;
+    if(privateChatState.activeConversationId!==conversationId)return;
+    privateChatState.starredIds=new Set((starredRows||[]).map(row=>row.message_id));
+    renderPrivateConversation(item,(messages||[]).slice().reverse(),conversationId);
+    if(item.conversation_status==="accepted"){
+      await loadPrivateChatMessageSettings(conversationId);
+      if(privateChatState.activeConversationId!==conversationId)return;
+      await supabaseClient.rpc("mark_private_chat_messages_delivered",{p_conversation_id:conversationId});
+      await supabaseClient.rpc("mark_private_chat_messages_read",{p_conversation_id:conversationId});
+      await refreshPrivateChatReadReceipts(item);
+      await loadPrivateChatReactions(conversationId);
+      await subscribePrivateConversationMessages(conversationId);
+    }else{
+      privateChatState.reactions=[];
+      if(privateChatState.messageChannel){await supabaseClient.removeChannel(privateChatState.messageChannel);privateChatState.messageChannel=null;}
+      if(privateChatState.reactionChannel){await supabaseClient.removeChannel(privateChatState.reactionChannel);privateChatState.reactionChannel=null;}
+    }
+  }catch(error){
+    if(privateChatState.activeConversationId!==conversationId)return;
+    console.warn("Private conversation could not be opened:",error);
+    panel.innerHTML='<div class="chat-empty"><strong>Could not load conversation</strong><p>Please try again.</p></div>';
   }
 }
 async function respondToPrivateRequest(conversationId,accept){
