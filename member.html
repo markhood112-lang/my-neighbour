@@ -4029,8 +4029,10 @@ async function sendPublicChatMessage(value){
  const meta=document.createElement("small");meta.className="public-chat-message-meta";meta.textContent="Sending...";
  bubble.append(author,messageBody,meta);host.append(bubble);host.scrollTop=host.scrollHeight;
  const replyTo=publicChatState.pendingReplyId;
- const {error}=await supabaseClient.rpc("public_chat_send_message",{p_room_id:roomId,p_body:body,p_reply_to_message_id:replyTo});
- if(error){bubble.remove();if(!input.value)input.value=body;send.dataset.sending="";send.disabled=false;memberToast(error.message||"Message could not be sent.");return;}
+ let sendError=null;
+ try{const response=await supabaseClient.rpc("public_chat_send_message",{p_room_id:roomId,p_body:body,p_reply_to_message_id:replyTo});sendError=response?.error||null;}
+ catch(error){sendError=error;console.warn("Public chat message send failed:",error);}
+ if(sendError){bubble.remove();if(!input.value)input.value=body;send.dataset.sending="";send.disabled=false;memberToast(sendError.message||"Message could not be sent.");return;}
  meta.textContent="Sent · "+new Date().toLocaleString();
  publicChatState.pendingReplyId=null;
  const notice=document.getElementById("publicChatReplyNotice");if(notice){notice.hidden=true;notice.replaceChildren();}
