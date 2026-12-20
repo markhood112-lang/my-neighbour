@@ -2408,12 +2408,13 @@ function memberDialog(options={}){
   let layer=document.getElementById("memberDialogLayer");
   if(!layer){layer=document.createElement("div");layer.id="memberDialogLayer";layer.innerHTML='<section class="member-dialog-card" role="dialog" aria-modal="true" aria-labelledby="memberDialogTitle"><h2 class="member-dialog-heading" id="memberDialogTitle"></h2><p class="member-dialog-message" id="memberDialogMessage"></p><div id="memberDialogFieldHost"></div><div class="member-dialog-actions"><button type="button" class="member-dialog-button" id="memberDialogCancel">Cancel</button><button type="button" class="member-dialog-button primary" id="memberDialogOk">OK</button></div></section>';document.body.append(layer);}
   const title=layer.querySelector("#memberDialogTitle"),message=layer.querySelector("#memberDialogMessage"),fieldHost=layer.querySelector("#memberDialogFieldHost"),cancel=layer.querySelector("#memberDialogCancel"),ok=layer.querySelector("#memberDialogOk");
+  const opener=document.activeElement;
   title.textContent=options.title||"MY Neighbour";message.textContent=String(options.message??"");fieldHost.replaceChildren();
   let field=null;
   if(options.input){field=document.createElement(options.multiline?"textarea":"input");field.className="member-dialog-field";field.value=String(options.value??"");field.placeholder=options.placeholder||"";field.setAttribute("aria-label",options.title||"Enter a value");fieldHost.append(field);}
   cancel.hidden=options.kind==="alert";cancel.textContent=options.cancelText||"Cancel";ok.textContent=options.okText||(options.kind==="confirm"?"Continue":"OK");
   layer.classList.add("is-open");
-  const finish=value=>{layer.classList.remove("is-open");layer.removeEventListener("click",outside);document.removeEventListener("keydown",keys);resolve(value);};
+  const finish=value=>{layer.classList.remove("is-open");layer.removeEventListener("click",outside);document.removeEventListener("keydown",keys);if(opener&&document.contains(opener))opener.focus();resolve(value);};
   const outside=e=>{if(e.target===layer)finish(options.kind==="prompt"?null:false);};
   const keys=e=>{if(e.key==="Escape"){e.preventDefault();finish(options.kind==="prompt"?null:false);}else if(e.key==="Enter"&&field&&!options.multiline){e.preventDefault();finish(field.value);}};
   layer.addEventListener("click",outside);document.addEventListener("keydown",keys);
