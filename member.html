@@ -4499,7 +4499,7 @@ async function loadHomeFeed(options={}){
           const previewImage=document.getElementById("photoPreviewImage");
           const closeButton=document.getElementById("photoPreviewClose");
           if(!overlay||!previewImage||!closeButton)return;
-          previewImage.src=signedUrl;previewImage.alt="Expanded community post photo";overlay.hidden=false;closeButton.focus();
+          photoPreviewOpener=photo;previewImage.src=signedUrl;previewImage.alt="Expanded community post photo";overlay.hidden=false;closeButton.focus();
         });
         photoGrid.append(photo);
       });
@@ -5809,7 +5809,7 @@ async function loadCommunityFreeItems(options={}){
           const previewImage=document.getElementById("photoPreviewImage");
           const closeButton=document.getElementById("photoPreviewClose");
           if(!overlay||!previewImage||!closeButton)return;
-          previewImage.src=result.data.signedUrl;previewImage.alt="Expanded photo of "+item.title;overlay.hidden=false;closeButton.focus();
+          photoPreviewOpener=photo;previewImage.src=result.data.signedUrl;previewImage.alt="Expanded photo of "+item.title;overlay.hidden=false;closeButton.focus();
         });
         gallery.append(photo);
       });
@@ -8864,14 +8864,18 @@ document.addEventListener("keydown", function(event) {
   const previewImage=document.getElementById("photoPreviewImage");
   const closeButton=document.getElementById("photoPreviewClose");
   if(!overlay||!previewImage||!closeButton)return;
+  let photoPreviewOpener=null;
   function closePreview(){
     overlay.hidden=true;
     previewImage.removeAttribute("src");
+    if(photoPreviewOpener&&document.contains(photoPreviewOpener))photoPreviewOpener.focus();
+    photoPreviewOpener=null;
   }
   function openPreview(element,label){
     const background=getComputedStyle(element).backgroundImage||"";
     const match=background.match(/^url\(["']?(.*?)["']?\)$/);
     if(!match||!match[1])return;
+    photoPreviewOpener=element;
     previewImage.src=match[1];
     previewImage.alt=label;
     overlay.hidden=false;
