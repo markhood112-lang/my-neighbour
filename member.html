@@ -5597,9 +5597,11 @@ async function communityModerateNews(item,status){
   const now=new Date().toISOString();
   const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
   if(status==="published")update.published_at=now;
-  const result=await supabaseClient.from("neighbourhood_news").update(update).eq("id",item.id).eq("status","pending").select("id");
-  if(result.error||!result.data||!result.data.length){communityMessage("communityNewsMessage","Could not update this submission. Refresh and try again.");return;}
-  communityMessage("communityNewsMessage",status==="published"?"News published.":"News rejected.");await loadCommunityNews();
+  try{
+    const result=await supabaseClient.from("neighbourhood_news").update(update).eq("id",item.id).eq("status","pending").select("id");
+    if(result.error||!result.data||!result.data.length)throw result.error||new Error("No record was updated.");
+    communityMessage("communityNewsMessage",status==="published"?"News published.":"News rejected.");await loadCommunityNews();
+  }catch(error){console.warn("communityModerateNews failed:",error);communityMessage("communityNewsMessage","The update could not be saved. Please try again.");}
 }
 async function communityModerateTraffic(item,status){
   const note=await memberPrompt("Optional moderator note:","")||null;
@@ -5607,9 +5609,11 @@ async function communityModerateTraffic(item,status){
   const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
   if(status==="active")update.published_at=now;
   if(status==="resolved")update.resolved_at=now;
-  const result=await supabaseClient.from("neighbourhood_traffic_alerts").update(update).eq("id",item.id).in("status",["pending","active"]).select("id");
-  if(result.error||!result.data||!result.data.length){communityMessage("communityTrafficMessage","Could not update this traffic alert. Refresh and try again.");return;}
-  communityMessage("communityTrafficMessage",status==="active"?"Traffic alert published.":status==="resolved"?"Traffic alert marked resolved.":"Traffic alert rejected.");await loadCommunityTrafficAlerts();
+  try{
+    const result=await supabaseClient.from("neighbourhood_traffic_alerts").update(update).eq("id",item.id).in("status",["pending","active"]).select("id");
+    if(result.error||!result.data||!result.data.length)throw result.error||new Error("No record was updated.");
+    communityMessage("communityTrafficMessage",status==="active"?"Traffic alert published.":status==="resolved"?"Traffic alert marked resolved.":"Traffic alert rejected.");await loadCommunityTrafficAlerts();
+  }catch(error){console.warn("communityModerateTraffic failed:",error);communityMessage("communityTrafficMessage","The update could not be saved. Please try again.");}
 }
 async function loadCommunityTrafficAlerts(options={}){
   const silent=!!options.silent;
@@ -5645,9 +5649,11 @@ async function communityModeratePowerOutage(item,status){
   const note=await memberPrompt("Optional moderator note:","")||null;const now=new Date().toISOString();
   const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
   if(status==="active")update.published_at=now;if(status==="restored")update.restored_at=now;
-  const result=await supabaseClient.from("neighbourhood_power_outages").update(update).eq("id",item.id).in("status",["pending","active"]).select("id");
-  if(result.error||!result.data||!result.data.length){communityMessage("communityPowerMessage","Could not update this outage report. Refresh and try again.");return;}
-  communityMessage("communityPowerMessage",status==="active"?"Outage report published.":status==="restored"?"Outage marked as restored.":"Outage report rejected.");await loadCommunityPowerOutages();
+  try{
+    const result=await supabaseClient.from("neighbourhood_power_outages").update(update).eq("id",item.id).in("status",["pending","active"]).select("id");
+    if(result.error||!result.data||!result.data.length)throw result.error||new Error("No record was updated.");
+    communityMessage("communityPowerMessage",status==="active"?"Outage report published.":status==="restored"?"Outage marked as restored.":"Outage report rejected.");await loadCommunityPowerOutages();
+  }catch(error){console.warn("communityModeratePowerOutage failed:",error);communityMessage("communityPowerMessage","The update could not be saved. Please try again.");}
 }
 async function loadCommunityPowerOutages(options={}){
   const silent=!!options.silent;
@@ -5680,9 +5686,11 @@ async function communityModerateSafety(item,status){
   const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
   if(status==="active")update.published_at=now;
   if(status==="resolved")update.resolved_at=now;
-  const result=await supabaseClient.from("neighbourhood_safety_alerts").update(update).eq("id",item.id).select("id");
-  if(result.error||!result.data||!result.data.length){communityMessage("communitySafetyMessage","Could not update this alert. Refresh and try again.");return;}
-  communityMessage("communitySafetyMessage",status==="active"?"Safety alert published.":status==="resolved"?"Safety alert marked resolved.":"Safety alert rejected.");await loadCommunitySafetyAlerts();
+  try{
+    const result=await supabaseClient.from("neighbourhood_safety_alerts").update(update).eq("id",item.id).select("id");
+    if(result.error||!result.data||!result.data.length)throw result.error||new Error("No record was updated.");
+    communityMessage("communitySafetyMessage",status==="active"?"Safety alert published.":status==="resolved"?"Safety alert marked resolved.":"Safety alert rejected.");await loadCommunitySafetyAlerts();
+  }catch(error){console.warn("communityModerateSafety failed:",error);communityMessage("communitySafetyMessage","The update could not be saved. Please try again.");}
 }
 function communityAddModerationButtons(card,kind,item){
   if(!communityIsAdmin())return;
