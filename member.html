@@ -3562,7 +3562,7 @@ async function marketplaceSignedImage(path){
 async function loadMarketplace(options={}){
  const silent=!!options.silent;
  const adsHost=document.getElementById("marketplaceAdList"),sellersHost=document.getElementById("marketplaceSellerRow"),myAdsHost=document.getElementById("marketplaceMyAds"),myEnquiriesHost=document.getElementById("marketplaceMyEnquiries");
- const [adsR,myAdsR,enquiriesR]=await Promise.all([supabaseClient.rpc("get_marketplace_ads_with_images"),supabaseClient.rpc("get_my_marketplace_ads_with_images"),supabaseClient.rpc("get_my_marketplace_enquiries")]);
+ let adsR,myAdsR,enquiriesR;try{[adsR,myAdsR,enquiriesR]=await Promise.all([supabaseClient.rpc("get_marketplace_ads_with_images"),supabaseClient.rpc("get_my_marketplace_ads_with_images"),supabaseClient.rpc("get_my_marketplace_enquiries")]);}catch(error){console.warn("Marketplace data refresh failed:",error);if(silent)memberToast("Refresh failed");else memberToast("Marketplace could not be loaded. Please try again.");return;}
  // Preserve the last successful content if an individual refresh request fails.
  
  if(adsR.error){if(!adsHost.childNodes.length)adsHost.textContent="Approved adverts could not be loaded.";if(!sellersHost.childNodes.length)sellersHost.textContent="Approved sellers could not be loaded.";memberToast("Refresh failed");}
@@ -4478,10 +4478,10 @@ async function loadMemberNotifications(options={}){
  const silent=!!options.silent;
  const status=document.getElementById("memberNotificationStatus");
  if(status&&!silent)status.textContent="Loading notifications...";
- const [listResult,countResult]=await Promise.all([
+ let listResult,countResult;try{[listResult,countResult]=await Promise.all([
   supabaseClient.rpc("get_my_notifications_inbox",{p_limit:50}),
   supabaseClient.rpc("get_my_notification_unread_count_inbox")
- ]);
+ ]);}catch(error){console.warn("Notification refresh failed:",error);if(silent)memberToast("Could not refresh");else if(status)status.textContent="Notifications could not be loaded. Please refresh and try again.";return;}
  if(listResult.error||countResult.error){
   if(silent)memberToast("Could not refresh");
   else if(status)status.textContent="Notifications could not be loaded. Please refresh and try again.";
