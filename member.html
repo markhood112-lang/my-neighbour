@@ -3834,11 +3834,12 @@ function publicChatIsAdmin(){return publicChatState.role==="owner"||publicChatSt
 function publicChatMembership(roomId){return publicChatState.memberships.find(m=>m.room_id===roomId&&!m.left_at)||null;}
 function publicChatShowMessage(text){const el=document.getElementById("publicChatRoomPanel");if(!el)return;let status=document.getElementById("publicChatRoomStatus");if(!status){status=document.createElement("p");status.id="publicChatRoomStatus";status.className="chat-muted";const compose=el.querySelector(".public-chat-compose");if(compose)el.insertBefore(status,compose);else el.append(status);}status.textContent=text;}
 async function loadPublicChatRooms(){
- const [rr,mr]=await Promise.all([
+ let rr=null,mr=null;
+ try{[rr,mr]=await Promise.all([
   supabaseClient.from("public_chat_rooms").select("id,name,description,is_active").eq("is_active",true).order("name"),
   supabaseClient.from("public_chat_memberships").select("room_id,user_id,joined_at,muted,left_at,hide_online").eq("user_id",publicChatState.userId)
- ]);
- if(rr.error){if(!publicChatState.activeRoom)publicChatShowMessage("Public chat is temporarily unavailable. Please try again.");return;}
+ ]);}catch(error){console.warn("Public chat room list request failed:",error);if(!publicChatState.activeRoom)publicChatShowMessage("Public chat is temporarily unavailable. Please try again.");return;}
+ if(rr?.error||mr?.error){console.warn("Public chat room or membership list failed:",rr?.error||mr?.error);if(!publicChatState.activeRoom)publicChatShowMessage("Public chat is temporarily unavailable. Please try again.");return;}
  publicChatState.rooms=rr.data||[];
  publicChatState.memberships=mr.data||[];
  // Unread totals are not needed to open the selected room; refresh them in the background.
