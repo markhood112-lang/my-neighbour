@@ -5231,9 +5231,10 @@ async function loadCommunityEvents(options={}){
         const cancel=communityNode("button","community-action-button","Cancel RSVP");cancel.type="button";
         cancel.addEventListener("click",async()=>{
           cancel.disabled=true;
-          const result=await supabaseClient.from("community_event_rsvps").delete().eq("event_id",event.id).eq("user_id",communityFeatureState.userId);
-          if(result.error){communityMessage("communityEventMessage","Could not cancel your RSVP.");cancel.disabled=false;return;}
+          try{const result=await supabaseClient.from("community_event_rsvps").delete().eq("event_id",event.id).eq("user_id",communityFeatureState.userId);
+          if(result.error)throw result.error;
           communityMessage("communityEventMessage","Your RSVP has been cancelled.");await loadCommunityEvents();
+          }catch(error){console.warn("Community event RSVP cancellation failed:",error);communityMessage("communityEventMessage","Could not cancel your RSVP. Please try again.");cancel.disabled=false;}
         });
         actions.append(cancel);
       }else{
@@ -5241,9 +5242,10 @@ async function loadCommunityEvents(options={}){
           const button=communityNode("button","community-action-button",response==="going"?"I'm going":"Interested");button.type="button";
           button.addEventListener("click",async()=>{
             button.disabled=true;
-            const result=await supabaseClient.from("community_event_rsvps").insert({event_id:event.id,user_id:communityFeatureState.userId,response});
-            if(result.error){communityMessage("communityEventMessage",result.error.message||"Could not save your RSVP.");button.disabled=false;return;}
+            try{const result=await supabaseClient.from("community_event_rsvps").insert({event_id:event.id,user_id:communityFeatureState.userId,response});
+            if(result.error)throw result.error;
             communityMessage("communityEventMessage",response==="going"?"Your attendance is confirmed.":"You are marked as interested.");await loadCommunityEvents();
+            }catch(error){console.warn("Community event RSVP failed:",error);communityMessage("communityEventMessage",error.message||"Could not save your RSVP. Please try again.");button.disabled=false;}
           });
           actions.append(button);
         });
@@ -5253,9 +5255,10 @@ async function loadCommunityEvents(options={}){
       const approve=communityNode("button","community-action-button primary","Approve event");approve.type="button";
       approve.addEventListener("click",async()=>{
         approve.disabled=true;
-        const result=await supabaseClient.from("community_events").update({status:"published"}).eq("id",event.id).select("id");
-        if(result.error||!result.data||!result.data.length){communityMessage("communityEventMessage","Could not approve this event.");approve.disabled=false;return;}
+        try{const result=await supabaseClient.from("community_events").update({status:"published"}).eq("id",event.id).select("id");
+        if(result.error||!result.data||!result.data.length)throw result.error||new Error("No event was updated.");
         communityMessage("communityEventMessage","Event published.");await loadCommunityEvents();
+        }catch(error){console.warn("Community event approval failed:",error);communityMessage("communityEventMessage","Could not approve this event. Please try again.");approve.disabled=false;}
       });
       actions.append(approve);
     }
