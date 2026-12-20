@@ -3882,8 +3882,10 @@ async function loadPublicChatRooms(){
 }
 
 async function openPublicChatRoom(roomId){
+ const openRequestId=publicChatState.roomOpenRequestId=(publicChatState.roomOpenRequestId||0)+1;
  const room=publicChatState.rooms.find(r=>r.id===roomId);if(!room)return;
- if(!publicChatMembership(roomId)){const {error}=await supabaseClient.rpc("public_chat_join_room",{p_room_id:roomId});if(error){memberToast(error.message);return;}await loadPublicChatRooms();}
+ if(!publicChatMembership(roomId)){const {error}=await supabaseClient.rpc("public_chat_join_room",{p_room_id:roomId});if(openRequestId!==publicChatState.roomOpenRequestId)return;if(error){memberToast(error.message);return;}await loadPublicChatRooms();if(openRequestId!==publicChatState.roomOpenRequestId)return;}
+ if(openRequestId!==publicChatState.roomOpenRequestId)return;
  publicChatState.activeRoomId=roomId;publicChatState.activeRoom=room;publicChatState.pendingReplyId=null;if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();try{sessionStorage.setItem("myNeighbourSelectedPublicRoom",roomId);sessionStorage.removeItem("myNeighbourPublicChatNoAutoOpen");}catch(_){}await renderPublicChatRoom();
  if(publicChatState.roomChannel)await supabaseClient.removeChannel(publicChatState.roomChannel);
  const channel=supabaseClient.channel("public-chat-room-"+roomId,{config:{presence:{key:publicChatState.userId}}});
