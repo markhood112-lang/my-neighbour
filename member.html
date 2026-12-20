@@ -8195,7 +8195,7 @@ async function showUniversalListingDetails(item){
  const dialog=universalSearchNode("div","universal-listing-detail-dialog");dialog.id="universalListingDetailDialog";dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","universalListingDetailTitle");
  const opener=document.activeElement;
  const closeDialog=()=>{dialog.remove();document.removeEventListener("keydown",handleDialogKeydown);if(opener&&document.contains(opener))opener.focus();};
- const handleDialogKeydown=event=>{if(event.key==="Escape"){event.preventDefault();closeDialog();}};
+ const handleDialogKeydown=event=>{if(event.key==="Escape"){event.preventDefault();closeDialog();}else if(event.key==="Tab"){const focusable=Array.from(dialog.querySelectorAll('button:not([hidden]),a[href],input:not([type="hidden"]):not([hidden]),textarea:not([hidden]),select:not([hidden]),[tabindex]:not([tabindex="-1"])')).filter(el=>!el.disabled&&el.getClientRects().length);if(!focusable.length)return;const first=focusable[0],last=focusable[focusable.length-1];if(event.shiftKey&&(document.activeElement===first||!dialog.contains(document.activeElement))){event.preventDefault();last.focus();}else if(!event.shiftKey&&(document.activeElement===last||!dialog.contains(document.activeElement))){event.preventDefault();first.focus();}}};
  const panel=universalSearchNode("div","universal-listing-detail-panel");
  const close=universalSearchNode("button","universal-listing-detail-close","Close");close.type="button";close.setAttribute("aria-label","Close listing details");close.addEventListener("click",closeDialog);
  const heading=universalSearchNode("h2","","");heading.id="universalListingDetailTitle";heading.textContent=item.title||"Listing";
