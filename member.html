@@ -3762,8 +3762,12 @@ function updateUniversalListingForm(){
 async function loadMyUniversalListings(options={}){
  const silent=!!options.silent;
  const host=document.getElementById("universalMyListings");
- const {data:userResult}=await supabaseClient.auth.getUser();
+ if(!host)return;
+ let userResult,userError;
+ try{const authResult=await supabaseClient.auth.getUser();userResult=authResult.data;userError=authResult.error;}
+ catch(error){console.warn("My community listings account lookup failed:",error);if(!silent||!host.children.length)host.textContent="Your listings could not be loaded. Please try again.";if(silent)memberToast("Couldn't refresh");return;}
  const user=userResult&&userResult.user;
+ if(userError){console.warn("My community listings account lookup failed:",userError);if(!silent||!host.children.length)host.textContent="Your listings could not be loaded. Please try again.";if(silent)memberToast("Couldn't refresh");return;}
  if(!user){if(!silent)host.textContent="Sign in to view your listings.";return;}
  const configs=Object.entries(universalListingConfigs);
  const results=await Promise.all(configs.map(async([category,config])=>{
