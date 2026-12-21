@@ -4059,8 +4059,8 @@ async function loadPublicChatRooms(){
    if(fallback)openPublicChatRoom(fallback.id);
    else{publicChatShowMessage("All your rooms are archived. Open one from Archived Rooms when you want to return.");}
   }
-  if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList(); .catch(error=>{console.warn("Public chat room settings could not be applied:",error);});
- }).catch(()=>{});
+   if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();
+  }).catch(error=>{console.warn("Public chat room settings could not be applied:",error);});
 }
 
 async function openPublicChatRoom(roomId){
