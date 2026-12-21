@@ -5911,7 +5911,7 @@ async function submitCommunityRecommendation(event){
   document.getElementById("communityRecommendationForm").reset();
   communityMessage("communityRecommendationMessage","Your recommendation has been submitted and is waiting for administrator review.");
   button.disabled=false;button.textContent="Submit recommendation for review";
-  await loadCommunityRecommendations();
+  try{await loadCommunityRecommendations();}catch(refreshError){console.warn("Refreshing recommendations after submission failed:",refreshError);memberToast("Your recommendation was submitted, but the list could not be refreshed.");}
 }
 async function communityModerateRecommendation(item,status){
   const note=await memberPrompt("Optional moderator note:","")||null;
