@@ -7607,7 +7607,7 @@ async function loadSocialRewardsAdmin(){
    const note=await memberPrompt("Reason for rejecting this payment reference","");
    if(note===null)return;
    reject.disabled=true;reject.textContent="Rejecting...";
-   const update=await communitySafeQuery(supabaseClient.rpc("admin_reject_social_reward_funding",{p_funding_record_id:f.id,p_review_note:note.trim()||null});
+   const update=await communitySafeQuery(supabaseClient.rpc("admin_reject_social_reward_funding",{p_funding_record_id:f.id,p_review_note:note.trim()||null}));
    reject.disabled=false;reject.textContent="Reject payment reference";
    if(update.error){memberToast("Payment reference could not be rejected: "+update.error.message);return;}
    await loadSocialRewardsAdmin();
