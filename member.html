@@ -6017,6 +6017,7 @@ async function communityModerateFave(item,status){
   if(result.error||!result.data||!result.data.length){communityMessage("communityFaveMessage","Could not update this business. Refresh and try again.");return;}
   communityMessage("communityFaveMessage",status==="published"?"Business approved and published.":"Business rejected.");
   try{await loadCommunityFaves();}catch(refreshError){console.warn("Refreshing Faves after moderation failed:",refreshError);memberToast("The business decision was saved, but the list could not be refreshed.");}
+  return true;
 }
 async function communityModerateFaveReview(item,status){
   const note=await memberPrompt("Optional moderator note:","")||null;
@@ -6026,6 +6027,7 @@ async function communityModerateFaveReview(item,status){
   if(result.error||!result.data||!result.data.length){communityMessage("communityFaveMessage","Could not update this review. Refresh and try again.");return;}
   communityMessage("communityFaveMessage",status==="published"?"Review approved.":"Review rejected.");
   try{await loadCommunityFaves();}catch(refreshError){console.warn("Refreshing Fave reviews after moderation failed:",refreshError);memberToast("The review decision was saved, but the list could not be refreshed.");}
+  return true;
 }
 async function communitySubmitFaveReview(fave,form){
   const rating=Number(form.querySelector("select[name=rating]").value);
@@ -6136,7 +6138,7 @@ async function loadCommunityFaves(options={}){
       const actions=communityNode("div","community-moderation-actions");
       [["published","Approve and publish"],["rejected","Reject"]].forEach(([status,label])=>{
         const action=communityNode("button","community-action-button"+(status==="published"?" primary":""),label);
-        action.type="button";action.addEventListener("click",async()=>{action.disabled=true;try{await communityModerateFave(item,status);}finally{action.disabled=false;}});actions.append(action);
+        action.type="button";action.addEventListener("click",async()=>{if(action.disabled)return;action.disabled=true;let saved=false;try{saved=await communityModerateFave(item,status);}finally{if(!saved)action.disabled=false;}});actions.append(action);
       });
       card.append(actions);
     }
