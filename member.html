@@ -5138,13 +5138,13 @@ async function loadCommunityGroups(options={}){
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
   if(!area){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile before browsing local groups."));return;}
   let query=supabaseClient.from("neighbourhood_groups").select("id,name,description,category,neighbourhood,created_by,status,created_at").eq("neighbourhood",area).order("created_at",{ascending:false}).limit(50);
-  const {data,error}=await query;
+  const {data,error}=await communitySafeQuery(query);
   if(error){if(silent){memberToast("Couldn't refresh");return;}host.replaceChildren(communityNode("div","home-feed-empty","Groups could not be loaded. Please refresh and try again."));return;}
   const nextGroups=data||[];
   const ids=nextGroups.map(group=>group.id);
   const nextMemberships=new Set();
   if(ids.length){
-    const memberships=await supabaseClient.from("neighbourhood_group_members").select("group_id").eq("user_id",communityFeatureState.userId).in("group_id",ids);
+    const memberships=await communitySafeQuery(supabaseClient.from("neighbourhood_group_members").select("group_id").eq("user_id",communityFeatureState.userId).in("group_id",ids));
     if(memberships.error&&silent){memberToast("Couldn't refresh");return;}
     if(!memberships.error)(memberships.data||[]).forEach(row=>nextMemberships.add(row.group_id));
   }
@@ -5169,10 +5169,10 @@ async function loadCommunityGroups(options={}){
       button.addEventListener("click",async()=>{
         button.disabled=true;
         if(joined){
-          const result=await supabaseClient.from("neighbourhood_group_members").delete().eq("group_id",group.id).eq("user_id",communityFeatureState.userId);
+          const result=await communitySafeQuery(supabaseClient.from("neighbourhood_group_members").delete().eq("group_id",group.id).eq("user_id",communityFeatureState.userId));
           if(result.error){communityMessage("communityGroupMessage","Could not leave this group. Please try again.");button.disabled=false;return;}
         }else{
-          const result=await supabaseClient.from("neighbourhood_group_members").insert({group_id:group.id,user_id:communityFeatureState.userId,member_role:"member"});
+          const result=await communitySafeQuery(supabaseClient.from("neighbourhood_group_members").insert({group_id:group.id,user_id:communityFeatureState.userId,member_role:"member"}));
           if(result.error){communityMessage("communityGroupMessage",result.error.message||"Could not join this group.");button.disabled=false;return;}
         }
         communityMessage("communityGroupMessage",joined?"You have left the group.":"You have joined the group.");
@@ -5184,7 +5184,7 @@ async function loadCommunityGroups(options={}){
       const approve=communityNode("button","community-action-button primary","Approve group");approve.type="button";
       approve.addEventListener("click",async()=>{
         approve.disabled=true;
-        const result=await supabaseClient.from("neighbourhood_groups").update({status:"active"}).eq("id",group.id).select("id");
+        const result=await communitySafeQuery(supabaseClient.from("neighbourhood_groups").update({status:"active"}).eq("id",group.id).select("id"));
         if(result.error||!result.data||!result.data.length){communityMessage("communityGroupMessage","Could not approve this group.");approve.disabled=false;return;}
         communityMessage("communityGroupMessage","Group approved.");await loadCommunityGroups();
       });
@@ -5294,20 +5294,20 @@ async function loadCommunityGroupReportQueue(options={}){
  if(!communityIsAdmin())return;
  const host=document.getElementById("communityDiscussionReports");if(!host)return;
  if(!options.silent)host.replaceChildren(communityNode("p","community-feature-meta","Loading moderation dashboard..."));
- const {data:reports,error}=await supabaseClient.from("neighbourhood_group_post_reports").select("id,group_id,post_id,reported_by,reason,details,status,reviewed_by,review_note,reviewed_at,created_at").order("created_at",{ascending:false}).limit(500);
+ const {data:reports,error}=await communitySafeQuery(supabaseClient.from("neighbourhood_group_post_reports").select("id,group_id,post_id,reported_by,reason,details,status,reviewed_by,review_note,reviewed_at,created_at").order("created_at",{ascending:false}).limit(500));
  if(error){if(!options.silent)host.replaceChildren(communityNode("p","community-feature-meta","Could not load moderation reports."));else memberToast("Couldn't refresh");return;}
  const rows=reports||[];
  const postIds=[...new Set(rows.map(x=>x.post_id))],groupIds=[...new Set(rows.map(x=>x.group_id))],memberIds=[...new Set(rows.map(x=>x.reported_by))];
  const [postResult,groupResult]=await Promise.all([
-  postIds.length?supabaseClient.from("neighbourhood_group_posts").select("id,author_id,content").in("id",postIds):Promise.resolve({data:[],error:null}),
-  groupIds.length?supabaseClient.from("neighbourhood_groups").select("id,name,neighbourhood").in("id",groupIds):Promise.resolve({data:[],error:null})
+  postIds.length?communitySafeQuery(supabaseClient.from("neighbourhood_group_posts").select("id,author_id,content").in("id",postIds))):Promise.resolve({data:[],error:null}),
+  groupIds.length?communitySafeQuery(supabaseClient.from("neighbourhood_groups").select("id,name,neighbourhood").in("id",groupIds))):Promise.resolve({data:[],error:null})
  ]);
  if(postResult.error||groupResult.error){if(options.silent)memberToast("Couldn't refresh");else host.replaceChildren(communityNode("p","community-feature-meta","Could not load moderation report details."));return;}
  const posts={},groups={},offenderIds=[...new Set((postResult.data||[]).map(x=>x.author_id))];
  (postResult.data||[]).forEach(x=>posts[x.id]=x);
  (groupResult.data||[]).forEach(x=>groups[x.id]=x);
  const allMemberIds=[...new Set([...memberIds,...offenderIds,...rows.map(x=>x.reviewed_by).filter(Boolean)])];
- const profileResult=allMemberIds.length?await supabaseClient.from("member_profiles").select("user_id,full_name,username").in("user_id",allMemberIds):{data:[],error:null};
+ const profileResult=allMemberIds.length?await communitySafeQuery(supabaseClient.from("member_profiles").select("user_id,full_name,username").in("user_id",allMemberIds):{data:[],error:null});
  if(profileResult.error){if(options.silent)memberToast("Couldn't refresh");else host.replaceChildren(communityNode("p","community-feature-meta","Could not load member details for moderation reports."));return;}
  const names={};(profileResult.data||[]).forEach(p=>names[p.user_id]=p.full_name||("@"+(p.username||"member")));
  const counts={};rows.forEach(r=>{const author=posts[r.post_id]&&posts[r.post_id].author_id;if(author)counts[author]=(counts[author]||0)+1;});
@@ -5345,7 +5345,7 @@ async function loadCommunityGroupReportQueue(options={}){
     const status=communityNode("select","");[["reviewed","Mark reviewed"],["action_taken","Action taken"],["dismissed","Dismiss report"]].forEach(([v,l])=>{const o=communityNode("option","",l);o.value=v;status.append(o);});
     const note=communityNode("textarea","");note.maxLength=2000;note.rows=2;note.placeholder="Moderator note (optional)";
     const save=communityNode("button","community-action-button primary","Save decision");save.type="button";
-    save.addEventListener("click",async()=>{save.disabled=true;const result=await supabaseClient.from("neighbourhood_group_post_reports").update({status:status.value,reviewed_by:communityFeatureState.userId,review_note:note.value.trim()||null,reviewed_at:new Date().toISOString()}).eq("id",report.id).select("id");if(result.error||!result.data||!result.data.length){save.disabled=false;return;}await loadCommunityGroupReportQueue();});
+    save.addEventListener("click",async()=>{save.disabled=true;const result=await communitySafeQuery(supabaseClient.from("neighbourhood_group_post_reports").update({status:status.value,reviewed_by:communityFeatureState.userId,review_note:note.value.trim()||null,reviewed_at:new Date().toISOString()}).eq("id",report.id).select("id"));if(result.error||!result.data||!result.data.length){save.disabled=false;return;}await loadCommunityGroupReportQueue();});
     card.append(status,note,save);
    }
    list.append(card);
@@ -5366,7 +5366,7 @@ function ensureGroupDiscussionUI(){
   const posts=communityNode("div","community-discussion-list","");posts.id="communityDiscussionPosts";
   const moderation=communityNode("div","community-discussion-moderation","");moderation.id="communityDiscussionModeration";
   form.append(input,submit);section.append(head,name,form,message,posts,moderation);list.insertAdjacentElement("afterend",section);
-  form.addEventListener("submit",async event=>{event.preventDefault();const group=communityFeatureState.selectedGroup;const content=input.value.trim();if(!group||!content)return;submit.disabled=true;try{const r=await supabaseClient.from("neighbourhood_group_posts").insert({group_id:group.id,author_id:communityFeatureState.userId,content});if(r.error)throw r.error;input.value="";message.textContent="Your post has been published.";await loadCommunityGroupPosts();}catch(error){console.warn("Community group post submission failed:",error);message.textContent="Your post could not be published. Please try again.";}finally{submit.disabled=false;}});
+  form.addEventListener("submit",async event=>{event.preventDefault();const group=communityFeatureState.selectedGroup;const content=input.value.trim();if(!group||!content)return;submit.disabled=true;try{const r=await communitySafeQuery(supabaseClient.from("neighbourhood_group_posts").insert({group_id:group.id,author_id:communityFeatureState.userId,content}));if(r.error)throw r.error;input.value="";message.textContent="Your post has been published.";await loadCommunityGroupPosts();}catch(error){console.warn("Community group post submission failed:",error);message.textContent="Your post could not be published. Please try again.";}finally{submit.disabled=false;}});
 }
 async function openCommunityGroupDiscussions(group){
   if(!communityFeatureState.groupMemberships.has(group.id))return;
@@ -5377,21 +5377,21 @@ async function openCommunityGroupDiscussions(group){
 async function loadCommunityGroupPosts(options={}){
   const group=communityFeatureState.selectedGroup;const host=document.getElementById("communityDiscussionPosts");if(!group||!host)return;
   if(!options.silent)host.replaceChildren(communityNode("div","home-feed-empty","Loading discussions..."));
-  const {data,error}=await supabaseClient.from("neighbourhood_group_posts").select("id,group_id,parent_post_id,author_id,content,created_at").eq("group_id",group.id).order("created_at",{ascending:true}).limit(200);
+  const {data,error}=await communitySafeQuery(supabaseClient.from("neighbourhood_group_posts").select("id,group_id,parent_post_id,author_id,content,created_at").eq("group_id",group.id).order("created_at",{ascending:true}).limit(200));
   if(error){if(!options.silent||!host.children.length)host.replaceChildren(communityNode("div","home-feed-empty","Discussions could not be loaded. Please refresh."));if(options.silent)memberToast("Couldn't refresh");return;}
   const rows=data||[];const ids=[...new Set(rows.map(x=>x.author_id))];let names={};
-  if(ids.length){const r=await supabaseClient.from("member_profiles").select("user_id,full_name,username").in("user_id",ids);if(r.error&&options.silent){memberToast("Couldn't refresh");return;}if(!r.error)(r.data||[]).forEach(p=>names[p.user_id]=p.full_name||("@"+p.username));}
+  if(ids.length){const r=await communitySafeQuery(supabaseClient.from("member_profiles").select("user_id,full_name,username").in("user_id",ids));if(r.error&&options.silent){memberToast("Couldn't refresh");return;}if(!r.error)(r.data||[]).forEach(p=>names[p.user_id]=p.full_name||("@"+p.username));}
   host.replaceChildren();const roots=rows.filter(x=>!x.parent_post_id);
   if(!roots.length){host.append(communityNode("div","home-feed-empty","No discussions yet. Start the conversation."));return;}
   roots.forEach(post=>{
     const card=communityNode("article","community-discussion-post");card.append(communityNode("strong","community-discussion-author",names[post.author_id]||"MY Neighbour member"),communityNode("small","community-discussion-date",communityFormatDate(post.created_at)),communityNode("p","community-discussion-content",post.content));
     if(post.author_id===communityFeatureState.userId){
-      const edit=communityNode("button","community-action-button","Edit");edit.type="button";edit.addEventListener("click",()=>{const box=communityNode("textarea","","");box.value=post.content;box.maxLength=5000;const save=communityNode("button","community-action-button primary","Save");save.type="button";const wrap=communityNode("div","community-discussion-editor");wrap.append(box,save);card.append(wrap);edit.disabled=true;save.addEventListener("click",async()=>{const value=box.value.trim();if(!value)return;save.disabled=true;try{const r=await supabaseClient.from("neighbourhood_group_posts").update({content:value,updated_at:new Date().toISOString()}).eq("id",post.id).eq("author_id",communityFeatureState.userId);if(r.error)throw r.error;await loadCommunityGroupPosts();}catch(error){console.warn("Community group post edit failed:",error);memberToast("Your post could not be edited. Please try again.");save.disabled=false;}});});card.append(edit);
+      const edit=communityNode("button","community-action-button","Edit");edit.type="button";edit.addEventListener("click",()=>{const box=communityNode("textarea","","");box.value=post.content;box.maxLength=5000;const save=communityNode("button","community-action-button primary","Save");save.type="button";const wrap=communityNode("div","community-discussion-editor");wrap.append(box,save);card.append(wrap);edit.disabled=true;save.addEventListener("click",async()=>{const value=box.value.trim();if(!value)return;save.disabled=true;try{const r=await communitySafeQuery(supabaseClient.from("neighbourhood_group_posts").update({content:value,updated_at:new Date().toISOString()}).eq("id",post.id).eq("author_id",communityFeatureState.userId));if(r.error)throw r.error;await loadCommunityGroupPosts();}catch(error){console.warn("Community group post edit failed:",error);memberToast("Your post could not be edited. Please try again.");save.disabled=false;}});});card.append(edit);
     }
     if(post.author_id!==communityFeatureState.userId)communityReportForm(post.id,card);
-    if(post.author_id===communityFeatureState.userId||communityIsAdmin()){const del=communityNode("button","community-action-button","Delete");del.type="button";del.addEventListener("click",async()=>{if(!await memberConfirm("Delete this post and its replies?"))return;del.disabled=true;try{const r=await supabaseClient.from("neighbourhood_group_posts").delete().eq("id",post.id);if(r.error)throw r.error;await loadCommunityGroupPosts();}catch(error){console.warn("Community group post deletion failed:",error);memberToast("The post could not be deleted. Please try again.");del.disabled=false;}});card.append(del);}
-    rows.filter(x=>x.parent_post_id===post.id).forEach(reply=>{const item=communityNode("div","community-discussion-reply");item.append(communityNode("strong","community-discussion-author",names[reply.author_id]||"MY Neighbour member"),communityNode("small","community-discussion-date",communityFormatDate(reply.created_at)),communityNode("p","community-discussion-content",reply.content));if(reply.author_id!==communityFeatureState.userId)communityReportForm(reply.id,item);if(reply.author_id===communityFeatureState.userId||communityIsAdmin()){const del=communityNode("button","community-action-button","Delete");del.type="button";del.addEventListener("click",async()=>{del.disabled=true;try{const r=await supabaseClient.from("neighbourhood_group_posts").delete().eq("id",reply.id);if(r.error)throw r.error;await loadCommunityGroupPosts();}catch(error){console.warn("Community group reply deletion failed:",error);memberToast("The reply could not be deleted. Please try again.");del.disabled=false;}});item.append(del);}card.append(item);});
-    const replyForm=communityNode("form","community-discussion-reply-form");const reply=communityNode("input","","");reply.type="text";reply.maxLength=5000;reply.required=true;reply.placeholder="Write a reply...";const send=communityNode("button","community-action-button","Reply");send.type="submit";replyForm.append(reply,send);replyForm.addEventListener("submit",async event=>{event.preventDefault();const content=reply.value.trim();if(!content)return;send.disabled=true;try{const r=await supabaseClient.from("neighbourhood_group_posts").insert({group_id:group.id,parent_post_id:post.id,author_id:communityFeatureState.userId,content});if(r.error)throw r.error;reply.value="";await loadCommunityGroupPosts();}catch(error){console.warn("Community group reply submission failed:",error);memberToast("Your reply could not be sent. Please try again.");send.disabled=false;}});card.append(replyForm);host.append(card);
+    if(post.author_id===communityFeatureState.userId||communityIsAdmin()){const del=communityNode("button","community-action-button","Delete");del.type="button";del.addEventListener("click",async()=>{if(!await memberConfirm("Delete this post and its replies?"))return;del.disabled=true;try{const r=await communitySafeQuery(supabaseClient.from("neighbourhood_group_posts").delete().eq("id",post.id));if(r.error)throw r.error;await loadCommunityGroupPosts();}catch(error){console.warn("Community group post deletion failed:",error);memberToast("The post could not be deleted. Please try again.");del.disabled=false;}});card.append(del);}
+    rows.filter(x=>x.parent_post_id===post.id).forEach(reply=>{const item=communityNode("div","community-discussion-reply");item.append(communityNode("strong","community-discussion-author",names[reply.author_id]||"MY Neighbour member"),communityNode("small","community-discussion-date",communityFormatDate(reply.created_at)),communityNode("p","community-discussion-content",reply.content));if(reply.author_id!==communityFeatureState.userId)communityReportForm(reply.id,item);if(reply.author_id===communityFeatureState.userId||communityIsAdmin()){const del=communityNode("button","community-action-button","Delete");del.type="button";del.addEventListener("click",async()=>{del.disabled=true;try{const r=await communitySafeQuery(supabaseClient.from("neighbourhood_group_posts").delete().eq("id",reply.id));if(r.error)throw r.error;await loadCommunityGroupPosts();}catch(error){console.warn("Community group reply deletion failed:",error);memberToast("The reply could not be deleted. Please try again.");del.disabled=false;}});item.append(del);}card.append(item);});
+    const replyForm=communityNode("form","community-discussion-reply-form");const reply=communityNode("input","","");reply.type="text";reply.maxLength=5000;reply.required=true;reply.placeholder="Write a reply...";const send=communityNode("button","community-action-button","Reply");send.type="submit";replyForm.append(reply,send);replyForm.addEventListener("submit",async event=>{event.preventDefault();const content=reply.value.trim();if(!content)return;send.disabled=true;try{const r=await communitySafeQuery(supabaseClient.from("neighbourhood_group_posts").insert({group_id:group.id,parent_post_id:post.id,author_id:communityFeatureState.userId,content}));if(r.error)throw r.error;reply.value="";await loadCommunityGroupPosts();}catch(error){console.warn("Community group reply submission failed:",error);memberToast("Your reply could not be sent. Please try again.");send.disabled=false;}});card.append(replyForm);host.append(card);
   });
 }
 
