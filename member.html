@@ -7947,9 +7947,9 @@ function memberPagePullShow(mode,distance=0){
 }
 async function refreshOwnProfileDetails(){
   if(!homeFeedUserId)throw new Error("Profile user is unavailable");
-  const {data:profile,error}=await supabaseClient.from("member_profiles")
+  const {data:profile,error}=await communitySafeQuery(supabaseClient.from("member_profiles")
     .select("membership_number,full_name,username,date_of_birth,sex,neighbourhood,phone_e164,membership_status,is_profile_locked,show_phone,hide_online_status,hide_last_seen,avatar_path,cover_path")
-    .eq("user_id",homeFeedUserId).maybeSingle();
+    .eq("user_id",homeFeedUserId).maybeSingle());
   if(error||!profile)throw error||new Error("Profile could not be loaded");
   homeFeedOwnProfile=profile;
   const name=profile.full_name||"MY Neighbour Member";
@@ -7980,7 +7980,7 @@ async function refreshOwnProfileDetails(){
   setText("welcomeTitle","Welcome, "+userNameFirst);setText("welcomeArea",area);setText("topName",userNameFirst);
   const mark=initials(name);setText("topAvatarInitials",mark);setText("profileAvatar",mark);setText("sidebarProfileAvatarInitials",mark);
   if(profile.avatar_path){
-    const {data,error:signError}=await supabaseClient.storage.from("member-avatars").createSignedUrl(profile.avatar_path,3600);
+    const {data,error:signError}=await communitySafeQuery(supabaseClient.storage.from("member-avatars").createSignedUrl(profile.avatar_path,3600));
     if(!signError&&data?.signedUrl){
       const url=data.signedUrl;
       ["topAvatar","profileAvatar"].forEach(id=>{const el=document.getElementById(id);if(el){el.classList.add("has-photo");el.style.backgroundImage='url("'+url.replace(/"/g,"%22")+'")';}});
@@ -7990,7 +7990,7 @@ async function refreshOwnProfileDetails(){
     }
   }
   if(profile.cover_path){
-    const {data,error:signError}=await supabaseClient.storage.from("member-covers").createSignedUrl(profile.cover_path,3600);
+    const {data,error:signError}=await communitySafeQuery(supabaseClient.storage.from("member-covers").createSignedUrl(profile.cover_path,3600));
     if(!signError&&data?.signedUrl){const cover=document.getElementById("profileCoverPhoto");if(cover){cover.style.backgroundImage='url("'+data.signedUrl.replace(/"/g,"%22")+'")';cover.classList.add("has-photo");}}
   }
   await loadHomeFeed({listId:"profileOwnPostsList",authorId:homeFeedUserId,limit:1000,emptyMessage:"No post made yet.",silent:true});
