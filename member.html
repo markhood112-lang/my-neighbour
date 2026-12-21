@@ -3362,8 +3362,10 @@ async function refreshRestoredPrivateConversation(conversationId){
     if(item&&item.conversation_status==="accepted"){
       await loadPrivateChatMessageSettings(conversationId);
       if(privateChatState.activeConversationId!==conversationId)return;
-      await supabaseClient.rpc("mark_private_chat_messages_delivered",{p_conversation_id:conversationId});
-      await supabaseClient.rpc("mark_private_chat_messages_read",{p_conversation_id:conversationId});
+      const {error:deliveryError}=await supabaseClient.rpc("mark_private_chat_messages_delivered",{p_conversation_id:conversationId});
+      if(deliveryError)throw deliveryError;
+      const {error:readError}=await supabaseClient.rpc("mark_private_chat_messages_read",{p_conversation_id:conversationId});
+      if(readError)throw readError;
       await refreshPrivateChatMessageStatuses(item);
     }
     await loadPrivateChatReactions(conversationId);
