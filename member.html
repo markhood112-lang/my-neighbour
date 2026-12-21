@@ -8871,9 +8871,9 @@ restorePrivateConversationSnapshot();
   });
   updatePhotoChangeLimit(profile&&profile.avatar_changed_at);
   async function displayAvatarPhoto(path){
-    if(!path)return;
+    if(!path)return false;
     const {data:signedData,error:signedError}=await communitySafeQuery(supabaseClient.storage.from("member-avatars").createSignedUrl(path,3600));
-    if(signedError||!signedData||!signedData.signedUrl)return;
+    if(signedError||!signedData||!signedData.signedUrl)return false;
     const url=signedData.signedUrl;
     const topAvatar=document.getElementById("topAvatar");
     const topAvatarImage=document.getElementById("topAvatarImage");
@@ -8899,6 +8899,7 @@ restorePrivateConversationSnapshot();
       sidebarAvatarImage.hidden=false;
       sidebarAvatar.classList.add("has-photo");
     }
+    return true;
   }
   let coverNextAllowed=0;
   function updateCoverChangeLimit(changedAt){
@@ -8973,10 +8974,10 @@ restorePrivateConversationSnapshot();
     profile.avatar_path=newPath;
     profile.avatar_changed_at=updatedRows[0].avatar_changed_at;
     if(oldPath){try{await supabaseClient.storage.from("member-avatars").remove([oldPath]);}catch(cleanupError){console.warn("Previous profile photo cleanup failed:",cleanupError);}}
-    await displayAvatarPhoto(newPath);
+    const displayed=await displayAvatarPhoto(newPath);
     photoLabel.textContent="Change profile photo";
     updatePhotoChangeLimit(profile.avatar_changed_at);
-    photoHelp.textContent="Your profile photo has been updated.";
+    photoHelp.textContent=displayed?"Your profile photo has been updated.":"Your profile photo was saved, but could not be displayed. Please refresh the page.";
     photoInput.value="";
   });
   coverInput.addEventListener("change",async()=>{
