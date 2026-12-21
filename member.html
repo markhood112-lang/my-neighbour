@@ -5918,12 +5918,12 @@ async function communityModerateRecommendation(item,status){
   const now=new Date().toISOString();
   const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
   if(status==="published")update.published_at=now;
-  const result=await communitySafeQuery(supabaseClient.from("neighbourhood_recommendations").update(update).eq("id",item.id).eq("status","pending").select("id"));
-  if(result.error||!result.data||!result.data.length){
-    communityMessage("communityRecommendationMessage","Could not update this recommendation. Refresh and try again.");return;
-  }
+  try{
+    const result=await communitySafeQuery(supabaseClient.from("neighbourhood_recommendations").update(update).eq("id",item.id).eq("status","pending").select("id"));
+    if(result.error||!result.data||!result.data.length)throw result.error||new Error("No recommendation was updated.");
+  }catch(error){console.warn("Community recommendation moderation failed:",error);communityMessage("communityRecommendationMessage","Could not update this recommendation. Refresh and try again.");return;}
   communityMessage("communityRecommendationMessage",status==="published"?"Recommendation published.":"Recommendation rejected.");
-  await loadCommunityRecommendations();
+  try{await loadCommunityRecommendations();}catch(refreshError){console.warn("Refreshing recommendations after moderation failed:",refreshError);memberToast("The recommendation decision was saved, but the list could not be refreshed.");}
 }
 async function loadCommunityRecommendations(options={}){
   const silent=!!options.silent;
@@ -5938,7 +5938,7 @@ async function loadCommunityRecommendations(options={}){
     .select("id,neighbourhood,business_name,category,location_description,description,recommendation,status,created_by,review_note,created_at,published_at")
     .order("created_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())query=query.eq("neighbourhood",area);
-  const {data,error}=await query;
+  const {data,error}=await communitySafeQuery(query);
   if(error){if(silent){memberToast("Couldn't refresh");return;}host.replaceChildren(communityNode("div","home-feed-empty","Recommendations could not be loaded. Please refresh."));return;}
   host.replaceChildren();
   if(!(data||[]).length){
@@ -5960,7 +5960,7 @@ async function loadCommunityRecommendations(options={}){
       const actions=communityNode("div","community-moderation-actions","");
       [["published","Approve and publish"],["rejected","Reject"]].forEach(([status,label])=>{
         const action=communityNode("button","community-action-button"+(status==="published"?" primary":""),label);
-        action.type="button";action.addEventListener("click",()=>communityModerateRecommendation(item,status));actions.append(action);
+        action.type="button";action.addEventListener("click",async()=>{action.disabled=true;try{await communityModerateRecommendation(item,status);}finally{action.disabled=false;}});actions.append(action);
       });
       card.append(actions);
     }
