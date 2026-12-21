@@ -6037,7 +6037,7 @@ async function communitySubmitFaveReview(fave,form){
   },{onConflict:"fave_id,user_id"}));}catch(error){console.warn("Community Fave review submission failed:",error);message.textContent=error.message||"Your review could not be submitted.";button.disabled=false;button.textContent="Submit review";return;}
   if(result.error){message.textContent=result.error.message||"Your review could not be submitted.";button.disabled=false;button.textContent="Submit review";return;}
   message.textContent="Your review has been submitted for moderation.";
-  button.disabled=false;button.textContent="Submit review";
+  button.disabled=true;button.textContent="Review submitted";
   try{await loadCommunityFaves();}catch(refreshError){console.warn("Refreshing Faves after review submission failed:",refreshError);memberToast("Your review was submitted, but the list could not be refreshed.");}
 }
 async function loadCommunityFaves(options={}){
