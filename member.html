@@ -5594,7 +5594,7 @@ async function submitCommunityAgencyRep(event){
   const button=document.getElementById("submitCommunityAgencyRep");button.disabled=true;
   let result;try{result=await supabaseClient.from("community_public_agency_representatives").insert({agency_id,user_id:communityFeatureState.userId,role_title,proof_reference,created_by:communityFeatureState.userId,status:"pending"});}catch(error){console.warn("Community agency representative request failed:",error);result={error};}
   if(result.error){communityMessage("communityAgencyRepMessage",result.error.code==="23505"?"A representative request already exists for this agency and account.":"Your request could not be submitted. Check that the agency is verified.");button.disabled=false;return;}
-  document.getElementById("communityAgencyRepForm").reset();communityMessage("communityAgencyRepMessage","Your representative request is waiting for Owner verification.");button.disabled=false;await loadCommunityAgencyUpdates();
+  document.getElementById("communityAgencyRepForm").reset();communityMessage("communityAgencyRepMessage","Your representative request is waiting for Owner verification.");button.disabled=false;try{await loadCommunityAgencyUpdates();}catch(refreshError){console.warn("Refreshing representative requests after submission failed:",refreshError);memberToast("Your request was submitted, but the list could not be refreshed.");}
 }
 async function submitCommunityAgencyUpdate(event){
   event.preventDefault();const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();if(!area){communityMessage("communityAgencyUpdateMessage","Add your neighbourhood to your member profile first.");return;}
@@ -5603,7 +5603,7 @@ async function submitCommunityAgencyUpdate(event){
   const button=document.getElementById("submitCommunityAgencyUpdate");button.disabled=true;
   let result;try{result=await supabaseClient.from("community_public_agency_updates").insert({agency_id,neighbourhood:area,category:document.getElementById("communityAgencyUpdateCategory").value,title,content,source_url,expires_at:expiry?new Date(expiry).toISOString():null,created_by:communityFeatureState.userId,status:"pending"});}catch(error){console.warn("Community agency announcement submission failed:",error);result={error};}
   if(result.error){communityMessage("communityAgencyUpdateMessage","Announcement could not be submitted. Confirm your representative status and try again.");button.disabled=false;return;}
-  document.getElementById("communityAgencyUpdateForm").reset();communityMessage("communityAgencyUpdateMessage","Official announcement submitted for Owner/Admin review.");button.disabled=false;await loadCommunityAgencyUpdates();
+  document.getElementById("communityAgencyUpdateForm").reset();communityMessage("communityAgencyUpdateMessage","Official announcement submitted for Owner/Admin review.");button.disabled=false;try{await loadCommunityAgencyUpdates();}catch(refreshError){console.warn("Refreshing agency announcements after submission failed:",refreshError);memberToast("Your announcement was submitted, but the list could not be refreshed.");}
 }
 async function communityAgencyModerate(item,status){
   const note=await memberPrompt("Optional verification note:","")||null;const now=new Date().toISOString();const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,verification_note:note,updated_at:now};if(status==="verified")update.verified_at=now;
@@ -5631,7 +5631,7 @@ async function loadCommunityAgencyUpdates(options={}){
   if(agencyError){if(!options.silent)list.replaceChildren(communityNode("div","home-feed-empty","Agency updates could not be loaded. Please refresh."));else memberToast("Refresh failed");return;}
   const verified=(agencies||[]).filter(a=>a.status==="verified");
   const {data:myReps,error:myRepsError}=await communitySafeQuery(supabaseClient.from("community_public_agency_representatives").select("id,agency_id,status,role_title").eq("user_id",communityFeatureState.userId));
-  if(myRepsError&&options.silent){memberToast("Refresh failed");return;}
+  if(myRepsError){if(options.silent)memberToast("Refresh failed");else list.replaceChildren(communityNode("div","home-feed-empty","Your agency representative status could not be loaded. Please refresh."));return;}
   const activeReps=(myReps||[]).filter(r=>r.status==="active");
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
   let query=supabaseClient.from("community_public_agency_updates").select("id,agency_id,neighbourhood,category,title,content,source_url,expires_at,status,created_by,review_note,created_at,published_at,community_public_agencies(agency_name,agency_category,status)").order("created_at",{ascending:false}).limit(100);
