@@ -6426,16 +6426,20 @@ async function updateCommunityLostFound(item,status){
   await loadCommunityLostFound();
 }
 async function submitCommunityLostFoundReport(item,reason,details,button,message){
+  if(button.disabled)return;
   button.disabled=true;
-  const result=await communitySafeQuery(supabaseClient.from("neighbourhood_lost_found_reports").insert({
+  let result;
+  try{result=await communitySafeQuery(supabaseClient.from("neighbourhood_lost_found_reports").insert({
     listing_id:item.id,reported_by:communityFeatureState.userId,reason,details:details||null
-  }));
+  }));}
+  catch(error){console.warn("Lost-and-found report submission failed:",error);message.textContent="Report could not be submitted. Please try again.";button.disabled=false;return false;}
   if(result.error){
     message.textContent=result.error.code==="23505"?"You have already reported this notice.":"Report could not be submitted. Please try again.";
-    button.disabled=false;return;
+    button.disabled=false;return false;
   }
   message.textContent="Report submitted for administrator review.";
   button.textContent="Reported";
+  return true;
 }
 async function reviewCommunityLostFoundReport(report,status){
   const note=await memberPrompt("Optional review note:","")||null;
@@ -6541,7 +6545,7 @@ async function loadCommunityLostFound(options={}){
         const actions=communityNode("div","community-card-actions");
         [["reviewed","Mark reviewed"],["action_taken","Action taken"],["dismissed","Dismiss"]].forEach(([status,label])=>{
           const button=communityNode("button","community-action-button",label);button.type="button";
-          button.addEventListener("click",()=>reviewCommunityLostFoundReport(report,status));actions.append(button);
+          button.addEventListener("click",async()=>{if(button.disabled)return;button.disabled=true;let saved=false;try{saved=await reviewCommunityLostFoundReport(report,status);}finally{if(!saved)button.disabled=false;}});actions.append(button);
         });card.append(actions);
       }
       reportHost.append(card);
