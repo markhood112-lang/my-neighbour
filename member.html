@@ -7810,9 +7810,15 @@ async function loadSocialRewardsAdmin(){
   if(!memberIds.length)pHost.append(socialRewardNode("div","home-feed-empty","No member rewards are awaiting manual payout."));
   else {
    const [banks,profiles]=await Promise.all([
-    supabaseClient.from("social_reward_member_bank_accounts").select("user_id,bank_name,account_name,account_number").in("user_id",memberIds),
-    supabaseClient.from("member_profiles").select("user_id,full_name,username").in("user_id",memberIds)
+    communitySafeQuery(supabaseClient.from("social_reward_member_bank_accounts").select("user_id,bank_name,account_name,account_number").in("user_id",memberIds)),
+    communitySafeQuery(supabaseClient.from("member_profiles").select("user_id,full_name,username").in("user_id",memberIds))
    ]);
+   if(banks.error||profiles.error){
+    pHost.append(socialRewardNode("div","home-feed-empty","Member payout bank details could not be loaded. No payout was recorded."));
+    if(banks.error)console.warn("Social reward payout bank lookup failed:",banks.error);
+    if(profiles.error)console.warn("Social reward payout member lookup failed:",profiles.error);
+    return;
+   }
    const bankById=new Map((banks.data||[]).map(row=>[row.user_id,row]));
    const profileById=new Map((profiles.data||[]).map(row=>[row.user_id,row]));
    memberIds.forEach(memberId=>{
