@@ -3807,20 +3807,36 @@ async function loadUniversalListingAdmin(options={}){
    const approve=mpNode("button","","Approve and publish");approve.type="button";
    approve.addEventListener("click",async()=>{
     approve.disabled=true;
-    const {data:userResult}=await supabaseClient.auth.getUser();
-    const update=await communitySafeQuery(supabaseClient.from(config.table).update({status:"approved",review_note:note.value.trim()||null,reviewed_by:userResult&&userResult.user?userResult.user.id:null,reviewed_at:new Date().toISOString()}).eq("id",item.id).eq("status","pending"));
-    if(update.error){memberToast(update.error.message||"Approval failed.");approve.disabled=false;return;}
-    await loadUniversalListingAdmin();await loadMyUniversalListings();
+    try{
+     const {data:userResult,error:userError}=await supabaseClient.auth.getUser();
+     if(userError)throw userError;
+     const update=await communitySafeQuery(supabaseClient.from(config.table).update({status:"approved",review_note:note.value.trim()||null,reviewed_by:userResult&&userResult.user?userResult.user.id:null,reviewed_at:new Date().toISOString()}).eq("id",item.id).eq("status","pending").select("id"));
+     if(update.error)throw update.error;
+     if(!update.data||update.data.length!==1)throw new Error("This listing was already reviewed or is no longer pending.");
+     await loadUniversalListingAdmin();await loadMyUniversalListings();
+    }catch(error){
+     console.warn("Universal listing approval failed:",error);
+     memberToast(error&&error.message?error.message:"Approval failed. Please try again.");
+     approve.disabled=false;
+    }
    });
    const reject=mpNode("button","","Reject");reject.type="button";
    reject.addEventListener("click",async()=>{
     const reason=note.value.trim();
     if(!reason&&!await memberConfirm("Reject this listing without a review note?"))return;
     reject.disabled=true;
-    const {data:userResult}=await supabaseClient.auth.getUser();
-    const update=await communitySafeQuery(supabaseClient.from(config.table).update({status:"rejected",review_note:reason||null,reviewed_by:userResult&&userResult.user?userResult.user.id:null,reviewed_at:new Date().toISOString()}).eq("id",item.id).eq("status","pending"));
-    if(update.error){memberToast(update.error.message||"Rejection failed.");reject.disabled=false;return;}
-    await loadUniversalListingAdmin();await loadMyUniversalListings();
+    try{
+     const {data:userResult,error:userError}=await supabaseClient.auth.getUser();
+     if(userError)throw userError;
+     const update=await communitySafeQuery(supabaseClient.from(config.table).update({status:"rejected",review_note:reason||null,reviewed_by:userResult&&userResult.user?userResult.user.id:null,reviewed_at:new Date().toISOString()}).eq("id",item.id).eq("status","pending").select("id"));
+     if(update.error)throw update.error;
+     if(!update.data||update.data.length!==1)throw new Error("This listing was already reviewed or is no longer pending.");
+     await loadUniversalListingAdmin();await loadMyUniversalListings();
+    }catch(error){
+     console.warn("Universal listing rejection failed:",error);
+     memberToast(error&&error.message?error.message:"Rejection failed. Please try again.");
+     reject.disabled=false;
+    }
    });
    row.append(note,approve,reject);host.append(row);
   });
