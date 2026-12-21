@@ -5061,6 +5061,7 @@ function communityIsAdmin(){
   return ["owner","admin"].includes(String(communityFeatureState.role||"").toLowerCase());
 }
 let communitySubpageOverlay=null;
+let communitySubpageClosingHistory=false;
 let communitySubpagePanel=null;
 let communitySubpagePlaceholder=null;
 function communityOpenSubpage(tab){
@@ -5108,6 +5109,7 @@ function communityCloseSubpage(options={}){
   communitySubpageOverlay=null;communitySubpagePanel=null;communitySubpagePlaceholder=null;
   document.body.style.overflow="";
   if(options.history!==false&&window.history&&window.history.state&&window.history.state.communitySection){
+    communitySubpageClosingHistory=true;
     window.history.back();
   }
 }
@@ -8366,6 +8368,12 @@ function restoreMemberPageFromUrl(event, options = {}){
 }
 
 window.addEventListener("popstate", event=>{
+  if(communitySubpageClosingHistory){
+    communitySubpageClosingHistory=false;
+    if(event.state&&event.state.memberPage==="community")return;
+    restoreMemberPageFromUrl(event);
+    return;
+  }
   if(communitySubpageOverlay&&event.state&&event.state.memberPage==="community"&&!event.state.communitySection){
     communityCloseSubpage({history:false});
     return;
