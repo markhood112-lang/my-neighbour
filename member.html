@@ -7172,6 +7172,7 @@ async function loadSocialRewardWalletAdmin(){
  const profileResult=advertiserIds.length
   ? await communitySafeQuery(supabaseClient.from("member_profiles").select("user_id,full_name,username").in("user_id",advertiserIds))
   : {data:[],error:null};
+ if(profileResult.error){console.warn("Social reward wallet advertiser lookup failed:",profileResult.error);host.replaceChildren(socialRewardNode("div","home-feed-empty","Advertiser details could not be loaded. No wallet deposit was confirmed."));return;}
  const advertiserProfiles=new Map((profileResult.data||[]).map(profile=>[profile.user_id,profile]));
  for(const deposit of data){
   const card=socialRewardNode("article","social-reward-card");
@@ -7184,21 +7185,26 @@ async function loadSocialRewardWalletAdmin(){
   const actions=socialRewardNode("div","social-reward-actions");
   const confirm=socialRewardNode("button","social-reward-button","Confirm transfer and credit wallet");confirm.type="button";
   confirm.addEventListener("click",async()=>{
-   if(!await memberConfirm("Confirm that the bank transfer has arrived in the official MY Neighbour account. This will credit "+socialRewardMoney(deposit.amount_ngn)+" to the advertiser wallet."))return;
-   confirm.disabled=true;confirm.textContent="Confirming...";
-   const result=await communitySafeQuery(supabaseClient.rpc("admin_confirm_social_reward_wallet_deposit",{p_deposit_id:deposit.id}));
-   confirm.disabled=false;confirm.textContent="Confirm transfer and credit wallet";
-   if(result.error){memberToast("Deposit was not confirmed: "+result.error.message);return;}
-   await loadSocialRewardsAdmin();
+   try{
+    if(!await memberConfirm("Confirm that the bank transfer has arrived in the official MY Neighbour account. This will credit "+socialRewardMoney(deposit.amount_ngn)+" to the advertiser wallet."))return;
+    confirm.disabled=true;confirm.textContent="Confirming...";
+    const result=await communitySafeQuery(supabaseClient.rpc("admin_confirm_social_reward_wallet_deposit",{p_deposit_id:deposit.id}));
+    if(result.error)throw result.error;
+    await loadSocialRewardsAdmin();
+   }catch(error){console.warn("Social reward wallet deposit confirmation failed:",error);memberToast("Deposit was not confirmed: "+String(error?.message||error));}
+   finally{confirm.disabled=false;confirm.textContent="Confirm transfer and credit wallet";}
   });
   const reject=socialRewardNode("button","social-reward-button secondary","Reject deposit");reject.type="button";
   reject.addEventListener("click",async()=>{
-   const reason=await memberPrompt("Enter the reason for rejecting this deposit (at least 5 characters).","");if(reason===null)return;
-   reject.disabled=true;reject.textContent="Rejecting...";
-   const result=await communitySafeQuery(supabaseClient.rpc("admin_reject_social_reward_wallet_deposit",{p_deposit_id:deposit.id,p_review_note:reason.trim()}));
-   reject.disabled=false;reject.textContent="Reject deposit";
-   if(result.error){memberToast("Deposit was not rejected: "+result.error.message);return;}
-   await loadSocialRewardsAdmin();
+   try{
+    const reason=await memberPrompt("Enter the reason for rejecting this deposit (at least 5 characters).","");if(reason===null)return;
+    if(reason.trim().length<5){memberToast("The rejection reason must contain at least 5 characters.");return;}
+    reject.disabled=true;reject.textContent="Rejecting...";
+    const result=await communitySafeQuery(supabaseClient.rpc("admin_reject_social_reward_wallet_deposit",{p_deposit_id:deposit.id,p_review_note:reason.trim()}));
+    if(result.error)throw result.error;
+    await loadSocialRewardsAdmin();
+   }catch(error){console.warn("Social reward wallet deposit rejection failed:",error);memberToast("Deposit was not rejected: "+String(error?.message||error));}
+   finally{reject.disabled=false;reject.textContent="Reject deposit";}
   });
   actions.append(confirm,reject);card.append(actions);host.append(card);
  }
