@@ -5375,7 +5375,19 @@ async function loadCommunityGroupReportQueue(options={}){
     const status=communityNode("select","");[["reviewed","Mark reviewed"],["action_taken","Action taken"],["dismissed","Dismiss report"]].forEach(([v,l])=>{const o=communityNode("option","",l);o.value=v;status.append(o);});
     const note=communityNode("textarea","");note.maxLength=2000;note.rows=2;note.placeholder="Moderator note (optional)";
     const save=communityNode("button","community-action-button primary","Save decision");save.type="button";
-    save.addEventListener("click",async()=>{save.disabled=true;const result=await communitySafeQuery(supabaseClient.from("neighbourhood_group_post_reports").update({status:status.value,reviewed_by:communityFeatureState.userId,review_note:note.value.trim()||null,reviewed_at:new Date().toISOString()}).eq("id",report.id).select("id"));if(result.error||!result.data||!result.data.length){save.disabled=false;return;}await loadCommunityGroupReportQueue();});
+    save.addEventListener("click",async()=>{
+     save.disabled=true;
+     try{
+      const result=await communitySafeQuery(supabaseClient.from("neighbourhood_group_post_reports").update({status:status.value,reviewed_by:communityFeatureState.userId,review_note:note.value.trim()||null,reviewed_at:new Date().toISOString()}).eq("id",report.id).eq("status","pending").select("id"));
+      if(result.error)throw result.error;
+      if(!result.data||result.data.length!==1)throw new Error("This report was already reviewed or is no longer pending.");
+      await loadCommunityGroupReportQueue();
+     }catch(error){
+      console.warn("Group discussion report review failed:",error);
+      communityMessage("communityGroupMessage",error&&error.message?error.message:"The report decision could not be saved. Please try again.");
+      save.disabled=false;
+     }
+    });
     card.append(status,note,save);
    }
    list.append(card);
