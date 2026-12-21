@@ -6029,11 +6029,12 @@ async function communitySubmitFaveReview(fave,form){
     message.textContent="Choose a rating and write at least 10 characters about your experience.";return;
   }
   button.disabled=true;button.textContent="Submitting...";
-  const {error}=await communitySafeQuery(supabaseClient.from("community_fave_reviews").upsert({
+  let result;
+  try{result=await communitySafeQuery(supabaseClient.from("community_fave_reviews").upsert({
     fave_id:fave.id,user_id:communityFeatureState.userId,rating,review,
     status:"pending",reviewed_by:null,reviewed_at:null,review_note:null,updated_at:new Date().toISOString()
-  },{onConflict:"fave_id,user_id"}));
-  if(error){message.textContent=error.message||"Your review could not be submitted.";button.disabled=false;button.textContent="Submit review";return;}
+  },{onConflict:"fave_id,user_id"}));}catch(error){console.warn("Community Fave review submission failed:",error);message.textContent=error.message||"Your review could not be submitted.";button.disabled=false;button.textContent="Submit review";return;}
+  if(result.error){message.textContent=result.error.message||"Your review could not be submitted.";button.disabled=false;button.textContent="Submit review";return;}
   message.textContent="Your review has been submitted for moderation.";
   button.disabled=false;button.textContent="Submit review";
   try{await loadCommunityFaves();}catch(refreshError){console.warn("Refreshing Faves after review submission failed:",refreshError);memberToast("Your review was submitted, but the list could not be refreshed.");}
@@ -6095,7 +6096,7 @@ async function loadCommunityFaves(options={}){
           const actions=communityNode("div","community-moderation-actions");
           [["published","Approve review"],["rejected","Reject review"]].forEach(([status,label])=>{
             const action=communityNode("button","community-action-button"+(status==="published"?" primary":""),label);
-            action.type="button";action.addEventListener("click",()=>communityModerateFaveReview(review,status));actions.append(action);
+            action.type="button";action.addEventListener("click",async()=>{action.disabled=true;try{await communityModerateFaveReview(review,status);}finally{action.disabled=false;}});actions.append(action);
           });
           reviewCard.append(actions);card.append(reviewCard);
         });
@@ -6128,7 +6129,7 @@ async function loadCommunityFaves(options={}){
       const actions=communityNode("div","community-moderation-actions");
       [["published","Approve and publish"],["rejected","Reject"]].forEach(([status,label])=>{
         const action=communityNode("button","community-action-button"+(status==="published"?" primary":""),label);
-        action.type="button";action.addEventListener("click",()=>communityModerateFave(item,status));actions.append(action);
+        action.type="button";action.addEventListener("click",async()=>{action.disabled=true;try{await communityModerateFave(item,status);}finally{action.disabled=false;}});actions.append(action);
       });
       card.append(actions);
     }
