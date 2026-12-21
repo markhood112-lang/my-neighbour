@@ -4241,9 +4241,9 @@ async function loadPublicChatAnnouncements(){
 }
 function showPublicChatAnnouncementForm(){
  const panel=document.getElementById("publicChatRoomPanel");if(!panel||document.getElementById("publicChatAnnouncementForm"))return;const form=document.createElement("div");form.className="public-chat-announcement-form";form.id="publicChatAnnouncementForm";form.innerHTML='<label>Announcement</label><textarea id="publicChatAnnouncementBody" maxlength="2000" rows="3" placeholder="Write an announcement"></textarea><label>Schedule (leave blank to publish now)</label><input id="publicChatAnnouncementSchedule" type="datetime-local"><label>Expiry (optional)</label><input id="publicChatAnnouncementExpiry" type="datetime-local"><label><input id="publicChatAnnouncementPinned" type="checkbox"> Pin announcement</label><button type="button" id="savePublicChatAnnouncement">Save announcement</button>';panel.append(form);
- document.getElementById("savePublicChatAnnouncement").addEventListener("click",async()=>{const body=document.getElementById("publicChatAnnouncementBody").value.trim(),schedule=document.getElementById("publicChatAnnouncementSchedule").value,expiry=document.getElementById("publicChatAnnouncementExpiry").value,pinned=document.getElementById("publicChatAnnouncementPinned").checked;const {error}=await supabaseClient.rpc("public_chat_admin_create_announcement",{p_room_id:publicChatState.activeRoomId,p_body:body,p_scheduled_at:schedule?new Date(schedule).toISOString():new Date().toISOString(),p_expires_at:expiry?new Date(expiry).toISOString():null,p_is_pinned:pinned});if(error){memberToast(error.message);return;}form.remove();await loadPublicChatAnnouncements();});
+ document.getElementById("savePublicChatAnnouncement").addEventListener("click",async()=>{const body=document.getElementById("publicChatAnnouncementBody").value.trim(),schedule=document.getElementById("publicChatAnnouncementSchedule").value,expiry=document.getElementById("publicChatAnnouncementExpiry").value,pinned=document.getElementById("publicChatAnnouncementPinned").checked;const {error}=await communitySafeQuery(supabaseClient.rpc("public_chat_admin_create_announcement",{p_room_id:publicChatState.activeRoomId,p_body:body,p_scheduled_at:schedule?new Date(schedule).toISOString():new Date().toISOString(),p_expires_at:expiry?new Date(expiry).toISOString():null,p_is_pinned:pinned}));if(error){memberToast(error.message);return;}form.remove();await loadPublicChatAnnouncements();});
 }
-async function submitPublicRoomRequest(){const name=document.getElementById("requestPublicRoomName").value.trim(),description=document.getElementById("requestPublicRoomDescription").value.trim(),msg=document.getElementById("publicRoomRequestMessage");const {error}=await supabaseClient.rpc("public_chat_request_room",{p_name:name,p_description:description});msg.textContent=error?error.message:"Your room request has been sent to the Owner.";if(!error){document.getElementById("requestPublicRoomName").value="";document.getElementById("requestPublicRoomDescription").value="";}}
+async function submitPublicRoomRequest(){const name=document.getElementById("requestPublicRoomName").value.trim(),description=document.getElementById("requestPublicRoomDescription").value.trim(),msg=document.getElementById("publicRoomRequestMessage");const {error}=await communitySafeQuery(supabaseClient.rpc("public_chat_request_room",{p_name:name,p_description:description}));msg.textContent=error?error.message:"Your room request has been sent to the Owner.";if(!error){document.getElementById("requestPublicRoomName").value="";document.getElementById("requestPublicRoomDescription").value="";}}
 
 async function loadPublicChatAdmin(){
  if(!publicChatIsAdmin())return;
@@ -8581,7 +8581,7 @@ async function runUniversalSearch(term){
   q=source.prepare(q);
   if(locationTerm&&source.table!=="member_posts")q=q.or(locationFields.map(field=>field+".ilike.%"+locationTerm+"%").join(","));
   q=q.order(source.dateField,{ascending:false,nullsFirst:false}).limit(source.limit);
-  const {data,error}=await q;
+  const {data,error}=await communitySafeQuery(q);
   const rows=error?[]:(data||[]).filter(row=>universalSearchWithinDate(row,source)&&universalSearchPriceMatches(row,source)&&universalSearchWithinNearMe(row,source));
   return {source,error,items:rows.map(row=>({
    table:source.table,category:source.category,label:source.label,
@@ -8597,10 +8597,10 @@ async function runUniversalSearch(term){
   }))};
  });
  const memberTask=universalSearchFilter==="all"||universalSearchFilter==="members"
-  ?supabaseClient.rpc("search_member_profiles_by_location",{p_query:safeTerm,p_location:locationTerm||null})
+  ?communitySafeQuery(supabaseClient.rpc("search_member_profiles_by_location",{p_query:safeTerm,p_location:locationTerm||null}))
   :Promise.resolve({data:[],error:null});
  const marketplaceTask=universalSearchFilter==="all"||universalSearchFilter==="marketplace"
-  ?supabaseClient.rpc("get_marketplace_ads",{p_category:null})
+  ?communitySafeQuery(supabaseClient.rpc("get_marketplace_ads",{p_category:null}))
   :Promise.resolve({data:[],error:null});
  const [results,members,marketplace]=await Promise.all([Promise.all(tasks),memberTask,marketplaceTask]);
  if(request!==universalSearchRequestNumber)return;
