@@ -3696,7 +3696,7 @@ document.addEventListener("click",async event=>{
    p_price_text:price||null,
    p_image_path:imagePath
   });
-  if(error){if(imagePath)await supabaseClient.storage.from("marketplace-ad-images").remove([imagePath]);throw error;}
+  if(error){if(imagePath){try{await supabaseClient.storage.from("marketplace-ad-images").remove([imagePath]);}catch(cleanupError){console.warn("Unsubmitted marketplace advert image cleanup failed:",cleanupError);}}throw error;}
   submitted=true;
   message.textContent="Your advert has been submitted and is waiting for administrator approval.";
   document.getElementById("marketplaceAdTitle").value="";
