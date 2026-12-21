@@ -6809,9 +6809,9 @@ function initCommunityFeatures(userId,profile){
     if(!area){communityMessage("communityGroupMessage","Add your neighbourhood to your profile before creating a group.");return;}
     if(name.length<3){communityMessage("communityGroupMessage","Group name must be at least 3 characters.");return;}
     button.disabled=true;button.textContent="Submitting...";
-    const result=await supabaseClient.from("neighbourhood_groups").insert({name,category:document.getElementById("communityGroupCategory").value,description:document.getElementById("communityGroupDescription").value.trim(),neighbourhood:area,created_by:communityFeatureState.userId,status:"pending"}).select("id").single();
+    const result=await communitySafeQuery(supabaseClient.from("neighbourhood_groups").insert({name,category:document.getElementById("communityGroupCategory").value,description:document.getElementById("communityGroupDescription").value.trim(),neighbourhood:area,created_by:communityFeatureState.userId,status:"pending"}).select("id").single());
     if(result.error){communityMessage("communityGroupMessage",result.error.message||"Could not submit the group.");button.disabled=false;button.textContent="Submit group for approval";return;}
-    const membership=await supabaseClient.from("neighbourhood_group_members").insert({group_id:result.data.id,user_id:communityFeatureState.userId,member_role:"owner"});
+    const membership=await communitySafeQuery(supabaseClient.from("neighbourhood_group_members").insert({group_id:result.data.id,user_id:communityFeatureState.userId,member_role:"owner"}));
     document.getElementById("communityGroupForm").reset();
     communityMessage("communityGroupMessage",membership.error?"Your group was submitted. Your owner membership could not be added; please contact support.":"Your group has been submitted and is waiting for administrator approval.");
     button.disabled=false;button.textContent="Submit group for approval";await loadCommunityGroups();
@@ -6834,7 +6834,7 @@ function initCommunityFeatures(userId,profile){
     if(capacity!==null&&(!Number.isInteger(capacity)||capacity<1)){communityMessage("communityEventMessage","Attendance limit must be a whole number greater than zero.");return;}
     button.disabled=true;button.textContent="Submitting...";
     const payload={title,description:document.getElementById("communityEventDescription").value.trim(),event_type:document.getElementById("communityEventType").value,neighbourhood:area,venue,starts_at:startsAt.toISOString(),ends_at:endsAt?endsAt.toISOString():null,capacity,created_by:communityFeatureState.userId,status:"pending"};
-    const result=await supabaseClient.from("community_events").insert(payload);
+    const result=await communitySafeQuery(supabaseClient.from("community_events").insert(payload));
     if(result.error){communityMessage("communityEventMessage",result.error.message||"Could not submit the event.");button.disabled=false;button.textContent="Submit event for approval";return;}
     document.getElementById("communityEventForm").reset();
     communityMessage("communityEventMessage","Your event has been submitted and is waiting for administrator approval.");
