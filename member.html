@@ -7410,6 +7410,7 @@ async function loadSocialRewardsAdmin(){
  if(dateStatus)dateStatus.textContent=reportFrom||reportTo?"Date filter: "+(reportFrom||"earliest available")+" to "+(reportTo||"latest available")+". Deposits, approvals and payouts use confirmation, review and payment dates where available; campaign budgets use campaign creation dates.":"Showing all dates.";
  const exportButton=document.getElementById("exportSocialRewardReport");
  if(exportButton)exportButton.onclick=()=>{
+  if(allCampaigns.error||allFunding.error||ledgerRows.error||allSubmissions.error||allRefunds.error||walletLedgerRows.error||walletDeposits.error||platformEarnings.error){memberToast("The financial report is incomplete and cannot be exported. Refresh and try again.");return;}
   const rows=[
    ["record_type","record_id","campaign_id","campaign_title","platform","amount_ngn","status","event_at"],
    ...reportCampaigns.map(row=>["campaign",row.id,row.id,row.campaign_title,row.platform,row.campaign_budget_ngn,row.status+" / "+row.funding_status,row.created_at]),
