@@ -5213,8 +5213,8 @@ async function loadCommunityGroups(options={}){
   const nextMemberships=new Set();
   if(ids.length){
     const memberships=await communitySafeQuery(supabaseClient.from("neighbourhood_group_members").select("group_id").eq("user_id",communityFeatureState.userId).in("group_id",ids));
-    if(memberships.error&&silent){memberToast("Couldn't refresh");return;}
-    if(!memberships.error)(memberships.data||[]).forEach(row=>nextMemberships.add(row.group_id));
+    if(memberships.error){if(silent)memberToast("Couldn't refresh");else host.replaceChildren(communityNode("div","home-feed-empty","Group membership details could not be loaded. Please try again."));return;}
+    (memberships.data||[]).forEach(row=>nextMemberships.add(row.group_id));
   }
   communityFeatureState.groups=nextGroups;
   communityFeatureState.groupMemberships=nextMemberships;
@@ -5236,15 +5236,15 @@ async function loadCommunityGroups(options={}){
       button.type="button";
       button.addEventListener("click",async()=>{
         button.disabled=true;
-        if(joined){
-          const result=await communitySafeQuery(supabaseClient.from("neighbourhood_group_members").delete().eq("group_id",group.id).eq("user_id",communityFeatureState.userId));
-          if(result.error){communityMessage("communityGroupMessage","Could not leave this group. Please try again.");button.disabled=false;return;}
-        }else{
-          const result=await communitySafeQuery(supabaseClient.from("neighbourhood_group_members").insert({group_id:group.id,user_id:communityFeatureState.userId,member_role:"member"}));
-          if(result.error){communityMessage("communityGroupMessage",result.error.message||"Could not join this group.");button.disabled=false;return;}
-        }
-        communityMessage("communityGroupMessage",joined?"You have left the group.":"You have joined the group.");
-        await loadCommunityGroups();
+        try{
+          const result=joined
+            ?await communitySafeQuery(supabaseClient.from("neighbourhood_group_members").delete().eq("group_id",group.id).eq("user_id",communityFeatureState.userId))
+            :await communitySafeQuery(supabaseClient.from("neighbourhood_group_members").insert({group_id:group.id,user_id:communityFeatureState.userId,member_role:"member"}));
+          if(result.error)throw result.error;
+          communityMessage("communityGroupMessage",joined?"You have left the group.":"You have joined the group.");
+          await loadCommunityGroups();
+        }catch(error){console.warn("Neighbourhood group membership action failed:",error);communityMessage("communityGroupMessage",joined?"Could not leave this group. Please try again.":error.message||"Could not join this group.");}
+        finally{button.disabled=false;}
       });
       actions.append(button);
     }
@@ -5252,9 +5252,13 @@ async function loadCommunityGroups(options={}){
       const approve=communityNode("button","community-action-button primary","Approve group");approve.type="button";
       approve.addEventListener("click",async()=>{
         approve.disabled=true;
-        const result=await communitySafeQuery(supabaseClient.from("neighbourhood_groups").update({status:"active"}).eq("id",group.id).select("id"));
-        if(result.error||!result.data||!result.data.length){communityMessage("communityGroupMessage","Could not approve this group.");approve.disabled=false;return;}
-        communityMessage("communityGroupMessage","Group approved.");await loadCommunityGroups();
+        try{
+          const result=await communitySafeQuery(supabaseClient.from("neighbourhood_groups").update({status:"active"}).eq("id",group.id).select("id"));
+          if(result.error)throw result.error;
+          if(!result.data||!result.data.length)throw new Error("The group approval was not confirmed.");
+          communityMessage("communityGroupMessage","Group approved.");await loadCommunityGroups();
+        }catch(error){console.warn("Neighbourhood group approval failed:",error);communityMessage("communityGroupMessage","Could not approve this group. Please try again.");}
+        finally{approve.disabled=false;}
       });
       actions.append(approve);
     }
