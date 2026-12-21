@@ -5464,7 +5464,16 @@ function ensureGroupDiscussionUI(){
   const posts=communityNode("div","community-discussion-list","");posts.id="communityDiscussionPosts";
   const moderation=communityNode("div","community-discussion-moderation","");moderation.id="communityDiscussionModeration";
   form.append(input,submit);section.append(head,name,form,message,posts,moderation);list.insertAdjacentElement("afterend",section);
-  form.addEventListener("submit",async event=>{event.preventDefault();const group=communityFeatureState.selectedGroup;const content=input.value.trim();if(!group||!content)return;submit.disabled=true;try{const r=await communitySafeQuery(supabaseClient.from("neighbourhood_group_posts").insert({group_id:group.id,author_id:communityFeatureState.userId,content}));if(r.error)throw r.error;input.value="";message.textContent="Your post has been published.";await loadCommunityGroupPosts();}catch(error){console.warn("Community group post submission failed:",error);message.textContent="Your post could not be published. Please try again.";}finally{submit.disabled=false;}});
+  form.addEventListener("submit",async event=>{
+   event.preventDefault();const group=communityFeatureState.selectedGroup;const content=input.value.trim();if(!group||!content)return;submit.disabled=true;submit.textContent="Publishing...";
+   try{
+    const r=await communitySafeQuery(supabaseClient.from("neighbourhood_group_posts").insert({group_id:group.id,author_id:communityFeatureState.userId,content}));
+    if(r.error)throw r.error;
+   }catch(error){console.warn("Community group post submission failed:",error);message.textContent="Your post could not be published. Please try again.";submit.disabled=false;submit.textContent="Publish post";return;}
+   input.value="";message.textContent="Your post has been published.";
+   try{await loadCommunityGroupPosts();}catch(error){console.warn("Refreshing group discussions after post submission failed:",error);memberToast("Your post was published, but discussions could not be refreshed.");}
+   finally{submit.disabled=false;submit.textContent="Publish post";}
+  });
 }
 async function openCommunityGroupDiscussions(group){
   if(!communityFeatureState.groupMemberships.has(group.id))return;
