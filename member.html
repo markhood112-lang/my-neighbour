@@ -4982,43 +4982,11 @@ async function loadCommunityPostsIntoHomeFeed(list,options={}){
   petFilter.id="communityLostFoundPetFilter";
   petFilter.value="all";
   staging.append(petFilter);
-  const groupDiscussionHost=document.createElement("div");
-  groupDiscussionHost.id="communityDiscussionPosts";
-  staging.append(groupDiscussionHost);
   const communityRoot=document.getElementById("page-community");
   if(communityRoot&&communityRoot.parentNode)communityRoot.parentNode.insertBefore(staging,communityRoot);
   else document.body.append(staging);
-  const previousSelectedGroup=communityFeatureState.selectedGroup;
   try{
-    const groupsSource=sources.find(source=>source.tab==="groups");
-    if(groupsSource)await groupsSource.load({silent:true});
-    await Promise.all(sources.filter(source=>source.tab!=="groups").map(source=>Promise.resolve().then(()=>source.load({silent:true}))));
-    const groupDiscussionCards=[];
-    const joinedGroups=(communityFeatureState.groups||[]).filter(group=>communityFeatureState.groupMemberships.has(group.id)&&group.status==="active");
-    for(const group of joinedGroups){
-      communityFeatureState.selectedGroup=group;
-      groupDiscussionHost.replaceChildren();
-      await loadCommunityGroupPosts({silent:true});
-      Array.from(groupDiscussionHost.children).forEach(original=>{
-        if(!original.matches("article"))return;
-        const card=original.cloneNode(true);
-        card.classList.add("home-community-post-card");
-        card.querySelectorAll("button,input,select,textarea,form").forEach(control=>control.remove());
-        const tag=document.createElement("span");
-        tag.className="home-community-post-type";
-        tag.textContent="Group discussion · "+group.name;
-        card.insertBefore(tag,card.firstChild);
-        card.tabIndex=0;
-        card.setAttribute("role","link");
-        card.setAttribute("aria-label","Open group discussions for "+group.name);
-        card.addEventListener("click",()=>{
-          showPage("community");
-          const tabButton=document.querySelector('[data-community-tab="groups"]');
-          if(tabButton)tabButton.click();
-        });
-        groupDiscussionCards.push(card);
-      });
-    }
+    await Promise.all(sources.map(source=>Promise.resolve().then(()=>source.load({silent:true}))));
     const section=document.createElement("section");
     section.className="home-community-posts-section";
     section.id="homeCommunityPostsSection";
@@ -5029,7 +4997,7 @@ async function loadCommunityPostsIntoHomeFeed(list,options={}){
     heading.append(title);
     section.append(heading);
     let count=0;
-    sources.filter(source=>source.tab!=="groups").forEach(source=>{
+    sources.forEach(source=>{
       const host=staging.querySelector("#"+source.host);
       if(!host)return;
       Array.from(host.children).forEach(original=>{
@@ -5057,7 +5025,6 @@ async function loadCommunityPostsIntoHomeFeed(list,options={}){
         count++;
       });
     });
-    groupDiscussionCards.forEach(card=>{section.append(card);count++;});
     if(!count)section.remove();
     const previous=document.getElementById("homeCommunityPostsSection");
     if(previous)previous.remove();
@@ -5065,7 +5032,6 @@ async function loadCommunityPostsIntoHomeFeed(list,options={}){
   }catch(error){
     if(!options.silent)memberToast("Community posts couldn't be loaded");
   }finally{
-    communityFeatureState.selectedGroup=previousSelectedGroup;
     staging.remove();
   }
 }
