@@ -5235,16 +5235,17 @@ async function loadCommunityGroups(options={}){
       const button=communityNode("button","community-action-button",joined?"Leave group":"Join group");
       button.type="button";
       button.addEventListener("click",async()=>{
-        button.disabled=true;
+        button.disabled=true;let saved=false;
         try{
           const result=joined
             ?await communitySafeQuery(supabaseClient.from("neighbourhood_group_members").delete().eq("group_id",group.id).eq("user_id",communityFeatureState.userId))
             :await communitySafeQuery(supabaseClient.from("neighbourhood_group_members").insert({group_id:group.id,user_id:communityFeatureState.userId,member_role:"member"}));
           if(result.error)throw result.error;
+          saved=true;
           communityMessage("communityGroupMessage",joined?"You have left the group.":"You have joined the group.");
           await loadCommunityGroups();
         }catch(error){console.warn("Neighbourhood group membership action failed:",error);communityMessage("communityGroupMessage",joined?"Could not leave this group. Please try again.":error.message||"Could not join this group.");}
-        finally{button.disabled=false;}
+        finally{if(!saved)button.disabled=false;}
       });
       actions.append(button);
     }
