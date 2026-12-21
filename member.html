@@ -5772,7 +5772,7 @@ async function loadCommunityTrafficAlerts(options={}){
     if(communityIsAdmin()){
       const actions=communityNode("div","community-moderation-actions");
       const choices=item.status==="pending"?[["active","Publish"],["rejected","Reject"]]:item.status==="active"?[["resolved","Mark resolved"]]:[];
-      choices.forEach(([status,label])=>{const button=communityNode("button","community-action-button"+(status==="active"?" primary":""),label);button.type="button";button.addEventListener("click",()=>communityModerateTraffic(item,status));actions.append(button);});
+      choices.forEach(([status,label])=>{const button=communityNode("button","community-action-button"+(status==="active"?" primary":""),label);button.type="button";button.addEventListener("click",async()=>{button.disabled=true;try{await communityModerateTraffic(item,status);}finally{button.disabled=false;}});actions.append(button);});
       if(actions.childNodes.length)card.append(actions);
     }
     host.append(card);
@@ -5785,7 +5785,8 @@ async function communityModeratePowerOutage(item,status){
   try{
     const result=await supabaseClient.from("neighbourhood_power_outages").update(update).eq("id",item.id).in("status",["pending","active"]).select("id");
     if(result.error||!result.data||!result.data.length)throw result.error||new Error("No record was updated.");
-    communityMessage("communityPowerMessage",status==="active"?"Outage report published.":status==="restored"?"Outage marked as restored.":"Outage report rejected.");await loadCommunityPowerOutages();
+    communityMessage("communityPowerMessage",status==="active"?"Outage report published.":status==="restored"?"Outage marked as restored.":"Outage report rejected.");
+    try{await loadCommunityPowerOutages();}catch(refreshError){console.warn("Refreshing power outage reports after moderation failed:",refreshError);memberToast("The outage decision was saved, but the list could not be refreshed.");}
   }catch(error){console.warn("communityModeratePowerOutage failed:",error);communityMessage("communityPowerMessage","The update could not be saved. Please try again.");}
 }
 async function loadCommunityPowerOutages(options={}){
@@ -5809,7 +5810,7 @@ async function loadCommunityPowerOutages(options={}){
     card.append(communityNode("p","community-feature-meta",item.outage_type.replace(/_/g," ")+" · Started: "+communityFormatDate(item.started_at)+(item.estimated_restoration_at?" · Estimated restoration: "+communityFormatDate(item.estimated_restoration_at):"")));
     card.append(communityNode("p","community-feature-description",item.description));
     if(item.review_note&&item.created_by===communityFeatureState.userId)card.append(communityNode("p","community-feature-meta","Moderator note: "+item.review_note));
-    if(communityIsAdmin()){const actions=communityNode("div","community-moderation-actions");const choices=item.status==="pending"?[["active","Publish"],["rejected","Reject"]]:item.status==="active"?[["restored","Mark power restored"]]:[];choices.forEach(([status,label])=>{const button=communityNode("button","community-action-button"+(status==="active"?" primary":""),label);button.type="button";button.addEventListener("click",()=>communityModeratePowerOutage(item,status));actions.append(button);});if(actions.childNodes.length)card.append(actions);}
+    if(communityIsAdmin()){const actions=communityNode("div","community-moderation-actions");const choices=item.status==="pending"?[["active","Publish"],["rejected","Reject"]]:item.status==="active"?[["restored","Mark power restored"]]:[];choices.forEach(([status,label])=>{const button=communityNode("button","community-action-button"+(status==="active"?" primary":""),label);button.type="button";button.addEventListener("click",async()=>{button.disabled=true;try{await communityModeratePowerOutage(item,status);}finally{button.disabled=false;}});actions.append(button);});if(actions.childNodes.length)card.append(actions);}
     host.append(card);
   });
 }
