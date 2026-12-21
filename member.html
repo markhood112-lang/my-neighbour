@@ -4778,9 +4778,9 @@ async function loadHomeFeed(options={}){
       likeButton.disabled=true;
       let result;
       if(alreadyLiked){
-        result=await supabaseClient.from("member_post_likes").delete().eq("post_id",post.id).eq("user_id",homeFeedUserId);
+        result=await communitySafeQuery(supabaseClient.from("member_post_likes").delete().eq("post_id",post.id).eq("user_id",homeFeedUserId));
       }else{
-        result=await supabaseClient.from("member_post_likes").insert({post_id:post.id,user_id:homeFeedUserId});
+        result=await communitySafeQuery(supabaseClient.from("member_post_likes").insert({post_id:post.id,user_id:homeFeedUserId}));
       }
       if(result.error){homeFeedMessage("homeFeedComposerMessage","Your like could not be updated. Please try again.");likeButton.disabled=false;return;}
       alreadyLiked=!alreadyLiked;
@@ -4821,9 +4821,9 @@ async function loadHomeFeed(options={}){
           const updatedContent=editInput.value.trim();
           if(!updatedContent&&!mediaPaths.length){homeFeedMessage("homeFeedComposerMessage","A post cannot be empty.");return;}
           saveButton.disabled=true;saveButton.textContent="Saving...";
-          const {error:updateError}=await supabaseClient.from("member_posts")
+          const {error:updateError}=await communitySafeQuery(supabaseClient.from("member_posts")
             .update({content:updatedContent,updated_at:new Date().toISOString()})
-            .eq("id",post.id).eq("author_id",homeFeedUserId);
+            .eq("id",post.id).eq("author_id",homeFeedUserId));
           if(updateError){homeFeedMessage("homeFeedComposerMessage","Your post could not be updated. Please try again.");saveButton.disabled=false;saveButton.textContent="Save";return;}
           await loadHomeFeed({listId:options.listId,neighbourhoodOnly:options.neighbourhoodOnly});
         });
@@ -4833,7 +4833,7 @@ async function loadHomeFeed(options={}){
       deleteButton.addEventListener("click",async()=>{
         if(!await memberConfirm("Delete this post? This cannot be undone."))return;
         deleteButton.disabled=true;deleteButton.textContent="Deleting...";
-        const {error:deleteError}=await supabaseClient.from("member_posts").delete().eq("id",post.id).eq("author_id",homeFeedUserId);
+        const {error:deleteError}=await communitySafeQuery(supabaseClient.from("member_posts").delete().eq("id",post.id).eq("author_id",homeFeedUserId));
         if(deleteError){homeFeedMessage("homeFeedComposerMessage","Your post could not be deleted. Please try again.");deleteButton.disabled=false;deleteButton.textContent="Delete";return;}
         await loadHomeFeed({listId:options.listId,neighbourhoodOnly:options.neighbourhoodOnly});
       });
@@ -4858,7 +4858,7 @@ async function loadHomeFeed(options={}){
     commentForm.addEventListener("submit",async event=>{
       event.preventDefault();const value=commentInput.value.trim();if(!value)return;
       commentSubmit.disabled=true;commentSubmit.textContent="Sending...";
-      const {data:createdComment,error:commentError}=await supabaseClient.from("member_post_comments").insert({post_id:post.id,author_id:homeFeedUserId,content:value}).select("id,post_id,author_id,content,created_at").single();
+      const {data:createdComment,error:commentError}=await communitySafeQuery(supabaseClient.from("member_post_comments").insert({post_id:post.id,author_id:homeFeedUserId,content:value}).select("id,post_id,author_id,content,created_at").single());
       if(commentError){homeFeedMessage("homeFeedComposerMessage","Your comment could not be published. Please try again.");commentSubmit.disabled=false;commentSubmit.textContent="Comment";return;}
       const commentNode=document.createElement("div");commentNode.className="home-feed-comment";
       const commentStrong=document.createElement("strong");commentStrong.textContent=homeFeedOwnProfile.full_name||homeFeedOwnProfile.username||"You";
