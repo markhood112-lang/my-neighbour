@@ -3934,8 +3934,8 @@ function initDeviceSecurityAdmin(role){
 async function loadCoinAdminData(options={}){
   if(coinAdminRole==="owner"){
     const [packages,bank]=await Promise.all([
-      supabaseClient.from("coin_packages").select("id,package_name,coin_quantity,price_ngn,is_active").order("created_at",{ascending:false}),
-      supabaseClient.from("coin_bank_account").select("bank_name,account_name,account_number").eq("singleton",true).maybeSingle()
+      communitySafeQuery(supabaseClient.from("coin_packages").select("id,package_name,coin_quantity,price_ngn,is_active").order("created_at",{ascending:false})),
+      communitySafeQuery(supabaseClient.from("coin_bank_account").select("bank_name,account_name,account_number").eq("singleton",true).maybeSingle())
     ]);
     const host=document.getElementById("adminCoinPackages");
     if(!packages.error){
@@ -3950,7 +3950,7 @@ async function loadCoinAdminData(options={}){
           const qty=await memberPrompt("Coin quantity",String(pkg.coin_quantity));if(qty===null)return;
           const price=await memberPrompt("Price in Naira",String(pkg.price_ngn));if(price===null)return;
           const active=await memberConfirm("Make this package available to members? Select Cancel to deactivate it.");
-          const {error}=await supabaseClient.rpc("owner_save_coin_package",{p_package_id:pkg.id,p_package_name:name,p_coin_quantity:Number(qty),p_price_ngn:Number(price),p_is_active:active});
+          const {error}=await communitySafeQuery(supabaseClient.rpc("owner_save_coin_package",{p_package_id:pkg.id,p_package_name:name,p_coin_quantity:Number(qty),p_price_ngn:Number(price),p_is_active:active}));
           document.getElementById("coinOwnerMessage").textContent=error?error.message:"Package updated.";
           await loadCoinAdminData();
         });
@@ -3963,7 +3963,7 @@ async function loadCoinAdminData(options={}){
     }else if(bank.error&&options.silent)memberToast("Couldn't refresh");
   }
   const queue=document.getElementById("adminCoinPurchaseQueue");
-  const {data,error}=await supabaseClient.rpc("admin_list_coin_purchases");
+  const {data,error}=await communitySafeQuery(supabaseClient.rpc("admin_list_coin_purchases"));
   if(error){if(!options.silent||!queue.children.length)queue.textContent="Payment queue could not be loaded: "+error.message;if(options.silent)memberToast("Couldn't refresh");return;}
   const fragment=document.createDocumentFragment();
   if(!data||!data.length)fragment.append("No coin purchase requests yet.");
