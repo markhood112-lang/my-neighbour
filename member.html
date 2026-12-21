@@ -4742,6 +4742,7 @@ async function loadHomeFeed(options={}){
     empty.className="home-feed-empty";
     empty.textContent=options.emptyMessage||"No posts yet. Be the first to share an update with your community.";
     list.append(empty);
+    await loadCommunityPostsIntoHomeFeed(list,options);
     return;
   }
   const postIds=posts.map(post=>post.id);
@@ -4943,10 +4944,90 @@ async function loadHomeFeed(options={}){
   // Replace the feed only after fresh posts and engagement data are ready.
   // Old posts remain visible while the background request is running.
   list.replaceChildren(feedFragment);
+  await loadCommunityPostsIntoHomeFeed(list,options);
   const sharedPostId=options.silent?"":String(window.location.hash||"").slice(1);
   if(sharedPostId.startsWith("post-")){
     const sharedPost=document.getElementById(sharedPostId);
     if(sharedPost)sharedPost.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+}
+
+async function loadCommunityPostsIntoHomeFeed(list,options={}){
+  if(!list||list.id!=="homeFeedList"||!communityFeatureState.userId)return;
+  const sources=[
+    {tab:"groups",label:"Groups",host:"communityGroupList",load:loadCommunityGroups},
+    {tab:"events",label:"Events",host:"communityEventList",load:loadCommunityEvents},
+    {tab:"news",label:"Local News",host:"communityNewsList",load:loadCommunityNews},
+    {tab:"safety",label:"Safety Alerts",host:"communitySafetyList",load:loadCommunitySafetyAlerts},
+    {tab:"recommendations",label:"Recommendations",host:"communityRecommendationList",load:loadCommunityRecommendations},
+    {tab:"faves",label:"Neighbourhood Faves",host:"communityFaveList",load:loadCommunityFaves},
+    {tab:"freeitems",label:"Free Items",host:"communityFreeItemList",load:loadCommunityFreeItems},
+    {tab:"help",label:"Help & Requests",host:"communityHelpList",load:loadCommunityHelpPosts},
+    {tab:"lostfound",label:"Lost & Found",host:"communityLostFoundList",load:loadCommunityLostFound},
+    {tab:"polls",label:"Polls",host:"communityPollList",load:loadCommunityPolls},
+    {tab:"qa",label:"Questions & Answers",host:"communityQAList",load:loadCommunityQA}
+  ];
+  const staging=document.createElement("div");
+  staging.hidden=true;
+  staging.style.display="none";
+  sources.forEach(source=>{
+    const host=document.createElement("div");
+    host.id=source.host;
+    staging.append(host);
+  });
+  const petFilter=document.createElement("select");
+  petFilter.id="communityLostFoundPetFilter";
+  petFilter.value="all";
+  staging.append(petFilter);
+  document.body.append(staging);
+  try{
+    await Promise.all(sources.map(source=>Promise.resolve().then(()=>source.load({silent:true}))));
+    const section=document.createElement("section");
+    section.className="home-community-posts-section";
+    section.id="homeCommunityPostsSection";
+    const heading=document.createElement("div");
+    heading.className="section-head";
+    const title=document.createElement("h3");
+    title.textContent="More from your community";
+    heading.append(title);
+    section.append(heading);
+    let count=0;
+    sources.forEach(source=>{
+      const host=staging.querySelector("#"+source.host);
+      if(!host)return;
+      Array.from(host.children).forEach(original=>{
+        if(!original.matches("article"))return;
+        const card=original.cloneNode(true);
+        card.classList.add("home-community-post-card");
+        card.querySelectorAll("button,input,select,textarea,form").forEach(control=>control.remove());
+        const tag=document.createElement("span");
+        tag.className="home-community-post-type";
+        tag.textContent=source.label;
+        card.insertBefore(tag,card.firstChild);
+        card.tabIndex=0;
+        card.setAttribute("role","link");
+        card.setAttribute("aria-label","Open "+source.label+" in Community");
+        const open=()=>{
+          showPage("community");
+          const tabButton=document.querySelector('[data-community-tab="'+source.tab+'"]');
+          if(tabButton)tabButton.click();
+        };
+        card.addEventListener("click",open);
+        card.addEventListener("keydown",event=>{
+          if(event.key==="Enter"||event.key===" "){event.preventDefault();open();}
+        });
+        section.append(card);
+        count++;
+      });
+    });
+    if(!count)section.remove();
+    const previous=document.getElementById("homeCommunityPostsSection");
+    if(previous)previous.remove();
+    if(count)list.append(section);
+  }catch(error){
+    if(!options.silent)memberToast("Community posts couldn't be loaded");
+  }finally{
+    staging.remove();
   }
 }
 
