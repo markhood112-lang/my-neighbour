@@ -5441,7 +5441,8 @@ async function loadCommunityGroupReportQueue(options={}){
       const result=await communitySafeQuery(supabaseClient.from("neighbourhood_group_post_reports").update({status:status.value,reviewed_by:communityFeatureState.userId,review_note:note.value.trim()||null,reviewed_at:new Date().toISOString()}).eq("id",report.id).eq("status","pending").select("id"));
       if(result.error)throw result.error;
       if(!result.data||result.data.length!==1)throw new Error("This report was already reviewed or is no longer pending.");
-      await loadCommunityGroupReportQueue();
+      save.disabled=true;save.textContent="Decision saved";
+      try{await loadCommunityGroupReportQueue();}catch(refreshError){console.warn("Refreshing group moderation reports after review failed:",refreshError);memberToast("The report decision was saved, but the queue could not be refreshed.");}
      }catch(error){
       console.warn("Group discussion report review failed:",error);
       communityMessage("communityGroupMessage",error&&error.message?error.message:"The report decision could not be saved. Please try again.");
