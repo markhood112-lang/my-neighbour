@@ -5537,7 +5537,7 @@ async function submitCommunityNews(event){
   if(result.error){communityMessage("communityNewsMessage",result.error.message||"Your news could not be submitted.");button.disabled=false;button.textContent="Submit for approval";return;}
   document.getElementById("communityNewsForm").reset();
   communityMessage("communityNewsMessage","Your news has been submitted and is waiting for administrator approval.");
-  button.disabled=false;button.textContent="Submit for approval";await loadCommunityNews();
+  button.disabled=false;button.textContent="Submit for approval";try{await loadCommunityNews();}catch(refreshError){console.warn("Refreshing local news after submission failed:",refreshError);memberToast("Your news was submitted, but the list could not be refreshed.");}
 }
 async function submitCommunityTrafficAlert(event){
   event.preventDefault();
@@ -6178,7 +6178,7 @@ async function submitCommunityFreeItem(event){
     communityMessage("communityFreeItemMessage",error.message||"The free item could not be submitted. Please try again.");
   }
   button.disabled=false;button.textContent="Submit free item for review";
-  await loadCommunityFreeItems();
+  if(!document.getElementById("communityFreeItemForm").querySelector("[data-submit-failed]")){try{await loadCommunityFreeItems();}catch(refreshError){console.warn("Refreshing free items after submission failed:",refreshError);memberToast("Your free item was submitted, but the list could not be refreshed.");}}
 }
 async function loadCommunityFreeItems(options={}){
   const host=document.getElementById("communityFreeItemList");
@@ -6192,7 +6192,7 @@ async function loadCommunityFreeItems(options={}){
     .select("id,neighbourhood,title,category,item_condition,description,location_description,photo_paths,status,created_by,review_note,created_at")
     .order("created_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())query=query.eq("neighbourhood",area);
-  const {data,error}=await query;
+  const {data,error}=await communitySafeQuery(query);
   if(error){if(!options.silent)host.replaceChildren(communityNode("div","home-feed-empty","Free items could not be loaded. Please refresh and try again."));else memberToast("Refresh failed");return;}
   const items=data||[];
   const fragment=document.createDocumentFragment();
@@ -6249,19 +6249,19 @@ async function loadCommunityFreeItems(options={}){
 async function communityModerateFreeItem(item,status){
   const note=await memberPrompt("Optional moderator note:","")||null;
   const now=new Date().toISOString();
-  const {data,error}=await communitySafeQuery(supabaseClient.from("community_free_items")
+  let result;try{result=await communitySafeQuery(supabaseClient.from("community_free_items")
     .update({status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now})
-    .eq("id",item.id).eq("status","pending").select("id"));
-  if(error||!data||!data.length){communityMessage("communityFreeItemMessage","Could not update this item. Refresh and try again.");return;}
+    .eq("id",item.id).eq("status","pending").select("id"));}catch(error){console.warn("Free item moderation failed:",error);communityMessage("communityFreeItemMessage","Could not update this item. Refresh and try again.");return;}
+  if(result.error||!result.data||!result.data.length){communityMessage("communityFreeItemMessage","Could not update this item. Refresh and try again.");return;}
   communityMessage("communityFreeItemMessage",status==="approved"?"Free item approved and published.":"Free item rejected.");
-  await loadCommunityFreeItems();
+  try{await loadCommunityFreeItems();}catch(refreshError){console.warn("Refreshing free items after moderation failed:",refreshError);memberToast("The free-item decision was saved, but the list could not be refreshed.");}
 }
 async function communityUpdateFreeItemStatus(item,status){
   const {data,error}=await communitySafeQuery(supabaseClient.from("community_free_items")
     .update({status}).eq("id",item.id).eq("status","approved").select("id"));
   if(error||!data||!data.length){communityMessage("communityFreeItemMessage","Could not update this item. Refresh and try again.");return;}
   communityMessage("communityFreeItemMessage",status==="claimed"?"Item marked as claimed.":"Item marked as given away.");
-  await loadCommunityFreeItems();
+  try{await loadCommunityFreeItems();}catch(refreshError){console.warn("Refreshing free items after status change failed:",refreshError);memberToast("The item status was saved, but the list could not be refreshed.");}
 }
 
 async function submitCommunityHelpPost(event){
@@ -6290,7 +6290,7 @@ async function submitCommunityHelpPost(event){
   document.getElementById("communityHelpForm").reset();
   communityMessage("communityHelpMessage","Your post is now available to neighbours in your area.");
   button.disabled=false;button.textContent="Publish help post";
-  await loadCommunityHelpPosts();
+  try{await loadCommunityHelpPosts();}catch(refreshError){console.warn("Refreshing help posts after submission failed:",refreshError);memberToast("Your help post was published, but the list could not be refreshed.");}
 }
 async function communityUpdateHelpPost(item,status){
   const update={status,updated_at:new Date().toISOString()};
@@ -6307,7 +6307,7 @@ async function communityUpdateHelpPost(item,status){
     communityMessage("communityHelpMessage","Could not update this post. Refresh and try again.");return;
   }
   communityMessage("communityHelpMessage",status==="hidden"?"Post hidden by moderation.":"Post marked as resolved.");
-  await loadCommunityHelpPosts();
+  try{await loadCommunityHelpPosts();}catch(refreshError){console.warn("Refreshing help posts after status change failed:",refreshError);memberToast("The help-post decision was saved, but the list could not be refreshed.");}
 }
 async function loadCommunityHelpPosts(options={}){
   const host=document.getElementById("communityHelpList");
