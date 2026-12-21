@@ -5201,13 +5201,13 @@ async function loadCommunityEvents(options={}){
   if(!silent)host.replaceChildren(communityNode("div","home-feed-empty","Loading community events..."));
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
   if(!area){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile before browsing local events."));return;}
-  const {data,error}=await supabaseClient.from("community_events").select("id,title,description,event_type,neighbourhood,venue,starts_at,ends_at,capacity,created_by,status").eq("neighbourhood",area).order("starts_at",{ascending:true}).limit(50);
+  const {data,error}=await communitySafeQuery(supabaseClient.from("community_events").select("id,title,description,event_type,neighbourhood,venue,starts_at,ends_at,capacity,created_by,status").eq("neighbourhood",area).order("starts_at",{ascending:true}).limit(50));
   if(error){if(silent){memberToast("Couldn't refresh");return;}host.replaceChildren(communityNode("div","home-feed-empty","Events could not be loaded. Please refresh and try again."));return;}
   const nextEvents=data||[];
   const ids=nextEvents.map(event=>event.id);
   const nextRsvps=new Set();
   if(ids.length){
-    const rsvps=await supabaseClient.from("community_event_rsvps").select("event_id").eq("user_id",communityFeatureState.userId).in("event_id",ids);
+    const rsvps=await communitySafeQuery(supabaseClient.from("community_event_rsvps").select("event_id").eq("user_id",communityFeatureState.userId).in("event_id",ids));
     if(rsvps.error&&silent){memberToast("Couldn't refresh");return;}
     if(!rsvps.error)(rsvps.data||[]).forEach(row=>nextRsvps.add(row.event_id));
   }
@@ -5231,7 +5231,7 @@ async function loadCommunityEvents(options={}){
         const cancel=communityNode("button","community-action-button","Cancel RSVP");cancel.type="button";
         cancel.addEventListener("click",async()=>{
           cancel.disabled=true;
-          try{const result=await supabaseClient.from("community_event_rsvps").delete().eq("event_id",event.id).eq("user_id",communityFeatureState.userId);
+          try{const result=await communitySafeQuery(supabaseClient.from("community_event_rsvps").delete().eq("event_id",event.id).eq("user_id",communityFeatureState.userId));
           if(result.error)throw result.error;
           communityMessage("communityEventMessage","Your RSVP has been cancelled.");await loadCommunityEvents();
           }catch(error){console.warn("Community event RSVP cancellation failed:",error);communityMessage("communityEventMessage","Could not cancel your RSVP. Please try again.");cancel.disabled=false;}
@@ -5242,7 +5242,7 @@ async function loadCommunityEvents(options={}){
           const button=communityNode("button","community-action-button",response==="going"?"I'm going":"Interested");button.type="button";
           button.addEventListener("click",async()=>{
             button.disabled=true;
-            try{const result=await supabaseClient.from("community_event_rsvps").insert({event_id:event.id,user_id:communityFeatureState.userId,response});
+            try{const result=await communitySafeQuery(supabaseClient.from("community_event_rsvps").insert({event_id:event.id,user_id:communityFeatureState.userId,response}));
             if(result.error)throw result.error;
             communityMessage("communityEventMessage",response==="going"?"Your attendance is confirmed.":"You are marked as interested.");await loadCommunityEvents();
             }catch(error){console.warn("Community event RSVP failed:",error);communityMessage("communityEventMessage",error.message||"Could not save your RSVP. Please try again.");button.disabled=false;}
@@ -5255,7 +5255,7 @@ async function loadCommunityEvents(options={}){
       const approve=communityNode("button","community-action-button primary","Approve event");approve.type="button";
       approve.addEventListener("click",async()=>{
         approve.disabled=true;
-        try{const result=await supabaseClient.from("community_events").update({status:"published"}).eq("id",event.id).select("id");
+        try{const result=await communitySafeQuery(supabaseClient.from("community_events").update({status:"published"}).eq("id",event.id).select("id"));
         if(result.error||!result.data||!result.data.length)throw result.error||new Error("No event was updated.");
         communityMessage("communityEventMessage","Event published.");await loadCommunityEvents();
         }catch(error){console.warn("Community event approval failed:",error);communityMessage("communityEventMessage","Could not approve this event. Please try again.");approve.disabled=false;}
@@ -5492,25 +5492,26 @@ async function communityAgencyUpdateModerate(item,status){
   try{const result=await supabaseClient.from("community_public_agency_updates").update({status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note,published_at:status==="published"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",item.id).eq("status","pending").select("id");if(result.error||!result.data||!result.data.length)throw result.error||new Error("No record was updated.");await loadCommunityAgencyUpdates();}
   catch(error){console.warn("Community agency announcement moderation failed:",error);communityMessage("communityAgencyUpdateMessage","Could not moderate this announcement. Refresh and try again.");}
 }
+async function communitySafeQuery(query){try{return await query;}catch(error){return {data:null,error};}}
 async function loadCommunityAgencyUpdates(options={}){
   const list=document.getElementById("communityAgencyUpdatesList");if(!list||!communityFeatureState.userId)return;
   const isAdmin=communityIsAdmin();const isOwner=communityFeatureState.role==="owner";
   document.getElementById("communityAgencyRegisterForm").hidden=!isAdmin;
   document.getElementById("communityAgencyAdminArea").hidden=!isAdmin;
   if(!options.silent)list.replaceChildren(communityNode("div","home-feed-empty","Loading official agency announcements..."));
-  const {data:agencies,error:agencyError}=await supabaseClient.from("community_public_agencies").select("id,agency_name,agency_category,jurisdiction,description,official_website,status,created_by,verification_note").order("agency_name").limit(200);
+  const {data:agencies,error:agencyError}=await communitySafeQuery(supabaseClient.from("community_public_agencies").select("id,agency_name,agency_category,jurisdiction,description,official_website,status,created_by,verification_note").order("agency_name").limit(200));
   if(agencyError){if(!options.silent)list.replaceChildren(communityNode("div","home-feed-empty","Agency updates could not be loaded. Please refresh."));else memberToast("Refresh failed");return;}
   const verified=(agencies||[]).filter(a=>a.status==="verified");
-  const {data:myReps,error:myRepsError}=await supabaseClient.from("community_public_agency_representatives").select("id,agency_id,status,role_title").eq("user_id",communityFeatureState.userId);
+  const {data:myReps,error:myRepsError}=await communitySafeQuery(supabaseClient.from("community_public_agency_representatives").select("id,agency_id,status,role_title").eq("user_id",communityFeatureState.userId));
   if(myRepsError&&options.silent){memberToast("Refresh failed");return;}
   const activeReps=(myReps||[]).filter(r=>r.status==="active");
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
   let query=supabaseClient.from("community_public_agency_updates").select("id,agency_id,neighbourhood,category,title,content,source_url,expires_at,status,created_by,review_note,created_at,published_at,community_public_agencies(agency_name,agency_category,status)").order("created_at",{ascending:false}).limit(100);
   if(!isAdmin)query=query.eq("neighbourhood",area).or("status.eq.published,created_by.eq."+communityFeatureState.userId);
-  const {data:updates,error}=await query;
+  const {data:updates,error}=await communitySafeQuery(query);
   if(error){if(options.silent)memberToast("Refresh failed");else list.replaceChildren(communityNode("div","home-feed-empty","Announcements could not be loaded."));return;}
   let reps=null;let repsError=null;
-  if(isAdmin){const result=await supabaseClient.from("community_public_agency_representatives").select("id,agency_id,user_id,role_title,proof_reference,status,created_at").order("created_at",{ascending:false}).limit(100);reps=result.data;repsError=result.error;if(repsError&&options.silent){memberToast("Refresh failed");return;}}
+  if(isAdmin){const result=await communitySafeQuery(supabaseClient.from("community_public_agency_representatives").select("id,agency_id,user_id,role_title,proof_reference,status,created_at").order("created_at",{ascending:false}).limit(100));reps=result.data;repsError=result.error;if(repsError&&options.silent){memberToast("Refresh failed");return;}}
   const repSelect=document.getElementById("communityAgencyRepSelect");repSelect.replaceChildren(new Option("Choose a verified agency",""));verified.forEach(a=>repSelect.add(new Option(a.agency_name+" — "+a.jurisdiction,a.id)));
   const updateForm=document.getElementById("communityAgencyUpdateForm");updateForm.hidden=activeReps.length===0;
   const updateSelect=document.getElementById("communityAgencyUpdateAgency");updateSelect.replaceChildren();activeReps.forEach(r=>{const a=verified.find(x=>x.id===r.agency_id);if(a)updateSelect.add(new Option(a.agency_name,a.id));});
@@ -5625,7 +5626,7 @@ async function loadCommunityTrafficAlerts(options={}){
   if(!area&&!communityIsAdmin()){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to view traffic alerts."));return;}
   let query=supabaseClient.from("neighbourhood_traffic_alerts").select("id,neighbourhood,incident_type,title,description,location_description,started_at,expected_end_at,status,created_by,review_note,created_at,published_at,resolved_at").order("started_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())query=query.eq("neighbourhood",area);
-  const {data,error}=await query;
+  const {data,error}=await communitySafeQuery(query);
   if(error){if(silent){memberToast("Couldn't refresh");return;}host.replaceChildren(communityNode("div","home-feed-empty","Traffic alerts could not be loaded. Please refresh."));return;}
   host.replaceChildren();
   if(!(data||[]).length){host.append(communityNode("div","home-feed-empty","There are no traffic alerts or pending reports for your neighbourhood."));return;}
@@ -5665,7 +5666,7 @@ async function loadCommunityPowerOutages(options={}){
   if(!area&&!communityIsAdmin()){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to view outage reports."));return;}
   let query=supabaseClient.from("neighbourhood_power_outages").select("id,neighbourhood,distribution_company,outage_type,title,description,affected_location,started_at,estimated_restoration_at,status,created_by,review_note,created_at,published_at,restored_at").order("started_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())query=query.eq("neighbourhood",area);
-  const {data,error}=await query;
+  const {data,error}=await communitySafeQuery(query);
   if(error){if(silent){memberToast("Couldn't refresh");return;}host.replaceChildren(communityNode("div","home-feed-empty","Power outage reports could not be loaded. Please refresh."));return;}
   host.replaceChildren();if(!(data||[]).length){host.append(communityNode("div","home-feed-empty","There are no outage reports or pending submissions for your neighbourhood."));return;}
   const companies={BEDC:"BEDC",EEDC:"EEDC",IKEDC:"IKEDC",IBEDC:"IBEDC",AEDC:"AEDC",JEDC:"JEDC",KEDCO:"KEDCO",PHED:"PHED",YEDC:"YEDC",other:"Other / not sure"};
@@ -5712,7 +5713,7 @@ async function loadCommunityNews(options={}){
   if(!area&&!communityIsAdmin()){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to view local news."));return;}
   let query=supabaseClient.from("neighbourhood_news").select("id,neighbourhood,category,title,content,status,created_by,review_note,created_at,published_at").order("created_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())query=query.eq("neighbourhood",area);
-  const {data,error}=await query;
+  const {data,error}=await communitySafeQuery(query);
   if(error){if(silent){memberToast("Couldn't refresh");return;}host.replaceChildren(communityNode("div","home-feed-empty","Local news could not be loaded. Please refresh."));return;}
   host.replaceChildren();
   if(!(data||[]).length){host.append(communityNode("div","home-feed-empty","No local news has been published or submitted yet."));return;}
@@ -5734,7 +5735,7 @@ async function loadCommunitySafetyAlerts(options={}){
   if(!area&&!communityIsAdmin()){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile to view safety alerts."));return;}
   let query=supabaseClient.from("neighbourhood_safety_alerts").select("id,neighbourhood,alert_type,severity,title,description,location_description,status,created_by,review_note,created_at,published_at,resolved_at").order("created_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())query=query.eq("neighbourhood",area);
-  const {data,error}=await query;
+  const {data,error}=await communitySafeQuery(query);
   if(error){if(silent){memberToast("Couldn't refresh");return;}host.replaceChildren(communityNode("div","home-feed-empty","Safety alerts could not be loaded. Please refresh."));return;}
   host.replaceChildren();
   if(!(data||[]).length){host.append(communityNode("div","home-feed-empty","There are no active safety alerts or pending submissions for your neighbourhood."));return;}
