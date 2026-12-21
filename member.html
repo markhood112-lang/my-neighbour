@@ -6787,10 +6787,16 @@ async function loadCommunityQAReports(options={}){
       form.append(select,note,button);
       form.addEventListener("submit",async event=>{
         event.preventDefault();button.disabled=true;
-        const update=await communitySafeQuery(supabaseClient.from("neighbourhood_qa_reports").update({status:select.value,reviewed_by:communityFeatureState.userId,review_note:note.value.trim()||null,reviewed_at:new Date().toISOString()}).eq("id",report.id));
-        button.disabled=false;
-        if(update.error){communityMessage("communityQAMessage","The report decision could not be saved.");return;}
-        await loadCommunityQAReports();
+        try{
+          const update=await communitySafeQuery(supabaseClient.from("neighbourhood_qa_reports").update({status:select.value,reviewed_by:communityFeatureState.userId,review_note:note.value.trim()||null,reviewed_at:new Date().toISOString()}).eq("id",report.id).eq("status","pending").select("id"));
+          if(update.error)throw update.error;
+          if(!update.data||update.data.length!==1)throw new Error("This report was already reviewed or is no longer pending.");
+          await loadCommunityQAReports();
+        }catch(error){
+          console.warn("Community Q&A report review failed:",error);
+          communityMessage("communityQAMessage",error&&error.message?error.message:"The report decision could not be saved. Please try again.");
+          button.disabled=false;
+        }
       });
       card.append(form);
     }else if(report.review_note)card.append(communityNode("p","community-feature-meta","Moderator note: "+report.review_note));
