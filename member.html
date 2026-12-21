@@ -6959,7 +6959,7 @@ async function loadMySocialRewardCampaigns(options={}){
 async function loadAllMySocialRewardLedgerRows(){
  const rows=[],pageSize=1000;let offset=0;const snapshotAt=new Date().toISOString();
  while(true){
-  const page=await supabaseClient.from("social_reward_ledger").select("id,campaign_id,amount_ngn,entry_status,created_at,paid_at,payout_reference").eq("member_id",socialRewardsState.userId).lte("created_at",snapshotAt).order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+pageSize-1);
+  const page=await communitySafeQuery(supabaseClient.from("social_reward_ledger").select("id,campaign_id,amount_ngn,entry_status,created_at,paid_at,payout_reference").eq("member_id",socialRewardsState.userId).lte("created_at",snapshotAt).order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+pageSize-1));
   if(page.error)return {data:null,error:page.error};
   const batch=page.data||[];rows.push(...batch);
   if(batch.length<pageSize)break;
@@ -6970,7 +6970,7 @@ async function loadAllMySocialRewardLedgerRows(){
 async function loadMySocialRewardTasks(options={}){
  const host=document.getElementById("mySocialRewardTaskList"),ledgerHost=document.getElementById("socialRewardLedgerList");if(!host||!ledgerHost)return;
  const [tasks,ledger]=await Promise.all([
-  supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_social_handle,proof_note,status,reward_ngn,review_note,created_at").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100),
+  communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_social_handle,proof_note,status,reward_ngn,review_note,created_at").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100)),
   loadAllMySocialRewardLedgerRows()
  ]);
  if(options.silent&&(tasks.error||ledger.error)){memberToast("Couldn't refresh");return;}
@@ -7689,7 +7689,7 @@ async function loadSocialRewardsAdmin(){
  const loadAuditPage=async()=>{
   if(auditLoading||!auditHasMore)return;
   auditLoading=true;if(loadMoreButton){loadMoreButton.disabled=true;loadMoreButton.textContent="Loading...";}
-  const page=await supabaseClient.from("social_reward_audit_log").select("id,event_at,actor_id,table_name,record_id,action,details").order("event_at",{ascending:false}).order("id",{ascending:false}).range(auditOffset,auditOffset+99);
+  const page=await communitySafeQuery(supabaseClient.from("social_reward_audit_log").select("id,event_at,actor_id,table_name,record_id,action,details").order("event_at",{ascending:false}).order("id",{ascending:false}).range(auditOffset,auditOffset+99));
   if(page.error){if(statusNode)statusNode.textContent="Older activity could not be loaded. Please try again.";auditLoading=false;if(loadMoreButton){loadMoreButton.disabled=false;loadMoreButton.textContent="Retry loading older activity";}return;}
   const events=page.data||[];
   auditOffset+=events.length;auditHasMore=events.length===100;
