@@ -8504,7 +8504,7 @@ function openMarketplaceSection(){
 }
 document.getElementById("marketplaceNavButton").addEventListener("click",openMarketplaceSection);
 document.getElementById("marketplaceMobileNavButton").addEventListener("click",openMarketplaceSection);
-document.getElementById("exploreOpenMarketplace").addEventListener("click",openMarketplaceSection);
+document.getElementById("exploreOpenMarketplace")?.addEventListener("click",openMarketplaceSection);
 document.getElementById("notificationButton").addEventListener("click",()=>showPage("notifications"));
 document.getElementById("headerInboxButton").addEventListener("click",()=>showPage("inbox"));
 document.getElementById("topProfileButton").addEventListener("click",()=>showPage("profile"));
