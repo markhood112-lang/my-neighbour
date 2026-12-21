@@ -3763,7 +3763,7 @@ async function loadMyUniversalListings(options={}){
  if(!user){if(!silent)host.textContent="Sign in to view your listings.";return;}
  const configs=Object.entries(universalListingConfigs);
  const results=await Promise.all(configs.map(async([category,config])=>{
-  const result=await supabaseClient.from(config.table).select("id,title,status,created_at,review_note").eq("owner_id",user.id).order("created_at",{ascending:false}).limit(30);
+  const result=await communitySafeQuery(supabaseClient.from(config.table).select("id,title,status,created_at,review_note").eq("owner_id",user.id).order("created_at",{ascending:false}).limit(30));
   return {category,result};
  }));
  if(silent&&results.some(item=>item.result.error)){memberToast("Couldn't refresh");return;}
@@ -3787,7 +3787,7 @@ async function loadUniversalListingAdmin(options={}){
  if(marketplaceRole!=="owner"&&marketplaceRole!=="admin")return;
  if(!silent)host.replaceChildren(mpNode("p","chat-muted","Loading pending listings..."));
  const results=await Promise.all(Object.entries(universalListingConfigs).map(async([category,config])=>{
-  const result=await supabaseClient.from(config.table).select("*").eq("status","pending").order("created_at",{ascending:true}).limit(100);
+  const result=await communitySafeQuery(supabaseClient.from(config.table).select("*").eq("status","pending").order("created_at",{ascending:true}).limit(100));
   return {category,config,result};
  }));
  if(silent&&results.some(item=>item.result.error)){memberToast("Couldn't refresh");return;}
@@ -3804,7 +3804,7 @@ async function loadUniversalListingAdmin(options={}){
    approve.addEventListener("click",async()=>{
     approve.disabled=true;
     const {data:userResult}=await supabaseClient.auth.getUser();
-    const update=await supabaseClient.from(config.table).update({status:"approved",review_note:note.value.trim()||null,reviewed_by:userResult&&userResult.user?userResult.user.id:null,reviewed_at:new Date().toISOString()}).eq("id",item.id).eq("status","pending");
+    const update=await communitySafeQuery(supabaseClient.from(config.table).update({status:"approved",review_note:note.value.trim()||null,reviewed_by:userResult&&userResult.user?userResult.user.id:null,reviewed_at:new Date().toISOString()}).eq("id",item.id).eq("status","pending"));
     if(update.error){memberToast(update.error.message||"Approval failed.");approve.disabled=false;return;}
     await loadUniversalListingAdmin();await loadMyUniversalListings();
    });
@@ -3814,7 +3814,7 @@ async function loadUniversalListingAdmin(options={}){
     if(!reason&&!await memberConfirm("Reject this listing without a review note?"))return;
     reject.disabled=true;
     const {data:userResult}=await supabaseClient.auth.getUser();
-    const update=await supabaseClient.from(config.table).update({status:"rejected",review_note:reason||null,reviewed_by:userResult&&userResult.user?userResult.user.id:null,reviewed_at:new Date().toISOString()}).eq("id",item.id).eq("status","pending");
+    const update=await communitySafeQuery(supabaseClient.from(config.table).update({status:"rejected",review_note:reason||null,reviewed_by:userResult&&userResult.user?userResult.user.id:null,reviewed_at:new Date().toISOString()}).eq("id",item.id).eq("status","pending"));
     if(update.error){memberToast(update.error.message||"Rejection failed.");reject.disabled=false;return;}
     await loadUniversalListingAdmin();await loadMyUniversalListings();
    });
@@ -3997,7 +3997,7 @@ async function saveOwnerCoinBank(){
   const account=document.getElementById("adminAccountName").value.trim();
   const number=document.getElementById("adminAccountNumber").value.trim();
   const msg=document.getElementById("coinOwnerMessage");
-  const {error}=await supabaseClient.rpc("owner_save_coin_bank_account",{p_bank_name:bank,p_account_name:account,p_account_number:number});
+  const {error}=await communitySafeQuery(supabaseClient.rpc("owner_save_coin_bank_account",{p_bank_name:bank,p_account_name:account,p_account_number:number}));
   msg.textContent=error?error.message:"Dedicated bank account saved.";
 }
 async function reviewCoinPurchase(id,approve){
@@ -5916,15 +5916,15 @@ async function loadCommunityFaves(options={}){
     .select("id,neighbourhood,business_name,category,location_description,description,status,created_by,review_note,created_at,published_at")
     .order("created_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())query=query.eq("neighbourhood",area);
-  const {data,error}=await query;
+  const {data,error}=await communitySafeQuery(query);
   if(error){if(!options.silent)host.replaceChildren(communityNode("div","home-feed-empty","Faves could not be loaded. Please refresh and try again."));else memberToast("Refresh failed");return;}
   const faves=data||[];
   const ids=faves.filter(item=>item.status==="published").map(item=>item.id);
   let reviews=[];
   if(ids.length){
-    const result=await supabaseClient.from("community_fave_reviews")
+    const result=await communitySafeQuery(supabaseClient.from("community_fave_reviews")
       .select("id,fave_id,user_id,rating,review,status,review_note,created_at")
-      .in("fave_id",ids).order("created_at",{ascending:false}).limit(500);
+      .in("fave_id",ids).order("created_at",{ascending:false}).limit(500));
     if(result.error){if(options.silent)memberToast("Refresh failed");else host.replaceChildren(communityNode("div","home-feed-empty","Business listings loaded, but reviews could not be loaded."));return;}
     reviews=result.data||[];
   }
