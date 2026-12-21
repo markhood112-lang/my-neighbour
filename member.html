@@ -6621,11 +6621,11 @@ async function loadCommunityPolls(options={}){
       const actions=communityNode("div","community-card-actions");
       if(poll.status==="open"&&!expired&&poll.created_by===communityFeatureState.userId){
         const close=communityNode("button","community-action-button","Close poll");close.type="button";
-        close.addEventListener("click",()=>updateCommunityPollStatus(poll,"closed"));actions.append(close);
+        close.addEventListener("click",async()=>{if(close.disabled)return;close.disabled=true;let saved=false;try{saved=await updateCommunityPollStatus(poll,"closed");}finally{if(!saved)close.disabled=false;}});actions.append(close);
       }
       if(communityIsAdmin()&&poll.status!=="hidden"){
         const hide=communityNode("button","community-action-button","Hide poll");hide.type="button";
-        hide.addEventListener("click",()=>updateCommunityPollStatus(poll,"hidden"));actions.append(hide);
+        hide.addEventListener("click",async()=>{if(hide.disabled)return;hide.disabled=true;let saved=false;try{saved=await updateCommunityPollStatus(poll,"hidden");}finally{if(!saved)hide.disabled=false;}});actions.append(hide);
       }
       if(actions.childElementCount)card.append(actions);
     }
@@ -6679,10 +6679,13 @@ async function castCommunityPollVote(poll,optionIndex,button){
 }
 
 async function updateCommunityPollStatus(poll,status){
-  if(!["closed","hidden"].includes(status))return;
-  const result=await communitySafeQuery(supabaseClient.from("neighbourhood_polls").update({status,updated_at:new Date().toISOString()}).eq("id",poll.id));
-  if(result.error){communityMessage("communityPollMessage","The poll status could not be updated.");return;}
-  await loadCommunityPolls();
+  if(!["closed","hidden"].includes(status))return false;
+  let result;
+  try{result=await communitySafeQuery(supabaseClient.from("neighbourhood_polls").update({status,updated_at:new Date().toISOString()}).eq("id",poll.id).select("id"));}
+  catch(error){console.warn("Community poll status update failed:",error);communityMessage("communityPollMessage","The poll status could not be updated.");return false;}
+  if(result.error||!result.data||!result.data.length){communityMessage("communityPollMessage","The poll status could not be updated.");return false;}
+  try{await loadCommunityPolls();}catch(refreshError){console.warn("Refreshing polls after status change failed:",refreshError);memberToast("The poll update was saved, but the list could not be refreshed.");}
+  return true;
 }
 
 
@@ -6697,9 +6700,10 @@ function communityQACreateReportForm(targetType,targetId){
     event.preventDefault();submit.disabled=true;
     const payload={target_type:targetType,reported_by:communityFeatureState.userId,reason:select.value,details:details.value.trim()||null,status:"pending"};
     if(targetType==="question")payload.question_id=targetId;else payload.answer_id=targetId;
-    const result=await communitySafeQuery(supabaseClient.from("neighbourhood_qa_reports").insert(payload));
-    submit.disabled=false;
-    if(result.error){communityMessage("communityQAMessage",result.error.code==="23505"?"You have already reported this item.":"The report could not be submitted.");return;}
+    let result;
+    try{result=await communitySafeQuery(supabaseClient.from("neighbourhood_qa_reports").insert(payload));}
+    catch(error){console.warn("Community Q&A report submission failed:",error);submit.disabled=false;communityMessage("communityQAMessage","The report could not be submitted. Please try again.");return;}
+    if(result.error){submit.disabled=false;communityMessage("communityQAMessage",result.error.code==="23505"?"You have already reported this item.":"The report could not be submitted.");return;}
     form.replaceWith(communityNode("p","community-feature-meta","Report submitted for administrator review."));
   });
   return form;
