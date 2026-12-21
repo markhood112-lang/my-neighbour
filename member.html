@@ -5470,7 +5470,9 @@ async function openCommunityGroupDiscussions(group){
   if(!communityFeatureState.groupMemberships.has(group.id))return;
   communityFeatureState.selectedGroup=group;ensureGroupDiscussionUI();
   document.getElementById("communityGroupList").hidden=true;document.getElementById("communityDiscussionSection").hidden=false;
-  document.getElementById("communityDiscussionGroupName").textContent=group.name+" · "+group.neighbourhood;await loadCommunityGroupPosts();
+  document.getElementById("communityDiscussionGroupName").textContent=group.name+" · "+group.neighbourhood;
+  try{await loadCommunityGroupPosts();}
+  catch(error){console.warn("Opening neighbourhood group discussions failed:",error);const host=document.getElementById("communityDiscussionPosts");if(host)host.replaceChildren(communityNode("div","home-feed-empty","Discussions could not be loaded. Please try again."));}
 }
 async function loadCommunityGroupPosts(options={}){
   const group=communityFeatureState.selectedGroup;const host=document.getElementById("communityDiscussionPosts");if(!group||!host)return;
