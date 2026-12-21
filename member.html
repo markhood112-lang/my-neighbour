@@ -2697,7 +2697,7 @@ async function loadPrivateChatOverview(options={}){
     list.append(row);
   });
 }
-async function touchPrivateChatLastSeen(){
+async async function touchPrivateChatLastSeen(){
   if(!privateChatState.userId||document.visibilityState!=="visible")return;
   if(Date.now()-privateChatState.lastSeenTouchedAt<55000)return;
   try{
