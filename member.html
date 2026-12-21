@@ -6311,10 +6311,11 @@ async function communityUpdateHelpPost(item,status){
   const result=await communitySafeQuery(supabaseClient.from("neighbourhood_help_posts").update(update)
     .eq("id",item.id).eq("status","open").select("id"));
   if(result.error||!result.data||!result.data.length){
-    communityMessage("communityHelpMessage","Could not update this post. Refresh and try again.");return;
+    communityMessage("communityHelpMessage","Could not update this post. Refresh and try again.");return false;
   }
   communityMessage("communityHelpMessage",status==="hidden"?"Post hidden by moderation.":"Post marked as resolved.");
   try{await loadCommunityHelpPosts();}catch(refreshError){console.warn("Refreshing help posts after status change failed:",refreshError);memberToast("The help-post decision was saved, but the list could not be refreshed.");}
+  return true;
 }
 async function loadCommunityHelpPosts(options={}){
   const host=document.getElementById("communityHelpList");
@@ -6347,14 +6348,14 @@ async function loadCommunityHelpPosts(options={}){
     if(item.moderation_note&&communityIsAdmin())card.append(communityNode("p","community-feature-meta","Moderator note: "+item.moderation_note));
     if(item.status==="open"&&item.created_by===communityFeatureState.userId){
       const resolve=communityNode("button","community-action-button","Mark as resolved");
-      resolve.type="button";resolve.addEventListener("click",async()=>{resolve.disabled=true;try{await communityUpdateHelpPost(item,"resolved");}finally{resolve.disabled=false;}});
+      resolve.type="button";resolve.addEventListener("click",async()=>{if(resolve.disabled)return;resolve.disabled=true;let saved=false;try{saved=await communityUpdateHelpPost(item,"resolved");}finally{if(!saved)resolve.disabled=false;}});
       const actions=communityNode("div","community-card-actions");actions.append(resolve);card.append(actions);
     }
     if(item.status==="open"&&communityIsAdmin()){
       const hide=communityNode("button","community-action-button","Hide post");
-      hide.type="button";hide.addEventListener("click",async()=>{hide.disabled=true;try{await communityUpdateHelpPost(item,"hidden");}finally{hide.disabled=false;}});
+      hide.type="button";hide.addEventListener("click",async()=>{if(hide.disabled)return;hide.disabled=true;let saved=false;try{saved=await communityUpdateHelpPost(item,"hidden");}finally{if(!saved)hide.disabled=false;}});
       const resolve=communityNode("button","community-action-button","Mark resolved");
-      resolve.type="button";resolve.addEventListener("click",async()=>{resolve.disabled=true;try{await communityUpdateHelpPost(item,"resolved");}finally{resolve.disabled=false;}});
+      resolve.type="button";resolve.addEventListener("click",async()=>{if(resolve.disabled)return;resolve.disabled=true;let saved=false;try{saved=await communityUpdateHelpPost(item,"resolved");}finally{if(!saved)resolve.disabled=false;}});
       const actions=card.querySelector(".community-card-actions")||communityNode("div","community-card-actions");
       actions.append(hide,resolve);if(!actions.parentNode)card.append(actions);
     }
