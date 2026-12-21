@@ -4489,7 +4489,7 @@ async function loadMemberNotifications(options={}){
  }
  const nextNotificationRows=Array.isArray(listResult.data)?listResult.data:[];
   let nextSuspension=memberPublicChatSuspension;
-  if(nextNotificationRows.some(row=>row.notification_type==="suspension")){const suspensionResult=await supabaseClient.rpc("public_chat_get_my_suspension");if(suspensionResult.error){if(silent)memberToast("Could not refresh");else if(status)status.textContent="Notifications could not be loaded. Please refresh and try again.";return;}nextSuspension=Array.isArray(suspensionResult.data)?suspensionResult.data[0]||null:null;}else{nextSuspension=null;}
+  if(nextNotificationRows.some(row=>row.notification_type==="suspension")){const suspensionResult=await communitySafeQuery(supabaseClient.rpc("public_chat_get_my_suspension"));if(suspensionResult.error){if(silent)memberToast("Could not refresh");else if(status)status.textContent="Notifications could not be loaded. Please refresh and try again.";return;}nextSuspension=Array.isArray(suspensionResult.data)?suspensionResult.data[0]||null:null;}else{nextSuspension=null;}
   memberNotificationRows=nextNotificationRows;
   memberPublicChatSuspension=nextSuspension;
  updateMemberNotificationBadge(countResult.data||0);
@@ -5554,13 +5554,13 @@ async function loadCommunityInvitations(options={}){
   const history=document.getElementById("communityInviteHistory");const countNode=document.getElementById("communityInviteCount");
   if(!communityFeatureState.userId)return;
   if(!options.silent){codeNode.textContent="Loading your code...";history.replaceChildren();}
-  const {data:profile,error:profileError}=await supabaseClient.from("member_invitation_codes").select("referral_code").eq("user_id",communityFeatureState.userId).maybeSingle();
+  const {data:profile,error:profileError}=await communitySafeQuery(supabaseClient.from("member_invitation_codes").select("referral_code").eq("user_id",communityFeatureState.userId).maybeSingle());
   if(profileError||!profile||!profile.referral_code){if(options.silent)memberToast("Refresh failed");else{codeNode.textContent="Your invitation code could not be loaded.";linkInput.value="";communityMessage("communityInviteMessage","Please refresh. If the problem continues, contact support.");}return;}
   const code=String(profile.referral_code).toUpperCase();
   const admin=communityIsAdmin();
   let query=supabaseClient.from("member_referrals").select("id,inviter_user_id,referred_user_id,created_at,status",{count:"exact"}).order("created_at",{ascending:false}).limit(admin?200:100);
   if(!admin)query=query.eq("inviter_user_id",communityFeatureState.userId);
-  const {data:referrals,error,count:queryResultCount}=await query;
+  const {data:referrals,error,count:queryResultCount}=await communitySafeQuery(query);
   if(error){if(options.silent)memberToast("Refresh failed");else{countNode.textContent="Invitation history could not be loaded.";history.append(communityNode("p","community-feature-meta","Please refresh to try again."));}return;}
   document.getElementById("communityInviteAdminArea").hidden=!admin;
   codeNode.textContent=code;codeNode.dataset.code=code;
