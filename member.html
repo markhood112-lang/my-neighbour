@@ -7197,7 +7197,7 @@ async function saveSocialRewardMemberBankAccount(event){
  const status=document.getElementById("socialRewardMemberBankStatus");
  if(!bankName||!accountName||!/^\d{10}$/.test(accountNumber)){status.textContent="Enter your bank name, account name and valid 10-digit account number.";return;}
  const button=document.getElementById("saveSocialRewardMemberBank");button.disabled=true;button.textContent="Saving...";
- const {error}=await supabaseClient.from("social_reward_member_bank_accounts").upsert({user_id:socialRewardsState.userId,bank_name:bankName,account_name:accountName,account_number:accountNumber,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+ const {error}=await communitySafeQuery(supabaseClient.from("social_reward_member_bank_accounts").upsert({user_id:socialRewardsState.userId,bank_name:bankName,account_name:accountName,account_number:accountNumber,updated_at:new Date().toISOString()},{onConflict:"user_id"}));
  button.disabled=false;button.textContent="Save bank account";
  status.textContent=error?"Bank account could not be saved: "+error.message:"Your payout bank account has been saved securely.";
 }
@@ -7806,7 +7806,7 @@ async function saveSocialRewardBankAccount(event){
  const status=document.getElementById("socialRewardBankAccountAdminStatus");
  if(!bankName||!accountName||!/^\d{10}$/.test(accountNumber)){status.textContent="Enter a bank name, account name and valid 10-digit account number.";return;}
  const button=document.getElementById("saveSocialRewardBankAccount");button.disabled=true;button.textContent="Saving...";
- const {error}=await supabaseClient.from("social_reward_bank_account").upsert({singleton:true,bank_name:bankName,account_name:accountName,account_number:accountNumber,payment_instructions:instructions,is_active:isActive,updated_by:socialRewardsState.userId},{onConflict:"singleton"});
+ const {error}=await communitySafeQuery(supabaseClient.from("social_reward_bank_account").upsert({singleton:true,bank_name:bankName,account_name:accountName,account_number:accountNumber,payment_instructions:instructions,is_active:isActive,updated_by:socialRewardsState.userId},{onConflict:"singleton"}));
  button.disabled=false;button.textContent="Save payment account";
  if(error){status.textContent="Payment account could not be saved: "+error.message;return;}
  status.textContent=isActive?"Payment account saved and displayed to advertisers.":"Payment account saved but hidden from advertisers.";
