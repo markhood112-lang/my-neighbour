@@ -1490,6 +1490,16 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 #page-chat .public-chat-tools label:hover{background:#34454e}
 #page-chat .public-chat-tools .public-chat-emoji-picker{width:100%;max-height:105px}
 
+
+/* Full-page Community section navigation */
+.community-subpage-overlay{position:fixed;inset:0;z-index:1200;display:flex;flex-direction:column;overflow:hidden;background:#080808;color:#f5f5f5}
+.community-subpage-header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;min-height:58px;padding:9px 14px;background:#111;border-bottom:1px solid #303030}
+.community-subpage-header strong{flex:1;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.community-subpage-header button{width:38px;height:38px;flex:0 0 38px;border:1px solid #454545;border-radius:50%;background:#222;color:#fff;font-size:22px;line-height:1}
+.community-subpage-header button:focus-visible{outline:2px solid #d71920;outline-offset:3px}
+.community-subpage-content{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px max(14px,calc((100vw - 980px)/2)) 28px}
+.community-subpage-content>.community-panel{display:block!important;width:100%;max-width:980px;margin:0 auto}
+.community-subpage-content>.community-panel[hidden]{display:none!important}
 </style>
 
 <style>
@@ -5036,7 +5046,7 @@ function initHomeFeed(userId,profile,meta){
 }
 
 
-let communityFeatureState={userId:null,profile:null,role:"member",tab:"help",groups:[],events:[],groupMemberships:new Set(),eventRsvps:new Set()};
+let communityFeatureState={userId:null,profile:null,role:"member",tab:null,groups:[],events:[],groupMemberships:new Set(),eventRsvps:new Set()};
 function communityNode(tag,className,text){
   const node=document.createElement(tag);
   if(className)node.className=className;
@@ -5050,6 +5060,57 @@ function communityMessage(id,message){
 function communityIsAdmin(){
   return ["owner","admin"].includes(String(communityFeatureState.role||"").toLowerCase());
 }
+let communitySubpageOverlay=null;
+let communitySubpagePanel=null;
+let communitySubpagePlaceholder=null;
+function communityOpenSubpage(tab){
+  const button=document.querySelector('[data-community-tab="'+tab+'"]');
+  const panel=document.querySelector('[data-community-panel="'+tab+'"]');
+  if(!button||!panel)return;
+  communityCloseSubpage({history:false});
+  const overlay=document.createElement("section");
+  overlay.className="community-subpage-overlay";
+  overlay.id="communitySubpageOverlay";
+  overlay.setAttribute("role","region");
+  overlay.setAttribute("aria-label",button.textContent.trim());
+  const header=document.createElement("header");
+  header.className="community-subpage-header";
+  const back=document.createElement("button");
+  back.type="button";back.textContent="←";back.setAttribute("aria-label","Back to Community sections");
+  back.addEventListener("click",()=>communityCloseSubpage({history:true}));
+  const title=document.createElement("strong");title.textContent=button.textContent.trim();
+  const close=document.createElement("button");
+  close.type="button";close.textContent="×";close.setAttribute("aria-label","Close Community section");
+  close.addEventListener("click",()=>communityCloseSubpage({history:true}));
+  header.append(back,title,close);
+  const content=document.createElement("div");content.className="community-subpage-content";
+  overlay.append(header,content);
+  communitySubpagePlaceholder=document.createComment("Community section position");
+  panel.parentNode.insertBefore(communitySubpagePlaceholder,panel);
+  communitySubpagePanel=panel;
+  panel.hidden=false;panel.classList.add("active");
+  content.append(panel);
+  document.body.append(overlay);
+  communitySubpageOverlay=overlay;
+  document.body.style.overflow="hidden";
+  if(window.history&&window.history.pushState)window.history.pushState({memberPage:"community",communitySection:tab},"","#community");
+  back.focus({preventScroll:true});
+}
+function communityCloseSubpage(options={}){
+  if(!communitySubpageOverlay)return;
+  const overlay=communitySubpageOverlay,panel=communitySubpagePanel,placeholder=communitySubpagePlaceholder;
+  if(panel&&placeholder&&placeholder.parentNode){
+    placeholder.parentNode.insertBefore(panel,placeholder);
+    placeholder.remove();
+    panel.hidden=true;panel.classList.remove("active");
+  }
+  overlay.remove();
+  communitySubpageOverlay=null;communitySubpagePanel=null;communitySubpagePlaceholder=null;
+  document.body.style.overflow="";
+  if(options.history!==false&&window.history&&window.history.state&&window.history.state.communitySection){
+    window.history.back();
+  }
+}
 function communitySetTab(tab){
   if(!["groups","events","news","traffic","power","agency","invites","safety","weather","recommendations","faves","freeitems","help","lostfound","polls","qa"].includes(tab))return;
   communityFeatureState.tab=tab;
@@ -5059,10 +5120,10 @@ function communitySetTab(tab){
     button.setAttribute("aria-selected",String(selected));
   });
   document.querySelectorAll("[data-community-panel]").forEach(panel=>{
-    const selected=panel.dataset.communityPanel===tab;
-    panel.hidden=!selected;
-    panel.classList.toggle("active",selected);
+    panel.hidden=true;
+    panel.classList.remove("active");
   });
+  communityOpenSubpage(tab);
   if(tab==="groups"){const list=document.getElementById("communityGroupList");const discussion=document.getElementById("communityDiscussionSection");if(list)list.hidden=false;if(discussion)discussion.hidden=true;loadCommunityGroups();}
   if(tab==="events")loadCommunityEvents();
   if(tab==="news")loadCommunityNews();
@@ -6928,9 +6989,13 @@ async function loadCommunityQAReports(options={}){
 }
 
 function initCommunityFeatures(userId,profile){
-  communityFeatureState={userId,profile:profile||null,role:String(profile&&profile.role||"member").toLowerCase(),tab:"feed",groups:[],events:[],groupMemberships:new Set(),eventRsvps:new Set(),selectedGroup:null};
+  communityFeatureState={userId,profile:profile||null,role:String(profile&&profile.role||"member").toLowerCase(),tab:null,groups:[],events:[],groupMemberships:new Set(),eventRsvps:new Set(),selectedGroup:null};
   ensureCommunityModerationDashboard();
-  document.querySelectorAll("[data-community-tab]").forEach(button=>button.addEventListener("click",()=>communitySetTab(button.dataset.communityTab)));
+  document.querySelectorAll("[data-community-tab]").forEach(button=>{
+    button.classList.remove("active");button.setAttribute("aria-selected","false");
+    button.addEventListener("click",()=>communitySetTab(button.dataset.communityTab));
+  });
+  document.querySelectorAll("[data-community-panel]").forEach(panel=>{panel.hidden=true;panel.classList.remove("active");});
   document.getElementById("refreshCommunityGroups").addEventListener("click",loadCommunityGroups);
   document.getElementById("refreshCommunityEvents").addEventListener("click",loadCommunityEvents);
   document.getElementById("refreshCommunityNews").addEventListener("click",loadCommunityNews);
@@ -8085,6 +8150,7 @@ const memberPageStack = [];
 
 function showPage(page, options = {}){
   if (!MEMBER_PAGES.includes(page)) page = "home";
+  if(page!=="community"&&typeof communityCloseSubpage==="function"&&communitySubpageOverlay)communityCloseSubpage({history:false});
   if (page === "coin-admin" && coinAdminRole !== "owner" && coinAdminRole !== "admin") page = "home";
   if (page !== currentMemberPage) {
     if (options.history !== false) {
@@ -8299,7 +8365,14 @@ function restoreMemberPageFromUrl(event, options = {}){
   }
 }
 
-window.addEventListener("popstate", event=>restoreMemberPageFromUrl(event));
+window.addEventListener("popstate", event=>{
+  if(communitySubpageOverlay&&event.state&&event.state.memberPage==="community"&&!event.state.communitySection){
+    communityCloseSubpage({history:false});
+    return;
+  }
+  if(communitySubpageOverlay)communityCloseSubpage({history:false});
+  restoreMemberPageFromUrl(event);
+});
 document.querySelectorAll(".page-panel:not(#page-home):not(#page-chat):not(#page-inbox):not(#page-profile)").forEach(panel=>{
   if(panel.querySelector(".member-back-button")) return;
   const back=document.createElement("button");
