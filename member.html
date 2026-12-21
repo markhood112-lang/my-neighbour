@@ -7263,12 +7263,17 @@ async function socialRewardSubmitTask(event){
  const proofUrl=document.getElementById("socialRewardProofUrl").value.trim();
  if(proofUrl){try{const u=new URL(proofUrl);if(u.protocol!=="https:")throw new Error();}catch(_){socialRewardMessage("socialRewardTaskFormStatus","The proof link must use HTTPS.");return;}}
  const button=document.getElementById("submitSocialRewardTask");button.disabled=true;button.textContent="Sending...";
- const {data:submissionResult,error}=await communitySafeQuery(supabaseClient.rpc("submit_social_reward_task",{p_campaign_id:campaignId,p_member_social_handle:handle,p_proof_note:note,p_proof_url:proofUrl||null}));
- button.disabled=false;button.textContent="Send for verification";
- if(error){socialRewardMessage("socialRewardTaskFormStatus",error.code==="23505"?"You have already submitted this campaign.":error.message||"Your task could not be submitted.");return;}
- if(!submissionResult?.submission_id){socialRewardMessage("socialRewardTaskFormStatus","The task submission could not be confirmed. Please refresh and check your task list.");return;}
- document.getElementById("socialRewardTaskForm").reset();socialRewardCloseTaskDialog();
- socialRewardSetTab("my-tasks");await loadMySocialRewardTasks();
+ try{
+  const {data:submissionResult,error}=await communitySafeQuery(supabaseClient.rpc("submit_social_reward_task",{p_campaign_id:campaignId,p_member_social_handle:handle,p_proof_note:note,p_proof_url:proofUrl||null}));
+  if(error)throw error;
+  if(!submissionResult?.submission_id)throw new Error("The task submission could not be confirmed. Please refresh and check your task list.");
+  document.getElementById("socialRewardTaskForm").reset();socialRewardCloseTaskDialog();
+  socialRewardMessage("socialRewardTaskFormStatus","Task submitted for verification.");
+  socialRewardSetTab("my-tasks");await loadMySocialRewardTasks();
+ }catch(error){
+  console.warn("Social reward task submission failed:",error);
+  socialRewardMessage("socialRewardTaskFormStatus",error.code==="23505"?"You have already submitted this campaign.":error.message||"Your task could not be submitted.");
+ }finally{button.disabled=false;button.textContent="Send for verification";}
 }
 async function loadSocialRewardMemberBankAccount(){
  const {data,error}=await communitySafeQuery(supabaseClient.from("social_reward_member_bank_accounts").select("bank_name,account_name,account_number").eq("user_id",socialRewardsState.userId).maybeSingle());
@@ -7285,9 +7290,14 @@ async function saveSocialRewardMemberBankAccount(event){
  const status=document.getElementById("socialRewardMemberBankStatus");
  if(!bankName||!accountName||!/^\d{10}$/.test(accountNumber)){status.textContent="Enter your bank name, account name and valid 10-digit account number.";return;}
  const button=document.getElementById("saveSocialRewardMemberBank");button.disabled=true;button.textContent="Saving...";
- const {error}=await communitySafeQuery(supabaseClient.from("social_reward_member_bank_accounts").upsert({user_id:socialRewardsState.userId,bank_name:bankName,account_name:accountName,account_number:accountNumber,updated_at:new Date().toISOString()},{onConflict:"user_id"}));
- button.disabled=false;button.textContent="Save bank account";
- status.textContent=error?"Bank account could not be saved: "+error.message:"Your payout bank account has been saved securely.";
+ try{
+  const {error}=await communitySafeQuery(supabaseClient.from("social_reward_member_bank_accounts").upsert({user_id:socialRewardsState.userId,bank_name:bankName,account_name:accountName,account_number:accountNumber,updated_at:new Date().toISOString()},{onConflict:"user_id"}));
+  if(error)throw error;
+  status.textContent="Your payout bank account has been saved securely.";
+ }catch(error){
+  console.warn("Social reward member bank account save failed:",error);
+  status.textContent="Bank account could not be saved: "+String(error?.message||error);
+ }finally{button.disabled=false;button.textContent="Save bank account";}
 }
 async function loadSocialRewardsAdmin(){
  if(!socialRewardsState.admin)return;
