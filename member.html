@@ -6654,28 +6654,37 @@ async function submitCommunityPoll(event){
     closesAt=parsed.toISOString();
   }
   const button=document.getElementById("submitCommunityPoll");
+  if(button.disabled)return;
   button.disabled=true;button.textContent="Publishing...";
-  const result=await communitySafeQuery(supabaseClient.from("neighbourhood_polls").insert({
+  let result;
+  try{result=await communitySafeQuery(supabaseClient.from("neighbourhood_polls").insert({
     neighbourhood:area,question,options,status:"open",closes_at:closesAt,created_by:communityFeatureState.userId
-  }).select("id").single());
-  button.disabled=false;button.textContent="Publish poll";
-  if(result.error){communityMessage("communityPollMessage",result.error.message||"The poll could not be published.");return;}
+  }).select("id").single());}
+  catch(error){console.warn("Community poll submission failed:",error);result={error};}
+  if(result.error){communityMessage("communityPollMessage",result.error.message||"The poll could not be published.");button.disabled=false;button.textContent="Publish poll";return;}
   document.getElementById("communityPollForm").reset();
   communityMessage("communityPollMessage","Your poll has been published.");
-  await loadCommunityPolls();
+  button.textContent="Published";
+  try{await loadCommunityPolls();}catch(refreshError){console.warn("Refreshing polls after submission failed:",refreshError);memberToast("Your poll was published, but the list could not be refreshed.");}
 }
 
 async function castCommunityPollVote(poll,optionIndex,button){
+  if(button.disabled)return;
   button.disabled=true;button.textContent="Submitting...";
-  const result=await communitySafeQuery(supabaseClient.from("neighbourhood_poll_votes").insert({
+  let result;
+  try{result=await communitySafeQuery(supabaseClient.from("neighbourhood_poll_votes").insert({
     poll_id:poll.id,voter_id:communityFeatureState.userId,option_index:optionIndex
-  }));
+  }));}
+  catch(error){console.warn("Community poll vote failed:",error);result={error};}
   if(result.error){
     button.disabled=false;button.textContent="Submit vote";
     communityMessage("communityPollMessage",result.error.code==="23505"?"You have already voted in this poll.":"Your vote could not be submitted. The poll may have closed.");
-    await loadCommunityPolls();return;
+    try{await loadCommunityPolls();}catch(refreshError){console.warn("Refreshing polls after vote failure failed:",refreshError);}
+    return false;
   }
-  await loadCommunityPolls();
+  button.textContent="Vote recorded";
+  try{await loadCommunityPolls();}catch(refreshError){console.warn("Refreshing polls after vote failed:",refreshError);memberToast("Your vote was recorded, but the results could not be refreshed.");}
+  return true;
 }
 
 async function updateCommunityPollStatus(poll,status){
