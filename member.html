@@ -3001,7 +3001,7 @@ function addPrivateChatMessageActions(bubble,msg){
   const star=document.createElement("button");
   star.type="button";
   star.textContent=privateChatState.starredIds.has(msg.id)?"Unstar":"Star";
-  star.addEventListener("click",async event=>{event.stopPropagation();await togglePrivateChatStar(msg,star);});
+  star.addEventListener("click",async event=>{event.stopPropagation();star.disabled=true;try{await togglePrivateChatStar(msg,star);}catch(error){console.warn("Private chat star action failed:",error);memberToast("Could not update starred message. Please try again.");}finally{star.disabled=false;}});
   tools.append(copy,select,reply,star);
   if(msg.sender_id===privateChatState.userId){
     const edit=document.createElement("button");
@@ -3264,13 +3264,17 @@ function renderPrivateConversation(item,messages,conversationId,options={}){
   else messagesBox.scrollTop=messagesBox.scrollHeight;
   messagesBox.addEventListener("scroll",savePrivateChatSnapshot,{passive:true});
   const archivedToggle=document.getElementById("privateChatArchivedToggle");
-  if(archivedToggle){archivedToggle.textContent=privateChatState.showArchived?"All chats":"Archived";archivedToggle.addEventListener("click",async()=>{privateChatState.showArchived=!privateChatState.showArchived;await loadPrivateChatOverview();});}
+  if(archivedToggle){archivedToggle.textContent=privateChatState.showArchived?"All chats":"Archived";archivedToggle.addEventListener("click",async()=>{
+    const previous=privateChatState.showArchived;privateChatState.showArchived=!previous;archivedToggle.disabled=true;
+    try{await loadPrivateChatOverview();}catch(error){privateChatState.showArchived=previous;console.warn("Private chat archive filter failed:",error);memberToast("Could not load the selected chat list.");}
+    finally{archivedToggle.disabled=false;archivedToggle.textContent=privateChatState.showArchived?"All chats":"Archived";}
+  });}
   const settingsToggle=document.getElementById("privateChatSettingsToggle");
   const settingsPanel=document.getElementById("privateChatSettingsPanel");
   if(settingsToggle&&settingsPanel)settingsToggle.addEventListener("click",async()=>{
-    settingsPanel.hidden=!settingsPanel.hidden;
+    const wasHidden=settingsPanel.hidden;settingsPanel.hidden=!wasHidden;
     settingsToggle.setAttribute("aria-expanded",String(!settingsPanel.hidden));
-    if(!settingsPanel.hidden)await loadPrivateChatMessageSettings(conversationId);
+    if(!settingsPanel.hidden){settingsToggle.disabled=true;try{await loadPrivateChatMessageSettings(conversationId);}catch(error){console.warn("Private chat settings could not be loaded:",error);memberToast("Chat settings could not be loaded. Please try again.");}finally{settingsToggle.disabled=false;}}
   });
   const conversationBack=document.getElementById("privateChatConversationBack");
   if(conversationBack)conversationBack.addEventListener("click",()=>{
