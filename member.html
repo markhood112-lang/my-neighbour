@@ -8154,7 +8154,7 @@ function filterCategories(term){
 }
 async function refreshMemberFollowButton(username,button){
   if(!username||!button)return;
-  const {data,error}=await supabaseClient.rpc("get_member_follow_summary",{p_username:username});
+  const {data,error}=await communitySafeQuery(supabaseClient.rpc("get_member_follow_summary",{p_username:username}));
   if(error)return;
   const summary=Array.isArray(data)?data[0]:data;
   button.dataset.following=summary&&summary.is_following?"true":"false";
@@ -8165,7 +8165,7 @@ async function toggleMemberFollow(username,button){
   if(!username||!button||button.disabled)return;
   const wasFollowing=button.dataset.following==="true";
   button.disabled=true;
-  const {error}=await supabaseClient.rpc(wasFollowing?"unfollow_member":"follow_member",{p_username:username});
+  const {error}=await communitySafeQuery(supabaseClient.rpc(wasFollowing?"unfollow_member":"follow_member",{p_username:username}));
   button.disabled=false;
   if(error){memberToast("Could not update your follow. Please try again.");return;}
   button.dataset.following=wasFollowing?"false":"true";
@@ -8184,7 +8184,7 @@ async function searchMembers(term){
     return;
   }
   message.textContent="Searching members...";
-  const {data,error}=await supabaseClient.rpc("search_member_profiles",{p_query:query});
+  const {data,error}=await communitySafeQuery(supabaseClient.rpc("search_member_profiles",{p_query:query}));
   if(requestNumber!==memberSearchRequestNumber)return;
   if(error){
     message.textContent="Member search is temporarily unavailable. Please try again.";
