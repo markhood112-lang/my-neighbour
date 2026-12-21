@@ -5252,14 +5252,15 @@ async function loadCommunityGroups(options={}){
     if(communityIsAdmin()&&group.status==="pending"){
       const approve=communityNode("button","community-action-button primary","Approve group");approve.type="button";
       approve.addEventListener("click",async()=>{
-        approve.disabled=true;
+        approve.disabled=true;let saved=false;
         try{
-          const result=await communitySafeQuery(supabaseClient.from("neighbourhood_groups").update({status:"active"}).eq("id",group.id).select("id"));
+          const result=await communitySafeQuery(supabaseClient.from("neighbourhood_groups").update({status:"active"}).eq("id",group.id).eq("status","pending").select("id"));
           if(result.error)throw result.error;
           if(!result.data||!result.data.length)throw new Error("The group approval was not confirmed.");
+          saved=true;
           communityMessage("communityGroupMessage","Group approved.");await loadCommunityGroups();
         }catch(error){console.warn("Neighbourhood group approval failed:",error);communityMessage("communityGroupMessage","Could not approve this group. Please try again.");}
-        finally{approve.disabled=false;}
+        finally{if(!saved)approve.disabled=false;}
       });
       actions.append(approve);
     }
