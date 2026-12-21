@@ -6439,13 +6439,16 @@ async function submitCommunityLostFoundReport(item,reason,details,button,message
 }
 async function reviewCommunityLostFoundReport(report,status){
   const note=await memberPrompt("Optional review note:","")||null;
-  const result=await communitySafeQuery(supabaseClient.from("neighbourhood_lost_found_reports").update({
+  let result;
+  try{result=await communitySafeQuery(supabaseClient.from("neighbourhood_lost_found_reports").update({
     status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note
-  })).eq("id",report.id).eq("status","pending").select("id"));
+  }).eq("id",report.id).eq("status","pending").select("id"));}
+  catch(error){console.warn("Lost-and-found report review failed:",error);communityMessage("communityLostFoundMessage","Could not update this report. Refresh and try again.");return false;}
   if(result.error||!result.data||!result.data.length){
-    communityMessage("communityLostFoundMessage","Could not update this report. Refresh and try again.");return;
+    communityMessage("communityLostFoundMessage","Could not update this report. Refresh and try again.");return false;
   }
-  await loadCommunityLostFound();
+  try{await loadCommunityLostFound();}catch(refreshError){console.warn("Refreshing lost-and-found after report review failed:",refreshError);memberToast("The report decision was saved, but the list could not be refreshed.");}
+  return true;
 }
 async function loadCommunityLostFound(options={}){
   const host=document.getElementById("communityLostFoundList");
