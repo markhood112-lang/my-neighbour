@@ -5607,12 +5607,12 @@ async function submitCommunityAgencyUpdate(event){
 }
 async function communityAgencyModerate(item,status){
   const note=await memberPrompt("Optional verification note:","")||null;const now=new Date().toISOString();const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,verification_note:note,updated_at:now};if(status==="verified")update.verified_at=now;
-  try{const result=await supabaseClient.from("community_public_agencies").update(update).eq("id",item.id).select("id");if(result.error||!result.data||!result.data.length)throw result.error||new Error("No record was updated.");await loadCommunityAgencyUpdates();}
+  try{const result=await supabaseClient.from("community_public_agencies").update(update).eq("id",item.id).select("id");if(result.error||!result.data||!result.data.length)throw result.error||new Error("No record was updated.");try{await loadCommunityAgencyUpdates();}catch(refreshError){console.warn("Refreshing agency registry after status change failed:",refreshError);memberToast("The agency status was changed, but the registry could not be refreshed.");}}
   catch(error){console.warn("Community agency moderation failed:",error);communityMessage("communityAgencyRegisterMessage","Only the active Owner can verify or change agency status. Please try again.");}
 }
 async function communityAgencyRepModerate(item,status){
   const note=await memberPrompt("Optional representative verification note:","")||null;
-  try{const result=await supabaseClient.from("community_public_agency_representatives").update({status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note,updated_at:new Date().toISOString()}).eq("id",item.id).select("id");if(result.error||!result.data||!result.data.length)throw result.error||new Error("No record was updated.");await loadCommunityAgencyUpdates();}
+  try{const result=await supabaseClient.from("community_public_agency_representatives").update({status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note,updated_at:new Date().toISOString()}).eq("id",item.id).select("id");if(result.error||!result.data||!result.data.length)throw result.error||new Error("No record was updated.");try{await loadCommunityAgencyUpdates();}catch(refreshError){console.warn("Refreshing agency representatives after moderation failed:",refreshError);memberToast("The representative decision was saved, but the queue could not be refreshed.");}}
   catch(error){console.warn("Community agency representative moderation failed:",error);communityMessage("communityAgencyRepMessage","Only the active Owner can approve or revoke representatives. Please try again.");}
 }
 async function communityAgencyUpdateModerate(item,status){
