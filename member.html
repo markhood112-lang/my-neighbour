@@ -6258,9 +6258,9 @@ async function communityModerateFreeItem(item,status){
   try{await loadCommunityFreeItems();}catch(refreshError){console.warn("Refreshing free items after moderation failed:",refreshError);memberToast("The free-item decision was saved, but the list could not be refreshed.");}
 }
 async function communityUpdateFreeItemStatus(item,status){
-  const {data,error}=await communitySafeQuery(supabaseClient.from("community_free_items")
-    .update({status}).eq("id",item.id).eq("status","approved").select("id"));
-  if(error||!data||!data.length){communityMessage("communityFreeItemMessage","Could not update this item. Refresh and try again.");return;}
+  let result;try{result=await communitySafeQuery(supabaseClient.from("community_free_items")
+    .update({status}).eq("id",item.id).eq("status","approved").select("id"));}catch(error){console.warn("Free item status update failed:",error);communityMessage("communityFreeItemMessage","Could not update this item. Refresh and try again.");return;}
+  if(result.error||!result.data||!result.data.length){communityMessage("communityFreeItemMessage","Could not update this item. Refresh and try again.");return;}
   communityMessage("communityFreeItemMessage",status==="claimed"?"Item marked as claimed.":"Item marked as given away.");
   try{await loadCommunityFreeItems();}catch(refreshError){console.warn("Refreshing free items after status change failed:",refreshError);memberToast("The item status was saved, but the list could not be refreshed.");}
 }
@@ -6322,7 +6322,7 @@ async function loadCommunityHelpPosts(options={}){
     .select("id,neighbourhood,post_type,category,title,description,location_description,status,created_by,moderation_note,created_at")
     .order("created_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())query=query.eq("neighbourhood",area);
-  const {data,error}=await query;
+  const {data,error}=await communitySafeQuery(query);
   if(error){if(!options.silent)host.replaceChildren(communityNode("div","home-feed-empty","Help posts could not be loaded. Please refresh."));else memberToast("Refresh failed");return;}
   host.replaceChildren();
   if(!(data||[]).length){
@@ -6341,14 +6341,14 @@ async function loadCommunityHelpPosts(options={}){
     if(item.moderation_note&&communityIsAdmin())card.append(communityNode("p","community-feature-meta","Moderator note: "+item.moderation_note));
     if(item.status==="open"&&item.created_by===communityFeatureState.userId){
       const resolve=communityNode("button","community-action-button","Mark as resolved");
-      resolve.type="button";resolve.addEventListener("click",()=>communityUpdateHelpPost(item,"resolved"));
+      resolve.type="button";resolve.addEventListener("click",async()=>{resolve.disabled=true;try{await communityUpdateHelpPost(item,"resolved");}finally{resolve.disabled=false;}});
       const actions=communityNode("div","community-card-actions");actions.append(resolve);card.append(actions);
     }
     if(item.status==="open"&&communityIsAdmin()){
       const hide=communityNode("button","community-action-button","Hide post");
-      hide.type="button";hide.addEventListener("click",()=>communityUpdateHelpPost(item,"hidden"));
+      hide.type="button";hide.addEventListener("click",async()=>{hide.disabled=true;try{await communityUpdateHelpPost(item,"hidden");}finally{hide.disabled=false;}});
       const resolve=communityNode("button","community-action-button","Mark resolved");
-      resolve.type="button";resolve.addEventListener("click",()=>communityUpdateHelpPost(item,"resolved"));
+      resolve.type="button";resolve.addEventListener("click",async()=>{resolve.disabled=true;try{await communityUpdateHelpPost(item,"resolved");}finally{resolve.disabled=false;}});
       const actions=card.querySelector(".community-card-actions")||communityNode("div","community-card-actions");
       actions.append(hide,resolve);if(!actions.parentNode)card.append(actions);
     }
