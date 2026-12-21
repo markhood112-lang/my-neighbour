@@ -5554,16 +5554,19 @@ async function submitCommunityTrafficAlert(event){
   const description=document.getElementById("communityTrafficDescription").value.trim();
   const startedValue=document.getElementById("communityTrafficStarted").value;
   const expectedValue=document.getElementById("communityTrafficExpectedEnd").value;
-  const startedAt=startedValue?new Date(startedValue).toISOString():new Date().toISOString();
-  const expectedEndAt=expectedValue?new Date(expectedValue).toISOString():null;
   if(title.length<5||location.length<3||description.length<10){communityMessage("communityTrafficMessage","Complete the headline, affected location and incident details.");return;}
-  if(expectedEndAt&&new Date(expectedEndAt)<new Date(startedAt)){communityMessage("communityTrafficMessage","The expected end time cannot be earlier than the start time.");return;}
-  const button=document.getElementById("submitCommunityTraffic");button.disabled=true;button.textContent="Submitting...";
+  const startedDate=startedValue?new Date(startedValue):new Date();
+  const expectedDate=expectedValue?new Date(expectedValue):null;
+  if(Number.isNaN(startedDate.getTime())||(expectedDate&&Number.isNaN(expectedDate.getTime()))){communityMessage("communityTrafficMessage","Enter valid incident dates and times.");return;}
+  if(expectedDate&&expectedDate<startedDate){communityMessage("communityTrafficMessage","The expected end time cannot be earlier than the start time.");return;}
+  const startedAt=startedDate.toISOString();
+  const expectedEndAt=expectedDate?expectedDate.toISOString():null;
+  const button=document.getElementById("submitCommunityTraffic");if(button.disabled)return;button.disabled=true;button.textContent="Submitting...";
   let result;try{result=await communitySafeQuery(supabaseClient.from("neighbourhood_traffic_alerts").insert({neighbourhood:area,incident_type:document.getElementById("communityTrafficType").value,title,location_description:location,description,started_at:startedAt,expected_end_at:expectedEndAt,created_by:communityFeatureState.userId,status:"pending"}));}catch(error){console.warn("Community traffic alert submission failed:",error);result={error};}
   if(result.error){communityMessage("communityTrafficMessage",result.error.message||"Your traffic report could not be submitted.");button.disabled=false;button.textContent="Submit traffic alert for review";return;}
   document.getElementById("communityTrafficForm").reset();
   communityMessage("communityTrafficMessage","Your traffic report has been submitted and is waiting for Owner/Admin review.");
-  button.disabled=false;button.textContent="Submit traffic alert for review";try{await loadCommunityTrafficAlerts();}catch(refreshError){console.warn("Refreshing traffic alerts after submission failed:",refreshError);memberToast("Your traffic report was submitted, but the list could not be refreshed.");}
+  button.textContent="Report submitted";try{await loadCommunityTrafficAlerts();}catch(refreshError){console.warn("Refreshing traffic alerts after submission failed:",refreshError);memberToast("Your traffic report was submitted, but the list could not be refreshed.");}
 }
 async function submitCommunityPowerOutage(event){
   event.preventDefault();
@@ -5574,14 +5577,17 @@ async function submitCommunityPowerOutage(event){
   const description=document.getElementById("communityPowerDescription").value.trim();
   const startedValue=document.getElementById("communityPowerStarted").value;
   const estimateValue=document.getElementById("communityPowerRestoration").value;
-  const startedAt=startedValue?new Date(startedValue).toISOString():new Date().toISOString();
-  const estimatedRestorationAt=estimateValue?new Date(estimateValue).toISOString():null;
   if(title.length<5||location.length<3||description.length<10){communityMessage("communityPowerMessage","Complete the headline, affected area and outage details.");return;}
-  if(estimatedRestorationAt&&new Date(estimatedRestorationAt)<new Date(startedAt)){communityMessage("communityPowerMessage","The estimated restoration time cannot be earlier than the outage start time.");return;}
-  const button=document.getElementById("submitCommunityPower");button.disabled=true;button.textContent="Submitting...";
+  const startedDate=startedValue?new Date(startedValue):new Date();
+  const estimateDate=estimateValue?new Date(estimateValue):null;
+  if(Number.isNaN(startedDate.getTime())||(estimateDate&&Number.isNaN(estimateDate.getTime()))){communityMessage("communityPowerMessage","Enter valid outage dates and times.");return;}
+  if(estimateDate&&estimateDate<startedDate){communityMessage("communityPowerMessage","The estimated restoration time cannot be earlier than the outage start time.");return;}
+  const startedAt=startedDate.toISOString();
+  const estimatedRestorationAt=estimateDate?estimateDate.toISOString():null;
+  const button=document.getElementById("submitCommunityPower");if(button.disabled)return;button.disabled=true;button.textContent="Submitting...";
   let result;try{result=await communitySafeQuery(supabaseClient.from("neighbourhood_power_outages").insert({neighbourhood:area,distribution_company:document.getElementById("communityPowerCompany").value,outage_type:document.getElementById("communityPowerType").value,title,affected_location:location,description,started_at:startedAt,estimated_restoration_at:estimatedRestorationAt,created_by:communityFeatureState.userId,status:"pending"}));}catch(error){console.warn("Community power outage submission failed:",error);result={error};}
   if(result.error){communityMessage("communityPowerMessage",result.error.message||"Your outage report could not be submitted.");button.disabled=false;button.textContent="Submit outage report for review";return;}
-  document.getElementById("communityPowerForm").reset();communityMessage("communityPowerMessage","Your outage report has been submitted and is waiting for Owner/Admin review.");button.disabled=false;button.textContent="Submit outage report for review";try{await loadCommunityPowerOutages();}catch(refreshError){console.warn("Refreshing power outages after submission failed:",refreshError);memberToast("Your outage report was submitted, but the list could not be refreshed.");}
+  document.getElementById("communityPowerForm").reset();communityMessage("communityPowerMessage","Your outage report has been submitted and is waiting for Owner/Admin review.");button.textContent="Report submitted";try{await loadCommunityPowerOutages();}catch(refreshError){console.warn("Refreshing power outages after submission failed:",refreshError);memberToast("Your outage report was submitted, but the list could not be refreshed.");}
 }
 async function submitCommunityAgency(event){
   event.preventDefault();const button=document.getElementById("submitCommunityAgency");
