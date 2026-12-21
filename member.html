@@ -5589,7 +5589,7 @@ async function submitCommunitySafetyAlert(event){
   const location=document.getElementById("communitySafetyLocation").value.trim();
   if(title.length<5||description.length<10||location.length<3){communityMessage("communitySafetyMessage","Complete the headline, details and location.");return;}
   button.disabled=true;button.textContent="Submitting...";
-  const result=await supabaseClient.from("neighbourhood_safety_alerts").insert({neighbourhood:area,alert_type:document.getElementById("communitySafetyType").value,severity:document.getElementById("communitySafetySeverity").value,title,description,location_description:location,created_by:communityFeatureState.userId,status:"pending"});
+  const result=await communitySafeQuery(supabaseClient.from("neighbourhood_safety_alerts").insert({neighbourhood:area,alert_type:document.getElementById("communitySafetyType").value,severity:document.getElementById("communitySafetySeverity").value,title,description,location_description:location,created_by:communityFeatureState.userId,status:"pending"}));
   if(result.error){communityMessage("communitySafetyMessage",result.error.message||"Your alert could not be submitted.");button.disabled=false;button.textContent="Submit alert for review";return;}
   document.getElementById("communitySafetyForm").reset();
   communityMessage("communitySafetyMessage","Your alert has been submitted for administrator review. If anyone is in immediate danger, contact local emergency services directly.");
@@ -5766,12 +5766,12 @@ async function submitCommunityRecommendation(event){
     communityMessage("communityRecommendationMessage","Enter a name and location, plus at least 20 characters for the service details and your experience.");return;
   }
   button.disabled=true;button.textContent="Submitting...";
-  const result=await supabaseClient.from("neighbourhood_recommendations").insert({
+  const result=await communitySafeQuery(supabaseClient.from("neighbourhood_recommendations").insert({
     neighbourhood:area,business_name:businessName,
     category:document.getElementById("communityRecommendationCategory").value,
     location_description:location,description,recommendation,
     created_by:communityFeatureState.userId
-  });
+  }));
   if(result.error){
     communityMessage("communityRecommendationMessage",result.error.message||"Your recommendation could not be submitted.");
     button.disabled=false;button.textContent="Submit recommendation for review";return;
@@ -5786,7 +5786,7 @@ async function communityModerateRecommendation(item,status){
   const now=new Date().toISOString();
   const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
   if(status==="published")update.published_at=now;
-  const result=await supabaseClient.from("neighbourhood_recommendations").update(update).eq("id",item.id).eq("status","pending").select("id");
+  const result=await communitySafeQuery(supabaseClient.from("neighbourhood_recommendations").update(update).eq("id",item.id).eq("status","pending").select("id"));
   if(result.error||!result.data||!result.data.length){
     communityMessage("communityRecommendationMessage","Could not update this recommendation. Refresh and try again.");return;
   }
@@ -5854,11 +5854,11 @@ async function submitCommunityFave(event){
   }
   const button=document.getElementById("submitCommunityFave");
   button.disabled=true;button.textContent="Submitting...";
-  const {error}=await supabaseClient.from("community_faves").insert({
+  const {error}=await communitySafeQuery(supabaseClient.from("community_faves").insert({
     neighbourhood:area,business_name:businessName,
     category:document.getElementById("communityFaveCategory").value,
     location_description:location,description,created_by:communityFeatureState.userId
-  });
+  }));
   if(error){
     communityMessage("communityFaveMessage",error.message||"The business could not be submitted.");
     button.disabled=false;button.textContent="Submit business for review";return;
@@ -5873,7 +5873,7 @@ async function communityModerateFave(item,status){
   const now=new Date().toISOString();
   const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
   if(status==="published")update.published_at=now;
-  const {data,error}=await supabaseClient.from("community_faves").update(update).eq("id",item.id).eq("status","pending").select("id");
+  const {data,error}=await communitySafeQuery(supabaseClient.from("community_faves").update(update).eq("id",item.id).eq("status","pending").select("id"));
   if(error||!data||!data.length){communityMessage("communityFaveMessage","Could not update this business. Refresh and try again.");return;}
   communityMessage("communityFaveMessage",status==="published"?"Business approved and published.":"Business rejected.");
   await loadCommunityFaves();
@@ -5881,7 +5881,7 @@ async function communityModerateFave(item,status){
 async function communityModerateFaveReview(item,status){
   const note=await memberPrompt("Optional moderator note:","")||null;
   const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note};
-  const {data,error}=await supabaseClient.from("community_fave_reviews").update(update).eq("id",item.id).eq("status","pending").select("id");
+  const {data,error}=await communitySafeQuery(supabaseClient.from("community_fave_reviews").update(update).eq("id",item.id).eq("status","pending").select("id"));
   if(error||!data||!data.length){communityMessage("communityFaveMessage","Could not update this review. Refresh and try again.");return;}
   communityMessage("communityFaveMessage",status==="published"?"Review approved.":"Review rejected.");
   await loadCommunityFaves();
@@ -5895,10 +5895,10 @@ async function communitySubmitFaveReview(fave,form){
     message.textContent="Choose a rating and write at least 10 characters about your experience.";return;
   }
   button.disabled=true;button.textContent="Submitting...";
-  const {error}=await supabaseClient.from("community_fave_reviews").upsert({
+  const {error}=await communitySafeQuery(supabaseClient.from("community_fave_reviews").upsert({
     fave_id:fave.id,user_id:communityFeatureState.userId,rating,review,
     status:"pending",reviewed_by:null,reviewed_at:null,review_note:null,updated_at:new Date().toISOString()
-  },{onConflict:"fave_id,user_id"});
+  },{onConflict:"fave_id,user_id"}));
   if(error){message.textContent=error.message||"Your review could not be submitted.";button.disabled=false;button.textContent="Submit review";return;}
   message.textContent="Your review has been submitted for moderation.";
   button.disabled=false;button.textContent="Submit review";
