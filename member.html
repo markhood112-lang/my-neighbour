@@ -5586,7 +5586,7 @@ async function submitCommunityAgency(event){
   if(agency_name.length<3||jurisdiction.length<2||description.length<10){communityMessage("communityAgencyRegisterMessage","Complete the agency name, jurisdiction and description.");return;}
   button.disabled=true;let result;try{result=await supabaseClient.from("community_public_agencies").insert({agency_name,agency_category:document.getElementById("communityAgencyCategory").value,jurisdiction,description,official_website,created_by:communityFeatureState.userId,status:"pending"});}catch(error){console.warn("Community agency submission failed:",error);result={error};}
   if(result.error){communityMessage("communityAgencyRegisterMessage","Agency submission failed. Please check the details and try again.");button.disabled=false;return;}
-  document.getElementById("communityAgencyRegisterForm").reset();communityMessage("communityAgencyRegisterMessage","Agency submitted. Only the MY Neighbour Owner can verify it.");button.disabled=false;await loadCommunityAgencyUpdates();
+  document.getElementById("communityAgencyRegisterForm").reset();communityMessage("communityAgencyRegisterMessage","Agency submitted. Only the MY Neighbour Owner can verify it.");button.disabled=false;try{await loadCommunityAgencyUpdates();}catch(refreshError){console.warn("Refreshing agencies after submission failed:",refreshError);memberToast("Your agency was submitted, but the list could not be refreshed.");}
 }
 async function submitCommunityAgencyRep(event){
   event.preventDefault();const agency_id=document.getElementById("communityAgencyRepSelect").value;const role_title=document.getElementById("communityAgencyRepTitle").value.trim();const proof_reference=document.getElementById("communityAgencyRepProof").value.trim()||null;
