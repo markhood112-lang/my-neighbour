@@ -3914,7 +3914,10 @@ async function initCoinAdmin(role){
 }
 async function loadDeviceSecurityIncidents(options={}){
   const host=document.getElementById("deviceSecurityIncidentList");
-  const {data,error}=await supabaseClient.functions.invoke("register-device",{body:{action:"list"}});
+  let response;
+  try{response=await supabaseClient.functions.invoke("register-device",{body:{action:"list"}});}
+  catch(error){console.warn("Security incident list request failed:",error);if(!options.silent||!host.children.length)host.textContent="Security incidents could not be loaded. Please try again.";if(options.silent)memberToast("Couldn't refresh");return;}
+  const {data,error}=response;
   if(error){if(!options.silent||!host.children.length)host.textContent="Security incidents could not be loaded: "+(error.message||"Please try again.");if(options.silent)memberToast("Couldn't refresh");return;}
   const incidents=data&&Array.isArray(data.incidents)?data.incidents:[];
   const fragment=document.createDocumentFragment();
@@ -3933,9 +3936,15 @@ async function loadDeviceSecurityIncidents(options={}){
         button.addEventListener("click",async()=>{
           const note=await memberPrompt("Add a short review note (optional):");if(note===null)return;
           button.disabled=true;
-          const result=await supabaseClient.functions.invoke("register-device",{body:{action:"review",incident_id:incident.id,status:decision,review_note:note}});
-          if(result.error){memberToast(result.error.message||"The review decision could not be saved.");button.disabled=false;return;}
-          await loadDeviceSecurityIncidents();
+          try{
+            const result=await supabaseClient.functions.invoke("register-device",{body:{action:"review",incident_id:incident.id,status:decision,review_note:note}});
+            if(result.error)throw result.error;
+            await loadDeviceSecurityIncidents();
+          }catch(error){
+            console.warn("Security incident review failed:",error);
+            memberToast(error&&error.message?error.message:"The review decision could not be saved.");
+            button.disabled=false;
+          }
         });
         row.append(button);
       });
