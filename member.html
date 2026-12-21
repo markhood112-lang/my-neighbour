@@ -8949,7 +8949,7 @@ restorePrivateConversationSnapshot();
     photoHelp.textContent="Please keep this page open while your photo uploads.";
     const extension=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
     const newPath=user.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2)+"."+extension;
-    const {error:uploadError}=await supabaseClient.storage.from("member-avatars").upload(newPath,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+    const {error:uploadError}=await communitySafeQuery(supabaseClient.storage.from("member-avatars").upload(newPath,file,{cacheControl:"3600",upsert:false,contentType:file.type}));
     if(uploadError){
       photoInput.disabled=false;
       photoLabel.classList.remove("disabled");
@@ -8997,7 +8997,7 @@ restorePrivateConversationSnapshot();
     coverHelp.textContent="Please keep this page open while your cover photo uploads.";
     const extension=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
     const newPath=user.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2)+"."+extension;
-    const {error:uploadError}=await supabaseClient.storage.from("member-covers").upload(newPath,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+    const {error:uploadError}=await communitySafeQuery(supabaseClient.storage.from("member-covers").upload(newPath,file,{cacheControl:"3600",upsert:false,contentType:file.type}));
     if(uploadError){
       coverLabel.textContent="Change cover photo";
       coverHelp.textContent="Cover photo upload failed. Please try again.";
