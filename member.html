@@ -4006,8 +4006,13 @@ async function loadCoinAdminData(options={}){
     if(p.status==="pending"){
       const approve=document.createElement("button");approve.className="approve";approve.textContent="Approve and credit coins";
       const reject=document.createElement("button");reject.textContent="Reject payment";
-      approve.addEventListener("click",()=>reviewCoinPurchase(p.purchase_id,true));
-      reject.addEventListener("click",()=>reviewCoinPurchase(p.purchase_id,false));
+      const runReview=async(approved,clicked)=>{
+        approve.disabled=true;reject.disabled=true;
+        try{await reviewCoinPurchase(p.purchase_id,approved);}
+        finally{approve.disabled=false;reject.disabled=false;}
+      };
+      approve.addEventListener("click",()=>runReview(true,approve));
+      reject.addEventListener("click",()=>runReview(false,reject));
       row.append(approve,reject);
     }
     fragment.append(row);
@@ -4037,10 +4042,16 @@ async function reviewCoinPurchase(id,approve){
   const note=await memberPrompt(approve?"Enter the payment verification note (e.g. bank transfer confirmed):":"Enter the reason for rejecting this payment:");
   if(note===null)return;
   if(note.trim().length<3){memberToast("A review note is required.");return;}
-  const {data,error}=await communitySafeQuery(supabaseClient.rpc("admin_review_coin_purchase",{p_purchase_id:id,p_approve:approve,p_review_note:note.trim()}));
-  if(error){memberToast(error.message||"Could not review payment.");return;}
-  memberToast(approve?"Payment approved. "+Number(data[0].credited_coins).toLocaleString()+" coins credited.":"Payment rejected.");
-  await loadCoinAdminData();
+  try{
+    const {data,error}=await communitySafeQuery(supabaseClient.rpc("admin_review_coin_purchase",{p_purchase_id:id,p_approve:approve,p_review_note:note.trim()}));
+    if(error)throw error;
+    if(approve&&(!Array.isArray(data)||!data.length||!Number.isFinite(Number(data[0].credited_coins))))throw new Error("The payment response could not be verified. Please refresh the payment queue before continuing.");
+    memberToast(approve?"Payment approved. "+Number(data[0].credited_coins).toLocaleString()+" coins credited.":"Payment rejected.");
+    await loadCoinAdminData();
+  }catch(error){
+    console.warn("Coin purchase review failed:",error);
+    memberToast(error&&error.message?error.message:"Could not review payment.");
+  }
 }
 
 
