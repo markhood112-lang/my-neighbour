@@ -4955,7 +4955,7 @@ function initHomeFeed(userId,profile,meta){
        const {error:insertError}=await supabaseClient.from("member_posts").insert({author_id:homeFeedUserId,content,media_paths:uploadedPaths,category});
       if(insertError)throw insertError;
     }catch(error){
-      if(uploadedPaths.length)await supabaseClient.storage.from("member-posts").remove(uploadedPaths);
+      if(uploadedPaths.length){try{await supabaseClient.storage.from("member-posts").remove(uploadedPaths);}catch(cleanupError){console.warn("Unpublished post photo cleanup failed:",cleanupError);}}
       homeFeedMessage("homeFeedComposerMessage","Your post could not be published. Check your connection and try again.");
       submit.disabled=false;submit.textContent="Post";return;
     }
