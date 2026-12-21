@@ -7625,19 +7625,22 @@ async function loadSocialRewardsAdmin(){
    const cancelButton=socialRewardNode("button","social-reward-button secondary","Cancel campaign and authorise refund");
    cancelButton.type="button";
    cancelButton.addEventListener("click",async()=>{
-    const amountText=await memberPrompt("Enter the refund amount in NGN. Enter 0 if no advertiser refund is due. The database will reject cancellation if member claims are pending or earned rewards remain unpaid.","0");
-    if(amountText===null)return;
-    const amount=Number(amountText);
-    if(!Number.isFinite(amount)||amount<0){memberToast("Enter a valid non-negative refund amount.");return;}
-    const reason=await memberPrompt("Enter the reason for cancelling this campaign (10 to 2,000 characters).","");
-    if(reason===null)return;
-    if(reason.trim().length<10||reason.trim().length>2000){memberToast("The cancellation reason must contain 10 to 2,000 characters.");return;}
-    if(!await memberConfirm("Only the active Owner can authorise this. Cancel the campaign and approve a refund of "+socialRewardMoney(amount)+"? Any approved refund still requires a separate manual bank transfer."))return;
-    cancelButton.disabled=true;cancelButton.textContent="Authorising...";
-    const result=await communitySafeQuery(supabaseClient.rpc("owner_cancel_social_reward_campaign",{p_campaign_id:c.id,p_refund_amount_ngn:amount,p_reason:reason.trim()}));
-    if(result.error){cancelButton.disabled=false;cancelButton.textContent="Cancel campaign and authorise refund";memberToast("Cancellation was not completed: "+result.error.message);return;}
-    memberToast(amount>0?"Campaign cancelled. Refund approved. The Owner must complete the bank transfer and record its reference.":"Campaign cancelled with no refund due.");
-    await loadSocialRewardsAdmin();
+    try{
+     const amountText=await memberPrompt("Enter the refund amount in NGN. Enter 0 if no advertiser refund is due. The database will reject cancellation if member claims are pending or earned rewards remain unpaid.","0");
+     if(amountText===null)return;
+     const amount=Number(amountText);
+     if(!Number.isSafeInteger(amount)||amount<0){memberToast("Enter a valid whole-naira refund amount.");return;}
+     const reason=await memberPrompt("Enter the reason for cancelling this campaign (10 to 2,000 characters).","");
+     if(reason===null)return;
+     if(reason.trim().length<10||reason.trim().length>2000){memberToast("The cancellation reason must contain 10 to 2,000 characters.");return;}
+     if(!await memberConfirm("Only the active Owner can authorise this. Cancel the campaign and approve a refund of "+socialRewardMoney(amount)+"? Any approved refund still requires a separate manual bank transfer."))return;
+     cancelButton.disabled=true;cancelButton.textContent="Authorising...";
+     const result=await communitySafeQuery(supabaseClient.rpc("owner_cancel_social_reward_campaign",{p_campaign_id:c.id,p_refund_amount_ngn:amount,p_reason:reason.trim()}));
+     if(result.error)throw result.error;
+     memberToast(amount>0?"Campaign cancelled. Refund approved. The Owner must complete the bank transfer and record its reference.":"Campaign cancelled with no refund due.");
+     await loadSocialRewardsAdmin();
+    }catch(error){console.warn("Social reward campaign cancellation failed:",error);memberToast("Cancellation was not completed: "+String(error?.message||error));}
+    finally{cancelButton.disabled=false;cancelButton.textContent="Cancel campaign and authorise refund";}
    });
    const actions=socialRewardNode("div","social-reward-actions");actions.append(cancelButton);card.append(actions);
   }
