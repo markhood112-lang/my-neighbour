@@ -5575,7 +5575,7 @@ async function submitCommunityPowerOutage(event){
   const button=document.getElementById("submitCommunityPower");button.disabled=true;button.textContent="Submitting...";
   let result;try{result=await supabaseClient.from("neighbourhood_power_outages").insert({neighbourhood:area,distribution_company:document.getElementById("communityPowerCompany").value,outage_type:document.getElementById("communityPowerType").value,title,affected_location:location,description,started_at:startedAt,estimated_restoration_at:estimatedRestorationAt,created_by:communityFeatureState.userId,status:"pending"});}catch(error){console.warn("Community power outage submission failed:",error);result={error};}
   if(result.error){communityMessage("communityPowerMessage",result.error.message||"Your outage report could not be submitted.");button.disabled=false;button.textContent="Submit outage report for review";return;}
-  document.getElementById("communityPowerForm").reset();communityMessage("communityPowerMessage","Your outage report has been submitted and is waiting for Owner/Admin review.");button.disabled=false;button.textContent="Submit outage report for review";await loadCommunityPowerOutages();
+  document.getElementById("communityPowerForm").reset();communityMessage("communityPowerMessage","Your outage report has been submitted and is waiting for Owner/Admin review.");button.disabled=false;button.textContent="Submit outage report for review";try{await loadCommunityPowerOutages();}catch(refreshError){console.warn("Refreshing power outages after submission failed:",refreshError);memberToast("Your outage report was submitted, but the list could not be refreshed.");}
 }
 async function submitCommunityAgency(event){
   event.preventDefault();const button=document.getElementById("submitCommunityAgency");
@@ -5721,7 +5721,7 @@ async function submitCommunitySafetyAlert(event){
   if(result.error){communityMessage("communitySafetyMessage",result.error.message||"Your alert could not be submitted.");button.disabled=false;button.textContent="Submit alert for review";return;}
   document.getElementById("communitySafetyForm").reset();
   communityMessage("communitySafetyMessage","Your alert has been submitted for administrator review. If anyone is in immediate danger, contact local emergency services directly.");
-  button.disabled=false;button.textContent="Submit alert for review";await loadCommunitySafetyAlerts();
+  button.disabled=false;button.textContent="Submit alert for review";try{await loadCommunitySafetyAlerts();}catch(refreshError){console.warn("Refreshing safety alerts after submission failed:",refreshError);memberToast("Your alert was submitted, but the list could not be refreshed.");}
 }
 async function communityModerateNews(item,status){
   const note=await memberPrompt("Optional moderator note:","")||null;
@@ -5998,25 +5998,27 @@ async function submitCommunityFave(event){
   document.getElementById("communityFaveForm").reset();
   communityMessage("communityFaveMessage","Business submitted. It will appear to neighbours after Owner/Admin approval.");
   button.disabled=false;button.textContent="Submit business for review";
-  await loadCommunityFaves();
+  try{await loadCommunityFaves();}catch(refreshError){console.warn("Refreshing Faves after submission failed:",refreshError);memberToast("Your business was submitted, but the list could not be refreshed.");}
 }
 async function communityModerateFave(item,status){
   const note=await memberPrompt("Optional moderator note:","")||null;
   const now=new Date().toISOString();
   const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now};
   if(status==="published")update.published_at=now;
-  const {data,error}=await communitySafeQuery(supabaseClient.from("community_faves").update(update).eq("id",item.id).eq("status","pending").select("id"));
-  if(error||!data||!data.length){communityMessage("communityFaveMessage","Could not update this business. Refresh and try again.");return;}
+  let result;
+  try{result=await communitySafeQuery(supabaseClient.from("community_faves").update(update).eq("id",item.id).eq("status","pending").select("id"));}catch(error){console.warn("Community Fave moderation failed:",error);communityMessage("communityFaveMessage","Could not update this business. Refresh and try again.");return;}
+  if(result.error||!result.data||!result.data.length){communityMessage("communityFaveMessage","Could not update this business. Refresh and try again.");return;}
   communityMessage("communityFaveMessage",status==="published"?"Business approved and published.":"Business rejected.");
-  await loadCommunityFaves();
+  try{await loadCommunityFaves();}catch(refreshError){console.warn("Refreshing Faves after moderation failed:",refreshError);memberToast("The business decision was saved, but the list could not be refreshed.");}
 }
 async function communityModerateFaveReview(item,status){
   const note=await memberPrompt("Optional moderator note:","")||null;
   const update={status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note};
-  const {data,error}=await communitySafeQuery(supabaseClient.from("community_fave_reviews").update(update).eq("id",item.id).eq("status","pending").select("id"));
-  if(error||!data||!data.length){communityMessage("communityFaveMessage","Could not update this review. Refresh and try again.");return;}
+  let result;
+  try{result=await communitySafeQuery(supabaseClient.from("community_fave_reviews").update(update).eq("id",item.id).eq("status","pending").select("id"));}catch(error){console.warn("Community Fave review moderation failed:",error);communityMessage("communityFaveMessage","Could not update this review. Refresh and try again.");return;}
+  if(result.error||!result.data||!result.data.length){communityMessage("communityFaveMessage","Could not update this review. Refresh and try again.");return;}
   communityMessage("communityFaveMessage",status==="published"?"Review approved.":"Review rejected.");
-  await loadCommunityFaves();
+  try{await loadCommunityFaves();}catch(refreshError){console.warn("Refreshing Fave reviews after moderation failed:",refreshError);memberToast("The review decision was saved, but the list could not be refreshed.");}
 }
 async function communitySubmitFaveReview(fave,form){
   const rating=Number(form.querySelector("select[name=rating]").value);
@@ -6034,7 +6036,7 @@ async function communitySubmitFaveReview(fave,form){
   if(error){message.textContent=error.message||"Your review could not be submitted.";button.disabled=false;button.textContent="Submit review";return;}
   message.textContent="Your review has been submitted for moderation.";
   button.disabled=false;button.textContent="Submit review";
-  await loadCommunityFaves();
+  try{await loadCommunityFaves();}catch(refreshError){console.warn("Refreshing Faves after review submission failed:",refreshError);memberToast("Your review was submitted, but the list could not be refreshed.");}
 }
 async function loadCommunityFaves(options={}){
   const host=document.getElementById("communityFaveList");
