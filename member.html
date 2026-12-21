@@ -5617,7 +5617,7 @@ async function communityAgencyRepModerate(item,status){
 }
 async function communityAgencyUpdateModerate(item,status){
   const note=await memberPrompt("Optional moderator note:","")||null;
-  try{const result=await supabaseClient.from("community_public_agency_updates").update({status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note,published_at:status==="published"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",item.id).eq("status","pending").select("id");if(result.error||!result.data||!result.data.length)throw result.error||new Error("No record was updated.");await loadCommunityAgencyUpdates();}
+  try{const result=await supabaseClient.from("community_public_agency_updates").update({status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note,published_at:status==="published"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",item.id).eq("status","pending").select("id");if(result.error||!result.data||!result.data.length)throw result.error||new Error("No record was updated.");try{await loadCommunityAgencyUpdates();}catch(refreshError){console.warn("Refreshing agency announcements after moderation failed:",refreshError);memberToast("The announcement decision was saved, but the list could not be refreshed.");}}
   catch(error){console.warn("Community agency announcement moderation failed:",error);communityMessage("communityAgencyUpdateMessage","Could not moderate this announcement. Refresh and try again.");}
 }
 async function communitySafeQuery(query){try{return await query;}catch(error){return {data:null,error};}}
