@@ -5091,7 +5091,9 @@ function communityOpenSubpage(tab){
   communitySubpagePanel=panel;
   panel.hidden=false;panel.classList.add("active");
   content.append(panel);
-  document.body.append(overlay);
+  const communityRoot=document.getElementById("page-community");
+  if(!communityRoot)throw new Error("Community page container is unavailable");
+  communityRoot.append(overlay);
   communitySubpageOverlay=overlay;
   document.body.style.overflow="hidden";
   if(window.history&&window.history.pushState)window.history.pushState({memberPage:"community",communitySection:tab},"","#community");
