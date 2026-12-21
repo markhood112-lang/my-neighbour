@@ -4979,7 +4979,9 @@ async function loadCommunityPostsIntoHomeFeed(list,options={}){
   petFilter.id="communityLostFoundPetFilter";
   petFilter.value="all";
   staging.append(petFilter);
-  document.body.append(staging);
+  const communityRoot=document.getElementById("page-community");
+  if(communityRoot&&communityRoot.parentNode)communityRoot.parentNode.insertBefore(staging,communityRoot);
+  else document.body.append(staging);
   try{
     await Promise.all(sources.map(source=>Promise.resolve().then(()=>source.load({silent:true}))));
     const section=document.createElement("section");
@@ -9190,6 +9192,7 @@ restorePrivateConversationSnapshot();
     loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:true,category:exploreSelectedCategory});
   }
   initCommunityFeatures(user.id,profile);
+  loadHomeFeed({silent:true});
   initSocialRewards(user.id,profile);
 
   // Show the account status as soon as the profile request finishes.
