@@ -4461,11 +4461,7 @@ function renderMemberNotifications(){
      const value=area.value.trim();
      if(value.length<10||value.length>2000){status.textContent="Your appeal must contain 10 to 2000 characters.";return;}
      button.disabled=true;status.textContent="Submitting appeal...";
-     const {error}=await supabaseClient.rpc("public_chat_submit_appeal",{p_suspension_id:meta.related_id,p_appeal_text:value});
-     if(error){button.disabled=false;status.textContent=error.message;return;}
-     area.disabled=true;status.textContent="Your appeal has been submitted for Owner review.";
-     memberPublicChatSuspension={...(memberPublicChatSuspension||{}),appeal_id:"submitted",appeal_status:"pending"};
-    });
+      try{const {error}=await supabaseClient.rpc("public_chat_submit_appeal",{p_suspension_id:meta.related_id,p_appeal_text:value});if(error)throw error;area.disabled=true;status.textContent="Your appeal has been submitted for Owner review.";memberPublicChatSuspension={...(memberPublicChatSuspension||{}),appeal_id:"submitted",appeal_status:"pending"};}catch(error){console.warn("Public chat suspension appeal submission failed:",error);button.disabled=false;status.textContent=error.message||"Could not submit your appeal. Please try again.";return;}
     appeal.append(area,button,status);
    }
    card.append(appeal);
