@@ -7514,7 +7514,7 @@ async function loadSocialRewardsAdmin(){
     const promptText=action==="pause"?"Pause this campaign now? New tasks and approvals will be blocked until it is resumed.":"Resume this campaign? It must still have confirmed funding and remaining participant places.";
     if(!await memberConfirm(promptText))return;
     b.disabled=true;b.textContent=action==="pause"?"Pausing...":"Resuming...";
-    const result=await communitySafeQuery(supabaseClient.rpc("admin_set_social_reward_campaign_status",{p_campaign_id:c.id,p_action:action});
+    const result=await communitySafeQuery(supabaseClient.rpc("admin_set_social_reward_campaign_status",{p_campaign_id:c.id,p_action:action}));
     if(result.error){b.disabled=false;b.textContent=action==="pause"?"Pause campaign":"Resume campaign";memberToast("Campaign status was not changed: "+result.error.message);return;}
     await loadSocialRewardsAdmin();
    });
@@ -7533,7 +7533,7 @@ async function loadSocialRewardsAdmin(){
     if(reason.trim().length<10||reason.trim().length>2000){memberToast("The cancellation reason must contain 10 to 2,000 characters.");return;}
     if(!await memberConfirm("Only the active Owner can authorise this. Cancel the campaign and approve a refund of "+socialRewardMoney(amount)+"? Any approved refund still requires a separate manual bank transfer."))return;
     cancelButton.disabled=true;cancelButton.textContent="Authorising...";
-    const result=await communitySafeQuery(supabaseClient.rpc("owner_cancel_social_reward_campaign",{p_campaign_id:c.id,p_refund_amount_ngn:amount,p_reason:reason.trim()});
+    const result=await communitySafeQuery(supabaseClient.rpc("owner_cancel_social_reward_campaign",{p_campaign_id:c.id,p_refund_amount_ngn:amount,p_reason:reason.trim()}));
     if(result.error){cancelButton.disabled=false;cancelButton.textContent="Cancel campaign and authorise refund";memberToast("Cancellation was not completed: "+result.error.message);return;}
     memberToast(amount>0?"Campaign cancelled. Refund approved. The Owner must complete the bank transfer and record its reference.":"Campaign cancelled with no refund due.");
     await loadSocialRewardsAdmin();
@@ -7559,7 +7559,7 @@ async function loadSocialRewardsAdmin(){
     if(reference.trim().length<3||reference.trim().length>200){memberToast("Enter a valid bank transfer reference.");return;}
     if(!await memberConfirm("Confirm that "+socialRewardMoney(refund.refund_amount_ngn)+" was actually transferred to the advertiser? This only records the transfer; it does not send money."))return;
     recordButton.disabled=true;recordButton.textContent="Recording...";
-    const result=await communitySafeQuery(supabaseClient.rpc("owner_record_social_reward_campaign_refund",{p_refund_id:refund.id,p_transfer_reference:reference.trim()});
+    const result=await communitySafeQuery(supabaseClient.rpc("owner_record_social_reward_campaign_refund",{p_refund_id:refund.id,p_transfer_reference:reference.trim()}));
     if(result.error){recordButton.disabled=false;recordButton.textContent="Record completed refund transfer";memberToast("Refund transfer was not recorded: "+result.error.message);return;}
     await loadSocialRewardsAdmin();
    });
@@ -7581,7 +7581,7 @@ async function loadSocialRewardsAdmin(){
     if(!await memberConfirm("Approve this campaign at the fixed rate? Advertiser pays ₦10 per follow, member receives ₦6 and MY Neighbour earns ₦4. Total advertiser payment: "+socialRewardMoney(Number(c.max_completions)*10)+". MY Neighbour earnings: "+socialRewardMoney(platformFee)+"."))return;
    }else if(!await memberConfirm("Reject this campaign? Campaigns with confirmed advertiser funding cannot be rejected through this action."))return;
    b.disabled=true;b.textContent=approve?"Approving...":"Rejecting...";
-   const update=await communitySafeQuery(supabaseClient.rpc("admin_review_social_reward_campaign",{p_campaign_id:c.id,p_approve:approve,p_platform_fee_ngn:platformFee});
+   const update=await communitySafeQuery(supabaseClient.rpc("admin_review_social_reward_campaign",{p_campaign_id:c.id,p_approve:approve,p_platform_fee_ngn:platformFee}));
    b.disabled=false;b.textContent=label;
    if(update.error){memberToast("Campaign review failed: "+update.error.message);return;}
    await loadSocialRewardsAdmin();
@@ -7598,7 +7598,7 @@ async function loadSocialRewardsAdmin(){
    if(campaignInfo.status==="rejected"){memberToast("This campaign was rejected. Do not confirm this payment; handle the advertiser refund separately.");return;}
    if(Number(f.amount_ngn)<Number(campaignInfo.campaign_budget_ngn)){memberToast("The submitted payment is below the full campaign budget of "+socialRewardMoney(campaignInfo.campaign_budget_ngn)+". Do not activate this campaign until the full amount is received.");return;}
    confirm.disabled=true;confirm.textContent="Confirming...";
-   const result=await communitySafeQuery(supabaseClient.rpc("admin_confirm_social_reward_funding",{p_funding_record_id:f.id});
+   const result=await communitySafeQuery(supabaseClient.rpc("admin_confirm_social_reward_funding",{p_funding_record_id:f.id}));
    confirm.disabled=false;confirm.textContent="Confirm payment and activate if approved";
    if(result.error){memberToast("Payment confirmation failed: "+result.error.message);return;}
    await loadSocialRewardsAdmin();
@@ -7623,7 +7623,7 @@ async function loadSocialRewardsAdmin(){
   [["Approve and credit reward",true],["Reject task",false]].forEach(([label,approve])=>{const b=socialRewardNode("button","social-reward-button",label);b.type="button";b.addEventListener("click",async()=>{
    const note=await memberPrompt("Optional review note","");if(note===null)return;
    b.disabled=true;b.textContent=approve?"Approving...":"Rejecting...";
-   const result=await communitySafeQuery(supabaseClient.rpc("admin_review_social_reward_submission",{p_submission_id:t.id,p_approve:approve,p_review_note:note.trim()||null});
+   const result=await communitySafeQuery(supabaseClient.rpc("admin_review_social_reward_submission",{p_submission_id:t.id,p_approve:approve,p_review_note:note.trim()||null}));
    b.disabled=false;b.textContent=label;
    if(result.error){memberToast("Task review failed: "+result.error.message);return;}
    if(approve&&(!result.data||result.data.reward_credited!==true)){memberToast("The task was not confirmed as credited. Refresh the admin panel and check its reward history.");return;}
