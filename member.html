@@ -4049,7 +4049,7 @@ async function loadPublicChatRooms(){
  // Load archived/mute/expiry settings after the selected room and typing box are visible.
  const joinedForSettings=publicChatState.rooms.filter(room=>!!publicChatMembership(room.id));
  Promise.all(joinedForSettings.map(async room=>{
-  const {data,error}=await supabaseClient.rpc("public_chat_get_member_room_settings",{p_room_id:room.id});
+   let data=null,error=null;try{const result=await supabaseClient.rpc("public_chat_get_member_room_settings",{p_room_id:room.id});data=result.data;error=result.error;}catch(requestError){error=requestError;console.warn("Public chat room settings lookup failed:",requestError);}
   return [room.id,!error&&data&&data[0]?data[0]:{archived:false,disappearing_seconds:0,mute_until:null}];
  })).then(entries=>{
   Object.assign(publicChatState.roomSettings,Object.fromEntries(entries));
@@ -4059,7 +4059,7 @@ async function loadPublicChatRooms(){
    if(fallback)openPublicChatRoom(fallback.id);
    else{publicChatShowMessage("All your rooms are archived. Open one from Archived Rooms when you want to return.");}
   }
-  if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList();
+  if(typeof window.renderPublicChatRoomList==="function")window.renderPublicChatRoomList(); .catch(error=>{console.warn("Public chat room settings could not be applied:",error);});
  }).catch(()=>{});
 }
 
