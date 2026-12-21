@@ -3595,7 +3595,7 @@ async function loadMarketplace(options={}){
 async function loadMarketplaceAdmin(options={}){
  const silent=!!options.silent;
  const adsHost=document.getElementById("marketplacePendingAds"),enquiriesHost=document.getElementById("marketplacePendingEnquiries");
- const [adsR,enquiriesR]=await Promise.all([supabaseClient.rpc("admin_list_marketplace_ads_with_images"),supabaseClient.rpc("admin_list_marketplace_enquiries")]);
+ const [adsR,enquiriesR]=await Promise.all([communitySafeQuery(supabaseClient.rpc("admin_list_marketplace_ads_with_images")),communitySafeQuery(supabaseClient.rpc("admin_list_marketplace_enquiries"))]);
  if(adsR.error){if(!silent||!adsHost.childNodes.length)adsHost.textContent="Pending adverts could not be loaded.";if(silent)memberToast("Couldn't refresh");}
  else{
   const stack=mpNode("div","marketplace-admin-stack");
@@ -4555,7 +4555,7 @@ async function markAllMemberNotificationsRead(){
 }
 async function loadMemberNotificationPreferences(){
  if(!memberNotificationUserId)return;
- const {data,error}=await communitySafeQuery(supabaseClient.rpc("get_my_notification_preferences_v2");
+ const {data,error}=await communitySafeQuery(supabaseClient.rpc("get_my_notification_preferences_v2"));
  const status=document.getElementById("memberNotificationPreferenceStatus");
  if(error){if(status)status.textContent="Notification preferences could not be loaded.";return;}
  memberNotificationPreferences=Array.isArray(data)?data[0]:data;
