@@ -8617,7 +8617,7 @@ async function runUniversalSearch(term){
    const ownArea=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim().toLowerCase();
    if(!authorIds.length||(universalSearchLocationFilter==="neighbourhood"&&!ownArea))postResult.items=[];
    else{
-    const {data:authorProfiles,error:authorProfileError}=await supabaseClient.from("member_profiles").select("user_id,neighbourhood").in("user_id",authorIds);
+    const {data:authorProfiles,error:authorProfileError}=await communitySafeQuery(supabaseClient.from("member_profiles").select("user_id,neighbourhood").in("user_id",authorIds));
     if(request!==universalSearchRequestNumber)return;
     if(authorProfileError){postResult.items=[];postResult.error=authorProfileError;}
     else{
@@ -8959,7 +8959,7 @@ restorePrivateConversationSnapshot();
       return;
     }
     const oldPath=profile&&profile.avatar_path;
-    const {data:updatedRows,error:updatePhotoError}=await supabaseClient.from("member_profiles").update({avatar_path:newPath}).eq("user_id",user.id).select("avatar_path,avatar_changed_at");
+    const {data:updatedRows,error:updatePhotoError}=await communitySafeQuery(supabaseClient.from("member_profiles").update({avatar_path:newPath}).eq("user_id",user.id).select("avatar_path,avatar_changed_at"));
     if(updatePhotoError||!updatedRows||updatedRows.length!==1){
       await supabaseClient.storage.from("member-avatars").remove([newPath]);
       photoInput.disabled=false;
@@ -9006,7 +9006,7 @@ restorePrivateConversationSnapshot();
       return;
     }
     const oldPath=profile&&profile.cover_path;
-    const {data:updatedRows,error:updateError}=await supabaseClient.from("member_profiles").update({cover_path:newPath}).eq("user_id",user.id).select("cover_path,cover_changed_at");
+    const {data:updatedRows,error:updateError}=await communitySafeQuery(supabaseClient.from("member_profiles").update({cover_path:newPath}).eq("user_id",user.id).select("cover_path,cover_changed_at"));
     if(updateError||!updatedRows||updatedRows.length!==1){
       await supabaseClient.storage.from("member-covers").remove([newPath]);
       coverLabel.textContent="Change cover photo";
