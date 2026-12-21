@@ -4499,7 +4499,7 @@ async function loadMemberNotifications(options={}){
 }
 async function openMemberNotification(item){
  if(!item.read_at){
-  const {error}=await supabaseClient.rpc("mark_my_notification_read",{p_notification_id:item.notification_id});
+  const {error}=await communitySafeQuery(supabaseClient.rpc("mark_my_notification_read",{p_notification_id:item.notification_id}));
   if(error){const status=document.getElementById("memberNotificationStatus");if(status)status.textContent="Could not mark this notification as read.";return;}
  }
  const path=item.link_path;
@@ -4533,7 +4533,7 @@ async function openMemberNotification(item){
 async function dismissMemberNotification(notificationId,button){
  const status=document.getElementById("memberNotificationStatus");
  if(button)button.disabled=true;
- const {error}=await supabaseClient.rpc("dismiss_my_notification",{p_notification_id:notificationId});
+ const {error}=await communitySafeQuery(supabaseClient.rpc("dismiss_my_notification",{p_notification_id:notificationId}));
  if(error){if(button)button.disabled=false;if(status)status.textContent="Could not dismiss this notification. Please try again.";return;}
  await loadMemberNotifications();
 }
@@ -4541,7 +4541,7 @@ async function dismissAllMemberNotifications(){
  const status=document.getElementById("memberNotificationStatus");
  const button=document.getElementById("clearAllMemberNotifications");
  button.disabled=true;if(status)status.textContent="Clearing your notification inbox...";
- const {error}=await supabaseClient.rpc("dismiss_all_my_notifications");
+ const {error}=await communitySafeQuery(supabaseClient.rpc("dismiss_all_my_notifications"));
  button.disabled=false;
  if(error){if(status)status.textContent="Could not clear your inbox. Please try again.";return;}
  await loadMemberNotifications();
@@ -4549,7 +4549,7 @@ async function dismissAllMemberNotifications(){
 }
 async function markAllMemberNotificationsRead(){
  const status=document.getElementById("memberNotificationStatus");
- const {error}=await supabaseClient.rpc("mark_all_my_notifications_read");
+ const {error}=await communitySafeQuery(supabaseClient.rpc("mark_all_my_notifications_read"));
  if(error){if(status)status.textContent="Could not mark notifications as read. Please try again.";return;}
  await loadMemberNotifications();
 }
@@ -4573,7 +4573,7 @@ async function saveMemberNotificationPreferences(){
  const button=document.getElementById("saveMemberNotificationPreferences");
  const status=document.getElementById("memberNotificationPreferenceStatus");
  button.disabled=true;status.textContent="Saving preferences...";
- const {error}=await supabaseClient.rpc("update_my_notification_preferences_v2",{
+ const {error}=await communitySafeQuery(supabaseClient.rpc("update_my_notification_preferences_v2",{
   p_push_enabled:!!(memberNotificationPreferences&&memberNotificationPreferences.push_enabled),
   p_push_chat:document.getElementById("notificationPrefChat").checked,
   p_push_announcements:document.getElementById("notificationPrefAnnouncements").checked,
@@ -4582,7 +4582,7 @@ async function saveMemberNotificationPreferences(){
   p_push_account:document.getElementById("notificationPrefAccount").checked,
    p_push_community:document.getElementById("notificationPrefCommunity").checked,
    p_push_safety:document.getElementById("notificationPrefSafety").checked
- });
+ }));
  button.disabled=false;
  if(error){status.textContent="Could not save preferences. Please try again.";return;}
  await loadMemberNotificationPreferences();
@@ -6923,7 +6923,7 @@ async function socialRewardSubmitFunding(campaign){
  if(reference===null||!reference.trim())return;
  const cleanReference=reference.trim();
  if(cleanReference.length>200){memberToast("The payment reference is too long. Enter the reference exactly as shown by your bank.");return;}
- const {error}=await supabaseClient.from("social_reward_funding_records").insert({campaign_id:campaign.id,advertiser_id:socialRewardsState.userId,amount_ngn:parsed,payment_method:method,payment_reference:cleanReference,status:"submitted"});
+ const {error}=await communitySafeQuery(supabaseClient.from("social_reward_funding_records").insert({campaign_id:campaign.id,advertiser_id:socialRewardsState.userId,amount_ngn:parsed,payment_method:method,payment_reference:cleanReference,status:"submitted"}));
  if(error){
   if(error.code==="23505")memberToast("This bank transfer reference has already been submitted. One transfer can fund only one campaign. Do not reuse the same payment for another campaign.");
   else memberToast("Payment reference could not be submitted: "+error.message);
@@ -7175,7 +7175,7 @@ async function socialRewardSubmitTask(event){
  const proofUrl=document.getElementById("socialRewardProofUrl").value.trim();
  if(proofUrl){try{const u=new URL(proofUrl);if(u.protocol!=="https:")throw new Error();}catch(_){socialRewardMessage("socialRewardTaskFormStatus","The proof link must use HTTPS.");return;}}
  const button=document.getElementById("submitSocialRewardTask");button.disabled=true;button.textContent="Sending...";
- const {data:submissionResult,error}=await supabaseClient.rpc("submit_social_reward_task",{p_campaign_id:campaignId,p_member_social_handle:handle,p_proof_note:note,p_proof_url:proofUrl||null});
+ const {data:submissionResult,error}=await communitySafeQuery(supabaseClient.rpc("submit_social_reward_task",{p_campaign_id:campaignId,p_member_social_handle:handle,p_proof_note:note,p_proof_url:proofUrl||null}));
  button.disabled=false;button.textContent="Send for verification";
  if(error){socialRewardMessage("socialRewardTaskFormStatus",error.code==="23505"?"You have already submitted this campaign.":error.message||"Your task could not be submitted.");return;}
  if(!submissionResult?.submission_id){socialRewardMessage("socialRewardTaskFormStatus","The task submission could not be confirmed. Please refresh and check your task list.");return;}
