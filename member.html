@@ -1797,8 +1797,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <section class="page-panel" id="page-community">
   <div class="section-head community-page-head"><div><h2>Community</h2><p>Local groups, neighbourhood events and updates from your area.</p></div></div>
   <div class="community-tabs" role="tablist" aria-label="Community sections">
-    <button type="button" class="active" data-community-tab="feed" role="tab" aria-selected="true">Neighbourhood Feed</button>
-    <button type="button" data-community-tab="help" role="tab" aria-selected="false">Help & Requests</button>
+    <button type="button" class="active" data-community-tab="help" role="tab" aria-selected="true">Help & Requests</button>
     <button type="button" data-community-tab="lostfound" role="tab" aria-selected="false">Lost & Found</button>
     <button type="button" data-community-tab="polls" role="tab" aria-selected="false">Neighbourhood Polls</button>
     <button type="button" data-community-tab="qa" role="tab" aria-selected="false">Questions & Answers</button>
@@ -1815,10 +1814,6 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <button type="button" data-community-tab="faves" role="tab" aria-selected="false">Faves</button>
     <button type="button" data-community-tab="freeitems" role="tab" aria-selected="false">Free Items</button>
   </div>
-  <section class="community-panel active" id="communityFeedPanel" data-community-panel="feed">
-    <div class="community-panel-head"><div><h3>Neighbourhood updates</h3><p>Posts shared by members of MY Neighbour.</p></div><button type="button" id="refreshCommunityFeed">Refresh</button></div>
-    <div class="home-feed-list" id="communityFeedList" aria-live="polite"><div class="home-feed-empty">Loading community posts...</div></div>
-  </section>
   <section class="community-panel" id="communityGroupsPanel" data-community-panel="groups" hidden>
     <div class="community-panel-head"><div><h3>Neighbourhood Groups</h3><p>Find people with shared interests and activities in your area.</p></div><button type="button" id="refreshCommunityGroups">Refresh</button></div>
     <form class="community-create-form" id="communityGroupForm">
@@ -4986,8 +4981,6 @@ function initHomeFeed(userId,profile,meta){
   if(neighbourhoodToggle)neighbourhoodToggle.addEventListener("click",()=>{exploreNeighbourhoodOnly=!exploreNeighbourhoodOnly;neighbourhoodToggle.setAttribute("aria-pressed",String(exploreNeighbourhoodOnly));loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory});});
    const clearExploreCategory=document.getElementById("clearExploreCategoryFilter");
    if(clearExploreCategory)clearExploreCategory.addEventListener("click",()=>{exploreSelectedCategory=null;updateExploreCategoryFilter();const search=document.getElementById("globalSearch");if(search)search.value="";filterCategories("");runUniversalSearch("");updateExploreCategoryFilter();loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly});});
-  const communityRefresh=document.getElementById("refreshCommunityFeed");
-  if(communityRefresh)communityRefresh.addEventListener("click",()=>loadHomeFeed({listId:"communityFeedList"}));
   photoInput.addEventListener("change",()=>{
     const chosen=Array.from(photoInput.files||[]);
     const allowed=["image/jpeg","image/png","image/webp","image/gif"];
@@ -5038,13 +5031,12 @@ function initHomeFeed(userId,profile,meta){
     homeFeedMessage("homeFeedComposerMessage","Your post has been published.");
     await loadHomeFeed({silent:true});
   });
-  if(currentMemberPage==="community")loadHomeFeed({listId:"communityFeedList"});
-  else if(currentMemberPage==="explore")loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory});
+  if(currentMemberPage==="explore")loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory});
   else loadHomeFeed();
 }
 
 
-let communityFeatureState={userId:null,profile:null,role:"member",tab:"feed",groups:[],events:[],groupMemberships:new Set(),eventRsvps:new Set()};
+let communityFeatureState={userId:null,profile:null,role:"member",tab:"help",groups:[],events:[],groupMemberships:new Set(),eventRsvps:new Set()};
 function communityNode(tag,className,text){
   const node=document.createElement(tag);
   if(className)node.className=className;
@@ -5059,7 +5051,7 @@ function communityIsAdmin(){
   return ["owner","admin"].includes(String(communityFeatureState.role||"").toLowerCase());
 }
 function communitySetTab(tab){
-  if(!["feed","groups","events","news","traffic","power","agency","invites","safety","weather","recommendations","faves","freeitems","help","lostfound","polls","qa"].includes(tab))return;
+  if(!["groups","events","news","traffic","power","agency","invites","safety","weather","recommendations","faves","freeitems","help","lostfound","polls","qa"].includes(tab))return;
   communityFeatureState.tab=tab;
   document.querySelectorAll("[data-community-tab]").forEach(button=>{
     const selected=button.dataset.communityTab===tab;
@@ -5071,7 +5063,6 @@ function communitySetTab(tab){
     panel.hidden=!selected;
     panel.classList.toggle("active",selected);
   });
-  if(tab==="feed")loadHomeFeed({listId:"communityFeedList"});
   if(tab==="groups"){const list=document.getElementById("communityGroupList");const discussion=document.getElementById("communityDiscussionSection");if(list)list.hidden=false;if(discussion)discussion.hidden=true;loadCommunityGroups();}
   if(tab==="events")loadCommunityEvents();
   if(tab==="news")loadCommunityNews();
@@ -8128,7 +8119,6 @@ function showPage(page, options = {}){
   }
   if (page === "notifications") loadMemberNotifications();
   if (page === "explore") loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory});
-  if (page === "community") loadHomeFeed({listId:"communityFeedList"});
   if (options.scroll !== false) window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -8236,7 +8226,6 @@ async function memberPageRunPullRefresh(){
     else if(page==="inbox")await loadPrivateChatOverview({silent:true});
     else if(page==="social-rewards")await loadSocialRewards({silent:true});
     else if(page==="coin-admin")await Promise.all([loadCoinAdminData({silent:true}),...(document.getElementById("deviceSecurityAdminPanel")&&!document.getElementById("deviceSecurityAdminPanel").hidden?[loadDeviceSecurityIncidents({silent:true})]:[])]);
-    else if(page==="community"&&communityFeatureState.tab==="feed")await loadHomeFeed({listId:"communityFeedList",silent:true});
     else if(page==="community"&&communityFeatureState.tab==="weather")await loadCommunityWeather({silent:true});
     else if(page==="community"&&communityFeatureState.tab==="groups")await Promise.all([loadCommunityGroups({silent:true}),...(communityFeatureState.selectedGroup?[loadCommunityGroupPosts({silent:true})]:[]),...(document.getElementById("communityDiscussionReports")&&!document.getElementById("communityDiscussionReports").hidden?[loadCommunityGroupReportQueue({silent:true})]:[])]);
     else if(page==="community"&&communityFeatureState.tab==="events")await loadCommunityEvents({silent:true});
