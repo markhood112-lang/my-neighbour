@@ -5930,6 +5930,7 @@ async function communityModerateRecommendation(item,status){
   }catch(error){console.warn("Community recommendation moderation failed:",error);communityMessage("communityRecommendationMessage","Could not update this recommendation. Refresh and try again.");return;}
   communityMessage("communityRecommendationMessage",status==="published"?"Recommendation published.":"Recommendation rejected.");
   try{await loadCommunityRecommendations();}catch(refreshError){console.warn("Refreshing recommendations after moderation failed:",refreshError);memberToast("The recommendation decision was saved, but the list could not be refreshed.");}
+  return true;
 }
 async function loadCommunityRecommendations(options={}){
   const silent=!!options.silent;
@@ -5966,7 +5967,7 @@ async function loadCommunityRecommendations(options={}){
       const actions=communityNode("div","community-moderation-actions","");
       [["published","Approve and publish"],["rejected","Reject"]].forEach(([status,label])=>{
         const action=communityNode("button","community-action-button"+(status==="published"?" primary":""),label);
-        action.type="button";action.addEventListener("click",async()=>{action.disabled=true;try{await communityModerateRecommendation(item,status);}finally{action.disabled=false;}});actions.append(action);
+        action.type="button";action.addEventListener("click",async()=>{if(action.disabled)return;action.disabled=true;let saved=false;try{saved=await communityModerateRecommendation(item,status);}finally{if(!saved)action.disabled=false;}});actions.append(action);
       });
       card.append(actions);
     }
@@ -6239,7 +6240,7 @@ async function loadCommunityFreeItems(options={}){
       const actions=communityNode("div","community-moderation-actions");
       [["approved","Approve and publish"],["rejected","Reject"]].forEach(([status,label])=>{
         const action=communityNode("button","community-action-button"+(status==="approved"?" primary":""),label);
-        action.type="button";action.addEventListener("click",()=>communityModerateFreeItem(item,status));actions.append(action);
+        action.type="button";action.addEventListener("click",async()=>{if(action.disabled)return;action.disabled=true;let saved=false;try{saved=await communityModerateFreeItem(item,status);}finally{if(!saved)action.disabled=false;}});actions.append(action);
       });
       card.append(actions);
     }
@@ -6247,7 +6248,7 @@ async function loadCommunityFreeItems(options={}){
       const actions=communityNode("div","community-moderation-actions");
       [["claimed","Mark as claimed"],["given_away","Mark as given away"]].forEach(([status,label])=>{
         const action=communityNode("button","community-action-button",label);
-        action.type="button";action.addEventListener("click",()=>communityUpdateFreeItemStatus(item,status));actions.append(action);
+        action.type="button";action.addEventListener("click",async()=>{if(action.disabled)return;action.disabled=true;let saved=false;try{saved=await communityUpdateFreeItemStatus(item,status);}finally{if(!saved)action.disabled=false;}});actions.append(action);
       });
       card.append(actions);
     }
@@ -6264,6 +6265,7 @@ async function communityModerateFreeItem(item,status){
   if(result.error||!result.data||!result.data.length){communityMessage("communityFreeItemMessage","Could not update this item. Refresh and try again.");return;}
   communityMessage("communityFreeItemMessage",status==="approved"?"Free item approved and published.":"Free item rejected.");
   try{await loadCommunityFreeItems();}catch(refreshError){console.warn("Refreshing free items after moderation failed:",refreshError);memberToast("The free-item decision was saved, but the list could not be refreshed.");}
+  return true;
 }
 async function communityUpdateFreeItemStatus(item,status){
   let result;try{result=await communitySafeQuery(supabaseClient.from("community_free_items")
@@ -6271,6 +6273,7 @@ async function communityUpdateFreeItemStatus(item,status){
   if(result.error||!result.data||!result.data.length){communityMessage("communityFreeItemMessage","Could not update this item. Refresh and try again.");return;}
   communityMessage("communityFreeItemMessage",status==="claimed"?"Item marked as claimed.":"Item marked as given away.");
   try{await loadCommunityFreeItems();}catch(refreshError){console.warn("Refreshing free items after status change failed:",refreshError);memberToast("The item status was saved, but the list could not be refreshed.");}
+  return true;
 }
 
 async function submitCommunityHelpPost(event){
