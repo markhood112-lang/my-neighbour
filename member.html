@@ -6153,7 +6153,7 @@ async function submitCommunityFreeItem(event){
   if(files.some(file=>!allowedTypes.includes(file.type)||file.size>5242880)){communityMessage("communityFreeItemMessage","Each photo must be JPG, PNG, WebP or GIF and no larger than 5 MB.");return;}
   const button=document.getElementById("submitCommunityFreeItem");
   button.disabled=true;button.textContent="Submitting...";
-  const uploaded=[];
+  const uploaded=[];let submitted=false;
   try{
     for(const file of files){
       const extension=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"})[file.type];
@@ -6171,6 +6171,7 @@ async function submitCommunityFreeItem(event){
       description,location_description:location,photo_paths:uploaded,created_by:communityFeatureState.userId
     });
     if(error)throw error;
+    submitted=true;
     document.getElementById("communityFreeItemForm").reset();
     communityMessage("communityFreeItemMessage","Your free item was submitted. It will appear after Owner/Admin approval.");
   }catch(error){
@@ -6178,7 +6179,7 @@ async function submitCommunityFreeItem(event){
     communityMessage("communityFreeItemMessage",error.message||"The free item could not be submitted. Please try again.");
   }
   button.disabled=false;button.textContent="Submit free item for review";
-  if(!document.getElementById("communityFreeItemForm").querySelector("[data-submit-failed]")){try{await loadCommunityFreeItems();}catch(refreshError){console.warn("Refreshing free items after submission failed:",refreshError);memberToast("Your free item was submitted, but the list could not be refreshed.");}}
+  if(submitted){try{await loadCommunityFreeItems();}catch(refreshError){console.warn("Refreshing free items after submission failed:",refreshError);memberToast("Your free item was submitted, but the list could not be refreshed.");}}
 }
 async function loadCommunityFreeItems(options={}){
   const host=document.getElementById("communityFreeItemList");
