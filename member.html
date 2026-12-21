@@ -5305,7 +5305,9 @@ async function loadCommunityEvents(options={}){
           cancel.disabled=true;
           try{const result=await communitySafeQuery(supabaseClient.from("community_event_rsvps").delete().eq("event_id",event.id).eq("user_id",communityFeatureState.userId));
           if(result.error)throw result.error;
-          communityMessage("communityEventMessage","Your RSVP has been cancelled.");await loadCommunityEvents();
+          communityMessage("communityEventMessage","Your RSVP has been cancelled.");
+          cancel.disabled=true;
+          try{await loadCommunityEvents();}catch(refreshError){console.warn("Refreshing events after RSVP cancellation failed:",refreshError);memberToast("Your RSVP was cancelled, but events could not be refreshed.");}
           }catch(error){console.warn("Community event RSVP cancellation failed:",error);communityMessage("communityEventMessage","Could not cancel your RSVP. Please try again.");}finally{cancel.disabled=false;}
         });
         actions.append(cancel);
@@ -5316,7 +5318,9 @@ async function loadCommunityEvents(options={}){
             button.disabled=true;
             try{const result=await communitySafeQuery(supabaseClient.from("community_event_rsvps").insert({event_id:event.id,user_id:communityFeatureState.userId,response}));
             if(result.error)throw result.error;
-            communityMessage("communityEventMessage",response==="going"?"Your attendance is confirmed.":"You are marked as interested.");await loadCommunityEvents();
+            communityMessage("communityEventMessage",response==="going"?"Your attendance is confirmed.":"You are marked as interested.");
+            button.disabled=true;
+            try{await loadCommunityEvents();}catch(refreshError){console.warn("Refreshing events after RSVP failed:",refreshError);memberToast("Your RSVP was saved, but events could not be refreshed.");}
             }catch(error){console.warn("Community event RSVP failed:",error);communityMessage("communityEventMessage",error.message||"Could not save your RSVP. Please try again.");}finally{button.disabled=false;}
           });
           actions.append(button);
