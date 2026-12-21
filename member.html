@@ -6113,16 +6113,16 @@ async function loadCommunityFreeItems(options={}){
 async function communityModerateFreeItem(item,status){
   const note=await memberPrompt("Optional moderator note:","")||null;
   const now=new Date().toISOString();
-  const {data,error}=await supabaseClient.from("community_free_items")
+  const {data,error}=await communitySafeQuery(supabaseClient.from("community_free_items")
     .update({status,reviewed_by:communityFeatureState.userId,reviewed_at:now,review_note:note,updated_at:now})
-    .eq("id",item.id).eq("status","pending").select("id");
+    .eq("id",item.id).eq("status","pending").select("id"));
   if(error||!data||!data.length){communityMessage("communityFreeItemMessage","Could not update this item. Refresh and try again.");return;}
   communityMessage("communityFreeItemMessage",status==="approved"?"Free item approved and published.":"Free item rejected.");
   await loadCommunityFreeItems();
 }
 async function communityUpdateFreeItemStatus(item,status){
-  const {data,error}=await supabaseClient.from("community_free_items")
-    .update({status}).eq("id",item.id).eq("status","approved").select("id");
+  const {data,error}=await communitySafeQuery(supabaseClient.from("community_free_items")
+    .update({status}).eq("id",item.id).eq("status","approved").select("id"));
   if(error||!data||!data.length){communityMessage("communityFreeItemMessage","Could not update this item. Refresh and try again.");return;}
   communityMessage("communityFreeItemMessage",status==="claimed"?"Item marked as claimed.":"Item marked as given away.");
   await loadCommunityFreeItems();
@@ -6140,13 +6140,13 @@ async function submitCommunityHelpPost(event){
   }
   const button=document.getElementById("submitCommunityHelp");
   button.disabled=true;button.textContent="Publishing...";
-  const result=await supabaseClient.from("neighbourhood_help_posts").insert({
+  const result=await communitySafeQuery(supabaseClient.from("neighbourhood_help_posts").insert({
     neighbourhood:area,
     post_type:document.getElementById("communityHelpType").value,
     category:document.getElementById("communityHelpCategory").value,
     title,location_description:location,description,
     created_by:communityFeatureState.userId
-  });
+  }));
   if(result.error){
     communityMessage("communityHelpMessage",result.error.message||"Your post could not be published.");
     button.disabled=false;button.textContent="Publish help post";return;
@@ -6165,8 +6165,8 @@ async function communityUpdateHelpPost(item,status){
     update.moderated_at=new Date().toISOString();
     update.moderation_note=note;
   }
-  const result=await supabaseClient.from("neighbourhood_help_posts").update(update)
-    .eq("id",item.id).eq("status","open").select("id");
+  const result=await communitySafeQuery(supabaseClient.from("neighbourhood_help_posts").update(update)
+    .eq("id",item.id).eq("status","open").select("id"));
   if(result.error||!result.data||!result.data.length){
     communityMessage("communityHelpMessage","Could not update this post. Refresh and try again.");return;
   }
@@ -6236,7 +6236,7 @@ async function submitCommunityLostFound(event){
   if(isPet&&!petType){communityMessage("communityLostFoundMessage","Choose the animal type for a pet notice.");return;}
   const button=document.getElementById("submitCommunityLostFound");
   button.disabled=true;button.textContent="Publishing...";
-  const result=await supabaseClient.from("neighbourhood_lost_found_items").insert({
+  const result=await communitySafeQuery(supabaseClient.from("neighbourhood_lost_found_items").insert({
     neighbourhood:area,
     item_type:document.getElementById("communityLostFoundType").value,
     category:document.getElementById("communityLostFoundCategory").value,
@@ -6248,7 +6248,7 @@ async function submitCommunityLostFound(event){
     pet_name:isPet?(document.getElementById("communityLostFoundPetName").value.trim()||null):null,
     pet_identifying_marks:isPet?(document.getElementById("communityLostFoundPetMarks").value.trim()||null):null,
     created_by:communityFeatureState.userId
-  });
+  }));
   if(result.error){
     communityMessage("communityLostFoundMessage",result.error.message||"Your notice could not be published.");
     button.disabled=false;button.textContent="Publish notice";return;
@@ -6268,8 +6268,8 @@ async function updateCommunityLostFound(item,status){
     update.moderated_at=new Date().toISOString();
     update.moderation_note=await memberPrompt("Optional moderation note:","")||null;
   }
-  const result=await supabaseClient.from("neighbourhood_lost_found_items").update(update)
-    .eq("id",item.id).eq("status","open").select("id");
+  const result=await communitySafeQuery(supabaseClient.from("neighbourhood_lost_found_items").update(update)
+    .eq("id",item.id).eq("status","open").select("id"));
   if(result.error||!result.data||!result.data.length){
     communityMessage("communityLostFoundMessage","Could not update this notice. Refresh and try again.");return;
   }
@@ -6278,9 +6278,9 @@ async function updateCommunityLostFound(item,status){
 }
 async function submitCommunityLostFoundReport(item,reason,details,button,message){
   button.disabled=true;
-  const result=await supabaseClient.from("neighbourhood_lost_found_reports").insert({
+  const result=await communitySafeQuery(supabaseClient.from("neighbourhood_lost_found_reports").insert({
     listing_id:item.id,reported_by:communityFeatureState.userId,reason,details:details||null
-  });
+  }));
   if(result.error){
     message.textContent=result.error.code==="23505"?"You have already reported this notice.":"Report could not be submitted. Please try again.";
     button.disabled=false;return;
@@ -6290,9 +6290,9 @@ async function submitCommunityLostFoundReport(item,reason,details,button,message
 }
 async function reviewCommunityLostFoundReport(report,status){
   const note=await memberPrompt("Optional review note:","")||null;
-  const result=await supabaseClient.from("neighbourhood_lost_found_reports").update({
+  const result=await communitySafeQuery(supabaseClient.from("neighbourhood_lost_found_reports").update({
     status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note
-  }).eq("id",report.id).eq("status","pending").select("id");
+  })).eq("id",report.id).eq("status","pending").select("id"));
   if(result.error||!result.data||!result.data.length){
     communityMessage("communityLostFoundMessage","Could not update this report. Refresh and try again.");return;
   }
@@ -6310,15 +6310,15 @@ async function loadCommunityLostFound(options={}){
     .select("id,neighbourhood,item_type,category,item_name,description,location_description,incident_date,pet_type,pet_breed,pet_colour,pet_name,pet_identifying_marks,status,created_by,moderation_note,created_at")
     .order("created_at",{ascending:false}).limit(100);
   if(!communityIsAdmin())query=query.eq("neighbourhood",area);
-  const {data,error}=await query;
+  const {data,error}=await communitySafeQuery(query);
   if(error){if(!options.silent)host.replaceChildren(communityNode("div","home-feed-empty","Lost and found notices could not be loaded. Please refresh."));else memberToast("Refresh failed");return;}
   const reportSection=document.getElementById("communityLostFoundReports");
   const reportHost=document.getElementById("communityLostFoundReportList");
   let reportsResult=null;
   if(reportSection&&reportHost&&communityIsAdmin()){
-    reportsResult=await supabaseClient.from("neighbourhood_lost_found_reports")
+    reportsResult=await communitySafeQuery(supabaseClient.from("neighbourhood_lost_found_reports")
       .select("id,listing_id,reported_by,reason,details,status,created_at,review_note")
-      .order("created_at",{ascending:false}).limit(100);
+      .order("created_at",{ascending:false}).limit(100));
     if(reportsResult.error){if(options.silent)memberToast("Refresh failed");else reportHost.replaceChildren(communityNode("div","home-feed-empty","Reports could not be loaded."));return;}
   }
   host.replaceChildren();
