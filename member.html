@@ -5344,7 +5344,10 @@ function ensureCommunityModerationDashboard(){
  const section=communityNode("section","community-global-moderation");section.id="communityGlobalModeration";
  const button=communityNode("button","community-action-button primary","Open group moderation dashboard");button.type="button";
  const panel=communityNode("div","community-report-queue","");panel.id="communityDiscussionReports";panel.hidden=true;
- button.addEventListener("click",async()=>{panel.hidden=!panel.hidden;if(!panel.hidden)await loadCommunityGroupReportQueue();});
+ button.addEventListener("click",async()=>{
+  panel.hidden=!panel.hidden;
+  if(!panel.hidden){button.disabled=true;try{await loadCommunityGroupReportQueue();}catch(error){console.warn("Group moderation dashboard failed to open:",error);panel.replaceChildren(communityNode("p","community-feature-meta","Moderation reports could not be loaded. Please try again."));}finally{button.disabled=false;}}
+ });
  section.append(button,panel);list.insertAdjacentElement("beforebegin",section);
 }
 function communityReportForm(postId,container){
