@@ -5557,7 +5557,7 @@ async function submitCommunityTrafficAlert(event){
   if(result.error){communityMessage("communityTrafficMessage",result.error.message||"Your traffic report could not be submitted.");button.disabled=false;button.textContent="Submit traffic alert for review";return;}
   document.getElementById("communityTrafficForm").reset();
   communityMessage("communityTrafficMessage","Your traffic report has been submitted and is waiting for Owner/Admin review.");
-  button.disabled=false;button.textContent="Submit traffic alert for review";await loadCommunityTrafficAlerts();
+  button.disabled=false;button.textContent="Submit traffic alert for review";try{await loadCommunityTrafficAlerts();}catch(refreshError){console.warn("Refreshing traffic alerts after submission failed:",refreshError);memberToast("Your traffic report was submitted, but the list could not be refreshed.");}
 }
 async function submitCommunityPowerOutage(event){
   event.preventDefault();
@@ -5717,7 +5717,7 @@ async function submitCommunitySafetyAlert(event){
   const location=document.getElementById("communitySafetyLocation").value.trim();
   if(title.length<5||description.length<10||location.length<3){communityMessage("communitySafetyMessage","Complete the headline, details and location.");return;}
   button.disabled=true;button.textContent="Submitting...";
-  const result=await communitySafeQuery(supabaseClient.from("neighbourhood_safety_alerts").insert({neighbourhood:area,alert_type:document.getElementById("communitySafetyType").value,severity:document.getElementById("communitySafetySeverity").value,title,description,location_description:location,created_by:communityFeatureState.userId,status:"pending"}));
+  let result;try{result=await communitySafeQuery(supabaseClient.from("neighbourhood_safety_alerts").insert({neighbourhood:area,alert_type:document.getElementById("communitySafetyType").value,severity:document.getElementById("communitySafetySeverity").value,title,description,location_description:location,created_by:communityFeatureState.userId,status:"pending"}));}catch(error){console.warn("Community safety alert submission failed:",error);result={error};}
   if(result.error){communityMessage("communitySafetyMessage",result.error.message||"Your alert could not be submitted.");button.disabled=false;button.textContent="Submit alert for review";return;}
   document.getElementById("communitySafetyForm").reset();
   communityMessage("communitySafetyMessage","Your alert has been submitted for administrator review. If anyone is in immediate danger, contact local emergency services directly.");
@@ -5833,7 +5833,7 @@ function communityAddModerationButtons(card,kind,item){
   const choices=kind==="news"?(item.status==="pending"?[["published","Publish"],["rejected","Reject"]]:[]):(item.status==="pending"?[["active","Publish alert"],["rejected","Reject"]]:item.status==="active"?[["resolved","Mark resolved"]]:[]);
   choices.forEach(([status,label])=>{
     const button=communityNode("button","community-action-button"+(status==="published"||status==="active"?" primary":""),label);
-    button.type="button";button.addEventListener("click",()=>kind==="news"?communityModerateNews(item,status):communityModerateSafety(item,status));actions.append(button);
+    button.type="button";button.addEventListener("click",async()=>{button.disabled=true;try{if(kind==="news")await communityModerateNews(item,status);else await communityModerateSafety(item,status);}finally{button.disabled=false;}});actions.append(button);
   });
   if(actions.childNodes.length)card.append(actions);
 }
