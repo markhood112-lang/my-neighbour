@@ -6035,7 +6035,7 @@ async function submitCommunityFreeItem(event){
     document.getElementById("communityFreeItemForm").reset();
     communityMessage("communityFreeItemMessage","Your free item was submitted. It will appear after Owner/Admin approval.");
   }catch(error){
-    if(uploaded.length)await supabaseClient.storage.from("member-posts").remove(uploaded);
+    if(uploaded.length){try{await supabaseClient.storage.from("member-posts").remove(uploaded);}catch(cleanupError){console.warn("Free item photo cleanup failed:",cleanupError);}}
     communityMessage("communityFreeItemMessage",error.message||"The free item could not be submitted. Please try again.");
   }
   button.disabled=false;button.textContent="Submit free item for review";
