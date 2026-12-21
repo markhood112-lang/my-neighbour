@@ -6105,7 +6105,7 @@ async function loadCommunityFaves(options={}){
           const actions=communityNode("div","community-moderation-actions");
           [["published","Approve review"],["rejected","Reject review"]].forEach(([status,label])=>{
             const action=communityNode("button","community-action-button"+(status==="published"?" primary":""),label);
-            action.type="button";action.addEventListener("click",async()=>{action.disabled=true;try{await communityModerateFaveReview(review,status);}finally{action.disabled=false;}});actions.append(action);
+            action.type="button";action.addEventListener("click",async()=>{if(action.disabled)return;action.disabled=true;let saved=false;try{saved=await communityModerateFaveReview(review,status);}finally{if(!saved)action.disabled=false;}});actions.append(action);
           });
           reviewCard.append(actions);card.append(reviewCard);
         });
