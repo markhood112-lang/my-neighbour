@@ -7082,13 +7082,13 @@ async function socialRewardSubmitWalletDeposit(event){
 }
 async function loadSocialRewardWalletAdmin(){
  const host=document.getElementById("socialRewardAdminWalletDeposits");if(!host)return;
- const {data,error}=await supabaseClient.from("social_reward_wallet_deposits").select("id,advertiser_id,amount_ngn,payment_reference,transfer_note,created_at").eq("status","submitted").order("created_at",{ascending:true}).limit(100);
+ const {data,error}=await communitySafeQuery(supabaseClient.from("social_reward_wallet_deposits").select("id,advertiser_id,amount_ngn,payment_reference,transfer_note,created_at").eq("status","submitted").order("created_at",{ascending:true}).limit(100));
  host.replaceChildren();
  if(error){host.append(socialRewardNode("div","home-feed-empty","Wallet deposits could not be loaded."));return;}
  if(!(data||[]).length){host.append(socialRewardNode("div","home-feed-empty","No wallet deposits awaiting confirmation."));return;}
  const advertiserIds=[...new Set((data||[]).map(deposit=>deposit.advertiser_id).filter(Boolean))];
  const profileResult=advertiserIds.length
-  ? await supabaseClient.from("member_profiles").select("user_id,full_name,username").in("user_id",advertiserIds)
+  ? await communitySafeQuery(supabaseClient.from("member_profiles").select("user_id,full_name,username").in("user_id",advertiserIds))
   : {data:[],error:null};
  const advertiserProfiles=new Map((profileResult.data||[]).map(profile=>[profile.user_id,profile]));
  for(const deposit of data){
@@ -7104,7 +7104,7 @@ async function loadSocialRewardWalletAdmin(){
   confirm.addEventListener("click",async()=>{
    if(!await memberConfirm("Confirm that the bank transfer has arrived in the official MY Neighbour account. This will credit "+socialRewardMoney(deposit.amount_ngn)+" to the advertiser wallet."))return;
    confirm.disabled=true;confirm.textContent="Confirming...";
-   const result=await supabaseClient.rpc("admin_confirm_social_reward_wallet_deposit",{p_deposit_id:deposit.id});
+   const result=await communitySafeQuery(supabaseClient.rpc("admin_confirm_social_reward_wallet_deposit",{p_deposit_id:deposit.id}));
    confirm.disabled=false;confirm.textContent="Confirm transfer and credit wallet";
    if(result.error){memberToast("Deposit was not confirmed: "+result.error.message);return;}
    await loadSocialRewardsAdmin();
@@ -7113,7 +7113,7 @@ async function loadSocialRewardWalletAdmin(){
   reject.addEventListener("click",async()=>{
    const reason=await memberPrompt("Enter the reason for rejecting this deposit (at least 5 characters).","");if(reason===null)return;
    reject.disabled=true;reject.textContent="Rejecting...";
-   const result=await supabaseClient.rpc("admin_reject_social_reward_wallet_deposit",{p_deposit_id:deposit.id,p_review_note:reason.trim()});
+   const result=await communitySafeQuery(supabaseClient.rpc("admin_reject_social_reward_wallet_deposit",{p_deposit_id:deposit.id,p_review_note:reason.trim()}));
    reject.disabled=false;reject.textContent="Reject deposit";
    if(result.error){memberToast("Deposit was not rejected: "+result.error.message);return;}
    await loadSocialRewardsAdmin();
