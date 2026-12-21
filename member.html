@@ -3979,13 +3979,21 @@ async function loadCoinAdminData(options={}){
         row.innerHTML="<strong>"+chatEscape(pkg.package_name)+"</strong> · "+Number(pkg.coin_quantity).toLocaleString()+" coins · ₦"+Number(pkg.price_ngn).toLocaleString("en-NG")+" · "+(pkg.is_active?"Active":"Inactive");
         const edit=document.createElement("button");edit.type="button";edit.textContent="Edit";
         edit.addEventListener("click",async()=>{
-          const name=await memberPrompt("Package name",pkg.package_name);if(name===null)return;
-          const qty=await memberPrompt("Coin quantity",String(pkg.coin_quantity));if(qty===null)return;
-          const price=await memberPrompt("Price in Naira",String(pkg.price_ngn));if(price===null)return;
-          const active=await memberConfirm("Make this package available to members? Select Cancel to deactivate it.");
-          const {error}=await communitySafeQuery(supabaseClient.rpc("owner_save_coin_package",{p_package_id:pkg.id,p_package_name:name,p_coin_quantity:Number(qty),p_price_ngn:Number(price),p_is_active:active}));
-          document.getElementById("coinOwnerMessage").textContent=error?error.message:"Package updated.";
-          await loadCoinAdminData();
+          edit.disabled=true;
+          const msg=document.getElementById("coinOwnerMessage");
+          try{
+            const name=await memberPrompt("Package name",pkg.package_name);if(name===null)return;
+            const qty=await memberPrompt("Coin quantity",String(pkg.coin_quantity));if(qty===null)return;
+            const price=await memberPrompt("Price in Naira",String(pkg.price_ngn));if(price===null)return;
+            const active=await memberConfirm("Make this package available to members? Select Cancel to deactivate it.");
+            const {error}=await communitySafeQuery(supabaseClient.rpc("owner_save_coin_package",{p_package_id:pkg.id,p_package_name:name,p_coin_quantity:Number(qty),p_price_ngn:Number(price),p_is_active:active}));
+            if(error)throw error;
+            msg.textContent="Package updated.";
+            await loadCoinAdminData();
+          }catch(error){
+            console.warn("Coin package update failed:",error);
+            msg.textContent=error&&error.message?error.message:"Package could not be updated.";
+          }finally{edit.disabled=false;}
         });
         row.append(edit);fragment.append(row);
       });
@@ -4026,17 +4034,32 @@ async function saveOwnerCoinPackage(){
   const active=document.getElementById("adminPackageActive").checked;
   const msg=document.getElementById("coinOwnerMessage");
   if(!name||!Number.isSafeInteger(coins)||coins<=0||!Number.isSafeInteger(price)||price<=0){msg.textContent="Enter a package name, whole-number coin quantity and Naira price.";return;}
-  const {error}=await communitySafeQuery(supabaseClient.rpc("owner_save_coin_package",{p_package_id:null,p_package_name:name,p_coin_quantity:coins,p_price_ngn:price,p_is_active:active}));
-  msg.textContent=error?error.message:"Coin package saved.";
-  if(!error){document.getElementById("adminPackageName").value="";document.getElementById("adminPackageCoins").value="";document.getElementById("adminPackagePrice").value="";document.getElementById("adminPackageActive").checked=false;await loadCoinAdminData();}
+  const button=document.getElementById("saveCoinPackage");button.disabled=true;
+  try{
+    const {error}=await communitySafeQuery(supabaseClient.rpc("owner_save_coin_package",{p_package_id:null,p_package_name:name,p_coin_quantity:coins,p_price_ngn:price,p_is_active:active}));
+    if(error)throw error;
+    msg.textContent="Coin package saved.";
+    document.getElementById("adminPackageName").value="";document.getElementById("adminPackageCoins").value="";document.getElementById("adminPackagePrice").value="";document.getElementById("adminPackageActive").checked=false;
+    await loadCoinAdminData();
+  }catch(error){
+    console.warn("Coin package save failed:",error);
+    msg.textContent=error&&error.message?error.message:"Coin package could not be saved.";
+  }finally{button.disabled=false;}
 }
 async function saveOwnerCoinBank(){
   const bank=document.getElementById("adminBankName").value.trim();
   const account=document.getElementById("adminAccountName").value.trim();
   const number=document.getElementById("adminAccountNumber").value.trim();
   const msg=document.getElementById("coinOwnerMessage");
-  const {error}=await communitySafeQuery(supabaseClient.rpc("owner_save_coin_bank_account",{p_bank_name:bank,p_account_name:account,p_account_number:number}));
-  msg.textContent=error?error.message:"Dedicated bank account saved.";
+  const button=document.getElementById("saveCoinBank");button.disabled=true;
+  try{
+    const {error}=await communitySafeQuery(supabaseClient.rpc("owner_save_coin_bank_account",{p_bank_name:bank,p_account_name:account,p_account_number:number}));
+    if(error)throw error;
+    msg.textContent="Dedicated bank account saved.";
+  }catch(error){
+    console.warn("Coin bank account save failed:",error);
+    msg.textContent=error&&error.message?error.message:"Bank account could not be saved.";
+  }finally{button.disabled=false;}
 }
 async function reviewCoinPurchase(id,approve){
   const note=await memberPrompt(approve?"Enter the payment verification note (e.g. bank transfer confirmed):":"Enter the reason for rejecting this payment:");
