@@ -5359,7 +5359,18 @@ function communityReportForm(postId,container){
   const cancel=communityNode("button","community-action-button","Cancel");cancel.type="button";cancel.addEventListener("click",()=>form.remove());
   const note=communityNode("small","community-feature-meta","");
   form.append(reason,details,send,cancel,note);container.append(form);
-  form.addEventListener("submit",async event=>{event.preventDefault();send.disabled=true;const r=await communitySafeQuery(supabaseClient.from("neighbourhood_group_post_reports").insert({group_id:communityFeatureState.selectedGroup.id,post_id:postId,reported_by:communityFeatureState.userId,reason:reason.value,details:details.value.trim()||null}));send.disabled=false;if(r.error){note.textContent=r.error.code==="23505"?"You have already reported this post.":"Your report could not be submitted.";return;}note.textContent="Report submitted for moderator review.";send.disabled=true;cancel.disabled=true;toggle.disabled=true;});
+  form.addEventListener("submit",async event=>{
+   event.preventDefault();send.disabled=true;send.textContent="Submitting...";
+   try{
+    const r=await communitySafeQuery(supabaseClient.from("neighbourhood_group_post_reports").insert({group_id:communityFeatureState.selectedGroup.id,post_id:postId,reported_by:communityFeatureState.userId,reason:reason.value,details:details.value.trim()||null}));
+    if(r.error)throw r.error;
+    note.textContent="Report submitted for moderator review.";send.disabled=true;cancel.disabled=true;toggle.disabled=true;
+   }catch(error){
+    console.warn("Group discussion report submission failed:",error);
+    note.textContent=error&&error.code==="23505"?"You have already reported this post.":"Your report could not be submitted. Please try again.";
+    send.disabled=false;send.textContent="Submit report";
+   }
+  });
  });container.append(toggle);
 }
 async function loadCommunityGroupReportQueue(options={}){
