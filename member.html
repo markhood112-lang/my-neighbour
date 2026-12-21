@@ -9678,37 +9678,41 @@ document.addEventListener("keydown", function(event) {
   paste.addEventListener("click",async()=>{try{if(!navigator.clipboard||!navigator.clipboard.readText)throw new Error("Use your keyboard's Paste option.");const value=await navigator.clipboard.readText();if(value)insertEmoji(input,value);}catch(e){toast(e.message||"Long-press the message box and choose Paste.");}});
   search.addEventListener("input",()=>{document.querySelectorAll("#publicChatMessages .public-chat-message").forEach(b=>{b.hidden=!!search.value&&!b.textContent.toLowerCase().includes(search.value.toLowerCase());});});
   starred.addEventListener("click",async()=>{
-   const roomId=currentRoom();if(!roomId)return;
-   const {data,error}=await communitySafeQuery(supabaseClient.rpc("public_chat_get_starred_messages",{p_room_id:roomId}));
-   if(error){toast(error.message);return;}
-   const lines=(data||[]).map(x=>new Date(x.created_at).toLocaleString()+" · "+x.sender_display_name+": "+x.body);
-   toast(lines.length?lines.slice(0,8).join("\n\n"):"No starred messages yet.");
+   try{
+    const roomId=currentRoom();if(!roomId)return;
+    const {data,error}=await communitySafeQuery(supabaseClient.rpc("public_chat_get_starred_messages",{p_room_id:roomId}));
+    if(error)throw error;
+    const lines=(data||[]).map(x=>new Date(x.created_at).toLocaleString()+" · "+x.sender_display_name+": "+x.body);
+    toast(lines.length?lines.slice(0,8).join("\n\n"):"No starred messages yet.");
+   }catch(error){console.warn("Public chat starred messages failed:",error);toast("Starred messages could not be loaded. Please try again.");}
   });
   settings.addEventListener("click",async()=>{
-   const s=state.settings;
-   const timer=await memberPrompt("Disappearing messages for your view: Off, 24h, 7d or 90d",({0:"Off",86400:"24h",604800:"7d",7776000:"90d"})[Number(s.disappearing_seconds)]||"Off");
-   if(timer===null)return;
-   const timerMap={"off":0,"24h":86400,"7d":604800,"90d":7776000};
-   const seconds=timerMap[timer.trim().toLowerCase()];
-   if(seconds===undefined){toast("Choose Off, 24h, 7d or 90d.");return;}
-   const archive=await memberPrompt("Archive this room for yourself? Type Yes or No",s.archived?"Yes":"No");
-   if(archive===null)return;
-   const mute=await memberPrompt("Mute notifications: Off, 8h, 1 week or Always","Off");
-   if(mute===null)return;
-   const muteMap={"off":null,"8h":8*3600,"1 week":7*86400,"always":-1};
-   const duration=muteMap[mute.trim().toLowerCase()];
-   if(duration===undefined){toast("Choose Off, 8h, 1 week or Always.");return;}
-   const muteUntil=duration===null?null:duration===-1?"9999-12-31T23:59:59.000Z":new Date(Date.now()+duration*1000).toISOString();
-   if(await updateSettings({disappearing_seconds:seconds,archived:/^yes$/i.test(archive.trim()),mute_until:muteUntil})){
-    toast("Your public chat settings have been saved.");settings.textContent=state.settings.archived?"Archived for you":"Chat settings";
-   }
+   try{
+    const s=state.settings;
+    const timer=await memberPrompt("Disappearing messages for your view: Off, 24h, 7d or 90d",({0:"Off",86400:"24h",604800:"7d",7776000:"90d"})[Number(s.disappearing_seconds)]||"Off");
+    if(timer===null)return;
+    const timerMap={"off":0,"24h":86400,"7d":604800,"90d":7776000};
+    const seconds=timerMap[timer.trim().toLowerCase()];
+    if(seconds===undefined){toast("Choose Off, 24h, 7d or 90d.");return;}
+    const archive=await memberPrompt("Archive this room for yourself? Type Yes or No",s.archived?"Yes":"No");
+    if(archive===null)return;
+    const mute=await memberPrompt("Mute notifications: Off, 8h, 1 week or Always","Off");
+    if(mute===null)return;
+    const muteMap={"off":null,"8h":8*3600,"1 week":7*86400,"always":-1};
+    const duration=muteMap[mute.trim().toLowerCase()];
+    if(duration===undefined){toast("Choose Off, 8h, 1 week or Always.");return;}
+    const muteUntil=duration===null?null:duration===-1?"9999-12-31T23:59:59.000Z":new Date(Date.now()+duration*1000).toISOString();
+    if(await updateSettings({disappearing_seconds:seconds,archived:/^yes$/i.test(archive.trim()),mute_until:muteUntil})){
+     toast("Your public chat settings have been saved.");settings.textContent=state.settings.archived?"Archived for you":"Chat settings";
+    }
+   }catch(error){console.warn("Public chat settings action failed:",error);toast("Chat settings could not be saved. Please try again.");}
   });
   input.addEventListener("input",()=>{clearTimeout(state.typingStartTimer);clearTimeout(state.typingTimer);state.typingStartTimer=setTimeout(()=>trackTyping(true),300);state.typingTimer=setTimeout(()=>trackTyping(false),1800);});
   input.addEventListener("blur",()=>{clearTimeout(state.typingStartTimer);clearTimeout(state.typingTimer);trackTyping(false);});
   input.addEventListener("paste",()=>{setTimeout(()=>input.dispatchEvent(new Event("input",{bubbles:true})),0);});
  }
  function addActionButton(host,label,handler){
-  const b=document.createElement("button");b.type="button";b.textContent=label;b.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();await handler();});host.append(b);return b;
+  const b=document.createElement("button");b.type="button";b.textContent=label;b.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();b.disabled=true;try{await handler();}catch(error){console.warn("Public chat action failed:",error);toast("That chat action could not be completed. Please try again.");}finally{b.disabled=false;}});host.append(b);return b;
  }
  window.loadPublicChatMessages=async function(options={}){
   if(options&&options.older&&typeof originalLoadMessages==="function")return originalLoadMessages({older:true});
