@@ -8958,7 +8958,7 @@ restorePrivateConversationSnapshot();
     const oldPath=profile&&profile.avatar_path;
     const {data:updatedRows,error:updatePhotoError}=await communitySafeQuery(supabaseClient.from("member_profiles").update({avatar_path:newPath}).eq("user_id",user.id).select("avatar_path,avatar_changed_at"));
     if(updatePhotoError||!updatedRows||updatedRows.length!==1){
-      await supabaseClient.storage.from("member-avatars").remove([newPath]);
+      try{await supabaseClient.storage.from("member-avatars").remove([newPath]);}catch(cleanupError){console.warn("Uncommitted profile photo cleanup failed:",cleanupError);}
       photoInput.disabled=false;
       photoLabel.classList.remove("disabled");
       photoLabel.textContent="Change profile photo";
@@ -8968,7 +8968,7 @@ restorePrivateConversationSnapshot();
     }
     profile.avatar_path=newPath;
     profile.avatar_changed_at=updatedRows[0].avatar_changed_at;
-    if(oldPath)await supabaseClient.storage.from("member-avatars").remove([oldPath]);
+    if(oldPath){try{await supabaseClient.storage.from("member-avatars").remove([oldPath]);}catch(cleanupError){console.warn("Previous profile photo cleanup failed:",cleanupError);}}
     await displayAvatarPhoto(newPath);
     photoLabel.textContent="Change profile photo";
     updatePhotoChangeLimit(profile.avatar_changed_at);
@@ -9005,7 +9005,7 @@ restorePrivateConversationSnapshot();
     const oldPath=profile&&profile.cover_path;
     const {data:updatedRows,error:updateError}=await communitySafeQuery(supabaseClient.from("member_profiles").update({cover_path:newPath}).eq("user_id",user.id).select("cover_path,cover_changed_at"));
     if(updateError||!updatedRows||updatedRows.length!==1){
-      await supabaseClient.storage.from("member-covers").remove([newPath]);
+      try{await supabaseClient.storage.from("member-covers").remove([newPath]);}catch(cleanupError){console.warn("Uncommitted cover photo cleanup failed:",cleanupError);}
       coverLabel.textContent="Change cover photo";
       coverHelp.textContent=updateError&&updateError.message?updateError.message:"Could not save your cover photo. Please try again.";
       coverInput.value="";
@@ -9014,7 +9014,7 @@ restorePrivateConversationSnapshot();
     }
     profile.cover_path=newPath;
     profile.cover_changed_at=updatedRows[0].cover_changed_at;
-    if(oldPath)await supabaseClient.storage.from("member-covers").remove([oldPath]);
+    if(oldPath){try{await supabaseClient.storage.from("member-covers").remove([oldPath]);}catch(cleanupError){console.warn("Previous cover photo cleanup failed:",cleanupError);}}
     const displayed=await displayCoverPhoto(newPath);
     coverLabel.textContent="Change cover photo";
     updateCoverChangeLimit(profile.cover_changed_at);
