@@ -5280,8 +5280,8 @@ async function loadCommunityEvents(options={}){
   const nextRsvps=new Set();
   if(ids.length){
     const rsvps=await communitySafeQuery(supabaseClient.from("community_event_rsvps").select("event_id").eq("user_id",communityFeatureState.userId).in("event_id",ids));
-    if(rsvps.error&&silent){memberToast("Couldn't refresh");return;}
-    if(!rsvps.error)(rsvps.data||[]).forEach(row=>nextRsvps.add(row.event_id));
+    if(rsvps.error){if(silent)memberToast("Couldn't refresh");else host.replaceChildren(communityNode("div","home-feed-empty","Your event RSVP details could not be loaded. Please try again."));return;}
+    (rsvps.data||[]).forEach(row=>nextRsvps.add(row.event_id));
   }
   communityFeatureState.events=nextEvents;
   communityFeatureState.eventRsvps=nextRsvps;
@@ -5306,7 +5306,7 @@ async function loadCommunityEvents(options={}){
           try{const result=await communitySafeQuery(supabaseClient.from("community_event_rsvps").delete().eq("event_id",event.id).eq("user_id",communityFeatureState.userId));
           if(result.error)throw result.error;
           communityMessage("communityEventMessage","Your RSVP has been cancelled.");await loadCommunityEvents();
-          }catch(error){console.warn("Community event RSVP cancellation failed:",error);communityMessage("communityEventMessage","Could not cancel your RSVP. Please try again.");cancel.disabled=false;}
+          }catch(error){console.warn("Community event RSVP cancellation failed:",error);communityMessage("communityEventMessage","Could not cancel your RSVP. Please try again.");}finally{cancel.disabled=false;}
         });
         actions.append(cancel);
       }else{
@@ -5317,7 +5317,7 @@ async function loadCommunityEvents(options={}){
             try{const result=await communitySafeQuery(supabaseClient.from("community_event_rsvps").insert({event_id:event.id,user_id:communityFeatureState.userId,response}));
             if(result.error)throw result.error;
             communityMessage("communityEventMessage",response==="going"?"Your attendance is confirmed.":"You are marked as interested.");await loadCommunityEvents();
-            }catch(error){console.warn("Community event RSVP failed:",error);communityMessage("communityEventMessage",error.message||"Could not save your RSVP. Please try again.");button.disabled=false;}
+            }catch(error){console.warn("Community event RSVP failed:",error);communityMessage("communityEventMessage",error.message||"Could not save your RSVP. Please try again.");}finally{button.disabled=false;}
           });
           actions.append(button);
         });
@@ -5330,7 +5330,7 @@ async function loadCommunityEvents(options={}){
         try{const result=await communitySafeQuery(supabaseClient.from("community_events").update({status:"published"}).eq("id",event.id).select("id"));
         if(result.error||!result.data||!result.data.length)throw result.error||new Error("No event was updated.");
         communityMessage("communityEventMessage","Event published.");await loadCommunityEvents();
-        }catch(error){console.warn("Community event approval failed:",error);communityMessage("communityEventMessage","Could not approve this event. Please try again.");approve.disabled=false;}
+        }catch(error){console.warn("Community event approval failed:",error);communityMessage("communityEventMessage","Could not approve this event. Please try again.");}finally{approve.disabled=false;}
       });
       actions.append(approve);
     }
