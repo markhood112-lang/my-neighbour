@@ -5333,7 +5333,8 @@ async function loadCommunityEvents(options={}){
         approve.disabled=true;
         try{const result=await communitySafeQuery(supabaseClient.from("community_events").update({status:"published"}).eq("id",event.id).select("id"));
         if(result.error||!result.data||!result.data.length)throw result.error||new Error("No event was updated.");
-        communityMessage("communityEventMessage","Event published.");await loadCommunityEvents();
+        communityMessage("communityEventMessage","Event published.");approve.disabled=true;
+        try{await loadCommunityEvents();}catch(refreshError){console.warn("Refreshing events after approval failed:",refreshError);memberToast("The event was approved, but the list could not be refreshed.");}
         }catch(error){console.warn("Community event approval failed:",error);communityMessage("communityEventMessage","Could not approve this event. Please try again.");}finally{approve.disabled=false;}
       });
       actions.append(approve);
