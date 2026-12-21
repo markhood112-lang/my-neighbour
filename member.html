@@ -7806,14 +7806,21 @@ async function loadSocialRewardsAdmin(){
  const loadAuditPage=async()=>{
   if(auditLoading||!auditHasMore)return;
   auditLoading=true;if(loadMoreButton){loadMoreButton.disabled=true;loadMoreButton.textContent="Loading...";}
-  const page=await communitySafeQuery(supabaseClient.from("social_reward_audit_log").select("id,event_at,actor_id,table_name,record_id,action,details").order("event_at",{ascending:false}).order("id",{ascending:false}).range(auditOffset,auditOffset+99));
-  if(page.error){if(statusNode)statusNode.textContent="Older activity could not be loaded. Please try again.";auditLoading=false;if(loadMoreButton){loadMoreButton.disabled=false;loadMoreButton.textContent="Retry loading older activity";}return;}
-  const events=page.data||[];
-  auditOffset+=events.length;auditHasMore=events.length===100;
-  if(events.length)await appendAuditEvents(events);
-  else if(!auditCards.length)aHost.append(socialRewardNode("div","home-feed-empty","No Social Rewards activity has been recorded yet."));
-  if(loadMoreButton){loadMoreButton.hidden=!auditHasMore;loadMoreButton.disabled=false;loadMoreButton.textContent="Load older activity";}
-  auditLoading=false;applyAuditFilters();
+  try{
+   const page=await communitySafeQuery(supabaseClient.from("social_reward_audit_log").select("id,event_at,actor_id,table_name,record_id,action,details").order("event_at",{ascending:false}).order("id",{ascending:false}).range(auditOffset,auditOffset+99));
+   if(page.error)throw page.error;
+   const events=page.data||[];
+   if(events.length)await appendAuditEvents(events);
+   else if(!auditCards.length)aHost.append(socialRewardNode("div","home-feed-empty","No Social Rewards activity has been recorded yet."));
+   auditOffset+=events.length;auditHasMore=events.length===100;
+   applyAuditFilters();
+  }catch(error){
+   console.warn("Social Rewards audit page failed:",error);
+   if(statusNode)statusNode.textContent="Older activity could not be loaded. Please try again.";
+  }finally{
+   auditLoading=false;
+   if(loadMoreButton){loadMoreButton.hidden=!auditHasMore;loadMoreButton.disabled=false;loadMoreButton.textContent=auditHasMore?"Load older activity":"All activity loaded";}
+  }
  };
  [searchInput,typeInput,actionInput,fromInput,toInput].forEach(input=>{if(input)input.addEventListener(input===searchInput?"input":"change",applyAuditFilters);});
  const clearAudit=document.getElementById("clearSocialRewardAuditFilters");
