@@ -4784,15 +4784,11 @@ async function loadHomeFeed(options={}){
   const likes=likeResult.error?[]:(likeResult.data||[]);
   const comments=commentResult.error?[]:(commentResult.data||[]);
   const commentIds=comments.map(comment=>comment.id);
-  const [commentVoteResult,commentReactionResult]=commentIds.length?await Promise.all([
-    communitySafeQuery(supabaseClient.from("member_post_comment_votes").select("comment_id,user_id,vote").in("comment_id",commentIds)),
-    communitySafeQuery(supabaseClient.from("member_post_comment_reactions").select("comment_id,user_id,reaction").in("comment_id",commentIds))
-  ]):[{data:[],error:null},{data:[],error:null}];
-  if(options.silent&&(commentVoteResult.error||commentReactionResult.error))throw (commentVoteResult.error||commentReactionResult.error);
-  const commentVotes=commentVoteResult.error?[]:(commentVoteResult.data||[]);
+  const commentReactionResult=commentIds.length?await communitySafeQuery(supabaseClient.from("member_post_comment_reactions").select("comment_id,user_id,reaction").in("comment_id",commentIds)):{data:[],error:null};
+  if(options.silent&&commentReactionResult.error)throw commentReactionResult.error;
   const commentReactions=commentReactionResult.error?[]:(commentReactionResult.data||[]);
   const campaignById=new Map((campaignResult.data||[]).map(c=>[c.id,c]));
-  const allAuthorIds=[...new Set([...authorIds,...comments.map(comment=>comment.author_id).filter(Boolean),...likes.map(like=>like.user_id).filter(Boolean),...commentVotes.map(vote=>vote.user_id),...commentReactions.map(reaction=>reaction.user_id)])];
+  const allAuthorIds=[...new Set([...authorIds,...comments.map(comment=>comment.author_id).filter(Boolean),...likes.map(like=>like.user_id).filter(Boolean),...commentReactions.map(reaction=>reaction.user_id)])];
   const missingProfileIds=allAuthorIds.filter(id=>!profiles.some(profile=>profile.user_id===id));
   if(missingProfileIds.length){
     const extraProfiles=await communitySafeQuery(supabaseClient.from("member_profiles")
@@ -5010,7 +5006,6 @@ async function loadHomeFeed(options={}){
         commentToggle.setAttribute("aria-expanded",open?"true":"false");
       });
     }
-    const commentVotesForPost=commentVotes.filter(vote=>postComments.some(comment=>comment.id===vote.comment_id));
     const commentReactionsForPost=commentReactions.filter(reaction=>postComments.some(comment=>comment.id===reaction.comment_id));
     const commentChildren=new Map();
     postComments.forEach(comment=>{
@@ -5025,27 +5020,10 @@ async function loadHomeFeed(options={}){
       const commentStrong=document.createElement("strong");commentStrong.textContent=commentName;
       const commentText=document.createElement("span");commentText.textContent=comment.content;
       const tools=document.createElement("div");tools.className="home-feed-comment-tools";
-      const currentVotes=commentVotesForPost.filter(vote=>vote.comment_id===comment.id);
-      const upCount=currentVotes.filter(vote=>Number(vote.vote)===1).length;
-      const downCount=currentVotes.filter(vote=>Number(vote.vote)===-1).length;
-      const voteSummary=document.createElement("span");voteSummary.className="home-feed-comment-vote-summary";voteSummary.textContent="👍 "+upCount+"   👎 "+downCount;
-      function makeVoteButton(label,value){
-        const button=document.createElement("button");button.type="button";button.className="home-feed-comment-action";button.textContent=label;
-        button.addEventListener("click",async()=>{
-          button.disabled=true;
-          const existing=currentVotes.find(vote=>vote.user_id===homeFeedUserId);
-          const result=existing&&Number(existing.vote)===value
-            ? await communitySafeQuery(supabaseClient.from("member_post_comment_votes").delete().eq("comment_id",comment.id).eq("user_id",homeFeedUserId))
-            : await communitySafeQuery(supabaseClient.from("member_post_comment_votes").upsert({comment_id:comment.id,user_id:homeFeedUserId,vote:value},{onConflict:"comment_id,user_id"}));
-          if(result.error){homeFeedMessage("homeFeedComposerMessage","Your comment vote could not be saved.");button.disabled=false;return;}
-          await loadHomeFeed({listId:options.listId,neighbourhoodOnly:options.neighbourhoodOnly,silent:true});
-          const refreshedCard=document.getElementById("post-"+post.id);
-          refreshedCard?.querySelector(".home-feed-comment-toggle")?.click();
-        });
-        return button;
-      }
-      tools.append(makeVoteButton("👍",1),makeVoteButton("👎",-1),voteSummary);
-      const reactionBar=document.createElement("div");reactionBar.className="home-feed-comment-reactions";
+      const reactionBar=document.createElement("div");reactionBar.className="home-feed-comment-reactions";reactionBar.hidden=true;
+      const likeButton=document.createElement("button");likeButton.type="button";likeButton.className="home-feed-comment-action";likeButton.textContent="Like";
+      likeButton.addEventListener("click",()=>{reactionBar.hidden=!reactionBar.hidden;});
+      tools.append(likeButton);
       ["❤️","😂","😮","😢","🙏"].forEach(emoji=>{
         const matching=commentReactionsForPost.filter(reaction=>reaction.comment_id===comment.id&&reaction.reaction===emoji);
         const mine=matching.some(reaction=>reaction.user_id===homeFeedUserId);
