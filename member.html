@@ -4808,6 +4808,16 @@ async function loadHomeFeed(options={}){
   ]);
   const avatarUrlByPath=new Map((avatarSignedResult.data||[]).filter(item=>item.signedUrl).map(item=>[item.path,item.signedUrl]));
   const postMediaUrlByPath=new Map((postMediaSignedResult.data||[]).filter(item=>item.signedUrl).map(item=>[item.path,item.signedUrl]));
+  const feedDataIssues=[
+    ...(profileResult.error?["member details"]:[]),
+    ...(publicAuthorResult.error?["public author names"]:[]),
+    ...(likeResult.error?["likes"]:[]),
+    ...(commentResult.error?["comments"]:[]),
+    ...(campaignResult.error?["campaign details"]:[]),
+    ...(commentReactionResult.error?["comment reactions"]:[]),
+    ...(avatarSignedResult.error?["profile photos"]:[]),
+    ...(postMediaSignedResult.error?["post photos"]:[])
+  ];
   const likesByPost=new Map();
   for(const like of likes){
     if(!likesByPost.has(like.post_id))likesByPost.set(like.post_id,[]);
@@ -5136,6 +5146,14 @@ async function loadHomeFeed(options={}){
   // Old posts remain visible while the background request is running.
   list.replaceChildren(feedFragment);
   await loadCommunityPostsIntoHomeFeed(list,options);
+  if(feedDataIssues.length){
+    const warning=document.createElement("div");
+    warning.className="home-feed-empty";
+    warning.setAttribute("role","status");
+    warning.textContent="Some post details could not be loaded ("+feedDataIssues.join(", ")+"). The posts are still available; try refreshing to load the missing details.";
+    if(options.silent)memberToast("Some post details could not be refreshed.");
+    else list.append(warning);
+  }
   const sharedPostId=options.silent?"":String(window.location.hash||"").slice(1);
   if(sharedPostId.startsWith("post-")){
     const sharedPost=document.getElementById(sharedPostId);
