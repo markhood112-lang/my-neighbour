@@ -4981,7 +4981,7 @@ async function loadHomeFeed(options={}){
       const commentPageHeader=document.createElement("div");commentPageHeader.className="home-feed-comments-page-header";
       const commentPageTitle=document.createElement("strong");commentPageTitle.textContent="Comments";
       const commentPageClose=document.createElement("button");commentPageClose.type="button";commentPageClose.className="home-feed-comments-page-close";commentPageClose.textContent="×";commentPageClose.setAttribute("aria-label","Close comments");
-      commentPageClose.addEventListener("click",()=>{commentSection.hidden=true;});
+      commentPageClose.addEventListener("click",()=>{commentSection.hidden=true;commentToggle.setAttribute("aria-expanded","false");});
       commentPageHeader.append(commentPageTitle,commentPageClose);
       commentSection.append(commentPageHeader);
       commentToggle.setAttribute("aria-expanded","false");
