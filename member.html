@@ -5329,7 +5329,7 @@ async function loadCommunityPostsIntoHomeFeed(list,options={}){
         card.classList.add("home-community-post-card");
         const parsedDates=Array.from(card.querySelectorAll("small,p")).map(node=>{
           const value=node.textContent||"";
-          const match=value.match(/(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\s+\\d{1,2},?\\s+20\\d{2}(?:,?\\s+\\d{1,2}:\\d{2}\\s*(?:AM|PM))?/i);
+          const match=value.match(/(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},?\s+20\d{2}(?:,?\s+\d{1,2}:\d{2}\s*(?:AM|PM))?/i);
           return match?Date.parse(match[0]):NaN;
         }).filter(Number.isFinite);
         card.dataset.createdAt=parsedDates.length?new Date(Math.max(...parsedDates)).toISOString():"";
