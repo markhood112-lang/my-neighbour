@@ -846,7 +846,7 @@ body.profile-page-open .topbar{display:none!important}
 .home-feed-comments-page .home-feed-comment-form button{flex:0 0 auto}
 .home-feed-comment-list{display:grid;gap:8px;margin:8px 0}
 .home-feed-comment{background:#202020;border-radius:8px;padding:8px 10px;font-size:11px;color:#ddd;overflow-wrap:anywhere}
-.home-feed-comment strong{display:block;color:#fff;margin:0 0 4px;font-size:12px}
+.home-feed-comment strong{display:block;color:#fff;margin:0 0 4px;font-size:12px}.home-feed-comment-author-link{color:inherit!important;text-decoration:none}.home-feed-comment-author-link:hover{text-decoration:underline}
 .home-feed-comment-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px}
 .home-feed-comment-action,.home-feed-comment-reaction{background:#252525!important;border:1px solid #3b3b3b!important;border-radius:14px!important;color:#eee!important;padding:4px 8px!important;font-size:10px!important}
 .home-feed-comment-reactions{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.home-feed-comment-reaction-group{display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:100%}.home-feed-comment-reactor-names{display:flex;flex-wrap:wrap;gap:4px 8px;max-width:100%}.home-feed-comment-reactor-link{color:#ddd!important;font-size:10px;text-decoration:underline;cursor:pointer}
@@ -5017,7 +5017,10 @@ async function loadHomeFeed(options={}){
       const commentAuthor=profileById.get(comment.author_id)||{};
       const commentName=commentAuthor.full_name||commentAuthor.username||(comment.author_id===homeFeedUserId?homeFeedOwnProfile?.full_name:"")||"MY Neighbour Member";
       const commentNode=document.createElement("div");commentNode.className="home-feed-comment";commentNode.style.marginLeft=depth?"18px":"0";
-      const commentStrong=document.createElement("strong");commentStrong.textContent=commentName;
+      const commentStrong=document.createElement("strong");
+      if(commentAuthor.username){
+        const commentProfileLink=document.createElement("a");commentProfileLink.className="home-feed-comment-author-link";commentProfileLink.textContent=commentName;commentProfileLink.href="member-profile.html?username="+encodeURIComponent(commentAuthor.username);commentStrong.append(commentProfileLink);
+      }else commentStrong.textContent=commentName;
       const commentText=document.createElement("span");commentText.textContent=comment.content;
       const tools=document.createElement("div");tools.className="home-feed-comment-tools";
       const reactionBar=document.createElement("div");reactionBar.className="home-feed-comment-reactions";reactionBar.hidden=true;
