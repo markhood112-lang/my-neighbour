@@ -8522,13 +8522,15 @@ document.querySelectorAll("#signOutButton, #profileSignOutButton").forEach(butto
 document.querySelectorAll(".category").forEach(button=>button.addEventListener("click",()=>{
   const term=button.dataset.category;
   const isExploreCategory=Array.from(document.querySelectorAll("#allCategories .category")).some(card=>card.dataset.category===term);
-  if(isExploreCategory)exploreSelectedCategory=term;
   document.getElementById("globalSearch").value=term;
   showPage("explore");
   if(isExploreCategory){
+    exploreSelectedCategory=term;
     filterCategories("");
     updateExploreCategoryFilter();
-    loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory});
+    const searchPanel=document.getElementById("universalSearchPanel");
+    if(searchPanel)searchPanel.hidden=false;
+    runUniversalSearch(term);
   }else{
     filterCategories(term);
   }
