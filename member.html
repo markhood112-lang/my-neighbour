@@ -5173,7 +5173,7 @@ async function loadHomeFeed(options={}){
     warning.className="home-feed-empty";
     warning.setAttribute("role","status");
     warning.textContent="Some post details could not be loaded ("+feedDataIssues.join(", ")+"). The posts are still available; try refreshing to load the missing details.";
-    if(options.silent)memberToast("Some post details could not be refreshed.");
+    if(options.silent)memberToast("Some post details could not be refreshed: "+feedDataIssues.join(", ")+".");
     else list.append(warning);
   }
   const sharedPostId=options.silent?"":String(window.location.hash||"").slice(1);
