@@ -4737,7 +4737,7 @@ function readHomeFeedSnapshot(){
 function saveHomeFeedSnapshot(list){
   if(!list||list.id!=="homeFeedList"||!homeFeedUserId)return;
   try{
-    const cards=Array.from(list.querySelectorAll(":scope > .home-feed-post")).slice(0,30);
+    const cards=Array.from(list.querySelectorAll(":scope > .home-feed-post, :scope > .home-community-post-card")).slice(0,30);
     const snapshot={name:homeFeedOwnProfile?.full_name||"",status:homeFeedOwnProfile?.membership_status||"",html:cards.map(card=>card.outerHTML).join(""),savedAt:Date.now()};
     localStorage.setItem(homeFeedCacheKey(),JSON.stringify(snapshot));
   }catch(error){console.warn("Could not save the previous home feed snapshot:",error);}
@@ -5325,7 +5325,7 @@ async function loadCommunityPostsIntoHomeFeed(list,options={}){
         if(!original.matches("article"))return;
         const card=original.cloneNode(true);
         card.classList.add("home-community-post-card");
-        const parsedDates=Array.from(card.querySelectorAll("small,p")).map(node=>Date.parse(node.textContent||"")).filter(Number.isFinite);
+        const parsedDates=Array.from(card.querySelectorAll("small,p")).map(node=>node.textContent||"").filter(value=>/\b20\d{2}\b/.test(value)).map(value=>Date.parse(value)).filter(Number.isFinite);
         card.dataset.createdAt=parsedDates.length?new Date(Math.max(...parsedDates)).toISOString():"";
         card.querySelectorAll("button,input,select,textarea,form").forEach(control=>control.remove());
         const tag=document.createElement("span");
@@ -5354,7 +5354,7 @@ async function loadCommunityPostsIntoHomeFeed(list,options={}){
     if(previous)previous.remove();
     if(count){
       const heading=document.createElement("h3");
-      heading.className="home-community-posts-heading";
+      heading.className="section-head home-community-posts-heading";
       heading.textContent="More from your community";
       section.replaceChildren(heading,...Array.from(section.querySelectorAll(":scope > .home-community-post-card")));
       const emptyState=list.querySelector(".home-feed-empty");
