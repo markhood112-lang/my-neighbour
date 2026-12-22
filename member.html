@@ -4739,7 +4739,7 @@ function restoreHomeFeedSnapshot(){
   const list=document.getElementById("homeFeedList");if(!list||!homeFeedUserId)return false;
   const snapshot=readHomeFeedSnapshot();if(!snapshot)return false;
   if(snapshot.name){
-    const first=snapshot.name.trim().split(/\\s+/)[0];
+    const first=snapshot.name.trim().split(/\s+/)[0];
     const title=document.getElementById("welcomeTitle");if(title)title.textContent="Welcome, "+first;
     const topName=document.getElementById("topName");if(topName)topName.textContent=first;
   }
@@ -4768,7 +4768,8 @@ function showHomeFeedPlaceholders(){
     card.append(first,second,third,block);list.append(card);
   }
 }
-\nasync function loadHomeFeed(options={}){
+
+async function loadHomeFeed(options={}){
   // Shared post URLs must fetch the exact post, even when it is older than the latest feed page.
   if(!options.silent&&!options.postId){
     const sharedPostMatch=String(window.location.hash||"").match(/^#post-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
@@ -5342,7 +5343,7 @@ function initHomeFeed(userId,profile,meta){
   homeFeedOwnProfile=profile||{};
   homeFeedMeta=meta||{};
   if(homeFeedOwnProfile.full_name){
-    const first=homeFeedOwnProfile.full_name.trim().split(/\\s+/)[0];
+    const first=homeFeedOwnProfile.full_name.trim().split(/\s+/)[0];
     const title=document.getElementById("welcomeTitle");if(title)title.textContent="Welcome, "+first;
     const topName=document.getElementById("topName");if(topName)topName.textContent=first;
   }
