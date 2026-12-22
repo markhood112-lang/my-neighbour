@@ -1829,7 +1829,8 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
       <button class="category" data-category="Auctions & Local Deals"><span class="emoji">🏷️</span><strong>Auctions & Local Deals</strong><small>Deals and auctions</small></button>
       <button class="category" data-category="Professional Services"><span class="emoji">🧰</span><strong>Professional Services</strong><small>Local service providers</small></button>
     </div></section>
-    <section class="page-panel" id="page-community">
+    <section class="section explore-feed-section"><div class="section-head"><div><h2>Community posts</h2><p id="exploreCategoryFilterLabel" hidden></p></div><div class="explore-feed-actions"><button type="button" id="toggleNeighbourhoodFeed" aria-pressed="false">My neighbourhood</button><button type="button" id="clearExploreCategoryFilter">All categories</button><button type="button" id="refreshExploreFeed">Refresh</button></div></div><div id="exploreFeedList" class="home-feed-list"><div class="home-feed-empty">Choose a category to explore community posts.</div></div></section>
+<section class="page-panel" id="page-community">
   <div class="section-head community-page-head"><div><h2>Community</h2><p>Local groups, neighbourhood events and updates from your area.</p></div></div>
   <div class="community-tabs" role="tablist" aria-label="Community sections">
     <button type="button" data-community-tab="help" role="tab" aria-selected="false">Help & Requests</button>
@@ -2134,7 +2135,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
   <div id="privateChatSection">
     <div class="chat-layout">
       <div class="chat-contacts">
-        <div class="chat-list-head"><button id="chatRefreshButton" type="button" aria-label="Refresh conversations">↻</button><button id="privateChatArchivedToggle" type="button">Archived</button></div>
+        <div class="chat-search-box"><label for="chatMemberSearch">Find a member</label><div class="chat-search-row"><input id="chatMemberSearch" type="search" maxlength="80" placeholder="Name or username"><button type="button" id="chatMemberSearchButton">Search</button></div><p id="chatSearchMessage" role="status"></p><div id="chatSearchResults" class="chat-search-results"></div></div><div class="chat-list-head"><button id="chatRefreshButton" type="button" aria-label="Refresh conversations">↻</button><button id="privateChatArchivedToggle" type="button">Archived</button></div>
         <div id="privateConversationList"><p class="chat-muted">Loading conversations...</p></div>
       </div>
       <div class="chat-window" id="privateChatWindow">
@@ -3293,11 +3294,7 @@ function renderPrivateConversation(item,messages,conversationId,options={}){
   else messagesBox.scrollTop=messagesBox.scrollHeight;
   messagesBox.addEventListener("scroll",savePrivateChatSnapshot,{passive:true});
   const archivedToggle=document.getElementById("privateChatArchivedToggle");
-  if(archivedToggle){archivedToggle.textContent=privateChatState.showArchived?"All chats":"Archived";archivedToggle.addEventListener("click",async()=>{
-    const previous=privateChatState.showArchived;privateChatState.showArchived=!previous;archivedToggle.disabled=true;
-    try{await loadPrivateChatOverview();}catch(error){privateChatState.showArchived=previous;console.warn("Private chat archive filter failed:",error);memberToast("Could not load the selected chat list.");}
-    finally{archivedToggle.disabled=false;archivedToggle.textContent=privateChatState.showArchived?"All chats":"Archived";}
-  });}
+  if(archivedToggle)archivedToggle.textContent=privateChatState.showArchived?"All chats":"Archived";
   const settingsToggle=document.getElementById("privateChatSettingsToggle");
   const settingsPanel=document.getElementById("privateChatSettingsPanel");
   if(settingsToggle&&settingsPanel)settingsToggle.addEventListener("click",async()=>{
@@ -4400,6 +4397,11 @@ async function initPrivateChat(userId){
   }
   window.addEventListener("pagehide",savePrivateChatSnapshot);
 
+  const archivedToggle=document.getElementById("privateChatArchivedToggle");
+  if(archivedToggle&&!archivedToggle.dataset.bound){archivedToggle.dataset.bound="true";archivedToggle.addEventListener("click",async()=>{if(archivedToggle.disabled)return;const previous=privateChatState.showArchived;privateChatState.showArchived=!previous;archivedToggle.disabled=true;archivedToggle.textContent=privateChatState.showArchived?"All chats":"Archived";try{await loadPrivateChatOverview();}catch(error){privateChatState.showArchived=previous;console.warn("Private chat archive filter failed:",error);memberToast("Could not load the selected chat list.");}finally{archivedToggle.disabled=false;archivedToggle.textContent=privateChatState.showArchived?"All chats":"Archived";}});}
+  const memberSearch=document.getElementById("chatMemberSearch"),memberSearchButton=document.getElementById("chatMemberSearchButton");
+  if(memberSearchButton&&!memberSearchButton.dataset.bound){memberSearchButton.dataset.bound="true";memberSearchButton.addEventListener("click",searchPrivateChatMembers);}
+  if(memberSearch&&!memberSearch.dataset.bound){memberSearch.dataset.bound="true";memberSearch.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();searchPrivateChatMembers();}});}
   document.getElementById("chatRefreshButton").addEventListener("click",async()=>{
     await loadPrivateChatOverview();
     if(privateChatState.activeConversationId)await openPrivateConversation(privateChatState.activeConversationId);
