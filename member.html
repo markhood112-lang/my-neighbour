@@ -1001,7 +1001,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
 #page-home .home-feed-post-actions button.is-liked{border-color:#84333a;background:#2b1519;color:#ff777d}
 #page-home .home-feed-count{color:#9999a2;font-size:10px}
 #page-home .home-feed-comments{margin-top:12px}
-#page-home .home-feed-comment-toggle{margin-left:auto;border:0!important;background:transparent!important;color:#a5a5ad!important;padding:7px 2px!important;font-size:11px!important;font-weight:600;cursor:pointer}#page-home .home-feed-comment-toggle:hover{color:#fff!important}#page-home .home-feed-comment-list[hidden],#page-home .home-feed-comment-form[hidden]{display:none!important}
+#page-home .home-feed-post-head{position:relative}#page-home .home-feed-post-menu-wrap{position:relative;margin-left:auto;flex:0 0 auto}#page-home .home-feed-post-menu-button{width:34px;height:34px;border:0!important;border-radius:50%!important;background:transparent!important;color:#c7c7ce!important;font-size:23px!important;line-height:1;padding:0!important;cursor:pointer}#page-home .home-feed-post-menu-button:hover{background:#29292f!important;color:#fff!important}#page-home .home-feed-post-menu{position:absolute;right:0;top:38px;z-index:8;min-width:130px;padding:5px;border:1px solid #393940;border-radius:10px;background:#222226;box-shadow:0 10px 28px rgba(0,0,0,.4)}#page-home .home-feed-post-menu[hidden]{display:none!important}#page-home .home-feed-post-menu button{display:block;width:100%;border:0!important;border-radius:7px!important;background:transparent!important;color:#eee!important;text-align:left;padding:10px 12px!important;font-size:12px!important;font-weight:600}#page-home .home-feed-post-menu button:hover{background:#34343a!important}#page-home .home-feed-comment-toggle{margin-left:auto;border:0!important;background:transparent!important;color:#a5a5ad!important;padding:7px 2px!important;font-size:11px!important;font-weight:600;cursor:pointer}#page-home .home-feed-comment-toggle:hover{color:#fff!important}#page-home .home-feed-comment-list[hidden],#page-home .home-feed-comment-form[hidden]{display:none!important}
 #page-home .home-feed-comment{border:1px solid #303036;border-radius:11px;background:#202025;color:#ddd;padding:10px 12px;line-height:1.5}
 #page-home .home-feed-comment strong{color:#fff}
 #page-home .home-feed-comment-form input{border:1px solid #383840;border-radius:20px;background:#202025;padding:10px 13px}
@@ -4808,6 +4808,14 @@ async function loadHomeFeed(options={}){
     const meta=document.createElement("small");const username=author.username?"@"+author.username+" · ":"";
     const date=new Date(post.created_at);const neighbourhood=author.neighbourhood?author.neighbourhood+" · ":"";meta.textContent=username+neighbourhood+(Number.isNaN(date.getTime())?"":date.toLocaleString());
     authorBox.append(name,meta);head.append(avatar,authorBox);
+    let postMenu=null;
+    if(isOwn&&!post.social_reward_campaign_id){
+      const menuWrap=document.createElement("div");menuWrap.className="home-feed-post-menu-wrap";
+      const menuButton=document.createElement("button");menuButton.type="button";menuButton.className="home-feed-post-menu-button";menuButton.textContent="⋯";menuButton.setAttribute("aria-label","Post options");menuButton.setAttribute("aria-expanded","false");
+      postMenu=document.createElement("div");postMenu.className="home-feed-post-menu";postMenu.hidden=true;
+      menuButton.addEventListener("click",()=>{postMenu.hidden=!postMenu.hidden;menuButton.setAttribute("aria-expanded",postMenu.hidden?"false":"true");});
+      menuWrap.append(menuButton,postMenu);head.append(menuWrap);
+    }
     card.append(head);
     if(post.category){const categoryTag=document.createElement("span");categoryTag.className="home-feed-post-category";categoryTag.textContent=post.category;card.append(categoryTag);}
     if(post.content){const content=document.createElement("p");content.className="home-feed-post-content";content.textContent=post.content;card.append(content);}
@@ -4883,7 +4891,7 @@ async function loadHomeFeed(options={}){
     if(isOwn&&!post.social_reward_campaign_id){
       const editButton=document.createElement("button");editButton.type="button";editButton.textContent="Edit";
       const deleteButton=document.createElement("button");deleteButton.type="button";deleteButton.textContent="Delete";
-      actions.append(editButton,deleteButton);
+      if(postMenu)postMenu.append(editButton,deleteButton);
       editButton.addEventListener("click",()=>{
         if(card.querySelector(".home-feed-edit-form"))return;
         const editForm=document.createElement("form");editForm.className="home-feed-comment-form home-feed-edit-form";
