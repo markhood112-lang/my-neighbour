@@ -5039,6 +5039,8 @@ async function loadHomeFeed(options={}){
             : await communitySafeQuery(supabaseClient.from("member_post_comment_votes").upsert({comment_id:comment.id,user_id:homeFeedUserId,vote:value},{onConflict:"comment_id,user_id"}));
           if(result.error){homeFeedMessage("homeFeedComposerMessage","Your comment vote could not be saved.");button.disabled=false;return;}
           await loadHomeFeed({listId:options.listId,neighbourhoodOnly:options.neighbourhoodOnly,silent:true});
+          const refreshedCard=document.getElementById("post-"+post.id);
+          refreshedCard?.querySelector(".home-feed-comment-toggle")?.click();
         });
         return button;
       }
@@ -5055,6 +5057,8 @@ async function loadHomeFeed(options={}){
             : await communitySafeQuery(supabaseClient.from("member_post_comment_reactions").insert({comment_id:comment.id,user_id:homeFeedUserId,reaction:emoji}));
           if(result.error){homeFeedMessage("homeFeedComposerMessage","Your comment reaction could not be saved.");reactionButton.disabled=false;return;}
           await loadHomeFeed({listId:options.listId,neighbourhoodOnly:options.neighbourhoodOnly,silent:true});
+          const refreshedCard=document.getElementById("post-"+post.id);
+          refreshedCard?.querySelector(".home-feed-comment-toggle")?.click();
         });
         reactionBar.append(reactionButton);
       });
@@ -5071,6 +5075,8 @@ async function loadHomeFeed(options={}){
           const {error:replyError}=await communitySafeQuery(supabaseClient.from("member_post_comments").insert({post_id:post.id,author_id:homeFeedUserId,parent_comment_id:comment.id,content:value}));
           if(replyError){homeFeedMessage("homeFeedComposerMessage","Your reply could not be published.");replySubmit.disabled=false;replySubmit.textContent="Reply";return;}
           await loadHomeFeed({listId:options.listId,neighbourhoodOnly:options.neighbourhoodOnly,silent:true});
+          const refreshedCard=document.getElementById("post-"+post.id);
+          refreshedCard?.querySelector(".home-feed-comment-toggle")?.click();
         });
         commentNode.append(replyForm);replyInput.focus();
       });
@@ -5086,12 +5092,9 @@ async function loadHomeFeed(options={}){
     commentForm.addEventListener("submit",async event=>{
       event.preventDefault();const value=commentInput.value.trim();if(!value)return;
       commentSubmit.disabled=true;commentSubmit.textContent="Sending...";
-      const {data:createdComment,error:commentError}=await communitySafeQuery(supabaseClient.from("member_post_comments").insert({post_id:post.id,author_id:homeFeedUserId,parent_comment_id:null,content:value}).select("id,post_id,author_id,content,created_at").single());
+      const {data:createdComment,error:commentError}=await communitySafeQuery(supabaseClient.from("member_post_comments").insert({post_id:post.id,author_id:homeFeedUserId,parent_comment_id:null,content:value}).select("id,post_id,author_id,parent_comment_id,content,created_at").single());
       if(commentError){homeFeedMessage("homeFeedComposerMessage","Your comment could not be published. Please try again.");commentSubmit.disabled=false;commentSubmit.textContent="Comment";return;}
-      const commentNode=document.createElement("div");commentNode.className="home-feed-comment";
-      const commentStrong=document.createElement("strong");commentStrong.textContent=homeFeedOwnProfile.full_name||homeFeedOwnProfile.username||"You";
-      const commentText=document.createElement("span");commentText.textContent=createdComment.content;
-      commentNode.append(commentStrong,commentText);commentList.append(commentNode);
+      commentList.append(renderComment(createdComment));
       currentCommentCount+=1;commentToggle.textContent=currentCommentCount+" comments";
       commentList.hidden=false;commentForm.hidden=false;commentToggle.setAttribute("aria-expanded","true");
       commentInput.value="";commentSubmit.disabled=false;commentSubmit.textContent="Comment";
