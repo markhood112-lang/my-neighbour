@@ -5041,8 +5041,7 @@ async function loadHomeFeed(options={}){
             errorNote.textContent="Reaction could not be saved. Please try again.";
             reactionButton.disabled=false;return;
           }
-          isMine=!wasMine;
-          reactionCount=Math.max(0,reactionCount+(isMine?1:-1));
+          isMine=!wasMine;reactionCount=Math.max(0,reactionCount+(isMine?1:-1));
           reactionButton.classList.toggle("is-active",isMine);
           reactionButton.textContent=emoji+(reactionCount?" "+reactionCount:"");
           reactionButton.disabled=false;
@@ -5050,8 +5049,15 @@ async function loadHomeFeed(options={}){
         reactionBar.append(reactionButton);
       });
       const replyButton=document.createElement("button");replyButton.type="button";replyButton.className="home-feed-comment-action";replyButton.textContent="Reply";
+      const childReplies=document.createElement("div");childReplies.className="home-feed-comment-children";
+      const existingReplies=commentChildren.get(comment.id)||[];
+      let replyCount=existingReplies.length;
+      const replyCountButton=document.createElement("button");replyCountButton.type="button";replyCountButton.className="home-feed-comment-action home-feed-reply-count";replyCountButton.textContent=replyCount?replyCount+" "+(replyCount===1?"reply":"replies"):"";
+      replyCountButton.hidden=!replyCount;
+      childReplies.hidden=true;
+      replyCountButton.addEventListener("click",()=>{childReplies.hidden=!childReplies.hidden;});
       replyButton.addEventListener("click",()=>{
-        const existing=commentNode.querySelector(".home-feed-reply-form");if(existing){existing.remove();return;}
+        const existing=commentNode.querySelector(":scope > .home-feed-reply-form");if(existing){existing.remove();return;}
         const replyForm=document.createElement("form");replyForm.className="home-feed-comment-form home-feed-reply-form";
         const replyInput=document.createElement("input");replyInput.type="text";replyInput.maxLength=3000;replyInput.required=true;replyInput.placeholder="Reply to "+commentName+"...";
         const replySubmit=document.createElement("button");replySubmit.type="submit";replySubmit.textContent="Reply";
@@ -5061,20 +5067,21 @@ async function loadHomeFeed(options={}){
           replySubmit.disabled=true;replySubmit.textContent="Sending...";
           const {data:createdReply,error:replyError}=await communitySafeQuery(supabaseClient.from("member_post_comments").insert({post_id:post.id,author_id:homeFeedUserId,parent_comment_id:comment.id,content:value}).select("id,post_id,author_id,parent_comment_id,content,created_at").single());
           if(replyError){
-            let errorNote=commentNode.querySelector(".home-feed-reply-error");
+            let errorNote=replyForm.querySelector(".home-feed-reply-error");
             if(!errorNote){errorNote=document.createElement("small");errorNote.className="home-feed-reply-error";errorNote.style.color="#ff777c";errorNote.style.display="block";errorNote.style.marginTop="6px";replyForm.append(errorNote);}
             errorNote.textContent="Your reply could not be published. Please try again.";
             replySubmit.disabled=false;replySubmit.textContent="Reply";return;
           }
-          commentNode.append(renderComment(createdReply,depth+1));
+          childReplies.append(renderComment(createdReply,depth+1));
+          replyCount+=1;replyCountButton.textContent=replyCount+" "+(replyCount===1?"reply":"replies");replyCountButton.hidden=false;childReplies.hidden=false;
           currentCommentCount+=1;commentToggle.textContent=currentCommentCount+" comments";
           replyInput.value="";replyForm.remove();
         });
-        commentNode.append(replyForm);replyInput.focus();
+        commentNode.insertBefore(replyForm,childReplies);replyInput.focus();
       });
-      tools.append(replyButton);
-      commentNode.append(commentStrong,document.createTextNode(" "),commentText,tools,reactionBar);
-      (commentChildren.get(comment.id)||[]).forEach(reply=>commentNode.append(renderComment(reply,depth+1)));
+      tools.append(replyButton,replyCountButton);
+      commentNode.append(commentStrong,document.createTextNode(" "),commentText,tools,reactionBar,childReplies);
+      existingReplies.forEach(reply=>childReplies.append(renderComment(reply,depth+1)));
       return commentNode;
     }
     (commentChildren.get(null)||[]).forEach(comment=>commentList.append(renderComment(comment)));
