@@ -1001,6 +1001,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
 #page-home .home-feed-post-actions button.is-liked{border-color:#84333a;background:#2b1519;color:#ff777d}
 #page-home .home-feed-count{color:#9999a2;font-size:10px}
 #page-home .home-feed-comments{margin-top:12px}
+#page-home .home-feed-comment-toggle{margin-left:auto;border:0!important;background:transparent!important;color:#a5a5ad!important;padding:7px 2px!important;font-size:11px!important;font-weight:600;cursor:pointer}#page-home .home-feed-comment-toggle:hover{color:#fff!important}#page-home .home-feed-comment-list[hidden],#page-home .home-feed-comment-form[hidden]{display:none!important}
 #page-home .home-feed-comment{border:1px solid #303036;border-radius:11px;background:#202025;color:#ddd;padding:10px 12px;line-height:1.5}
 #page-home .home-feed-comment strong{color:#fff}
 #page-home .home-feed-comment-form input{border:1px solid #383840;border-radius:20px;background:#202025;padding:10px 13px}
@@ -4792,9 +4793,11 @@ async function loadHomeFeed(options={}){
   for(const post of posts){
     const author=profileById.get(post.author_id)||{};
     const isOwn=post.author_id===homeFeedUserId;
-    const displayName=author.is_profile_locked&&!isOwn
-      ? (author.username?"@"+author.username:"MY Neighbour Member")
-      : (author.full_name||author.username||(isOwn&&homeFeedOwnProfile&&homeFeedOwnProfile.full_name)||"MY Neighbour Member");
+    const displayName=list.id==="homeFeedList"
+      ? (author.full_name||author.username||(isOwn&&homeFeedOwnProfile&&homeFeedOwnProfile.full_name)||"MY Neighbour Member")
+      : (author.is_profile_locked&&!isOwn
+        ? (author.username?"@"+author.username:"MY Neighbour Member")
+        : (author.full_name||author.username||(isOwn&&homeFeedOwnProfile&&homeFeedOwnProfile.full_name)||"MY Neighbour Member"));
     const card=document.createElement("article");card.className="home-feed-post";card.dataset.postId=post.id;card.id="post-"+post.id;
     const head=document.createElement("div");head.className="home-feed-post-head";
     const avatar=document.createElement("span");avatar.className="home-feed-post-avatar";avatar.textContent=homeFeedInitials(displayName);
@@ -4913,9 +4916,23 @@ async function loadHomeFeed(options={}){
       });
     }
     card.append(actions);
+    const postComments=commentsByPost.get(post.id)||[];
     const commentSection=document.createElement("div");commentSection.className="home-feed-comments";
+    const commentToggle=document.createElement("button");commentToggle.type="button";commentToggle.className="home-feed-comment-toggle";
+    let currentCommentCount=postComments.length;
+    commentToggle.textContent=currentCommentCount+" comments";
     const commentList=document.createElement("div");commentList.className="home-feed-comment-list";
-    for(const comment of (commentsByPost.get(post.id)||[])){
+    const commentForm=document.createElement("form");commentForm.className="home-feed-comment-form";
+    const isHomeFeed=list.id==="homeFeedList";
+    if(isHomeFeed){commentList.hidden=true;commentForm.hidden=true;}
+    commentToggle.setAttribute("aria-expanded",isHomeFeed?"false":"true");
+    commentToggle.addEventListener("click",()=>{
+      const open=commentList.hidden;
+      commentList.hidden=!open;commentForm.hidden=!open;
+      commentToggle.setAttribute("aria-expanded",open?"true":"false");
+    });
+    if(isHomeFeed)actions.append(commentToggle);
+    for(const comment of postComments){
       const commentAuthor=profileById.get(comment.author_id)||{};
       const commentName=commentAuthor.is_profile_locked&&comment.author_id!==homeFeedUserId
         ? (commentAuthor.username?"@"+commentAuthor.username:"Member")
@@ -4925,7 +4942,6 @@ async function loadHomeFeed(options={}){
       const commentText=document.createElement("span");commentText.textContent=comment.content;
       commentNode.append(commentStrong,commentText);commentList.append(commentNode);
     }
-    const commentForm=document.createElement("form");commentForm.className="home-feed-comment-form";
     const commentInput=document.createElement("input");commentInput.type="text";commentInput.maxLength=3000;commentInput.placeholder="Write a comment...";commentInput.required=true;
     const commentSubmit=document.createElement("button");commentSubmit.type="submit";commentSubmit.textContent="Comment";
     commentForm.append(commentInput,commentSubmit);
@@ -4938,6 +4954,8 @@ async function loadHomeFeed(options={}){
       const commentStrong=document.createElement("strong");commentStrong.textContent=homeFeedOwnProfile.full_name||homeFeedOwnProfile.username||"You";
       const commentText=document.createElement("span");commentText.textContent=createdComment.content;
       commentNode.append(commentStrong,commentText);commentList.append(commentNode);
+      currentCommentCount+=1;commentToggle.textContent=currentCommentCount+" comments";
+      commentList.hidden=false;commentForm.hidden=false;commentToggle.setAttribute("aria-expanded","true");
       commentInput.value="";commentSubmit.disabled=false;commentSubmit.textContent="Comment";
     });
     commentSection.append(commentList,commentForm);card.append(commentSection);feedFragment.append(card);
