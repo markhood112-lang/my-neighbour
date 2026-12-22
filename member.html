@@ -4767,7 +4767,7 @@ async function loadHomeFeed(options={}){
     empty.className="home-feed-empty";
     empty.textContent=options.emptyMessage||"No posts yet. Be the first to share an update with your community.";
     list.append(empty);
-    await loadCommunityPostsIntoHomeFeed(list,options);
+    loadCommunityPostsIntoHomeFeed(list,options).catch(error=>console.warn("Background community feed load failed:",error));
     return;
   }
   const postIds=posts.map(post=>post.id);
@@ -5173,7 +5173,7 @@ async function loadHomeFeed(options={}){
   // Replace the feed only after fresh posts and engagement data are ready.
   // Old posts remain visible while the background request is running.
   list.replaceChildren(feedFragment);
-  await loadCommunityPostsIntoHomeFeed(list,options);
+  loadCommunityPostsIntoHomeFeed(list,options).catch(error=>console.warn("Background community feed load failed:",error));
   if(feedDataIssues.length){
     const warning=document.createElement("div");
     warning.className="home-feed-empty";
