@@ -8482,9 +8482,23 @@ function showPage(page, options = {}){
     const nextHash = "#" + page;
     if (window.location.hash !== nextHash) window.history.pushState({ memberPage: page }, "", nextHash);
   }
-  if (page === "notifications") loadMemberNotifications();
-  if (page === "explore") loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory});
-  if (options.scroll !== false) window.scrollTo({top:0,behavior:"smooth"});
+  // Paint the destination page before starting network/data work.
+  if (page === "notifications") scheduleMemberPageTask(page,loadMemberNotifications);
+  if (page === "explore") scheduleMemberPageTask(page,()=>loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory}));
+  if (options.scroll !== false) window.scrollTo({top:0,behavior:"auto"});
+}
+
+// Defer page-specific work until after the browser has had a chance to paint
+// the newly selected page. Ignore queued work if the member navigates away.
+function scheduleMemberPageTask(page,task){
+  if(typeof task!=="function")return;
+  window.requestAnimationFrame(()=>window.setTimeout(()=>{
+    if(currentMemberPage!==page)return;
+    try{
+      const result=task();
+      if(result&&typeof result.catch==="function")result.catch(error=>console.error("Page background task failed:",error));
+    }catch(error){console.error("Page background task failed:",error);}
+  },0));
 }
 
 // Lightweight pull-to-refresh for pages with their own background data loaders.
@@ -8719,7 +8733,7 @@ function goBackMemberPage(){
 document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
 function openMarketplaceSection(){
   showPage("marketplace");
-  loadMarketplace();
+  scheduleMemberPageTask("marketplace",loadMarketplace);
 }
 document.getElementById("marketplaceNavButton").addEventListener("click",openMarketplaceSection);
 document.getElementById("marketplaceMobileNavButton").addEventListener("click",openMarketplaceSection);
