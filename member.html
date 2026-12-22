@@ -846,7 +846,12 @@ body.profile-page-open .topbar{display:none!important}
 .home-feed-comments-page .home-feed-comment-form button{flex:0 0 auto}
 .home-feed-comment-list{display:grid;gap:8px;margin:8px 0}
 .home-feed-comment{background:#202020;border-radius:8px;padding:8px 10px;font-size:11px;color:#ddd;overflow-wrap:anywhere}
-.home-feed-comment strong{color:#fff;margin-right:5px}
+.home-feed-comment strong{display:block;color:#fff;margin:0 0 4px;font-size:12px}
+.home-feed-comment-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px}
+.home-feed-comment-action,.home-feed-comment-reaction{background:#252525!important;border:1px solid #3b3b3b!important;border-radius:14px!important;color:#eee!important;padding:4px 8px!important;font-size:10px!important}
+.home-feed-comment-vote-summary{color:#aaa;font-size:10px}
+.home-feed-comment-reactions{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.home-feed-comment-reaction.is-active{border-color:#d71920!important;background:#351719!important}
 .home-feed-comment-form{display:flex;gap:7px;margin-top:8px}
 .home-feed-comment-form input{min-width:0;flex:1;background:#202020;color:#fff;border:1px solid #393939;border-radius:7px;padding:9px;font:inherit;font-size:11px}
 .home-feed-comment-form button{background:#d71920;border-color:#d71920}
@@ -4771,15 +4776,23 @@ async function loadHomeFeed(options={}){
   const [profileResult,likeResult,commentResult,campaignResult]=await Promise.all([
     communitySafeQuery(supabaseClient.from("member_profiles").select("user_id,full_name,username,avatar_path,is_profile_locked,neighbourhood").in("user_id",authorIds)),
     communitySafeQuery(supabaseClient.from("member_post_likes").select("post_id,user_id").in("post_id",postIds)),
-    communitySafeQuery(supabaseClient.from("member_post_comments").select("id,post_id,author_id,content,created_at").in("post_id",postIds).order("created_at",{ascending:true})),
+    communitySafeQuery(supabaseClient.from("member_post_comments").select("id,post_id,author_id,parent_comment_id,content,created_at").in("post_id",postIds).order("created_at",{ascending:true})),
     campaignIds.length?communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,max_completions,approved_completions,status,funding_status").in("id",campaignIds)):Promise.resolve({data:[],error:null})
   ]);
   if(options.silent&&(profileResult.error||likeResult.error||commentResult.error||campaignResult.error))throw (profileResult.error||likeResult.error||commentResult.error||campaignResult.error);
   let profiles=profileResult.error?[]:(profileResult.data||[]);
   const likes=likeResult.error?[]:(likeResult.data||[]);
   const comments=commentResult.error?[]:(commentResult.data||[]);
+  const commentIds=comments.map(comment=>comment.id);
+  const [commentVoteResult,commentReactionResult]=commentIds.length?await Promise.all([
+    communitySafeQuery(supabaseClient.from("member_post_comment_votes").select("comment_id,user_id,vote").in("comment_id",commentIds)),
+    communitySafeQuery(supabaseClient.from("member_post_comment_reactions").select("comment_id,user_id,reaction").in("comment_id",commentIds))
+  ]):[{data:[],error:null},{data:[],error:null}];
+  if(options.silent&&(commentVoteResult.error||commentReactionResult.error))throw (commentVoteResult.error||commentReactionResult.error);
+  const commentVotes=commentVoteResult.error?[]:(commentVoteResult.data||[]);
+  const commentReactions=commentReactionResult.error?[]:(commentReactionResult.data||[]);
   const campaignById=new Map((campaignResult.data||[]).map(c=>[c.id,c]));
-  const allAuthorIds=[...new Set([...authorIds,...comments.map(comment=>comment.author_id).filter(Boolean),...likes.map(like=>like.user_id).filter(Boolean)])];
+  const allAuthorIds=[...new Set([...authorIds,...comments.map(comment=>comment.author_id).filter(Boolean),...likes.map(like=>like.user_id).filter(Boolean),...commentVotes.map(vote=>vote.user_id),...commentReactions.map(reaction=>reaction.user_id)])];
   const missingProfileIds=allAuthorIds.filter(id=>!profiles.some(profile=>profile.user_id===id));
   if(missingProfileIds.length){
     const extraProfiles=await communitySafeQuery(supabaseClient.from("member_profiles")
@@ -4997,23 +5010,83 @@ async function loadHomeFeed(options={}){
         commentToggle.setAttribute("aria-expanded",open?"true":"false");
       });
     }
-    for(const comment of postComments){
+    const commentVotesForPost=commentVotes.filter(vote=>postComments.some(comment=>comment.id===vote.comment_id));
+    const commentReactionsForPost=commentReactions.filter(reaction=>postComments.some(comment=>comment.id===reaction.comment_id));
+    const commentChildren=new Map();
+    postComments.forEach(comment=>{
+      const parentId=comment.parent_comment_id||null;
+      if(!commentChildren.has(parentId))commentChildren.set(parentId,[]);
+      commentChildren.get(parentId).push(comment);
+    });
+    function renderComment(comment,depth=0){
       const commentAuthor=profileById.get(comment.author_id)||{};
-      const commentName=commentAuthor.is_profile_locked&&comment.author_id!==homeFeedUserId
-        ? (commentAuthor.username?"@"+commentAuthor.username:"Member")
-        : (commentAuthor.full_name||commentAuthor.username||"Member");
-      const commentNode=document.createElement("div");commentNode.className="home-feed-comment";
+      const commentName=commentAuthor.full_name||commentAuthor.username||"MY Neighbour Member";
+      const commentNode=document.createElement("div");commentNode.className="home-feed-comment";commentNode.style.marginLeft=depth?"18px":"0";
       const commentStrong=document.createElement("strong");commentStrong.textContent=commentName;
       const commentText=document.createElement("span");commentText.textContent=comment.content;
-      commentNode.append(commentStrong,commentText);commentList.append(commentNode);
+      const tools=document.createElement("div");tools.className="home-feed-comment-tools";
+      const currentVotes=commentVotesForPost.filter(vote=>vote.comment_id===comment.id);
+      const upCount=currentVotes.filter(vote=>Number(vote.vote)===1).length;
+      const downCount=currentVotes.filter(vote=>Number(vote.vote)===-1).length;
+      const voteSummary=document.createElement("span");voteSummary.className="home-feed-comment-vote-summary";voteSummary.textContent="👍 "+upCount+"   👎 "+downCount;
+      function makeVoteButton(label,value){
+        const button=document.createElement("button");button.type="button";button.className="home-feed-comment-action";button.textContent=label;
+        button.addEventListener("click",async()=>{
+          button.disabled=true;
+          const existing=currentVotes.find(vote=>vote.user_id===homeFeedUserId);
+          const result=existing&&Number(existing.vote)===value
+            ? await communitySafeQuery(supabaseClient.from("member_post_comment_votes").delete().eq("comment_id",comment.id).eq("user_id",homeFeedUserId))
+            : await communitySafeQuery(supabaseClient.from("member_post_comment_votes").upsert({comment_id:comment.id,user_id:homeFeedUserId,vote:value},{onConflict:"comment_id,user_id"}));
+          if(result.error){homeFeedMessage("homeFeedComposerMessage","Your comment vote could not be saved.");button.disabled=false;return;}
+          await loadHomeFeed({listId:options.listId,neighbourhoodOnly:options.neighbourhoodOnly,silent:true});
+        });
+        return button;
+      }
+      tools.append(makeVoteButton("👍",1),makeVoteButton("👎",-1),voteSummary);
+      const reactionBar=document.createElement("div");reactionBar.className="home-feed-comment-reactions";
+      ["❤️","😂","😮","😢","🙏"].forEach(emoji=>{
+        const matching=commentReactionsForPost.filter(reaction=>reaction.comment_id===comment.id&&reaction.reaction===emoji);
+        const mine=matching.some(reaction=>reaction.user_id===homeFeedUserId);
+        const reactionButton=document.createElement("button");reactionButton.type="button";reactionButton.className="home-feed-comment-reaction"+(mine?" is-active":"");reactionButton.textContent=emoji+" "+matching.length;
+        reactionButton.addEventListener("click",async()=>{
+          reactionButton.disabled=true;
+          const result=mine
+            ? await communitySafeQuery(supabaseClient.from("member_post_comment_reactions").delete().eq("comment_id",comment.id).eq("user_id",homeFeedUserId).eq("reaction",emoji))
+            : await communitySafeQuery(supabaseClient.from("member_post_comment_reactions").insert({comment_id:comment.id,user_id:homeFeedUserId,reaction:emoji}));
+          if(result.error){homeFeedMessage("homeFeedComposerMessage","Your comment reaction could not be saved.");reactionButton.disabled=false;return;}
+          await loadHomeFeed({listId:options.listId,neighbourhoodOnly:options.neighbourhoodOnly,silent:true});
+        });
+        reactionBar.append(reactionButton);
+      });
+      const replyButton=document.createElement("button");replyButton.type="button";replyButton.className="home-feed-comment-action";replyButton.textContent="Reply";
+      replyButton.addEventListener("click",()=>{
+        const existing=commentNode.querySelector(".home-feed-reply-form");if(existing){existing.remove();return;}
+        const replyForm=document.createElement("form");replyForm.className="home-feed-comment-form home-feed-reply-form";
+        const replyInput=document.createElement("input");replyInput.type="text";replyInput.maxLength=3000;replyInput.required=true;replyInput.placeholder="Reply to "+commentName+"...";
+        const replySubmit=document.createElement("button");replySubmit.type="submit";replySubmit.textContent="Reply";
+        replyForm.append(replyInput,replySubmit);
+        replyForm.addEventListener("submit",async event=>{
+          event.preventDefault();const value=replyInput.value.trim();if(!value)return;
+          replySubmit.disabled=true;replySubmit.textContent="Sending...";
+          const {error:replyError}=await communitySafeQuery(supabaseClient.from("member_post_comments").insert({post_id:post.id,author_id:homeFeedUserId,parent_comment_id:comment.id,content:value}));
+          if(replyError){homeFeedMessage("homeFeedComposerMessage","Your reply could not be published.");replySubmit.disabled=false;replySubmit.textContent="Reply";return;}
+          await loadHomeFeed({listId:options.listId,neighbourhoodOnly:options.neighbourhoodOnly,silent:true});
+        });
+        commentNode.append(replyForm);replyInput.focus();
+      });
+      tools.append(replyButton);
+      commentNode.append(commentStrong,document.createTextNode(" "),commentText,tools,reactionBar);
+      (commentChildren.get(comment.id)||[]).forEach(reply=>commentNode.append(renderComment(reply,depth+1)));
+      return commentNode;
     }
+    (commentChildren.get(null)||[]).forEach(comment=>commentList.append(renderComment(comment)));
     const commentInput=document.createElement("input");commentInput.type="text";commentInput.maxLength=3000;commentInput.placeholder="Write a comment...";commentInput.required=true;
     const commentSubmit=document.createElement("button");commentSubmit.type="submit";commentSubmit.textContent="Comment";
     commentForm.append(commentInput,commentSubmit);
     commentForm.addEventListener("submit",async event=>{
       event.preventDefault();const value=commentInput.value.trim();if(!value)return;
       commentSubmit.disabled=true;commentSubmit.textContent="Sending...";
-      const {data:createdComment,error:commentError}=await communitySafeQuery(supabaseClient.from("member_post_comments").insert({post_id:post.id,author_id:homeFeedUserId,content:value}).select("id,post_id,author_id,content,created_at").single());
+      const {data:createdComment,error:commentError}=await communitySafeQuery(supabaseClient.from("member_post_comments").insert({post_id:post.id,author_id:homeFeedUserId,parent_comment_id:null,content:value}).select("id,post_id,author_id,content,created_at").single());
       if(commentError){homeFeedMessage("homeFeedComposerMessage","Your comment could not be published. Please try again.");commentSubmit.disabled=false;commentSubmit.textContent="Comment";return;}
       const commentNode=document.createElement("div");commentNode.className="home-feed-comment";
       const commentStrong=document.createElement("strong");commentStrong.textContent=homeFeedOwnProfile.full_name||homeFeedOwnProfile.username||"You";
