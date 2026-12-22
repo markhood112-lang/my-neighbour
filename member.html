@@ -822,9 +822,16 @@ body.profile-page-open .topbar{display:none!important}
 .home-feed-empty{background:#141414;border:1px dashed #383838;border-radius:12px;padding:22px 15px;text-align:center;color:#aaa;font-size:12px;margin-top:12px}
 
 
-.home-feed-post-actions{display:flex;gap:10px;border-top:1px solid #303030;margin-top:12px;padding-top:10px}
-.home-feed-post-actions button,.home-feed-comment-form button{background:#242424;color:#eee;border:1px solid #393939;border-radius:7px;padding:8px 12px;font-size:11px;font-weight:700}
-.home-feed-post-actions button.is-liked{color:#ff6b72;border-color:#8d252a}
+.home-feed-post-actions{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:8px;border-top:1px solid #303030;margin-top:12px;padding-top:10px;position:relative}
+.home-feed-post-actions>button{width:100%;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;background:transparent;color:#eee;border:0;border-radius:7px;padding:8px 5px;font-size:12px;font-weight:700}
+.home-feed-post-actions button.is-liked{color:#ff6b72}
+.home-feed-like-count{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#333;color:#fff;font-size:10px;line-height:1}
+.home-feed-like-list{grid-column:1/-1;background:#1b1b1b;border:1px solid #393939;border-radius:9px;padding:9px;max-height:220px;overflow:auto}
+.home-feed-like-list[hidden]{display:none}
+.home-feed-like-list-title{font-size:11px;color:#ddd;font-weight:700;margin:0 0 7px}
+.home-feed-like-person{display:block;width:100%;padding:8px 4px;text-align:left;background:transparent!important;border:0!important;border-radius:0!important;color:#fff!important;font-size:12px!important;font-weight:600!important;text-decoration:none;border-bottom:1px solid #303030!important}
+.home-feed-like-person:last-child{border-bottom:0!important}
+.home-feed-like-empty{font-size:11px;color:#aaa;padding:6px 2px}
 .home-feed-comments{margin-top:10px}
 .home-feed-comment-list{display:grid;gap:8px;margin:8px 0}
 .home-feed-comment{background:#202020;border-radius:8px;padding:8px 10px;font-size:11px;color:#ddd;overflow-wrap:anywhere}
@@ -4761,7 +4768,7 @@ async function loadHomeFeed(options={}){
   const likes=likeResult.error?[]:(likeResult.data||[]);
   const comments=commentResult.error?[]:(commentResult.data||[]);
   const campaignById=new Map((campaignResult.data||[]).map(c=>[c.id,c]));
-  const allAuthorIds=[...new Set([...authorIds,...comments.map(comment=>comment.author_id).filter(Boolean)])];
+  const allAuthorIds=[...new Set([...authorIds,...comments.map(comment=>comment.author_id).filter(Boolean),...likes.map(like=>like.user_id).filter(Boolean)])];
   const missingProfileIds=allAuthorIds.filter(id=>!profiles.some(profile=>profile.user_id===id));
   if(missingProfileIds.length){
     const extraProfiles=await communitySafeQuery(supabaseClient.from("member_profiles")
@@ -4856,10 +4863,31 @@ async function loadHomeFeed(options={}){
     let alreadyLiked=postLikes.some(like=>like.user_id===homeFeedUserId);
     let currentLikeCount=postLikes.length;
     likeButton.className=alreadyLiked?"is-liked":"";
-    likeButton.textContent=(alreadyLiked?"♥ Liked":"♡ Like");
-    const likeCount=document.createElement("span");likeCount.className="home-feed-count";likeCount.textContent=currentLikeCount+" likes";
+    const likeSymbol=document.createElement("span");likeSymbol.textContent=alreadyLiked?"♥":"♡";
+    const likeCount=document.createElement("span");likeCount.className="home-feed-like-count";likeCount.textContent=String(currentLikeCount);
+    likeCount.setAttribute("role","button");likeCount.setAttribute("tabindex","0");likeCount.setAttribute("aria-label","See people who liked this post");
+    likeButton.append(likeSymbol,likeCount);
+    const likeList=document.createElement("div");likeList.className="home-feed-like-list";likeList.hidden=true;
+    const likeListTitle=document.createElement("p");likeListTitle.className="home-feed-like-list-title";likeListTitle.textContent="People who liked this post";
+    likeList.append(likeListTitle);
+    function renderPostLikeList(){
+      likeList.querySelectorAll(".home-feed-like-person,.home-feed-like-empty").forEach(node=>node.remove());
+      const currentLikes=likesByPost.get(post.id)||[];
+      if(!currentLikes.length){const empty=document.createElement("div");empty.className="home-feed-like-empty";empty.textContent="No likes yet.";likeList.append(empty);return;}
+      currentLikes.forEach(like=>{
+        const liker=profileById.get(like.user_id)||{};
+        const person=document.createElement("a");person.className="home-feed-like-person";
+        person.textContent=liker.full_name||liker.username||"MY Neighbour Member";
+        if(liker.username)person.href="member-profile.html?username="+encodeURIComponent(liker.username);
+        else{person.removeAttribute("href");person.setAttribute("aria-disabled","true");}
+        likeList.append(person);
+      });
+    }
+    likeCount.addEventListener("click",event=>{event.stopPropagation();renderPostLikeList();likeList.hidden=!likeList.hidden;});
+    likeCount.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();renderPostLikeList();likeList.hidden=!likeList.hidden;}});
     const actions=document.createElement("div");actions.className="home-feed-post-actions";
-    likeButton.addEventListener("click",async()=>{
+    likeButton.addEventListener("click",async event=>{
+      if(event.target===likeCount)return;
       likeButton.disabled=true;
       let result;
       if(alreadyLiked){
@@ -4871,11 +4899,16 @@ async function loadHomeFeed(options={}){
       alreadyLiked=!alreadyLiked;
       currentLikeCount=Math.max(0,currentLikeCount+(alreadyLiked?1:-1));
       likeButton.classList.toggle("is-liked",alreadyLiked);
-      likeButton.textContent=alreadyLiked?"♥ Liked":"♡ Like";
-      likeCount.textContent=currentLikeCount+" likes";
+      likeSymbol.textContent=alreadyLiked?"♥":"♡";
+      likeCount.textContent=String(currentLikeCount);
+      const currentLikes=likesByPost.get(post.id)||[];
+      if(alreadyLiked)currentLikes.push({post_id:post.id,user_id:homeFeedUserId});
+      else{const index=currentLikes.findIndex(like=>like.user_id===homeFeedUserId);if(index>=0)currentLikes.splice(index,1);}
+      likesByPost.set(post.id,currentLikes);
+      if(!likeList.hidden)renderPostLikeList();
       likeButton.disabled=false;
     });
-    actions.append(likeButton,likeCount);
+    const commentToggle=document.createElement("button");commentToggle.type="button";commentToggle.className="home-feed-comment-toggle";
     const shareButton=document.createElement("button");shareButton.type="button";shareButton.textContent="↗ Share";
     shareButton.addEventListener("click",async()=>{
       const shareUrl=window.location.origin+window.location.pathname+"#post-"+encodeURIComponent(post.id);
@@ -4886,7 +4919,7 @@ async function loadHomeFeed(options={}){
         else{await memberPrompt("Copy this post link:",shareUrl);}
       }catch(error){if(error?.name!=="AbortError")homeFeedMessage("homeFeedComposerMessage","This post could not be shared. Please try again.");}
     });
-    actions.append(shareButton);
+    actions.append(likeButton,commentToggle,shareButton,likeList);
     
     if(isOwn&&!post.social_reward_campaign_id){
       const editButton=document.createElement("button");editButton.type="button";editButton.textContent="Edit";
@@ -4926,7 +4959,6 @@ async function loadHomeFeed(options={}){
     card.append(actions);
     const postComments=commentsByPost.get(post.id)||[];
     const commentSection=document.createElement("div");commentSection.className="home-feed-comments";
-    const commentToggle=document.createElement("button");commentToggle.type="button";commentToggle.className="home-feed-comment-toggle";
     let currentCommentCount=postComments.length;
     commentToggle.textContent=currentCommentCount+" comments";
     const commentList=document.createElement("div");commentList.className="home-feed-comment-list";
@@ -4939,7 +4971,6 @@ async function loadHomeFeed(options={}){
       commentList.hidden=!open;commentForm.hidden=!open;
       commentToggle.setAttribute("aria-expanded",open?"true":"false");
     });
-    if(isHomeFeed)actions.append(commentToggle);
     for(const comment of postComments){
       const commentAuthor=profileById.get(comment.author_id)||{};
       const commentName=commentAuthor.is_profile_locked&&comment.author_id!==homeFeedUserId
