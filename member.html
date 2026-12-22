@@ -4723,7 +4723,52 @@ function homeFeedMessage(target,message){
   if(node)node.textContent=message;
 }
 
-async function loadHomeFeed(options={}){
+function homeFeedCacheKey(){return "myNeighbourHomeFeedSnapshot:"+String(homeFeedUserId||"");}
+function readHomeFeedSnapshot(){
+  try{const value=JSON.parse(localStorage.getItem(homeFeedCacheKey())||"null");return value&&typeof value==="object"?value:null;}catch(_){return null;}
+}
+function saveHomeFeedSnapshot(list){
+  if(!list||list.id!=="homeFeedList"||!homeFeedUserId)return;
+  try{
+    const cards=Array.from(list.querySelectorAll(":scope > .home-feed-post")).slice(0,30);
+    const snapshot={name:homeFeedOwnProfile?.full_name||"",status:homeFeedOwnProfile?.membership_status||"",html:cards.map(card=>card.outerHTML).join(""),savedAt:Date.now()};
+    localStorage.setItem(homeFeedCacheKey(),JSON.stringify(snapshot));
+  }catch(error){console.warn("Could not save the previous home feed snapshot:",error);}
+}
+function restoreHomeFeedSnapshot(){
+  const list=document.getElementById("homeFeedList");if(!list||!homeFeedUserId)return false;
+  const snapshot=readHomeFeedSnapshot();if(!snapshot)return false;
+  if(snapshot.name){
+    const first=snapshot.name.trim().split(/\\s+/)[0];
+    const title=document.getElementById("welcomeTitle");if(title)title.textContent="Welcome, "+first;
+    const topName=document.getElementById("topName");if(topName)topName.textContent=first;
+  }
+  if(snapshot.status){
+    const status=String(snapshot.status).toLowerCase();
+    const badge=document.getElementById("membershipStatusBadge");if(badge){badge.textContent=status.toUpperCase();badge.classList.toggle("active",status==="active");}
+    const description=document.getElementById("membershipStatusDescription");if(description)description.textContent=status==="active"?"Your account is active and ready to use MY Neighbour. Commercial adverts require administrator approval before publication.":"Your current account status is "+status.charAt(0).toUpperCase()+status.slice(1)+".";
+  }
+  if(snapshot.html){const template=document.createElement("template");template.innerHTML=snapshot.html;list.replaceChildren(template.content.cloneNode(true));return true;}
+  return false;
+}
+function showHomeFeedPlaceholders(){
+  const list=document.getElementById("homeFeedList");if(!list||list.children.length)return;
+  const styleId="homeFeedSkeletonStyles";
+  if(!document.getElementById(styleId)){
+    const style=document.createElement("style");style.id=styleId;
+    style.textContent=".home-feed-skeleton{background:#171717;border:1px solid #303030;border-radius:13px;padding:14px;margin:0 0 12px;overflow:hidden}.home-feed-skeleton-line{height:10px;border-radius:8px;background:linear-gradient(90deg,#242424 25%,#303030 45%,#242424 65%);background-size:220% 100%;animation:homeFeedSkeletonPulse 1.4s ease-in-out infinite;margin:9px 0}.home-feed-skeleton-line.short{width:38%}.home-feed-skeleton-line.medium{width:68%}.home-feed-skeleton-block{height:95px;border-radius:9px;background:#222;margin-top:13px}@keyframes homeFeedSkeletonPulse{to{background-position:-220% 0}}";
+    document.head.append(style);
+  }
+  for(let i=0;i<3;i++){
+    const card=document.createElement("div");card.className="home-feed-skeleton";card.setAttribute("aria-hidden","true");
+    const first=document.createElement("div");first.className="home-feed-skeleton-line short";
+    const second=document.createElement("div");second.className="home-feed-skeleton-line medium";
+    const third=document.createElement("div");third.className="home-feed-skeleton-line";
+    const block=document.createElement("div");block.className="home-feed-skeleton-block";
+    card.append(first,second,third,block);list.append(card);
+  }
+}
+\nasync function loadHomeFeed(options={}){
   // Shared post URLs must fetch the exact post, even when it is older than the latest feed page.
   if(!options.silent&&!options.postId){
     const sharedPostMatch=String(window.location.hash||"").match(/^#post-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
@@ -4731,14 +4776,14 @@ async function loadHomeFeed(options={}){
   }
   const list=document.getElementById(options.listId||"homeFeedList");
   if(!list||!homeFeedUserId)return;
-  if(!options.silent){
+  if(!options.silent&&list.id!=="homeFeedList"){
     list.replaceChildren();
-    if(list.id!=="homeFeedList"){
-      const loading=document.createElement("div");
-      loading.className="home-feed-empty";
-      loading.textContent="Loading community posts...";
-      list.append(loading);
-    }
+    const loading=document.createElement("div");
+    loading.className="home-feed-empty";
+    loading.textContent="Loading community posts...";
+    list.append(loading);
+  }else if(!options.silent&&list.id==="homeFeedList"&&!list.children.length){
+    showHomeFeedPlaceholders();
   }
   let postQuery=supabaseClient.from("member_posts").select("id,author_id,content,media_paths,created_at,category,social_reward_campaign_id").is("deleted_at",null);
   if(options.authorId)postQuery=postQuery.eq("author_id",options.authorId);
@@ -5172,18 +5217,35 @@ async function loadHomeFeed(options={}){
     if(isHomeFeed)document.body.append(commentSection);else card.append(commentSection);
     feedFragment.append(card);
   }
-  // Replace the feed only after fresh posts and engagement data are ready.
-  // Old posts remain visible while the background request is running.
-  list.replaceChildren(feedFragment);
-  loadCommunityPostsIntoHomeFeed(list,options).catch(error=>console.warn("Background community feed load failed:",error));
   if(feedDataIssues.length){
     const warning=document.createElement("div");
     warning.className="home-feed-empty";
     warning.setAttribute("role","status");
     warning.textContent="Some post details could not be loaded ("+feedDataIssues.join(", ")+"). The posts are still available; try refreshing to load the missing details.";
     if(options.silent)memberToast("Some post details could not be refreshed: "+feedDataIssues.join(", ")+".");
-    else list.append(warning);
+    else feedFragment.append(warning);
   }
+  const existingIds=new Set(Array.from(list.querySelectorAll(":scope > .home-feed-post")).map(card=>card.dataset.postId));
+  const hasNewPosts=posts.some(post=>!existingIds.has(post.id));
+  const scrolledPastFeedTop=list.id==="homeFeedList"&&(list.getBoundingClientRect().top < -40 || window.scrollY>180);
+  if(options.silent&&existingIds.size&&hasNewPosts&&scrolledPastFeedTop){
+    document.getElementById("homeFeedNewPostsButton")?.remove();
+    const newButton=document.createElement("button");
+    newButton.type="button";newButton.id="homeFeedNewPostsButton";newButton.className="home-feed-refresh";
+    newButton.textContent="New posts";newButton.setAttribute("aria-label","Show new community posts");
+    newButton.style.cssText="display:block;width:100%;margin:0 0 10px;padding:10px;border:1px solid #8d343a;border-radius:9px;background:#281012;color:#ffb9bc;font-weight:700";
+    newButton.addEventListener("click",()=>{
+      list.replaceChildren(feedFragment);newButton.remove();saveHomeFeedSnapshot(list);
+      loadCommunityPostsIntoHomeFeed(list,options).catch(error=>console.warn("Background community feed load failed:",error));
+      list.scrollIntoView({behavior:"smooth",block:"start"});
+    });
+    list.parentNode.insertBefore(newButton,list);
+    return;
+  }
+  document.getElementById("homeFeedNewPostsButton")?.remove();
+  list.replaceChildren(feedFragment);
+  saveHomeFeedSnapshot(list);
+  loadCommunityPostsIntoHomeFeed(list,options).catch(error=>console.warn("Background community feed load failed:",error));
   const sharedPostId=options.silent?"":String(window.location.hash||"").slice(1);
   if(sharedPostId.startsWith("post-")){
     const sharedPost=document.getElementById(sharedPostId);
@@ -5279,6 +5341,16 @@ function initHomeFeed(userId,profile,meta){
   homeFeedUserId=userId;
   homeFeedOwnProfile=profile||{};
   homeFeedMeta=meta||{};
+  if(homeFeedOwnProfile.full_name){
+    const first=homeFeedOwnProfile.full_name.trim().split(/\\s+/)[0];
+    const title=document.getElementById("welcomeTitle");if(title)title.textContent="Welcome, "+first;
+    const topName=document.getElementById("topName");if(topName)topName.textContent=first;
+  }
+  if(homeFeedOwnProfile.membership_status){
+    const status=String(homeFeedOwnProfile.membership_status).toLowerCase();
+    const badge=document.getElementById("membershipStatusBadge");if(badge){badge.textContent=status.toUpperCase();badge.classList.toggle("active",status==="active");}
+    const description=document.getElementById("membershipStatusDescription");if(description)description.textContent=status==="active"?"Your account is active and ready to use MY Neighbour. Commercial adverts require administrator approval before publication.":"Your current account status is "+status.charAt(0).toUpperCase()+status.slice(1)+".";
+  }
   const composer=document.getElementById("homeFeedComposer");
   const textInput=document.getElementById("homeFeedPostText");
   const submit=document.getElementById("publishHomePost");
@@ -5309,7 +5381,7 @@ function initHomeFeed(userId,profile,meta){
   }
   if(!composer||composer.dataset.initialized==="true")return;
   composer.dataset.initialized="true";
-  refresh.addEventListener("click",loadHomeFeed);
+  refresh.addEventListener("click",()=>loadHomeFeed({silent:true}));
   const exploreRefresh=document.getElementById("refreshExploreFeed");
   if(exploreRefresh)exploreRefresh.addEventListener("click",()=>loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory}));
   const neighbourhoodToggle=document.getElementById("toggleNeighbourhoodFeed");
@@ -5367,7 +5439,11 @@ function initHomeFeed(userId,profile,meta){
     await loadHomeFeed({silent:true});
   });
   if(currentMemberPage==="explore")loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory});
-  else loadHomeFeed();
+  else{
+    const restored=restoreHomeFeedSnapshot();
+    if(!restored)showHomeFeedPlaceholders();
+    loadHomeFeed({silent:true});
+  }
 }
 
 
@@ -8591,6 +8667,9 @@ async function refreshOwnProfileDetails(){
   setText("profileArea",area);
   setText("profileMembershipNumber",profile.membership_number||"Not assigned yet");
   const status=profile.membership_status?String(profile.membership_status).toLowerCase():null;
+  homeFeedOwnProfile=profile;
+  const homeSnapshot=readHomeFeedSnapshot();
+  if(homeSnapshot){homeSnapshot.name=profile.full_name||"";homeSnapshot.status=status||"";try{localStorage.setItem(homeFeedCacheKey(),JSON.stringify(homeSnapshot));}catch(_){}}
   setText("profileMembershipStatus",status?status.charAt(0).toUpperCase()+status.slice(1):"Status unavailable");
   const statusBadge=document.getElementById("membershipStatusBadge");
   if(statusBadge){statusBadge.textContent=status?status.toUpperCase():"UNAVAILABLE";statusBadge.classList.toggle("active",status==="active");}
