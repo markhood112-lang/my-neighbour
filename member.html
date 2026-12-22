@@ -5325,9 +5325,8 @@ async function loadCommunityPostsIntoHomeFeed(list,options={}){
         if(!original.matches("article"))return;
         const card=original.cloneNode(true);
         card.classList.add("home-community-post-card");
-        const dateText=Array.from(card.querySelectorAll("small,p")).map(node=>node.textContent||"").join(" · ");
-        const parsedDate=Date.parse(dateText);
-        card.dataset.createdAt=Number.isFinite(parsedDate)?new Date(parsedDate).toISOString():"";
+        const parsedDates=Array.from(card.querySelectorAll("small,p")).map(node=>Date.parse(node.textContent||"")).filter(Number.isFinite);
+        card.dataset.createdAt=parsedDates.length?new Date(Math.max(...parsedDates)).toISOString():"";
         card.querySelectorAll("button,input,select,textarea,form").forEach(control=>control.remove());
         const tag=document.createElement("span");
         tag.className="home-community-post-type";
@@ -5358,10 +5357,13 @@ async function loadCommunityPostsIntoHomeFeed(list,options={}){
       heading.className="home-community-posts-heading";
       heading.textContent="More from your community";
       section.replaceChildren(heading,...Array.from(section.querySelectorAll(":scope > .home-community-post-card")));
-      const cards=Array.from(section.querySelectorAll(":scope > .home-community-post-card"));
+      const emptyState=list.querySelector(".home-feed-empty");
+      if(emptyState)emptyState.remove();
+      const cards=Array.from(list.querySelectorAll(":scope > .home-feed-post, :scope > .home-community-post-card"));
+      cards.push(...Array.from(section.querySelectorAll(":scope > .home-community-post-card")));
       cards.sort((a,b)=>(Date.parse(b.dataset.createdAt||"")||0)-(Date.parse(a.dataset.createdAt||"")||0));
-      cards.forEach(card=>list.append(card));
       list.append(heading);
+      cards.forEach(card=>list.append(card));
       list.insertBefore(heading,list.firstChild);
       saveHomeFeedSnapshot(list);
     }
