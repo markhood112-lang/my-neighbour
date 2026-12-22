@@ -5020,7 +5020,7 @@ async function loadHomeFeed(options={}){
     });
     function renderComment(comment,depth=0){
       const commentAuthor=profileById.get(comment.author_id)||{};
-      const commentName=commentAuthor.full_name||commentAuthor.username||"MY Neighbour Member";
+      const commentName=commentAuthor.full_name||commentAuthor.username||(comment.author_id===homeFeedUserId?homeFeedOwnProfile?.full_name:"")||"MY Neighbour Member";
       const commentNode=document.createElement("div");commentNode.className="home-feed-comment";commentNode.style.marginLeft=depth?"18px":"0";
       const commentStrong=document.createElement("strong");commentStrong.textContent=commentName;
       const commentText=document.createElement("span");commentText.textContent=comment.content;
