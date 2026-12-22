@@ -849,7 +849,7 @@ body.profile-page-open .topbar{display:none!important}
 .home-feed-comment strong{display:block;color:#fff;margin:0 0 4px;font-size:12px}
 .home-feed-comment-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px}
 .home-feed-comment-action,.home-feed-comment-reaction{background:#252525!important;border:1px solid #3b3b3b!important;border-radius:14px!important;color:#eee!important;padding:4px 8px!important;font-size:10px!important}
-.home-feed-comment-reactions{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.home-feed-comment-reactions{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.home-feed-comment-reaction-group{display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:100%}.home-feed-comment-reactor-names{display:flex;flex-wrap:wrap;gap:4px 8px;max-width:100%}.home-feed-comment-reactor-link{color:#ddd!important;font-size:10px;text-decoration:underline;cursor:pointer}
 .home-feed-comment-reactions[hidden]{display:none!important}
 .home-feed-comment-reaction.is-active{border-color:#d71920!important;background:#351719!important}
 .home-feed-comment-form{display:flex;gap:7px;margin-top:8px}
@@ -5031,7 +5031,21 @@ async function loadHomeFeed(options={}){
         const matching=commentReactionsForPost.filter(reaction=>reaction.comment_id===comment.id&&reaction.reaction===emoji);
         let isMine=matching.some(reaction=>reaction.user_id===homeFeedUserId);
         let reactionCount=matching.length;
+        const reactionGroup=document.createElement("div");reactionGroup.className="home-feed-comment-reaction-group";
         const reactionButton=document.createElement("button");reactionButton.type="button";reactionButton.className="home-feed-comment-reaction"+(isMine?" is-active":"");reactionButton.textContent=emoji+(reactionCount?" "+reactionCount:"");
+        const reactorNames=document.createElement("div");reactorNames.className="home-feed-comment-reactor-names";
+        const updateReactorNames=()=>{
+          reactorNames.replaceChildren();
+          commentReactionsForPost.filter(reaction=>reaction.comment_id===comment.id&&reaction.reaction===emoji).forEach(reaction=>{
+            const reactor=profileById.get(reaction.user_id)||{};
+            const person=document.createElement("a");person.className="home-feed-comment-reactor-link";
+            person.textContent=reactor.full_name||reactor.username||"MY Neighbour Member";
+            if(reactor.username)person.href="member-profile.html?username="+encodeURIComponent(reactor.username);
+            else{person.removeAttribute("href");person.setAttribute("aria-disabled","true");}
+            reactorNames.append(person);
+          });
+        };
+        updateReactorNames();
         reactionButton.addEventListener("click",async()=>{
           reactionButton.disabled=true;
           const wasMine=isMine;
@@ -5046,11 +5060,15 @@ async function loadHomeFeed(options={}){
           }
           isMine=!wasMine;reactionCount=Math.max(0,reactionCount+(isMine?1:-1));
           totalReactionCount=Math.max(0,totalReactionCount+(isMine?1:-1));updateLikeLabel();
+          if(isMine)commentReactionsForPost.push({comment_id:comment.id,user_id:homeFeedUserId,reaction:emoji});
+          else{const reactionIndex=commentReactionsForPost.findIndex(reaction=>reaction.comment_id===comment.id&&reaction.user_id===homeFeedUserId&&reaction.reaction===emoji);if(reactionIndex>=0)commentReactionsForPost.splice(reactionIndex,1);}
+          updateReactorNames();
           reactionButton.classList.toggle("is-active",isMine);
           reactionButton.textContent=emoji+(reactionCount?" "+reactionCount:"");
           reactionButton.disabled=false;
         });
-        reactionBar.append(reactionButton);
+        reactionGroup.append(reactionButton,reactorNames);
+        reactionBar.append(reactionGroup);
       });
       const replyButton=document.createElement("button");replyButton.type="button";replyButton.className="home-feed-comment-action";replyButton.textContent="Reply";
       const childReplies=document.createElement("div");childReplies.className="home-feed-comment-children";
