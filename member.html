@@ -5327,7 +5327,11 @@ async function loadCommunityPostsIntoHomeFeed(list,options={}){
         if(!original.matches("article"))return;
         const card=original.cloneNode(true);
         card.classList.add("home-community-post-card");
-        const parsedDates=Array.from(card.querySelectorAll("small,p")).map(node=>node.textContent||"").filter(value=>/\b20\d{2}\b/.test(value)).map(value=>Date.parse(value)).filter(Number.isFinite);
+        const parsedDates=Array.from(card.querySelectorAll("small,p")).map(node=>{
+          const value=node.textContent||"";
+          const match=value.match(/(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\s+\\d{1,2},?\\s+20\\d{2}(?:,?\\s+\\d{1,2}:\\d{2}\\s*(?:AM|PM))?/i);
+          return match?Date.parse(match[0]):NaN;
+        }).filter(Number.isFinite);
         card.dataset.createdAt=parsedDates.length?new Date(Math.max(...parsedDates)).toISOString():"";
         card.querySelectorAll("button,input,select,textarea,form").forEach(control=>control.remove());
         const tag=document.createElement("span");
@@ -5722,7 +5726,7 @@ async function loadCommunityGroups(options={}){
   host.replaceChildren();
   if(!communityFeatureState.groups.length){host.append(communityNode("div","home-feed-empty","No groups have been approved in your neighbourhood yet. You can submit the first one for review."));return;}
   communityFeatureState.groups.forEach(group=>{
-    const card=communityNode("article","community-feature-card");card.dataset.searchResultId=String(group.id);
+    const card=communityNode("article","community-feature-card");card.dataset.searchResultId=String(group.id);card.dataset.createdAt=group.created_at||"";
     const head=communityNode("div","community-feature-card-head");
     const title=communityNode("h4","",group.name);
     const status=communityNode("span","community-status",group.status==="active"?"Active":"Awaiting approval");
@@ -5776,7 +5780,7 @@ async function loadCommunityEvents(options={}){
   if(!silent)host.replaceChildren(communityNode("div","home-feed-empty","Loading community events..."));
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
   if(!area){host.replaceChildren(communityNode("div","home-feed-empty","Add your neighbourhood to your profile before browsing local events."));return;}
-  const {data,error}=await communitySafeQuery(supabaseClient.from("community_events").select("id,title,description,event_type,neighbourhood,venue,starts_at,ends_at,capacity,created_by,status").eq("neighbourhood",area).order("starts_at",{ascending:true}).limit(50));
+  const {data,error}=await communitySafeQuery(supabaseClient.from("community_events").select("id,title,description,event_type,neighbourhood,venue,starts_at,ends_at,capacity,created_by,status,created_at").eq("neighbourhood",area).order("starts_at",{ascending:true}).limit(50));
   if(error){if(silent){memberToast("Couldn't refresh");return;}host.replaceChildren(communityNode("div","home-feed-empty","Events could not be loaded. Please refresh and try again."));return;}
   const nextEvents=data||[];
   const ids=nextEvents.map(event=>event.id);
@@ -5791,7 +5795,7 @@ async function loadCommunityEvents(options={}){
   host.replaceChildren();
   if(!communityFeatureState.events.length){host.append(communityNode("div","home-feed-empty","No approved events are listed for your neighbourhood yet."));return;}
   communityFeatureState.events.forEach(event=>{
-    const card=communityNode("article","community-feature-card");card.dataset.searchResultId=String(event.id);
+    const card=communityNode("article","community-feature-card");card.dataset.searchResultId=String(event.id);card.dataset.createdAt=event.created_at||"";
     const head=communityNode("div","community-feature-card-head");
     head.append(communityNode("h4","",event.title),communityNode("span","community-status",event.status==="published"?"Published":"Awaiting approval"));
     card.append(head);
