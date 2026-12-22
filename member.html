@@ -4773,14 +4773,16 @@ async function loadHomeFeed(options={}){
   const postIds=posts.map(post=>post.id);
   const authorIds=[...new Set(posts.map(post=>post.author_id).filter(Boolean))];
   const campaignIds=[...new Set(posts.map(post=>post.social_reward_campaign_id).filter(Boolean))];
-  const [profileResult,likeResult,commentResult,campaignResult]=await Promise.all([
+  const [profileResult,publicAuthorResult,likeResult,commentResult,campaignResult]=await Promise.all([
     communitySafeQuery(supabaseClient.from("member_profiles").select("user_id,full_name,username,avatar_path,is_profile_locked,neighbourhood").in("user_id",authorIds)),
+    communitySafeQuery(supabaseClient.rpc("get_public_member_names",{p_user_ids:authorIds})),
     communitySafeQuery(supabaseClient.from("member_post_likes").select("post_id,user_id").in("post_id",postIds)),
     communitySafeQuery(supabaseClient.from("member_post_comments").select("id,post_id,author_id,parent_comment_id,content,created_at").in("post_id",postIds).order("created_at",{ascending:true})),
     campaignIds.length?communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,max_completions,approved_completions,status,funding_status").in("id",campaignIds)):Promise.resolve({data:[],error:null})
   ]);
-  if(options.silent&&(profileResult.error||likeResult.error||commentResult.error||campaignResult.error))throw (profileResult.error||likeResult.error||commentResult.error||campaignResult.error);
+  if(options.silent&&(profileResult.error||publicAuthorResult.error||likeResult.error||commentResult.error||campaignResult.error))throw (profileResult.error||publicAuthorResult.error||likeResult.error||commentResult.error||campaignResult.error);
   let profiles=profileResult.error?[]:(profileResult.data||[]);
+  if(!publicAuthorResult.error)profiles=profiles.concat(publicAuthorResult.data||[]);
   const likes=likeResult.error?[]:(likeResult.data||[]);
   const comments=commentResult.error?[]:(commentResult.data||[]);
   const commentIds=comments.map(comment=>comment.id);
