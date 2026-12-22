@@ -5059,11 +5059,16 @@ async function loadHomeFeed(options={}){
         replyForm.addEventListener("submit",async event=>{
           event.preventDefault();const value=replyInput.value.trim();if(!value)return;
           replySubmit.disabled=true;replySubmit.textContent="Sending...";
-          const {error:replyError}=await communitySafeQuery(supabaseClient.from("member_post_comments").insert({post_id:post.id,author_id:homeFeedUserId,parent_comment_id:comment.id,content:value}));
-          if(replyError){homeFeedMessage("homeFeedComposerMessage","Your reply could not be published.");replySubmit.disabled=false;replySubmit.textContent="Reply";return;}
-          await loadHomeFeed({listId:options.listId,neighbourhoodOnly:options.neighbourhoodOnly,silent:true});
-          const refreshedCard=document.getElementById("post-"+post.id);
-          refreshedCard?.querySelector(".home-feed-comment-toggle")?.click();
+          const {data:createdReply,error:replyError}=await communitySafeQuery(supabaseClient.from("member_post_comments").insert({post_id:post.id,author_id:homeFeedUserId,parent_comment_id:comment.id,content:value}).select("id,post_id,author_id,parent_comment_id,content,created_at").single());
+          if(replyError){
+            let errorNote=commentNode.querySelector(".home-feed-reply-error");
+            if(!errorNote){errorNote=document.createElement("small");errorNote.className="home-feed-reply-error";errorNote.style.color="#ff777c";errorNote.style.display="block";errorNote.style.marginTop="6px";replyForm.append(errorNote);}
+            errorNote.textContent="Your reply could not be published. Please try again.";
+            replySubmit.disabled=false;replySubmit.textContent="Reply";return;
+          }
+          commentNode.append(renderComment(createdReply,depth+1));
+          currentCommentCount+=1;commentToggle.textContent=currentCommentCount+" comments";
+          replyInput.value="";replyForm.remove();
         });
         commentNode.append(replyForm);replyInput.focus();
       });
