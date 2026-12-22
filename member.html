@@ -4817,14 +4817,19 @@ async function loadHomeFeed(options={}){
   ]);
   const avatarUrlByPath=new Map((avatarSignedResult.data||[]).filter(item=>item.signedUrl).map(item=>[item.path,item.signedUrl]));
   const postMediaUrlByPath=new Map((postMediaSignedResult.data||[]).filter(item=>item.signedUrl).map(item=>[item.path,item.signedUrl]));
+  const storageSigningIssues=[];
   const retryMissingSignedUrls=async(bucket,paths,urlMap)=>{
     const missing=paths.filter(path=>!urlMap.has(path));
     const retried=await Promise.all(missing.map(async path=>{
       const result=await communitySafeQuery(supabaseClient.storage.from(bucket).createSignedUrl(path,3600));
-      return result.error||!result.data?.signedUrl?null:[path,result.data.signedUrl];
+      if(result.error){storageSigningIssues.push(bucket+": "+(result.error.message||"signed URL request failed"));return null;}
+      if(!result.data?.signedUrl){storageSigningIssues.push(bucket+": signed URL was not returned");return null;}
+      return [path,result.data.signedUrl];
     }));
     retried.filter(Boolean).forEach(([path,url])=>urlMap.set(path,url));
   };
+  if(avatarSignedResult.error)storageSigningIssues.push("member-avatars batch: "+(avatarSignedResult.error.message||"signed URL request failed"));
+  if(postMediaSignedResult.error)storageSigningIssues.push("member-posts batch: "+(postMediaSignedResult.error.message||"signed URL request failed"));
   await Promise.all([
     retryMissingSignedUrls("member-avatars",avatarPaths,avatarUrlByPath),
     retryMissingSignedUrls("member-posts",postMediaPaths,postMediaUrlByPath)
@@ -4838,7 +4843,8 @@ async function loadHomeFeed(options={}){
     ...(campaignResult.error?["campaign details"]:[]),
     ...(commentReactionResult.error?["comment reactions"]:[]),
     ...(avatarPaths.some(path=>!avatarUrlByPath.has(path))?["profile photos"]:[]),
-    ...(postMediaPaths.some(path=>!postMediaUrlByPath.has(path))?["post photos"]:[])
+    ...(postMediaPaths.some(path=>!postMediaUrlByPath.has(path))?["post photos"]:[]),
+    ...storageSigningIssues
   ];
   const likesByPost=new Map();
   for(const like of likes){
