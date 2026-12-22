@@ -816,7 +816,7 @@ body.profile-page-open .topbar{display:none!important}
 .home-feed-post-head{display:flex;align-items:center;gap:10px}
 .home-feed-post-avatar{width:38px;height:38px;border-radius:50%;background:#281012;color:#ff6268;display:grid;place-items:center;font-weight:800;flex:0 0 auto;background-size:cover;background-position:center}
 .home-feed-post-author{min-width:0;flex:1}
-.home-feed-post-author strong{display:block;font-size:12px;color:#fff}
+.home-feed-post-author strong{display:block;font-size:12px;color:#fff}.home-feed-post-author-link{color:inherit!important;text-decoration:none}.home-feed-post-author-link:hover{text-decoration:underline}
 .home-feed-post-author small{display:block;color:#aaa;font-size:10px;margin-top:3px}
 .home-feed-post-content{font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;margin:13px 0 2px;color:#eee}
 .home-feed-empty{background:#141414;border:1px dashed #383838;border-radius:12px;padding:22px 15px;text-align:center;color:#aaa;font-size:12px;margin-top:12px}
@@ -4831,7 +4831,10 @@ async function loadHomeFeed(options={}){
     const avatarSignedUrl=author.avatar_path?avatarUrlByPath.get(author.avatar_path):null;
     if(avatarSignedUrl)avatar.style.backgroundImage='url("'+avatarSignedUrl.replace(/"/g,"%22")+'")';
     const authorBox=document.createElement("div");authorBox.className="home-feed-post-author";
-    const name=document.createElement("strong");name.textContent=displayName;
+    const name=document.createElement("strong");
+    if(author.username){
+      const authorProfileLink=document.createElement("a");authorProfileLink.className="home-feed-post-author-link";authorProfileLink.textContent=displayName;authorProfileLink.href="member-profile.html?username="+encodeURIComponent(author.username);name.append(authorProfileLink);
+    }else name.textContent=displayName;
     const meta=document.createElement("small");const username=author.username?"@"+author.username+" · ":"";
     const date=new Date(post.created_at);const neighbourhood=author.neighbourhood?author.neighbourhood+" · ":"";meta.textContent=username+neighbourhood+(Number.isNaN(date.getTime())?"":date.toLocaleString());
     authorBox.append(name,meta);head.append(avatar,authorBox);
