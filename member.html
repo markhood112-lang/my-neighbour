@@ -4714,7 +4714,7 @@ let homeFeedOwnProfile=null;
 let homeFeedMeta={};
 let exploreNeighbourhoodOnly=false;
 let exploreSelectedCategory=null;
-function updateExploreCategoryFilter(){const wrap=document.getElementById("exploreCategoryFilter");const label=document.getElementById("exploreCategoryFilterLabel");if(wrap&&label){wrap.hidden=!exploreSelectedCategory;label.textContent=exploreSelectedCategory?"Showing posts in: "+exploreSelectedCategory:"";}document.querySelectorAll("#allCategories .category").forEach(button=>{const selected=button.dataset.category===exploreSelectedCategory;button.setAttribute("aria-pressed",String(selected));button.classList.toggle("is-selected",selected);});}
+function updateExploreCategoryFilter(){const label=document.getElementById("exploreCategoryFilterLabel");if(label){label.hidden=!exploreSelectedCategory;label.textContent=exploreSelectedCategory?"Showing posts in: "+exploreSelectedCategory:"";}document.querySelectorAll("#allCategories .category").forEach(button=>{const selected=button.dataset.category===exploreSelectedCategory;button.setAttribute("aria-pressed",String(selected));button.classList.toggle("is-selected",selected);});}
 function homeFeedInitials(value){
   return String(value||"M").trim().split(/\s+/).slice(0,2).map(part=>part.charAt(0)).join("").toUpperCase()||"M";
 }
@@ -8789,6 +8789,7 @@ document.querySelectorAll(".category").forEach(button=>button.addEventListener("
   showPage("explore");
   if(isExploreCategory){
     exploreSelectedCategory=term;
+    loadHomeFeed({listId:"exploreFeedList",category:term,neighbourhoodOnly:exploreNeighbourhoodOnly});
     filterCategories("");
     updateExploreCategoryFilter();
     const searchPanel=document.getElementById("universalSearchPanel");
