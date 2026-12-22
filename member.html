@@ -5352,6 +5352,12 @@ function initHomeFeed(userId,profile,meta){
     const badge=document.getElementById("membershipStatusBadge");if(badge){badge.textContent=status.toUpperCase();badge.classList.toggle("active",status==="active");}
     const description=document.getElementById("membershipStatusDescription");if(description)description.textContent=status==="active"?"Your account is active and ready to use MY Neighbour. Commercial adverts require administrator approval before publication.":"Your current account status is "+status.charAt(0).toUpperCase()+status.slice(1)+".";
   }
+  try{
+    const previous=readHomeFeedSnapshot()||{};
+    previous.name=homeFeedOwnProfile.full_name||previous.name||"";
+    previous.status=homeFeedOwnProfile.membership_status||previous.status||"";
+    localStorage.setItem(homeFeedCacheKey(),JSON.stringify(previous));
+  }catch(error){console.warn("Could not save the home feed profile summary:",error);}
   const composer=document.getElementById("homeFeedComposer");
   const textInput=document.getElementById("homeFeedPostText");
   const submit=document.getElementById("publishHomePost");
@@ -8669,8 +8675,10 @@ async function refreshOwnProfileDetails(){
   setText("profileMembershipNumber",profile.membership_number||"Not assigned yet");
   const status=profile.membership_status?String(profile.membership_status).toLowerCase():null;
   homeFeedOwnProfile=profile;
-  const homeSnapshot=readHomeFeedSnapshot();
-  if(homeSnapshot){homeSnapshot.name=profile.full_name||"";homeSnapshot.status=status||"";try{localStorage.setItem(homeFeedCacheKey(),JSON.stringify(homeSnapshot));}catch(_){}}
+  const homeSnapshot=readHomeFeedSnapshot()||{};
+  homeSnapshot.name=profile.full_name||"";
+  homeSnapshot.status=status||"";
+  try{localStorage.setItem(homeFeedCacheKey(),JSON.stringify(homeSnapshot));}catch(_){}
   setText("profileMembershipStatus",status?status.charAt(0).toUpperCase()+status.slice(1):"Status unavailable");
   const statusBadge=document.getElementById("membershipStatusBadge");
   if(statusBadge){statusBadge.textContent=status?status.toUpperCase():"UNAVAILABLE";statusBadge.classList.toggle("active",status==="active");}
