@@ -4800,9 +4800,16 @@ async function loadHomeFeed(options={}){
       .in("user_id",missingProfileIds));
     if(!extraProfiles.error)profiles=profiles.concat(extraProfiles.data||[]);
   }
-  const profileById=new Map(profiles.map(profile=>[profile.user_id,profile]));
-  // Sign feed images in batches so refresh does not wait for one image request per post.
-  const avatarPaths=[...new Set(profiles.map(profile=>profile.avatar_path).filter(Boolean))];
+  // Merge profile fields by user ID. Public avatar-path rows contain only
+  // user_id/avatar_path and must not overwrite names or neighbourhood details.
+  const profileById=new Map();
+  profiles.forEach(profile=>{
+    const existing=profileById.get(profile.user_id)||{};
+    profileById.set(profile.user_id,{...existing,...profile});
+  });
+  // Sign feed images in batches, then retry any individual path the batch
+  // endpoint did not sign so one bad item does not hide every other image.
+  const avatarPaths=[...new Set(Array.from(profileById.values()).map(profile=>profile.avatar_path).filter(Boolean))];
   const postMediaPaths=[...new Set(posts.flatMap(post=>Array.isArray(post.media_paths)?post.media_paths:[]).filter(Boolean))];
   const [avatarSignedResult,postMediaSignedResult]=await Promise.all([
     avatarPaths.length?communitySafeQuery(supabaseClient.storage.from("member-avatars").createSignedUrls(avatarPaths,3600)):Promise.resolve({data:[],error:null}),
@@ -4810,6 +4817,18 @@ async function loadHomeFeed(options={}){
   ]);
   const avatarUrlByPath=new Map((avatarSignedResult.data||[]).filter(item=>item.signedUrl).map(item=>[item.path,item.signedUrl]));
   const postMediaUrlByPath=new Map((postMediaSignedResult.data||[]).filter(item=>item.signedUrl).map(item=>[item.path,item.signedUrl]));
+  const retryMissingSignedUrls=async(bucket,paths,urlMap)=>{
+    const missing=paths.filter(path=>!urlMap.has(path));
+    const retried=await Promise.all(missing.map(async path=>{
+      const result=await communitySafeQuery(supabaseClient.storage.from(bucket).createSignedUrl(path,3600));
+      return result.error||!result.data?.signedUrl?null:[path,result.data.signedUrl];
+    }));
+    retried.filter(Boolean).forEach(([path,url])=>urlMap.set(path,url));
+  };
+  await Promise.all([
+    retryMissingSignedUrls("member-avatars",avatarPaths,avatarUrlByPath),
+    retryMissingSignedUrls("member-posts",postMediaPaths,postMediaUrlByPath)
+  ]);
   const feedDataIssues=[
     ...(profileResult.error?["member details"]:[]),
     ...(publicAuthorResult.error?["public author names"]:[]),
@@ -4818,8 +4837,8 @@ async function loadHomeFeed(options={}){
     ...(commentResult.error?["comments"]:[]),
     ...(campaignResult.error?["campaign details"]:[]),
     ...(commentReactionResult.error?["comment reactions"]:[]),
-    ...(avatarSignedResult.error?["profile photos"]:[]),
-    ...(postMediaSignedResult.error?["post photos"]:[])
+    ...(avatarPaths.some(path=>!avatarUrlByPath.has(path))?["profile photos"]:[]),
+    ...(postMediaPaths.some(path=>!postMediaUrlByPath.has(path))?["post photos"]:[])
   ];
   const likesByPost=new Map();
   for(const like of likes){
