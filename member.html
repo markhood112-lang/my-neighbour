@@ -4734,6 +4734,13 @@ function homeFeedCacheKey(){return "myNeighbourHomeFeedSnapshot:"+String(homeFee
 function readHomeFeedSnapshot(){
   try{const value=JSON.parse(localStorage.getItem(homeFeedCacheKey())||"null");return value&&typeof value==="object"?value:null;}catch(_){return null;}
 }
+function preserveHomeCommunityFeedCards(list,fragment){
+  if(!list||!fragment)return;
+  const heading=list.querySelector(":scope > .home-community-posts-heading");
+  const cards=Array.from(list.querySelectorAll(":scope > .home-community-post-card"));
+  if(heading&&cards.length)fragment.append(heading.cloneNode(true));
+  cards.forEach(card=>fragment.append(card.cloneNode(true)));
+}
 function saveHomeFeedSnapshot(list){
   if(!list||list.id!=="homeFeedList"||!homeFeedUserId)return;
   try{
@@ -5253,6 +5260,7 @@ async function loadHomeFeed(options={}){
     newButton.style.cssText="display:block;width:100%;margin:0 0 10px;padding:10px;border:1px solid #8d343a;border-radius:9px;background:#281012;color:#ffb9bc;font-weight:700";
     newButton.addEventListener("click",()=>{
       if(!isCurrentHomeFeedLoad(loadListId,loadVersion))return;
+      preserveHomeCommunityFeedCards(list,feedFragment);
       list.replaceChildren(feedFragment);newButton.remove();saveHomeFeedSnapshot(list);
       loadCommunityPostsIntoHomeFeed(list,options).catch(error=>console.warn("Background community feed load failed:",error));
       list.scrollIntoView({behavior:"smooth",block:"start"});
@@ -5262,6 +5270,7 @@ async function loadHomeFeed(options={}){
   }
   document.getElementById("homeFeedNewPostsButton")?.remove();
   if(!isCurrentHomeFeedLoad(loadListId,loadVersion))return;
+  preserveHomeCommunityFeedCards(list,feedFragment);
   list.replaceChildren(feedFragment);
   saveHomeFeedSnapshot(list);
   loadCommunityPostsIntoHomeFeed(list,options).catch(error=>console.warn("Background community feed load failed:",error));
@@ -5358,6 +5367,8 @@ async function loadCommunityPostsIntoHomeFeed(list,options={}){
     if(!count)section.remove();
     const previous=document.getElementById("homeCommunityPostsSection");
     if(previous)previous.remove();
+    list.querySelector(":scope > .home-community-posts-heading")?.remove();
+    list.querySelectorAll(":scope > .home-community-post-card").forEach(card=>card.remove());
     if(count){
       const heading=document.createElement("h3");
       heading.className="section-head home-community-posts-heading";
