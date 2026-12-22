@@ -9272,10 +9272,19 @@ async function runUniversalSearch(term){
   });
   host.append(section);
  });
- const failed=results.some(result=>result.error)||marketplace.error;
+ const unavailableCategories=[...new Set([
+  ...results.filter(result=>result.error).map(result=>result.source.label),
+  ...(members.error?["members"]:[]),
+  ...(marketplace.error?["marketplace"]:[])
+ ])];
+ const availabilityNote=unavailableCategories.length
+  ?" Some categories could not be checked ("+unavailableCategories.join(", ")+"). Try again to include them."
+  :"";
  message.textContent=count
-  ?"Found "+count+" result"+(count===1?"":"s")+" for “"+query+"”"+(locationTerm?" in "+universalSearchLocationTerm.trim():"")+". Results include only active or published content and respect member privacy and listing approval."
-  :(members.error||failed?"Some search categories are temporarily unavailable, or no visible results matched.":"No visible results found for “"+query+"”. Try another word.");
+  ?"Found "+count+" result"+(count===1?"":"s")+" for “"+query+"”"+(locationTerm?" in "+universalSearchLocationTerm.trim():"")+". Results include only active or published content and respect member privacy and listing approval."+availabilityNote
+  :(unavailableCategories.length
+    ?"Search could not check "+unavailableCategories.join(", ")+". No visible results can be confirmed yet. Please try again."
+    :"No visible results found for “"+query+"”. Try another word.");
 }
 document.getElementById("universalSearchFilter").addEventListener("change",event=>{
  universalSearchFilter=event.target.value;
