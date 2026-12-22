@@ -834,6 +834,16 @@ body.profile-page-open .topbar{display:none!important}
 .home-feed-like-person:last-child{border-bottom:0!important}
 .home-feed-like-empty{font-size:11px;color:#aaa;padding:6px 2px}
 .home-feed-comments{margin-top:10px}
+.home-feed-comments-page{position:fixed;inset:0;z-index:10000;box-sizing:border-box;width:100%;height:100%;margin:0;padding:0 14px 18px;background:#000;color:#fff;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
+.home-feed-comments-page[hidden]{display:none!important}
+.home-feed-comments-page-header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;min-height:52px;margin:0 -14px;padding:0 14px;background:#000;border-bottom:1px solid #242424}
+.home-feed-comments-page-header strong{font-size:15px;color:#fff}
+.home-feed-comments-page-close{width:32px;height:32px;border:0;border-radius:50%;background:#202020;color:#fff;font-size:25px;line-height:1;cursor:pointer}
+.home-feed-comments-page .home-feed-comment-list{flex:1;align-content:start;margin:10px 0}
+.home-feed-comments-page .home-feed-comment{background:#171717;border-radius:10px;padding:10px 12px;font-size:13px}
+.home-feed-comments-page .home-feed-comment-form{position:sticky;bottom:0;margin:0;padding:10px 0;background:#000}
+.home-feed-comments-page .home-feed-comment-form input{background:#171717;border-color:#333;font-size:13px}
+.home-feed-comments-page .home-feed-comment-form button{flex:0 0 auto}
 .home-feed-comment-list{display:grid;gap:8px;margin:8px 0}
 .home-feed-comment{background:#202020;border-radius:8px;padding:8px 10px;font-size:11px;color:#ddd;overflow-wrap:anywhere}
 .home-feed-comment strong{color:#fff;margin-right:5px}
@@ -4959,19 +4969,34 @@ async function loadHomeFeed(options={}){
     }
     card.append(actions);
     const postComments=commentsByPost.get(post.id)||[];
-    const commentSection=document.createElement("div");commentSection.className="home-feed-comments";
+    const commentSection=document.createElement("section");commentSection.className="home-feed-comments";
     let currentCommentCount=postComments.length;
     commentToggle.textContent=currentCommentCount+" comments";
     const commentList=document.createElement("div");commentList.className="home-feed-comment-list";
     const commentForm=document.createElement("form");commentForm.className="home-feed-comment-form";
     const isHomeFeed=list.id==="homeFeedList";
-    if(isHomeFeed){commentList.hidden=true;commentForm.hidden=true;}
-    commentToggle.setAttribute("aria-expanded",isHomeFeed?"false":"true");
-    commentToggle.addEventListener("click",()=>{
-      const open=commentList.hidden;
-      commentList.hidden=!open;commentForm.hidden=!open;
-      commentToggle.setAttribute("aria-expanded",open?"true":"false");
-    });
+    if(isHomeFeed){
+      commentSection.classList.add("home-feed-comments-page");
+      commentSection.hidden=true;
+      const commentPageHeader=document.createElement("div");commentPageHeader.className="home-feed-comments-page-header";
+      const commentPageTitle=document.createElement("strong");commentPageTitle.textContent="Comments";
+      const commentPageClose=document.createElement("button");commentPageClose.type="button";commentPageClose.className="home-feed-comments-page-close";commentPageClose.textContent="×";commentPageClose.setAttribute("aria-label","Close comments");
+      commentPageClose.addEventListener("click",()=>{commentSection.hidden=true;});
+      commentPageHeader.append(commentPageTitle,commentPageClose);
+      commentSection.append(commentPageHeader);
+      commentToggle.setAttribute("aria-expanded","false");
+      commentToggle.addEventListener("click",()=>{
+        commentSection.hidden=false;
+        commentToggle.setAttribute("aria-expanded","true");
+      });
+    }else{
+      commentToggle.setAttribute("aria-expanded","true");
+      commentToggle.addEventListener("click",()=>{
+        const open=commentList.hidden;
+        commentList.hidden=!open;commentForm.hidden=!open;
+        commentToggle.setAttribute("aria-expanded",open?"true":"false");
+      });
+    }
     for(const comment of postComments){
       const commentAuthor=profileById.get(comment.author_id)||{};
       const commentName=commentAuthor.is_profile_locked&&comment.author_id!==homeFeedUserId
@@ -4998,70 +5023,9 @@ async function loadHomeFeed(options={}){
       commentList.hidden=false;commentForm.hidden=false;commentToggle.setAttribute("aria-expanded","true");
       commentInput.value="";commentSubmit.disabled=false;commentSubmit.textContent="Comment";
     });
-    commentSection.append(commentList,commentForm);card.append(commentSection);feedFragment.append(card);
-  }
-  // Replace the feed only after fresh posts and engagement data are ready.
-  // Old posts remain visible while the background request is running.
-  list.replaceChildren(feedFragment);
-  await loadCommunityPostsIntoHomeFeed(list,options);
-  const sharedPostId=options.silent?"":String(window.location.hash||"").slice(1);
-  if(sharedPostId.startsWith("post-")){
-    const sharedPost=document.getElementById(sharedPostId);
-    if(sharedPost)sharedPost.scrollIntoView({behavior:"smooth",block:"start"});
-  }
-}
-
-async function loadCommunityPostsIntoHomeFeed(list,options={}){
-  if(!list||list.id!=="homeFeedList"||!communityFeatureState.userId)return;
-  const sources=[
-    {tab:"groups",label:"Groups",host:"communityGroupList",load:loadCommunityGroups},
-    {tab:"events",label:"Events",host:"communityEventList",load:loadCommunityEvents},
-    {tab:"news",label:"Local News",host:"communityNewsList",load:loadCommunityNews},
-    {tab:"traffic",label:"Traffic Updates",host:"communityTrafficList",load:loadCommunityTrafficAlerts},
-    {tab:"power",label:"Power Outages",host:"communityPowerList",load:loadCommunityPowerOutages},
-    {tab:"agency",label:"Agency Updates",host:"communityAgencyList",load:loadCommunityAgencyUpdates},
-    {tab:"safety",label:"Safety Alerts",host:"communitySafetyList",load:loadCommunitySafetyAlerts},
-    {tab:"recommendations",label:"Recommendations",host:"communityRecommendationList",load:loadCommunityRecommendations},
-    {tab:"faves",label:"Neighbourhood Faves",host:"communityFaveList",load:loadCommunityFaves},
-    {tab:"freeitems",label:"Free Items",host:"communityFreeItemList",load:loadCommunityFreeItems},
-    {tab:"help",label:"Help & Requests",host:"communityHelpList",load:loadCommunityHelpPosts},
-    {tab:"lostfound",label:"Lost & Found",host:"communityLostFoundList",load:loadCommunityLostFound},
-    {tab:"polls",label:"Polls",host:"communityPollList",load:loadCommunityPolls},
-    {tab:"qa",label:"Questions & Answers",host:"communityQAList",load:loadCommunityQA}
-  ];
-  const staging=document.createElement("div");
-  staging.hidden=true;
-  staging.style.display="none";
-  sources.forEach(source=>{
-    const host=document.createElement("div");
-    host.id=source.host;
-    staging.append(host);
-  });
-  const petFilter=document.createElement("select");
-  petFilter.id="communityLostFoundPetFilter";
-  petFilter.value="all";
-  staging.append(petFilter);
-  const communityRoot=document.getElementById("page-community");
-  if(communityRoot&&communityRoot.parentNode)communityRoot.parentNode.insertBefore(staging,communityRoot);
-  else document.body.append(staging);
-  try{
-    await Promise.all(sources.map(source=>Promise.resolve().then(()=>source.load({silent:true}))));
-    const section=document.createElement("section");
-    section.className="home-community-posts-section";
-    section.id="homeCommunityPostsSection";
-    const heading=document.createElement("div");
-    heading.className="section-head";
-    const title=document.createElement("h3");
-    title.textContent="More from your community";
-    heading.append(title);
-    section.append(heading);
-    let count=0;
-    sources.forEach(source=>{
-      const host=staging.querySelector("#"+source.host);
-      if(!host)return;
-      Array.from(host.children).forEach(original=>{
-        if(!original.matches("article"))return;
-        const card=original.cloneNode(true);
+    commentSection.append(commentList,commentForm);
+    if(isHomeFeed)document.body.append(commentSection);else card.append(commentSection);
+    feedFragment.append(card);d=original.cloneNode(true);
         card.classList.add("home-community-post-card");
         card.querySelectorAll("button,input,select,textarea,form").forEach(control=>control.remove());
         const tag=document.createElement("span");
