@@ -5021,7 +5021,10 @@ async function loadHomeFeed(options={}){
       const commentText=document.createElement("span");commentText.textContent=comment.content;
       const tools=document.createElement("div");tools.className="home-feed-comment-tools";
       const reactionBar=document.createElement("div");reactionBar.className="home-feed-comment-reactions";reactionBar.hidden=true;
-      const likeButton=document.createElement("button");likeButton.type="button";likeButton.className="home-feed-comment-action";likeButton.textContent="Like";
+      let totalReactionCount=commentReactionsForPost.filter(reaction=>reaction.comment_id===comment.id).length;
+      const likeButton=document.createElement("button");likeButton.type="button";likeButton.className="home-feed-comment-action";
+      const updateLikeLabel=()=>{likeButton.textContent="Like"+(totalReactionCount?" "+totalReactionCount:"");};
+      updateLikeLabel();
       likeButton.addEventListener("click",()=>{reactionBar.hidden=!reactionBar.hidden;});
       tools.append(likeButton);
       ["❤️","😂","😮","😢","🙏"].forEach(emoji=>{
@@ -5042,6 +5045,7 @@ async function loadHomeFeed(options={}){
             reactionButton.disabled=false;return;
           }
           isMine=!wasMine;reactionCount=Math.max(0,reactionCount+(isMine?1:-1));
+          totalReactionCount=Math.max(0,totalReactionCount+(isMine?1:-1));updateLikeLabel();
           reactionButton.classList.toggle("is-active",isMine);
           reactionButton.textContent=emoji+(reactionCount?" "+reactionCount:"");
           reactionButton.disabled=false;
