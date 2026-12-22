@@ -4804,6 +4804,7 @@ async function loadHomeFeed(options={}){
     const neighbourhood=String(homeFeedOwnProfile&&homeFeedOwnProfile.neighbourhood||"").trim();
     if(!neighbourhood){list.replaceChildren();const empty=document.createElement("div");empty.className="home-feed-empty";empty.textContent="Add your neighbourhood to your profile to see updates from your area.";list.append(empty);return;}
     const {data:nearbyProfiles,error:nearbyError}=await communitySafeQuery(supabaseClient.from("member_profiles").select("user_id").eq("neighbourhood",neighbourhood));
+    if(!isCurrentHomeFeedLoad(loadListId,loadVersion))return;
     if(nearbyError){if(options.silent)throw nearbyError;list.replaceChildren();const failed=document.createElement("div");failed.className="home-feed-empty";failed.textContent="Could not load neighbourhood updates. Please refresh and try again.";list.append(failed);return;}
     const nearbyIds=(nearbyProfiles||[]).map(profile=>profile.user_id).filter(Boolean);
     if(!nearbyIds.length){list.replaceChildren();const empty=document.createElement("div");empty.className="home-feed-empty";empty.textContent="No members have shared updates from your neighbourhood yet.";list.append(empty);return;}
@@ -5251,6 +5252,7 @@ async function loadHomeFeed(options={}){
     newButton.textContent="New posts";newButton.setAttribute("aria-label","Show new community posts");
     newButton.style.cssText="display:block;width:100%;margin:0 0 10px;padding:10px;border:1px solid #8d343a;border-radius:9px;background:#281012;color:#ffb9bc;font-weight:700";
     newButton.addEventListener("click",()=>{
+      if(!isCurrentHomeFeedLoad(loadListId,loadVersion))return;
       list.replaceChildren(feedFragment);newButton.remove();saveHomeFeedSnapshot(list);
       loadCommunityPostsIntoHomeFeed(list,options).catch(error=>console.warn("Background community feed load failed:",error));
       list.scrollIntoView({behavior:"smooth",block:"start"});
