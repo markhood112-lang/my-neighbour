@@ -7643,6 +7643,17 @@ function socialRewardNode(tag,cls,text){
 }
 function socialRewardMoney(value){return "₦"+Number(value||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});}
 function socialRewardMessage(id,message){const el=document.getElementById(id);if(el)el.textContent=message;}
+function socialRewardSyncPanelViewport(){
+ const page=document.getElementById("page-social-rewards");
+ const nav=document.querySelector(".mobile-nav");
+ const mobile=window.matchMedia("(max-width:560px)").matches;
+ const navHeight=mobile&&nav?Math.ceil(nav.getBoundingClientRect().height):0;
+ if(page)page.style.setProperty("--social-rewards-nav-clearance",navHeight+"px");
+ if(!window.__socialRewardsViewportResizeBound){
+  window.addEventListener("resize",socialRewardSyncPanelViewport,{passive:true});
+  window.__socialRewardsViewportResizeBound=true;
+ }
+}
 function socialRewardSetTab(tab){
  const page=document.getElementById("page-social-rewards");
  const menu=document.getElementById("socialRewardsSectionMenu");
@@ -7650,6 +7661,7 @@ function socialRewardSetTab(tab){
  if(menu)menu.hidden=!!tab;
  document.querySelectorAll("[data-social-rewards-tab]").forEach(b=>b.classList.toggle("active",!!tab&&b.dataset.socialRewardsTab===tab));
  document.querySelectorAll("[data-social-rewards-panel]").forEach(p=>p.hidden=!tab||p.dataset.socialRewardsPanel!==tab);
+ socialRewardSyncPanelViewport();
  if(tab)window.scrollTo({top:0,behavior:"smooth"});
 }
 function socialRewardPlatformLabel(platform){return ({tiktok:"TikTok",instagram:"Instagram",facebook:"Facebook"})[platform]||platform;}
@@ -10773,7 +10785,7 @@ html.private-chat-conversation-restoring #page-inbox{display:flex!important}
 /* End the Earn subpage viewport above the fixed mobile navigation. */
 @media(max-width:560px){
  #page-social-rewards.social-rewards-subpage-open>[data-social-rewards-panel]:not([hidden]){
-  inset:0 0 calc(64px + env(safe-area-inset-bottom)) 0!important;
+  inset:0 0 var(--social-rewards-nav-clearance,64px) 0!important;
   height:auto!important;
   max-height:none!important;
   padding-bottom:24px!important;
