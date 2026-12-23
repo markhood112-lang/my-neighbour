@@ -10986,17 +10986,19 @@ html.private-chat-conversation-restoring #page-inbox{display:flex!important}
  box-shadow:0 2px 12px rgba(0,0,0,.12)!important;
 }
 #page-social-rewards>[data-social-rewards-panel="advertise"]>.social-rewards-advertise-scroll{
- flex:1 1 auto!important;
+ flex:1 1 0%!important;
  min-height:0!important;
- height:auto!important;
+ height:0!important;
+ max-height:none!important;
+ box-sizing:border-box!important;
  overflow-y:auto!important;
  overflow-x:hidden!important;
- overscroll-behavior:contain;
+ overscroll-behavior-y:contain;
  -webkit-overflow-scrolling:touch;
  padding:8px 4px calc(24px + env(safe-area-inset-bottom))!important;
 }
 @media(max-width:560px){
- #page-social-rewards>[data-social-rewards-panel="advertise"]>.social-rewards-advertise-scroll{padding:8px 0 calc(24px + env(safe-area-inset-bottom))!important}
+ #page-social-rewards>[data-social-rewards-panel="advertise"]>.social-rewards-advertise-scroll{padding:8px 0 calc(100px + env(safe-area-inset-bottom))!important}
 }
 </style>
 </body>
