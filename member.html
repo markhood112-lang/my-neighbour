@@ -1648,7 +1648,6 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
       <div class="status-card"><div class="status-symbol">✓</div><div class="status-copy"><strong>Account status</strong><p id="membershipStatusDescription">Your account status will appear here when your member profile is available.</p></div><span class="status-badge" id="membershipStatusBadge">UNAVAILABLE</span></div>
       <section class="section" id="homeFeedSection" aria-label="Community feed">
         <div class="section-head"><div><h2>Community Feed</h2><p>Updates shared by members of your community.</p></div><button type="button" class="home-feed-refresh" id="refreshHomeFeed">Refresh</button></div>
-        <button type="button" class="home-feed-compose-trigger" id="openCreatePostPage"><span class="home-feed-compose-avatar" aria-hidden="true">✎</span><span>What's on your mind?</span></button>
         <form class="home-feed-composer" id="homeFeedComposer" hidden>
         <div class="home-feed-composer-head"><label for="homeFeedPostText"><strong>What's on your mind?</strong></label><button type="button" id="closeHomeFeedComposer" aria-label="Close post composer">×</button></div>
         <textarea id="homeFeedPostText" maxlength="3000" placeholder="Share an update with your community..."></textarea>
@@ -5349,11 +5348,9 @@ function initHomeFeed(userId,profile,meta){
   const textInput=document.getElementById("homeFeedPostText");
   const submit=document.getElementById("publishHomePost");
   const refresh=document.getElementById("refreshHomeFeed");
-  const openCreatePost=document.getElementById("openCreatePostPage");
   const closeCreatePost=document.getElementById("closeCreatePostPage");
-  if(openCreatePost)openCreatePost.addEventListener("click",()=>{composer.hidden=!composer.hidden;if(!composer.hidden)setTimeout(()=>textInput?.focus(),0);});
   const closeHomeComposer=document.getElementById("closeHomeFeedComposer");
-  if(closeHomeComposer)closeHomeComposer.addEventListener("click",()=>{composer.hidden=true;if(openCreatePost)openCreatePost.focus();});
+  if(closeHomeComposer)closeHomeComposer.addEventListener("click",()=>{composer.hidden=true;});
   if(closeCreatePost)closeCreatePost.addEventListener("click",()=>showPage("home"));
   const photoInput=document.getElementById("homeFeedPhotoInput");
   const photoPreviews=document.getElementById("homeFeedPhotoPreviews");
