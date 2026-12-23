@@ -10770,11 +10770,14 @@ html.private-chat-conversation-restoring #page-inbox{display:flex!important}
  align-self:flex-end!important;
  flex:0 0 auto!important;
 }
-/* Leave clear scroll space above the fixed mobile bottom navigation. */
+/* End the Earn subpage viewport above the fixed mobile navigation. */
 @media(max-width:560px){
  #page-social-rewards.social-rewards-subpage-open>[data-social-rewards-panel]:not([hidden]){
-  padding-bottom:calc(110px + env(safe-area-inset-bottom))!important;
-  scroll-padding-bottom:calc(110px + env(safe-area-inset-bottom));
+  inset:0 0 calc(64px + env(safe-area-inset-bottom)) 0!important;
+  height:auto!important;
+  max-height:none!important;
+  padding-bottom:24px!important;
+  scroll-padding-bottom:24px!important;
  }
 }
 </style>
