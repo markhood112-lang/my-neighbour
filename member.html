@@ -10776,10 +10776,11 @@ html.private-chat-conversation-restoring #page-inbox{display:flex!important}
  -webkit-overflow-scrolling:touch;
 }
 #page-social-rewards .social-rewards-close{
- position:sticky!important;
- top:max(8px,env(safe-area-inset-top))!important;
- z-index:5!important;
- align-self:flex-end!important;
+ position:fixed!important;
+ top:max(10px,env(safe-area-inset-top))!important;
+ right:12px!important;
+ z-index:1305!important;
+ align-self:auto!important;
  flex:0 0 auto!important;
 }
 /* End the Earn subpage viewport above the fixed mobile navigation. */
@@ -10788,6 +10789,7 @@ html.private-chat-conversation-restoring #page-inbox{display:flex!important}
   inset:0 0 var(--social-rewards-nav-clearance,64px) 0!important;
   height:auto!important;
   max-height:none!important;
+  padding-top:62px!important;
   padding-bottom:24px!important;
   scroll-padding-bottom:24px!important;
  }
