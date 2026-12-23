@@ -1593,12 +1593,6 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 }
 @media(prefers-reduced-motion:reduce){#page-social-rewards .social-rewards-menu-card{transition:none}}
 
-/* Keep Explore community-post controls grouped instead of spread across the header. */
-#page-explore .explore-feed-section>.section-head{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:10px}
-#page-explore .explore-feed-section>.section-head>div:first-child{width:100%;min-width:0}
-#page-explore .explore-feed-actions{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px;width:100%;min-width:0}
-#page-explore .explore-feed-actions button{flex:0 0 auto;width:auto;min-width:0;max-width:100%;white-space:nowrap}
-@media(max-width:480px){#page-explore .explore-feed-actions{gap:7px}#page-explore .explore-feed-actions button{padding:8px 10px;font-size:11px}}
 </style>
 
 </head>
@@ -1756,7 +1750,6 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
       <button class="category" data-category="Auctions & Local Deals"><span class="emoji">🏷️</span><strong>Auctions & Local Deals</strong><small>Deals and auctions</small></button>
       <button class="category" data-category="Professional Services"><span class="emoji">🧰</span><strong>Professional Services</strong><small>Local service providers</small></button>
     </div>
-    <section class="section explore-feed-section"><div class="section-head"><div><h2>Community posts</h2><p id="exploreCategoryFilterLabel" hidden></p></div><div class="explore-feed-actions"><button type="button" id="toggleNeighbourhoodFeed" aria-pressed="false">My neighbourhood</button><button type="button" id="clearExploreCategoryFilter">All categories</button><button type="button" id="refreshExploreFeed">Refresh</button></div></div><div id="exploreFeedList" class="home-feed-list"><div class="home-feed-empty">Choose a category to explore community posts.</div></div></section>
     </section>
 <section class="page-panel" id="page-community">
   <div class="section-head community-page-head"><div><h2>Community</h2><p>Local groups, neighbourhood events and updates from your area.</p></div></div>
@@ -4660,9 +4653,8 @@ function nextHomeFeedLoadVersion(listId){
 }
 function isCurrentHomeFeedLoad(listId,version){return homeFeedLoadVersions.get(listId)===version;}
 let homeFeedMeta={};
-let exploreNeighbourhoodOnly=false;
 let exploreSelectedCategory=null;
-function updateExploreCategoryFilter(){const label=document.getElementById("exploreCategoryFilterLabel");if(label){label.hidden=!exploreSelectedCategory;label.textContent=exploreSelectedCategory?"Showing posts in: "+exploreSelectedCategory:"";}document.querySelectorAll("#allCategories .category").forEach(button=>{const selected=button.dataset.category===exploreSelectedCategory;button.setAttribute("aria-pressed",String(selected));button.classList.toggle("is-selected",selected);});}
+function updateExploreCategoryFilter(){document.querySelectorAll("#allCategories .category").forEach(button=>{const selected=button.dataset.category===exploreSelectedCategory;button.setAttribute("aria-pressed",String(selected));button.classList.toggle("is-selected",selected);});}
 function homeFeedInitials(value){
   return String(value||"M").trim().split(/\s+/).slice(0,2).map(part=>part.charAt(0)).join("").toUpperCase()||"M";
 }
@@ -5383,12 +5375,6 @@ function initHomeFeed(userId,profile,meta){
   if(!composer||composer.dataset.initialized==="true")return;
   composer.dataset.initialized="true";
   refresh.addEventListener("click",()=>loadHomeFeed({silent:true}));
-  const exploreRefresh=document.getElementById("refreshExploreFeed");
-  if(exploreRefresh)exploreRefresh.addEventListener("click",()=>loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory}));
-  const neighbourhoodToggle=document.getElementById("toggleNeighbourhoodFeed");
-  if(neighbourhoodToggle)neighbourhoodToggle.addEventListener("click",()=>{exploreNeighbourhoodOnly=!exploreNeighbourhoodOnly;neighbourhoodToggle.setAttribute("aria-pressed",String(exploreNeighbourhoodOnly));loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory});});
-   const clearExploreCategory=document.getElementById("clearExploreCategoryFilter");
-   if(clearExploreCategory)clearExploreCategory.addEventListener("click",()=>{exploreSelectedCategory=null;updateExploreCategoryFilter();const search=document.getElementById("globalSearch");if(search)search.value="";filterCategories("");runUniversalSearch("");updateExploreCategoryFilter();loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly});});
   photoInput.addEventListener("change",()=>{
     const chosen=Array.from(photoInput.files||[]);
     const allowed=["image/jpeg","image/png","image/webp","image/gif"];
@@ -5439,12 +5425,9 @@ function initHomeFeed(userId,profile,meta){
     homeFeedMessage("homeFeedComposerMessage","Your post has been published.");
     await loadHomeFeed({silent:true});
   });
-  if(currentMemberPage==="explore")loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory});
-  else{
-    const restored=restoreHomeFeedSnapshot();
-    if(!restored)showHomeFeedPlaceholders();
-    loadHomeFeed({silent:true});
-  }
+  const restored=restoreHomeFeedSnapshot();
+  if(!restored)showHomeFeedPlaceholders();
+  loadHomeFeed({silent:true});
 }
 
 
@@ -8594,7 +8577,6 @@ function showPage(page, options = {}){
   }
   // Paint the destination page before starting network/data work.
   if (page === "notifications") scheduleMemberPageTask(page,loadMemberNotifications);
-  if (page === "explore") scheduleMemberPageTask(page,()=>loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory}));
   if (options.scroll !== false) window.scrollTo({top:0,behavior:"auto"});
 }
 
@@ -8736,7 +8718,6 @@ async function memberPageRunPullRefresh(){
     else if(page==="community"&&communityFeatureState.tab==="qa")await loadCommunityQA({silent:true});
     else if(page==="community"&&communityFeatureState.tab==="agency")await loadCommunityAgencyUpdates({silent:true});
     else if(page==="community"&&communityFeatureState.tab==="invites")await loadCommunityInvitations({silent:true});
-    else if(page==="explore")await loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category:exploreSelectedCategory,silent:true});
     else return;
   }catch(_){memberToast("Couldn't refresh");}
   finally{memberPagePullRefreshing=false;memberPagePullState=null;memberPagePullShow("hidden");}
@@ -8873,7 +8854,6 @@ document.querySelectorAll(".category").forEach(button=>button.addEventListener("
   showPage("explore");
   if(isExploreCategory){
     exploreSelectedCategory=term;
-    loadHomeFeed({listId:"exploreFeedList",category:term,neighbourhoodOnly:exploreNeighbourhoodOnly});
     filterCategories("");
     updateExploreCategoryFilter();
     const searchPanel=document.getElementById("universalSearchPanel");
@@ -9504,7 +9484,6 @@ document.querySelectorAll("[data-sidebar-category]").forEach(button=>button.addE
  showPage("explore");
  exploreSelectedCategory=category;
  updateExploreCategoryFilter();
- loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:exploreNeighbourhoodOnly,category});
  document.getElementById("allCategories")?.scrollIntoView({behavior:"smooth",block:"start"});
 }));
 document.getElementById("globalSearch").addEventListener("focus",()=>{document.getElementById("universalSearchPanel").hidden=false;document.getElementById("universalSearchMessage").textContent="Type at least 2 characters to search. Your recent searches are stored only on this device.";renderUniversalSearchHistory();});
@@ -9551,9 +9530,6 @@ restorePrivateConversationSnapshot();
   }
 
   homeFeedOwnProfile=profile||{};
-  if(currentMemberPage==="explore"&&exploreNeighbourhoodOnly){
-    loadHomeFeed({listId:"exploreFeedList",neighbourhoodOnly:true,category:exploreSelectedCategory});
-  }
   initCommunityFeatures(user.id,profile);
   loadHomeFeed({silent:true});
   initSocialRewards(user.id,profile);
