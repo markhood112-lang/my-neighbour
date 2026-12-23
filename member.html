@@ -2326,7 +2326,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
   </section>
 
   <section class="social-rewards-panel" data-social-rewards-panel="my-tasks" hidden>
-    <button type="button" class="social-rewards-back social-rewards-close" data-social-rewards-back aria-label="Close page" title="Close page">×</button>
+    <button type="button" id="closeSocialRewardMyTasks" class="social-rewards-back social-rewards-close" data-social-rewards-back aria-label="Close page" title="Close page">×</button>
     <div class="social-rewards-task-scroll">
       <div class="social-rewards-panel-head"><div><h3>My tasks and earnings</h3><p>See your task reviews and verified rewards.</p></div><button type="button" id="refreshMySocialRewardTasks" hidden>Refresh</button></div>
       <section class="social-reward-member-bank-card">
@@ -7645,14 +7645,34 @@ function socialRewardNode(tag,cls,text){
 }
 function socialRewardMoney(value){return "₦"+Number(value||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});}
 function socialRewardMessage(id,message){const el=document.getElementById(id);if(el)el.textContent=message;}
+let socialRewardTaskCloseHome=null;
+let socialRewardTaskPageOverflowBefore=null;
 function socialRewardSetTab(tab){
  const page=document.getElementById("page-social-rewards");
  const menu=document.getElementById("socialRewardsSectionMenu");
+ const taskPanel=document.querySelector('[data-social-rewards-panel="my-tasks"]');
+ const taskClose=taskPanel?.querySelector(".social-rewards-close");
+ if(tab==="my-tasks"&&taskClose&&taskClose.parentElement!==document.body){
+  socialRewardTaskCloseHome=taskClose.parentElement;
+  socialRewardTaskPageOverflowBefore={html:document.documentElement.style.overflow,body:document.body.style.overflow};
+  document.body.append(taskClose);
+  document.documentElement.style.overflow="hidden";
+  document.body.style.overflow="hidden";
+ }
  if(page)page.classList.toggle("social-rewards-subpage-open",!!tab);
  if(menu)menu.hidden=!!tab;
  document.querySelectorAll("[data-social-rewards-tab]").forEach(b=>b.classList.toggle("active",!!tab&&b.dataset.socialRewardsTab===tab));
  document.querySelectorAll("[data-social-rewards-panel]").forEach(p=>p.hidden=!tab||p.dataset.socialRewardsPanel!==tab);
- if(tab)window.scrollTo({top:0,behavior:"smooth"});
+ if(!tab&&taskClose?.parentElement===document.body){
+  if(socialRewardTaskCloseHome)socialRewardTaskCloseHome.insertBefore(taskClose,taskPanel?.firstChild||null);
+  socialRewardTaskCloseHome=null;
+  if(socialRewardTaskPageOverflowBefore){
+   document.documentElement.style.overflow=socialRewardTaskPageOverflowBefore.html;
+   document.body.style.overflow=socialRewardTaskPageOverflowBefore.body;
+   socialRewardTaskPageOverflowBefore=null;
+  }
+ }
+ if(tab)window.scrollTo({top:0,behavior:"instant"});
 }
 function socialRewardPlatformLabel(platform){return ({tiktok:"TikTok",instagram:"Instagram",facebook:"Facebook"})[platform]||platform;}
 function socialRewardStatusLabel(value){return String(value||"pending").replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());}
@@ -10767,15 +10787,25 @@ html.private-chat-conversation-restoring #page-inbox{display:flex!important}
  overflow:hidden!important;
  background:var(--sr-surface,#fff)!important;
 }
-#page-social-rewards>[data-social-rewards-panel="my-tasks"]:not([hidden])>.social-rewards-close{
+body>#closeSocialRewardMyTasks{
  position:fixed!important;
  top:max(10px,env(safe-area-inset-top))!important;
  right:10px!important;
- z-index:1000!important;
+ z-index:2147483000!important;
  display:grid!important;
  place-items:center!important;
+ width:42px!important;
+ height:42px!important;
+ min-height:42px!important;
  margin:0!important;
+ padding:0!important;
+ border:1px solid #dedee1!important;
+ border-radius:50%!important;
  background:#fff!important;
+ color:#222!important;
+ font-size:29px!important;
+ line-height:1!important;
+ box-shadow:0 2px 12px rgba(0,0,0,.12)!important;
 }
 #page-social-rewards .social-rewards-task-scroll{
  flex:1 1 auto!important;
