@@ -39,7 +39,7 @@ try{
 }catch(_){}
 </script>
 <style>
-:root{--red:#d71920;--red-dark:#b9141b;--ink:#f2f2f2;--muted:#a8a8a8;--line:#303030;--soft:#281012;--bg:#080808;--white:#151515;color-scheme:dark}
+:root{--red:#d71920;--red-dark:#ad1118;--ink:#f4f4f5;--muted:#a1a1aa;--line:#29292d;--soft:#251114;--bg:#09090b;--white:#151518;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg)}
 
@@ -835,7 +835,7 @@ body.create-post-page-open .topbar,body.create-post-page-open .mobile-nav{displa
 
 
 /* MY Neighbour mobile-first app shell refresh — presentation and navigation only. */
-:root{--red:#d71920;--red-dark:#ad1118;--ink:#f4f4f5;--muted:#a1a1aa;--line:#29292d;--soft:#251114;--bg:#09090b;--white:#151518}
+
 html{background:#09090b;scroll-behavior:smooth}
 body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
 .topbar{height:68px!important;background:rgba(13,13,15,.96)!important;border-bottom:1px solid #29292d!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding-left:max(20px,calc((100vw - 1320px)/2))!important;padding-right:max(20px,calc((100vw - 1320px)/2))!important}
@@ -4148,8 +4148,14 @@ async function openPublicChatRoom(roomId){
  channel.on("postgres_changes",{event:"*",schema:"public",table:"public_chat_messages",filter:"room_id=eq."+roomId},async payload=>{
   try{
    if(publicChatState.activeRoomId!==roomId)return;
-   if(payload&&payload.eventType==="INSERT"&&payload.new&&payload.new.sender_id===publicChatState.userId)return;
-   await loadPublicChatMessages();
+   const changed=payload&&payload.new;
+   const messageId=String(changed&&(changed.id||changed.message_id)||"");
+   const host=document.getElementById("publicChatMessages");
+   const existing=messageId&&host?host.querySelector('.public-chat-message[data-message-id="'+messageId+'"]'):null;
+   if(payload?.eventType==="INSERT"){
+    if(existing||changed?.sender_id===publicChatState.userId)return;
+   }else if(payload?.eventType==="UPDATE"&&(!existing||!messageId))return;
+   await loadPublicChatMessages({silent:true});
    if(publicChatState.activeRoomId!==roomId)return;
    const {error}=await supabaseClient.rpc("public_chat_mark_room_read",{p_room_id:roomId});
    if(error)console.warn("Public chat room read receipt failed:",error);
@@ -4234,7 +4240,7 @@ async function loadPublicChatMessages(options={}){
  if(messageRows.length){const oldest=messageRows[0];publicChatState.oldestMessageCursor={created_at:oldest.created_at,message_id:oldest.message_id};}
  if(!older)publicChatState.hasOlderMessages=messageRows.length>0;
  messageRows.forEach(m=>{
-  const bubble=document.createElement("article");bubble.className="public-chat-message"+(m.sender_id===publicChatState.userId?" mine":"");bubble.tabIndex=0; bubble.setAttribute("aria-label","Message. Tap to show actions.");
+  const bubble=document.createElement("article");bubble.className="public-chat-message"+(m.sender_id===publicChatState.userId?" mine":"");bubble.dataset.messageId=String(m.message_id||"");bubble.tabIndex=0; bubble.setAttribute("aria-label","Message. Tap to show actions.");
   const author=document.createElement("div");author.className="public-chat-message-author";author.textContent=m.sender_id===publicChatState.userId?"You":(m.sender_display_name||"MY Neighbour member");
   if(m.reply_to_message_id&&messageMap.has(m.reply_to_message_id)){const parent=messageMap.get(m.reply_to_message_id);const quote=document.createElement("div");quote.className="public-chat-reply-quote";quote.textContent="Replying to "+(parent.sender_display_name||"member")+": "+parent.body.slice(0,120);bubble.append(quote);}
    const body=document.createElement("p");body.className="public-chat-message-body";body.textContent=m.body;
@@ -4261,7 +4267,12 @@ async function loadPublicChatMessages(options={}){
   host.scrollTop=previousScrollTop+(host.scrollHeight-previousHeight);
   publicChatState.olderLoading=false;
   if(messageRows.length<50)publicChatState.hasOlderMessages=false;
- }else{
+  }else{
+  const persistedIds=new Set(messageRows.map(message=>String(message.message_id||"")).filter(Boolean));
+  host.querySelectorAll('.public-chat-message[data-optimistic="true"]').forEach(pending=>{
+   const messageId=String(pending.dataset.messageId||"");
+   if(!messageId||!persistedIds.has(messageId))fragment.append(pending);
+  });
   host.replaceChildren(fragment);
   host.scrollTop=silent?previousScrollTop:host.scrollHeight;
  }
@@ -4271,16 +4282,18 @@ async function sendPublicChatMessage(value){
  const roomId=publicChatState.activeRoomId,input=document.getElementById("publicChatMessageInput"),send=document.getElementById("publicChatSendButton"),host=document.getElementById("publicChatMessages");
  if(!host||!input||!send||send.dataset.sending==="1")return;
  send.dataset.sending="1";send.disabled=true;input.value="";
- const bubble=document.createElement("article");bubble.className="public-chat-message mine";
+ const bubble=document.createElement("article");bubble.className="public-chat-message mine";bubble.dataset.optimistic="true";
  const author=document.createElement("div");author.className="public-chat-message-author";author.textContent="You";
  const messageBody=document.createElement("p");messageBody.className="public-chat-message-body";messageBody.textContent=body;
  const meta=document.createElement("small");meta.className="public-chat-message-meta";meta.textContent="Sending...";
  bubble.append(author,messageBody,meta);host.append(bubble);host.scrollTop=host.scrollHeight;
  const replyTo=publicChatState.pendingReplyId;
- let sendError=null;
- try{const response=await supabaseClient.rpc("public_chat_send_message",{p_room_id:roomId,p_body:body,p_reply_to_message_id:replyTo});sendError=response?.error||null;}
+ let sendError=null,sendResult=null;
+ try{const response=await supabaseClient.rpc("public_chat_send_message",{p_room_id:roomId,p_body:body,p_reply_to_message_id:replyTo});sendError=response?.error||null;sendResult=response?.data||null;}
  catch(error){sendError=error;console.warn("Public chat message send failed:",error);}
  if(sendError){bubble.remove();if(!input.value)input.value=body;send.dataset.sending="";send.disabled=false;memberToast(sendError.message||"Message could not be sent.");return;}
+ const savedMessageId=Array.isArray(sendResult)?sendResult[0]:sendResult;
+ if(savedMessageId)bubble.dataset.messageId=String(savedMessageId);
  meta.textContent="Sent · "+new Date().toLocaleString();
  publicChatState.pendingReplyId=null;
  const notice=document.getElementById("publicChatReplyNotice");if(notice){notice.hidden=true;notice.replaceChildren();}
