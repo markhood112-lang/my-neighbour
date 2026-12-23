@@ -39,7 +39,7 @@ try{
 }catch(_){}
 </script>
 <style>
-:root{--red:#d71920;--red-dark:#b9141b;--ink:#202124;--muted:#6f7378;--line:#ececee;--soft:#fff4f4;--bg:#f6f7f9;--white:#fff}
+:root{--red:#d71920;--red-dark:#b9141b;--ink:#f2f2f2;--muted:#a8a8a8;--line:#303030;--soft:#281012;--bg:#080808;--white:#151515;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg)}
 
@@ -48,7 +48,7 @@ button{cursor:pointer}
 .topbar{height:66px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:0 max(20px,calc((100vw - 1280px)/2));position:sticky;top:0;z-index:10}
 .brand{font-size:22px;font-weight:800;color:var(--red);white-space:nowrap;letter-spacing:-.5px}.brand span{color:var(--ink)}
 .search-wrap{flex:1;max-width:570px;position:relative}.search-wrap input{width:100%;height:42px;border:1px solid var(--line);border-radius:24px;padding:0 18px 0 43px;background:#f7f7f8;outline:none}.search-wrap input:focus{border-color:var(--red);background:#fff}.search-icon{position:absolute;left:16px;top:12px;color:#858585}
-.top-actions{margin-left:auto;display:flex;align-items:center;gap:12px}.icon-btn{border:1px solid var(--line);background:#fff;border-radius:50%;width:40px;height:40px;font-size:17px}.user-chip{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700}.avatar{width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--red);display:grid;place-items:center;font-weight:800}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:12px}.icon-btn{border:1px solid var(--line);background:#fff;border-radius:50%;width:40px;height:40px;font-size:17px}.user-chip{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;border:0;background:transparent;color:inherit;padding:0;text-align:left}.avatar{width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--red);display:grid;place-items:center;font-weight:800}
 .layout{max-width:1280px;margin:22px auto;padding:0 20px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px}
 .sidebar{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;height:max-content;position:sticky;top:86px}
 .side-label{font-size:10px;letter-spacing:1px;font-weight:800;color:#9a9a9a;padding:10px 10px 8px}
@@ -121,7 +121,7 @@ button{cursor:pointer}
 .privacy-settings{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}.privacy-settings h3{font-size:14px;margin:0 0 6px}.privacy-settings>p{font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 12px}.privacy-option{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid var(--line)}.privacy-option strong{display:block;font-size:12px}.privacy-option small{display:block;color:var(--muted);font-size:10px;line-height:1.45;margin-top:4px}.privacy-option input{width:20px;height:20px;accent-color:var(--red);flex:0 0 auto}.privacy-message{font-size:11px;color:var(--muted);min-height:16px;margin-top:8px}.detail label{display:block;font-size:10px;color:var(--muted);margin-bottom:5px}.detail strong{font-size:12px;overflow-wrap:anywhere}.member-search-panel{margin-top:24px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}.member-search-message{font-size:12px;color:var(--muted);margin:4px 0 12px}.member-search-results{display:grid;gap:9px}.member-result-row{display:flex;align-items:center;gap:9px}.member-result-row .member-result{flex:1;min-width:0}.member-follow-button{flex:0 0 auto;border:1px solid #a93238;background:#d71920;color:#fff;border-radius:8px;padding:9px 12px;font-size:11px;font-weight:700;min-width:82px}.member-follow-button.is-following{background:#202020;border-color:#555;color:#eee}.member-follow-button:disabled{opacity:.6;cursor:wait}.member-result{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink)}.member-result:hover{border-color:#f0a0a3;background:#fffafa}.member-result-avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--red);font-weight:800;flex:0 0 auto}.member-result-copy{min-width:0;flex:1}.member-result-copy strong{display:block;font-size:13px;overflow-wrap:anywhere}.member-result-copy small{display:block;color:var(--muted);font-size:11px;margin-top:4px;line-height:1.4}.member-result-number{font-size:10px;color:var(--muted);text-align:right;overflow-wrap:anywhere}
 .member-back-button{display:inline-flex;align-items:center;gap:7px;margin:0 0 14px;padding:9px 13px;border:1px solid #444;border-radius:9px;background:#202020;color:#fff;font-size:12px;font-weight:700;cursor:pointer}.member-back-button:active{background:#333}
 #page-explore .explore-page-heading-row{display:flex;align-items:center;gap:14px;margin:0 0 14px}#page-explore .explore-page-heading-row .member-back-button{margin:0}#page-explore .explore-page-heading{margin:0;color:#fff;font-size:18px;font-weight:800;line-height:1.2}
-.mobile-nav{display:none}body.member-section-open .topbar,body.member-section-open .mobile-nav{display:none!important}
+.mobile-nav{display:none}
 @media(max-width:850px){.layout{grid-template-columns:1fr;margin-top:14px}.sidebar{display:none}.category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.topbar{padding:0 14px;gap:12px}.user-chip span:last-child{display:none}}
 @media(max-width:560px){.topbar{height:58px}.brand{font-size:19px}.search-wrap input{height:38px;font-size:12px;padding-left:35px}.search-icon{left:12px;top:10px}.top-actions{gap:6px}.icon-btn{width:35px;height:35px}.layout{padding:0 12px 85px;margin:12px auto}.welcome{padding:20px 17px;align-items:flex-start;flex-direction:column}.welcome h1{font-size:21px}.welcome .welcome-tag{font-size:10px}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.category{min-height:95px;padding:12px}.quick-grid{grid-template-columns:1fr}.section{margin-top:18px}.profile-details{grid-template-columns:1fr}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);justify-content:space-around;padding:7px 4px calc(7px + env(safe-area-inset-bottom));z-index:20}.mobile-nav button{border:0;background:transparent;color:#777;font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:52px}.mobile-nav button.active{color:var(--red);font-weight:700}
 .mobile-nav button[hidden]{display:none!important}}
@@ -185,7 +185,6 @@ button{cursor:pointer}
 
 
 /* MY Neighbour black theme */
-:root{--ink:#f2f2f2;--muted:#a8a8a8;--line:#303030;--soft:#281012;--bg:#080808;--white:#151515;color-scheme:dark}
 body{background:#080808;color:#f2f2f2}
 .topbar,.sidebar,.status-card,.category,.quick-card,.empty-panel,.profile-card,.member-search-panel,.mobile-nav{background:#141414;color:#f2f2f2;border-color:#303030}
 .brand span{color:#fff}
@@ -625,35 +624,6 @@ body{background:#080808;color:#f2f2f2}
   #page-chat .public-chat-compose>button{min-width:64px;height:43px}
 }
 
-/* Gold dashboard B */
-.gold-dash{background:#000;border:1px solid #6b5518;border-radius:18px;padding:18px;margin:16px 0;background-image:radial-gradient(circle at 85% 0,#332600,transparent 40%)}
-.gold-dash .logo{text-align:center;font-size:27px;font-weight:800;color:#e9c46a}
-.gold-dash .sell{width:100%;height:52px;margin:14px 0;border:none;border-radius:13px;background:linear-gradient(#f6dc8d,#c9972f);font-size:18px;font-weight:800;color:#000;cursor:pointer}
-.gold-dash h2{color:#e9c46a;margin:16px 0 10px}
-.market{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.mcard{background:#151515;border:1px solid #333;border-radius:13px;padding:9px;font-size:12px;color:#fff}
-.mcard .pic{height:82px;display:grid;place-items:center;font-size:50px;background:#222;border-radius:10px}
-.price{color:#e9c46a;font-weight:800;font-size:15px;margin:6px 0}
-.tag{background:#2c2307;color:#e9c46a;border-radius:7px;padding:5px;font-size:10px}
-.gchat{border:1.5px solid #e9c46a;border-radius:15px;padding:13px;background:#111;cursor:pointer}
-.bubble{background:#242424;border-radius:11px;padding:10px;width:62%;font-size:13px;color:#fff}
-.bubble.g{background:linear-gradient(#f6dc8d,#d9ad45);color:#000;margin:10px 0 0 auto;font-weight:600}
-#page-home .welcome,#page-home .status-card,#page-home .section{display:none!important}
-#page-home #homeFeedSection{display:block!important}
-#page-home .gold-dash{margin:0;border:none;border-radius:0;min-height:calc(100vh - 150px);padding:20px 16px 30px}
-.topbar{background:#000;border-bottom:1px solid #6b5518}
-.brand,.brand span{color:#e9c46a}
-.search-wrap input{border:1.5px solid #e9c46a;border-radius:14px;background:#141414}
-.icon-btn{border-color:#e9c46a;color:#e9c46a;background:#111}
-.avatar{background:#222;color:#e9c46a;border:1.5px solid #e9c46a}
-.mobile-nav{background:#000;border-top:1px solid #6b5518}
-.mobile-nav button{color:#fff}
-@media(max-width:560px){.layout{padding:0 0 85px;margin:0}.market{gap:7px}.mcard{font-size:10px}.mcard .pic{height:64px;font-size:38px}.price{font-size:12px}.bubble{width:78%}}
- .mobile-nav{background:#050505!important;border-top:1px solid #333!important;padding:9px 2px calc(9px + env(safe-area-inset-bottom))!important}
-.mobile-nav button{color:#fff!important;font-size:10px!important;font-weight:700;letter-spacing:.5px}
-.mobile-nav svg{width:34px;height:34px;display:block;margin:0 auto 3px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;animation:goldRoll 1.6s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(255,255,255,.45))}
-.mobile-nav button.active{color:#fff!important}
-@keyframes goldRoll{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg) translateY(-4px)}}
 /* Profile page: match the supplied black-and-gold mobile reference. */
 #page-profile{background:#050505!important;color:#f5f5f5!important;padding:0 0 18px!important}
 #page-profile .profile-page-title{margin:22px 18px 12px;font-size:30px;line-height:1.15;font-weight:700;color:#fff}
@@ -729,14 +699,9 @@ body{background:#080808;color:#f2f2f2}
 }
 
 
-/* Hide the top bar while the dedicated Create post page is open. */
-body.create-post-page-open .topbar{display:none!important}
-
-/* Hide the mobile bottom navigation while the Chat page is open. */
-body.chat-page-open .mobile-nav{display:none!important}
-body.profile-page-open .mobile-nav{display:none!important}
-body.chat-page-open .topbar{display:none!important}
-body.profile-page-open .topbar{display:none!important}
+/* Standard tabs keep global navigation visible. Focused composer and an opened small-screen chat thread may take over. */
+body.create-post-page-open .topbar,body.create-post-page-open .mobile-nav{display:none!important}
+@media(max-width:700px){body.private-chat-conversation-open .topbar,body.private-chat-conversation-open .mobile-nav{display:none!important}}
 #page-profile{position:relative!important}
 
 /* Final profile cover layout: image continues behind the avatar and down to the profile-photo control. */
@@ -1088,6 +1053,9 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
 /* Dedicated create-post screen; the dashboard keeps only the entry prompt. */
 #page-home .home-feed-compose-trigger{display:flex;align-items:center;gap:11px;width:100%;min-height:58px;margin:0 0 16px;padding:10px 14px;border:1px solid #303036;border-radius:15px;background:#19191d;color:#d7d7dc;text-align:left;font-size:13px}
 #page-home .home-feed-compose-trigger:hover{border-color:#743039;background:#202025}
+#page-home .home-feed-composer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+#page-home .home-feed-composer-head>label{margin:0}
+#page-home .home-feed-composer-head>button{width:32px;height:32px;flex:0 0 32px;border:1px solid #414149;border-radius:50%;background:#222228;color:#eee;font-size:20px;line-height:1}
 #page-home .home-feed-compose-avatar{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:50%;background:#2b1519;color:#ff858a;font-size:18px}
 #page-create-post{max-width:760px;margin:0 auto}
 #page-create-post .create-post-page-head{display:flex;align-items:center;gap:12px;margin:0 0 18px;padding:0 0 13px;border-bottom:1px solid #303036}
@@ -1678,9 +1646,9 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 <body>
 <header class="topbar">
   <div class="brand"><svg class="brand-shield" viewBox="0 0 40 46" aria-hidden="true"><path d="M20 2 37 9v13c0 10-7 17-17 22C10 39 3 32 3 22V9z" fill="#d71920" stroke="#f4f4f4" stroke-width="2.5"/><path d="M20 7 32 12v10c0 7-4.5 12.5-12 17-7.5-4.5-12-10-12-17V12z" fill="#ed343b" stroke="#8d1118" stroke-width="1"/></svg><span>MY Neighbour</span></div>
-  <div class="search-wrap" aria-hidden="true"><span class="search-icon">⌕</span><input id="globalSearch" type="search" placeholder="Search members, posts, marketplace and community..." aria-label="Search MY Neighbour" tabindex="-1"></div>
+  <div class="search-wrap"><span class="search-icon" aria-hidden="true">⌕</span><input id="globalSearch" type="search" placeholder="Search members, posts, marketplace and community..." aria-label="Search MY Neighbour" autocomplete="off"></div>
   <div class="top-actions">
-    <div class="user-chip" id="topProfileButton" role="button" tabindex="0" aria-label="Open profile"><div class="avatar" id="topAvatar"><span id="topAvatarInitials">M</span><img id="topAvatarImage" alt="" hidden></div><span class="top-profile-text"><span id="topName" hidden>Member</span><span class="top-profile-label">My Profile</span></span></div>
+    <button type="button" class="user-chip" id="topProfileButton" aria-label="Open profile"><span class="avatar" id="topAvatar"><span id="topAvatarInitials">M</span><img id="topAvatarImage" alt="" hidden></span><span class="top-profile-text"><span id="topName" hidden>Member</span><span class="top-profile-label">My Profile</span></span></button>
     <button class="icon-btn" id="notificationButton" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="notificationUnreadBadge" hidden></span></button>
     <button class="icon-btn" id="headerInboxButton" aria-label="Open Inbox" title="Inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16l1 11h-5l-2 3h-4l-2-3H3L4 4z"/><path d="M3 15h5l2 3h4l2-3h5"/></svg><span>Inbox</span></button>
   </div>
@@ -1729,16 +1697,8 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
       <section class="section" id="homeFeedSection" aria-label="Community feed">
         <div class="section-head"><div><h2>Community Feed</h2><p>Updates shared by members of your community.</p></div><button type="button" class="home-feed-refresh" id="refreshHomeFeed">Refresh</button></div>
         <button type="button" class="home-feed-compose-trigger" id="openCreatePostPage"><span class="home-feed-compose-avatar" aria-hidden="true">✎</span><span>What's on your mind?</span></button>
-        <div class="home-feed-list" id="homeFeedList"></div>
-      </section>
-</section>
-    <section class="page-panel" id="page-create-post">
-      <div class="create-post-page-head">
-        <button type="button" id="closeCreatePostPage" aria-label="Back to dashboard">←</button>
-        <h1>Create post</h1>
-      </div>
-      <form class="home-feed-composer" id="homeFeedComposer">
-        <label for="homeFeedPostText"><strong>What's on your mind?</strong></label>
+        <form class="home-feed-composer" id="homeFeedComposer" hidden>
+        <div class="home-feed-composer-head"><label for="homeFeedPostText"><strong>What's on your mind?</strong></label><button type="button" id="closeHomeFeedComposer" aria-label="Close post composer">×</button></div>
         <textarea id="homeFeedPostText" maxlength="3000" placeholder="Share an update with your community..."></textarea>
         <label for="homeFeedPostCategory"><strong>Post category (optional)</strong></label>
         <select id="homeFeedPostCategory" aria-label="Choose a category for your post">
@@ -1754,6 +1714,15 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
         <div class="home-feed-composer-actions"><button type="submit" id="publishHomePost">Post</button></div>
         <p class="home-feed-message" id="homeFeedComposerMessage" role="status" aria-live="polite"></p>
       </form>
+        <div class="home-feed-list" id="homeFeedList"></div>
+      </section>
+</section>
+    <section class="page-panel" id="page-create-post">
+      <div class="create-post-page-head">
+        <button type="button" id="closeCreatePostPage" aria-label="Back to dashboard">←</button>
+        <h1>Create post</h1>
+      </div>
+      
     </section>
     <section class="page-panel" id="page-marketplace">
       <section class="marketplace-section" aria-label="Marketplace">
@@ -5417,7 +5386,9 @@ function initHomeFeed(userId,profile,meta){
   const refresh=document.getElementById("refreshHomeFeed");
   const openCreatePost=document.getElementById("openCreatePostPage");
   const closeCreatePost=document.getElementById("closeCreatePostPage");
-  if(openCreatePost)openCreatePost.addEventListener("click",()=>{showPage("create-post");setTimeout(()=>textInput?.focus(),0);});
+  if(openCreatePost)openCreatePost.addEventListener("click",()=>{composer.hidden=!composer.hidden;if(!composer.hidden)setTimeout(()=>textInput?.focus(),0);});
+  const closeHomeComposer=document.getElementById("closeHomeFeedComposer");
+  if(closeHomeComposer)closeHomeComposer.addEventListener("click",()=>{composer.hidden=true;if(openCreatePost)openCreatePost.focus();});
   if(closeCreatePost)closeCreatePost.addEventListener("click",()=>showPage("home"));
   const photoInput=document.getElementById("homeFeedPhotoInput");
   const photoPreviews=document.getElementById("homeFeedPhotoPreviews");
@@ -8614,6 +8585,8 @@ let lastNonChatPage = "home";
 const memberPageStack = [];
 
 function showPage(page, options = {}){
+  const openComposerPage=page==="create-post";
+  if(openComposerPage)page="home";
   if (!MEMBER_PAGES.includes(page)) page = "home";
   if(page!=="community"&&typeof communityCloseSubpage==="function"&&communitySubpageOverlay)communityCloseSubpage({history:false});
   if (page === "coin-admin" && coinAdminRole !== "owner" && coinAdminRole !== "admin") page = "home";
@@ -8633,6 +8606,7 @@ function showPage(page, options = {}){
   if(page!=="inbox")document.body.classList.remove("private-chat-conversation-open");
   document.body.classList.toggle("profile-page-open", page === "profile");
   document.querySelectorAll(".page-panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+page));
+  if(openComposerPage){const composer=document.getElementById("homeFeedComposer");if(composer)composer.hidden=false;}
   document.querySelectorAll("[data-page]").forEach(button=>{const isCurrent=button.dataset.page===page;button.classList.toggle("active",isCurrent);if(isCurrent)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});
   const marketplaceNavButton=document.getElementById("marketplaceNavButton");
   const marketplaceMobileNavButton=document.getElementById("marketplaceMobileNavButton");
@@ -8912,7 +8886,6 @@ document.getElementById("exploreOpenMarketplace")?.addEventListener("click",open
 document.getElementById("notificationButton").addEventListener("click",()=>showPage("notifications"));
 document.getElementById("headerInboxButton").addEventListener("click",()=>showPage("inbox"));
 document.getElementById("topProfileButton").addEventListener("click",()=>showPage("profile"));
-document.getElementById("topProfileButton").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showPage("profile");}});
 document.getElementById("closeProfilePage").addEventListener("click",goBackMemberPage);
 document.getElementById("closeChatPage").addEventListener("click",goBackMemberPage);
 document.getElementById("closeInboxPage").addEventListener("click",goBackMemberPage);
@@ -9565,11 +9538,13 @@ document.querySelectorAll("[data-sidebar-category]").forEach(button=>button.addE
  document.getElementById("allCategories")?.scrollIntoView({behavior:"smooth",block:"start"});
 }));
 document.getElementById("globalSearch").addEventListener("focus",()=>{document.getElementById("universalSearchPanel").hidden=false;document.getElementById("universalSearchMessage").textContent="Type at least 2 characters to search. Your recent searches are stored only on this device.";renderUniversalSearchHistory();});
+let universalSearchDebounceTimer=null;
 document.getElementById("globalSearch").addEventListener("input",event=>{
- if(currentMemberPage!=="explore")showPage("explore");
- document.body.classList.remove("member-section-open");
- filterCategories(event.target.value);
- runUniversalSearch(event.target.value);
+  if(currentMemberPage!=="explore")showPage("explore");
+  filterCategories(event.target.value);
+  if(universalSearchDebounceTimer!==null)clearTimeout(universalSearchDebounceTimer);
+  const query=event.target.value;
+  universalSearchDebounceTimer=setTimeout(()=>{universalSearchDebounceTimer=null;runUniversalSearch(query);},250);
 });
 // Restore the saved section immediately, before the account request finishes.
 restoreMemberPageFromUrl();
