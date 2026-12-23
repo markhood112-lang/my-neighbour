@@ -9,10 +9,14 @@
 <script>
 try{
  const pages=["home","create-post","marketplace","explore","community","social-rewards","chat","inbox","coin-admin","notifications","profile"];
- const requested=location.hash.replace(/^#/,"").toLowerCase();
- const saved=sessionStorage.getItem("myNeighbourLastMemberPage")||localStorage.getItem("myNeighbourLastMemberPage")||"";
+ const rawHash=location.hash.replace(/^#/,"").toLowerCase();
+ const requested=rawHash.startsWith("page-")?rawHash.slice(5):rawHash;
+ const savedCurrent=localStorage.getItem("currentPage")||"";
+ const savedLegacy=sessionStorage.getItem("myNeighbourLastMemberPage")||localStorage.getItem("myNeighbourLastMemberPage")||"";
+ const saved=savedCurrent.startsWith("page-")?savedCurrent.slice(5):savedCurrent||savedLegacy;
  const deepMessage=(new URLSearchParams(location.search).get("message")||"").trim().toLowerCase();
- const page=pages.includes(requested)?requested:/^[a-z0-9_]{3,20}$/.test(deepMessage)?"inbox":pages.includes(saved)?saved:"home";
+ const isSharedPost=rawHash.startsWith("post-");
+ const page=isSharedPost?"home":pages.includes(requested)?requested:/^[a-z0-9_]{3,20}$/.test(deepMessage)?"inbox":pages.includes(saved)?saved:"home";
  if(page!=="home"){
   document.documentElement.classList.add("member-page-restoring","member-page-restoring-"+page);
   const restoreStyle=document.createElement("style");
@@ -4637,7 +4641,8 @@ async function initPrivateChat(userId){
   }catch(_){}
   // Keep the restored page unchanged. A stale private-chat tab preference
   // must not redirect a member from the Chat page to Inbox after refresh.
-  const requestedPage=window.location.hash.replace(/^#/,"").toLowerCase();
+  const rawRequestedPage=window.location.hash.replace(/^#/,"").toLowerCase();
+  const requestedPage=rawRequestedPage.startsWith("page-")?rawRequestedPage.slice(5):rawRequestedPage;
   if(!MEMBER_PAGES.includes(requestedPage)&&/^[a-z0-9_]{3,20}$/.test(requestedUsername)){
     showPage("inbox",{history:false,scroll:false});
   }
@@ -8889,10 +8894,15 @@ function showPage(page, options = {}){
     if(isCurrent)button.setAttribute("aria-current","page");
     else button.removeAttribute("aria-current");
   });
-  try { sessionStorage.setItem(MEMBER_PAGE_STORAGE_KEY, page); localStorage.setItem(MEMBER_PAGE_STORAGE_KEY, page); } catch (_) {}
-  if (options.history !== false) {
-    const nextHash = "#" + page;
-    if (window.location.hash !== nextHash) window.history.pushState({ memberPage: page }, "", nextHash);
+  try {
+    localStorage.setItem("currentPage", "page-" + page);
+    sessionStorage.setItem(MEMBER_PAGE_STORAGE_KEY, page);
+    localStorage.setItem(MEMBER_PAGE_STORAGE_KEY, page);
+  } catch (_) {}
+  const nextHash = "#page-" + page;
+  if (window.location.hash !== nextHash) {
+    if (options.history !== false) window.history.pushState({ memberPage: page }, "", nextHash);
+    else if (!window.location.hash.toLowerCase().startsWith("#post-")) window.history.replaceState({ memberPage: page }, "", nextHash);
   }
   // Paint the destination page before starting network/data work.
   if (page === "notifications") scheduleMemberPageTask(page,loadMemberNotifications);
@@ -9070,11 +9080,15 @@ function restoreMemberPageFromUrl(event, options = {}){
     // Android/browser Back: the app stack is the source of truth.
     page = memberPageStack.length ? memberPageStack.pop() : "home";
   } else {
-    const rawHash = window.location.hash.replace(/^#/, "");
-    const requestedPage = rawHash.toLowerCase();
-    const isSharedPostLink = requestedPage.startsWith("post-");
+    const rawHash = window.location.hash.replace(/^#/, "").toLowerCase();
+    const requestedPage = rawHash.startsWith("page-") ? rawHash.slice(5) : rawHash;
+    const isSharedPostLink = rawHash.startsWith("post-");
     let savedPage = "";
-    try { savedPage = sessionStorage.getItem(MEMBER_PAGE_STORAGE_KEY) || localStorage.getItem(MEMBER_PAGE_STORAGE_KEY) || ""; } catch (_) {}
+    try {
+      const savedCurrent = localStorage.getItem("currentPage") || "";
+      const savedLegacy = sessionStorage.getItem(MEMBER_PAGE_STORAGE_KEY) || localStorage.getItem(MEMBER_PAGE_STORAGE_KEY) || "";
+      savedPage = savedCurrent.startsWith("page-") ? savedCurrent.slice(5) : savedCurrent || savedLegacy;
+    } catch (_) {}
     const deepMessage = (new URLSearchParams(window.location.search).get("message") || "").trim().toLowerCase();
     page = isSharedPostLink ? "home" : MEMBER_PAGES.includes(requestedPage) ? requestedPage
       : /^[a-z0-9_]{3,20}$/.test(deepMessage) ? "inbox"
@@ -9086,7 +9100,7 @@ function restoreMemberPageFromUrl(event, options = {}){
   currentMemberPage = page;
   showPage(page, {history:false,scroll:false});
   const preserveSharedPostHash = !event && window.location.hash.replace(/^#/, "").toLowerCase().startsWith("post-");
-  if (!preserveSharedPostHash && window.location.hash !== "#" + page) window.history.replaceState({ memberPage: page }, "", "#" + page);
+  if (!preserveSharedPostHash && window.location.hash !== "#page-" + page) window.history.replaceState({ memberPage: page }, "", "#page-" + page);
   if(options.releaseRestoration){
     document.documentElement.classList.remove("member-page-restoring");
     document.getElementById("memberPageFirstPaintRestore")?.remove();
@@ -9137,12 +9151,12 @@ function goBackMemberPage(){
     const page = memberPageStack.pop();
     previousMemberPage = memberPageStack.length ? memberPageStack[memberPageStack.length-1] : "home";
     showPage(page, {history:false});
-    window.history.replaceState({memberPage:page}, "", "#" + page);
+    window.history.replaceState({memberPage:page}, "", "#page-" + page);
     return;
   }
   if (currentMemberPage !== "home") {
     showPage("home", {history:false});
-    window.history.replaceState({memberPage:"home"}, "", "#home");
+    window.history.replaceState({memberPage:"home"}, "", "#page-home");
   }
 }
 document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
