@@ -1873,7 +1873,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <div class="community-card-list" id="communityAgencyUpdatesList" aria-live="polite"><div class="home-feed-empty">Official agency announcements will appear here.</div></div>
   </section>
   <section class="community-panel" id="communityInvitesPanel" data-community-panel="invites" hidden>
-    <div class="community-panel-head"><div><h3>Invite Neighbours</h3><p>Invite people in your community to join MY Neighbour. You do not earn cash or coins for invitations.</p></div><button type="button" id="refreshCommunityInvites">Refresh</button></div>
+    <div class="community-panel-head"><div><h3>Refer &amp; Earn</h3><p>Earn ₦700 in Available rewards for every new member who successfully registers with your invitation code.</p></div><button type="button" id="refreshCommunityInvites">Refresh</button></div>
     <div class="community-feature-card">
       <h4>Your invitation code</h4>
       <p class="community-feature-meta">Share this code or link. When a new member uses it during signup, the invitation is recorded against your account.</p>
@@ -6148,7 +6148,7 @@ async function loadCommunityInvitations(options={}){
   const rows=referrals||[];
   if(admin){
     countNode.textContent="Recent referral records shown: "+rows.length;
-    const summary=document.getElementById("communityInviteAdminSummary");summary.textContent="Total referral registrations: "+(typeof queryResultCount==="number"?queryResultCount:rows.length)+". Most recent records shown below (maximum 200). No cash or coin rewards are issued.";
+    const summary=document.getElementById("communityInviteAdminSummary");summary.textContent="Total referral registrations: "+(typeof queryResultCount==="number"?queryResultCount:rows.length)+". Each eligible successful registration earns the inviter ₦700 in Available rewards.";
     const host=document.getElementById("communityInviteAdminList");host.replaceChildren();
     if(!rows.length)host.append(communityNode("p","community-feature-meta","No referral registrations have been recorded yet."));
     rows.forEach(r=>{const card=communityNode("article","community-feature-card");card.append(communityNode("p","community-feature-meta","Inviter account: "+r.inviter_user_id),communityNode("p","community-feature-meta","New account: "+r.referred_user_id),communityNode("p","community-feature-meta","Registered: "+communityFormatDate(r.created_at)));host.append(card);});
@@ -6156,7 +6156,24 @@ async function loadCommunityInvitations(options={}){
     history.replaceChildren();
     countNode.textContent="Successful registrations through your invitation: "+(typeof queryResultCount==="number"?queryResultCount:rows.length);
     if(!rows.length)history.append(communityNode("p","community-feature-meta","No one has registered using your invitation yet. Share your link with neighbours."));
-    rows.forEach(r=>{const card=communityNode("article","community-feature-card");card.append(communityNode("p","community-feature-meta","A new member registered using your invitation."),communityNode("p","community-feature-meta","Registration date: "+communityFormatDate(r.created_at)));history.append(card);});
+    let rewardRows=[];
+    if(rows.length){
+      const rewardResult=await communitySafeQuery(supabaseClient.from("social_reward_ledger").select("referral_id,amount_ngn,entry_status").in("referral_id",rows.map(r=>r.id)));
+      if(!rewardResult.error)rewardRows=rewardResult.data||[];
+    }
+    const rewardByReferral=new Map(rewardRows.map(item=>[item.referral_id,item]));
+    rows.forEach(r=>{
+      const card=communityNode("article","community-feature-card");
+      const reward=rewardByReferral.get(r.id);
+      card.append(communityNode("p","community-feature-meta","A new member registered using your invitation."));
+      card.append(communityNode("p","community-feature-meta","Registration date: "+communityFormatDate(r.created_at)));
+      if(reward&&["available","paid"].includes(String(reward.entry_status||"").toLowerCase())){
+        card.append(communityNode("p","community-feature-meta","₦"+Number(reward.amount_ngn||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+" referral reward credited to Available rewards."));
+      }else{
+        card.append(communityNode("p","community-feature-meta","This registration was recorded before referral rewards were activated."));
+      }
+      history.append(card);
+    });
   }
 }
 async function submitCommunitySafetyAlert(event){
@@ -7584,7 +7601,7 @@ async function loadMySocialRewardCampaigns(options={}){
 async function loadAllMySocialRewardLedgerRows(){
  const rows=[],pageSize=1000;let offset=0;const snapshotAt=new Date().toISOString();
  while(true){
-  const page=await communitySafeQuery(supabaseClient.from("social_reward_ledger").select("id,campaign_id,amount_ngn,entry_status,created_at,paid_at,payout_reference").eq("member_id",socialRewardsState.userId).lte("created_at",snapshotAt).order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+pageSize-1));
+  const page=await communitySafeQuery(supabaseClient.from("social_reward_ledger").select("id,campaign_id,referral_id,amount_ngn,entry_status,created_at,paid_at,payout_reference").eq("member_id",socialRewardsState.userId).lte("created_at",snapshotAt).order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+pageSize-1));
   if(page.error)return {data:null,error:page.error};
   const batch=page.data||[];rows.push(...batch);
   if(batch.length<pageSize)break;
@@ -7621,7 +7638,7 @@ async function loadMySocialRewardTasks(options={}){
  const ledgerFragment=document.createDocumentFragment();
  if(!rows.length)ledgerFragment.append(socialRewardNode("div","home-feed-empty","No verified rewards yet."));
  else{
-  rows.slice(0,100).forEach(r=>{const card=socialRewardNode("article","social-reward-card compact");card.append(socialRewardNode("strong","",socialRewardMoney(r.amount_ngn)),socialRewardNode("span","social-reward-status-pill",socialRewardStatusLabel(r.entry_status)),socialRewardNode("small","",new Date(r.created_at).toLocaleString()));if(r.entry_status==="paid"){if(r.paid_at)card.append(socialRewardNode("small","","Paid: "+new Date(r.paid_at).toLocaleString()));if(r.payout_reference)card.append(socialRewardNode("small","","Transfer reference: "+r.payout_reference));}ledgerFragment.append(card);});
+  rows.slice(0,100).forEach(r=>{const card=socialRewardNode("article","social-reward-card compact");card.append(socialRewardNode("strong","",socialRewardMoney(r.amount_ngn)),socialRewardNode("span","social-reward-status-pill",socialRewardStatusLabel(r.entry_status)),socialRewardNode("small","",r.referral_id?"Referral reward":"Campaign reward"),socialRewardNode("small","",new Date(r.created_at).toLocaleString()));if(r.entry_status==="paid"){if(r.paid_at)card.append(socialRewardNode("small","","Paid: "+new Date(r.paid_at).toLocaleString()));if(r.payout_reference)card.append(socialRewardNode("small","","Transfer reference: "+r.payout_reference));}ledgerFragment.append(card);});
   if(rows.length>100)ledgerFragment.append(socialRewardNode("p","social-reward-muted","Showing the latest 100 of "+rows.length+" reward entries. Your balance includes all entries."));
  }
  ledgerHost.replaceChildren(ledgerFragment);
