@@ -7778,17 +7778,12 @@ function socialRewardNode(tag,cls,text){
 }
 function socialRewardMoney(value){return "₦"+Number(value||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});}
 function socialRewardMessage(id,message){const el=document.getElementById(id);if(el)el.textContent=message;}
-let socialRewardTaskCloseHome=null;
 let socialRewardTaskPageOverflowBefore=null;
 function socialRewardSetTab(tab){
  const page=document.getElementById("page-social-rewards");
  const menu=document.getElementById("socialRewardsSectionMenu");
- const taskPanel=document.querySelector('[data-social-rewards-panel="my-tasks"]');
- const taskClose=taskPanel?.querySelector(".social-rewards-close");
- if(tab==="my-tasks"&&taskClose&&taskClose.parentElement!==document.body){
-  socialRewardTaskCloseHome=taskClose.parentElement;
+ if(tab==="my-tasks"&&!socialRewardTaskPageOverflowBefore){
   socialRewardTaskPageOverflowBefore={html:document.documentElement.style.overflow,body:document.body.style.overflow};
-  document.body.append(taskClose);
   document.documentElement.style.overflow="hidden";
   document.body.style.overflow="hidden";
  }
@@ -7796,14 +7791,10 @@ function socialRewardSetTab(tab){
  if(menu)menu.hidden=!!tab;
  document.querySelectorAll("[data-social-rewards-tab]").forEach(b=>b.classList.toggle("active",!!tab&&b.dataset.socialRewardsTab===tab));
  document.querySelectorAll("[data-social-rewards-panel]").forEach(p=>p.hidden=!tab||p.dataset.socialRewardsPanel!==tab);
- if(!tab&&taskClose?.parentElement===document.body){
-  if(socialRewardTaskCloseHome)socialRewardTaskCloseHome.insertBefore(taskClose,taskPanel?.firstChild||null);
-  socialRewardTaskCloseHome=null;
-  if(socialRewardTaskPageOverflowBefore){
-   document.documentElement.style.overflow=socialRewardTaskPageOverflowBefore.html;
-   document.body.style.overflow=socialRewardTaskPageOverflowBefore.body;
-   socialRewardTaskPageOverflowBefore=null;
-  }
+ if(tab!=="my-tasks"&&socialRewardTaskPageOverflowBefore){
+  document.documentElement.style.overflow=socialRewardTaskPageOverflowBefore.html;
+  document.body.style.overflow=socialRewardTaskPageOverflowBefore.body;
+  socialRewardTaskPageOverflowBefore=null;
  }
  if(tab)window.scrollTo({top:0,behavior:"instant"});
 }
@@ -10916,21 +10907,22 @@ html.private-chat-conversation-restoring #page-inbox{display:flex!important}
  min-height:0!important;
  max-height:100dvh!important;
  margin:0!important;
- padding:0!important;
+ padding:max(10px,env(safe-area-inset-top)) 12px 0!important;
  overflow:hidden!important;
  background:var(--sr-surface,#fff)!important;
 }
-body>#closeSocialRewardMyTasks{
- position:fixed!important;
- top:max(10px,env(safe-area-inset-top))!important;
- right:10px!important;
+#page-social-rewards>[data-social-rewards-panel="my-tasks"]>#closeSocialRewardMyTasks{
+ position:sticky!important;
+ top:0!important;
+ align-self:flex-end!important;
+ flex:0 0 42px!important;
  z-index:2147483000!important;
  display:grid!important;
  place-items:center!important;
  width:42px!important;
  height:42px!important;
  min-height:42px!important;
- margin:0!important;
+ margin:0 0 8px auto!important;
  padding:0!important;
  border:1px solid #dedee1!important;
  border-radius:50%!important;
@@ -10940,18 +10932,18 @@ body>#closeSocialRewardMyTasks{
  line-height:1!important;
  box-shadow:0 2px 12px rgba(0,0,0,.12)!important;
 }
-#page-social-rewards .social-rewards-task-scroll{
+#page-social-rewards>[data-social-rewards-panel="my-tasks"]>.social-rewards-task-scroll{
  flex:1 1 auto!important;
  min-height:0!important;
- height:100%!important;
+ height:auto!important;
  overflow-y:auto!important;
  overflow-x:hidden!important;
  overscroll-behavior:contain;
  -webkit-overflow-scrolling:touch;
- padding:62px 16px calc(24px + env(safe-area-inset-bottom))!important;
+ padding:8px 4px calc(24px + env(safe-area-inset-bottom))!important;
 }
 @media(max-width:560px){
- #page-social-rewards .social-rewards-task-scroll{padding:62px 12px calc(24px + env(safe-area-inset-bottom))!important}
+ #page-social-rewards>[data-social-rewards-panel="my-tasks"]>.social-rewards-task-scroll{padding:8px 0 calc(24px + env(safe-area-inset-bottom))!important}
 }
 </style>
 </body>
