@@ -10948,34 +10948,36 @@ html.private-chat-conversation-restoring #page-inbox{display:flex!important}
 @media(max-width:560px){
  #page-social-rewards>[data-social-rewards-panel="my-tasks"]>.social-rewards-task-scroll{padding:8px 0 calc(24px + env(safe-area-inset-bottom))!important}
 }
-/* Advertise: keep its close control visible while only the form content scrolls. */
+/* Advertise: scroll the complete page content while keeping the close control fixed. */
 #page-social-rewards>[data-social-rewards-panel="advertise"]:not([hidden]){
  position:fixed!important;
  inset:0!important;
  z-index:999!important;
- display:flex!important;
- flex-direction:column!important;
+ display:block!important;
  width:100%!important;
  height:100dvh!important;
  min-height:0!important;
  max-height:100dvh!important;
  margin:0!important;
- padding:max(10px,env(safe-area-inset-top)) 12px 0!important;
- overflow:hidden!important;
+ padding:max(60px,calc(50px + env(safe-area-inset-top))) 12px calc(36px + env(safe-area-inset-bottom))!important;
+ box-sizing:border-box!important;
+ overflow-x:hidden!important;
+ overflow-y:auto!important;
+ overscroll-behavior-y:contain!important;
+ -webkit-overflow-scrolling:touch!important;
  background:var(--sr-surface,#fff)!important;
 }
 #page-social-rewards>[data-social-rewards-panel="advertise"]>#closeSocialRewardAdvertise{
- position:sticky!important;
- top:0!important;
- align-self:flex-end!important;
- flex:0 0 42px!important;
+ position:fixed!important;
+ top:max(10px,env(safe-area-inset-top))!important;
+ right:12px!important;
  z-index:2147483000!important;
  display:grid!important;
  place-items:center!important;
  width:42px!important;
  height:42px!important;
  min-height:42px!important;
- margin:0 0 8px auto!important;
+ margin:0!important;
  padding:0!important;
  border:1px solid #dedee1!important;
  border-radius:50%!important;
@@ -10986,19 +10988,21 @@ html.private-chat-conversation-restoring #page-inbox{display:flex!important}
  box-shadow:0 2px 12px rgba(0,0,0,.12)!important;
 }
 #page-social-rewards>[data-social-rewards-panel="advertise"]>.social-rewards-advertise-scroll{
- flex:1 1 0%!important;
- min-height:0!important;
- height:0!important;
+ display:block!important;
+ width:100%!important;
+ min-width:0!important;
+ min-height:max-content!important;
+ height:auto!important;
  max-height:none!important;
+ overflow:visible!important;
  box-sizing:border-box!important;
- overflow-y:auto!important;
- overflow-x:hidden!important;
- overscroll-behavior-y:contain;
- -webkit-overflow-scrolling:touch;
- padding:8px 4px calc(24px + env(safe-area-inset-bottom))!important;
+ padding:8px 4px 24px!important;
 }
 @media(max-width:560px){
- #page-social-rewards>[data-social-rewards-panel="advertise"]>.social-rewards-advertise-scroll{padding:8px 0 calc(100px + env(safe-area-inset-bottom))!important}
+ #page-social-rewards>[data-social-rewards-panel="advertise"]:not([hidden]){
+  padding:calc(60px + env(safe-area-inset-top)) 12px calc(48px + env(safe-area-inset-bottom))!important;
+ }
+ #page-social-rewards>[data-social-rewards-panel="advertise"]>.social-rewards-advertise-scroll{padding:8px 0 36px!important}
 }
 </style>
 </body>
