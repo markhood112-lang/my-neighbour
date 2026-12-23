@@ -1592,6 +1592,13 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
  #page-social-rewards .social-rewards-menu-arrow{width:21px;height:21px;flex-basis:21px;font-size:19px}
 }
 @media(prefers-reduced-motion:reduce){#page-social-rewards .social-rewards-menu-card{transition:none}}
+
+/* Keep Explore community-post controls grouped instead of spread across the header. */
+#page-explore .explore-feed-section>.section-head{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:10px}
+#page-explore .explore-feed-section>.section-head>div:first-child{width:100%;min-width:0}
+#page-explore .explore-feed-actions{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px;width:100%;min-width:0}
+#page-explore .explore-feed-actions button{flex:0 0 auto;width:auto;min-width:0;max-width:100%;white-space:nowrap}
+@media(max-width:480px){#page-explore .explore-feed-actions{gap:7px}#page-explore .explore-feed-actions button{padding:8px 10px;font-size:11px}}
 </style>
 
 </head>
