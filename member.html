@@ -2327,20 +2327,22 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 
   <section class="social-rewards-panel" data-social-rewards-panel="my-tasks" hidden>
     <button type="button" class="social-rewards-back social-rewards-close" data-social-rewards-back aria-label="Close page" title="Close page">×</button>
-    <div class="social-rewards-panel-head"><div><h3>My tasks and earnings</h3><p>See your task reviews and verified rewards.</p></div><button type="button" id="refreshMySocialRewardTasks" hidden>Refresh</button></div>
-    <section class="social-reward-member-bank-card">
-      <h3>Your Nigerian payout bank account</h3>
-      <p>Only you and authorised MY Neighbour Admin staff can view these details. Admin uses them to pay your approved rewards.</p>
-      <form id="socialRewardMemberBankForm" class="social-reward-form">
-        <label>Bank name<input id="socialRewardMemberBankName" maxlength="80" required placeholder="e.g. First Bank"></label>
-        <label>Account name<input id="socialRewardMemberAccountName" maxlength="120" required placeholder="Name registered with your bank"></label>
-        <label>10-digit account number<input id="socialRewardMemberAccountNumber" inputmode="numeric" pattern="[0-9]{10}" minlength="10" maxlength="10" required placeholder="0123456789"></label>
-        <button type="submit" class="social-reward-button" id="saveSocialRewardMemberBank">Save bank account</button>
-        <p class="social-reward-status" id="socialRewardMemberBankStatus" role="status"></p>
-      </form>
-    </section>
-    <div id="mySocialRewardTaskList" class="social-reward-list"><div class="home-feed-empty">Loading your tasks...</div></div>
-    <div class="social-rewards-ledger-wrap"><h3>Reward history</h3><div id="socialRewardLedgerList" class="social-reward-list"><div class="home-feed-empty">Loading reward history...</div></div></div>
+    <div class="social-rewards-task-scroll">
+      <div class="social-rewards-panel-head"><div><h3>My tasks and earnings</h3><p>See your task reviews and verified rewards.</p></div><button type="button" id="refreshMySocialRewardTasks" hidden>Refresh</button></div>
+      <section class="social-reward-member-bank-card">
+        <h3>Your Nigerian payout bank account</h3>
+        <p>Only you and authorised MY Neighbour Admin staff can view these details. Admin uses them to pay your approved rewards.</p>
+        <form id="socialRewardMemberBankForm" class="social-reward-form">
+          <label>Bank name<input id="socialRewardMemberBankName" maxlength="80" required placeholder="e.g. First Bank"></label>
+          <label>Account name<input id="socialRewardMemberAccountName" maxlength="120" required placeholder="Name registered with your bank"></label>
+          <label>10-digit account number<input id="socialRewardMemberAccountNumber" inputmode="numeric" pattern="[0-9]{10}" minlength="10" maxlength="10" required placeholder="0123456789"></label>
+          <button type="submit" class="social-reward-button" id="saveSocialRewardMemberBank">Save bank account</button>
+          <p class="social-reward-status" id="socialRewardMemberBankStatus" role="status"></p>
+        </form>
+      </section>
+      <div id="mySocialRewardTaskList" class="social-reward-list"><div class="home-feed-empty">Loading your tasks...</div></div>
+      <div class="social-rewards-ledger-wrap"><h3>Reward history</h3><div id="socialRewardLedgerList" class="social-reward-list"><div class="home-feed-empty">Loading reward history...</div></div></div>
+    </div>
   </section>
 
   <section class="social-rewards-panel" data-social-rewards-panel="advertise" hidden>
@@ -10749,14 +10751,44 @@ html.private-chat-conversation-restoring #page-inbox{display:flex!important}
 </style>
 
 <style id="socialRewardsCloseAlwaysVisible">
-/* Earn subpages use normal page scrolling; the close control stays sticky at the top. */
-#page-social-rewards .social-rewards-close{
- position:sticky!important;
+/* My Tasks: lock the page shell and scroll only the content beneath the fixed close button. */
+#page-social-rewards>[data-social-rewards-panel="my-tasks"]:not([hidden]){
+ position:fixed!important;
+ inset:0!important;
+ z-index:999!important;
+ display:flex!important;
+ flex-direction:column!important;
+ width:100%!important;
+ height:100dvh!important;
+ min-height:0!important;
+ max-height:100dvh!important;
+ margin:0!important;
+ padding:0!important;
+ overflow:hidden!important;
+ background:var(--sr-surface,#fff)!important;
+}
+#page-social-rewards>[data-social-rewards-panel="my-tasks"]:not([hidden])>.social-rewards-close{
+ position:fixed!important;
  top:max(10px,env(safe-area-inset-top))!important;
- z-index:5!important;
+ right:10px!important;
+ z-index:1000!important;
  display:grid!important;
  place-items:center!important;
- margin:0 0 16px auto!important;
+ margin:0!important;
+ background:#fff!important;
+}
+#page-social-rewards .social-rewards-task-scroll{
+ flex:1 1 auto!important;
+ min-height:0!important;
+ height:100%!important;
+ overflow-y:auto!important;
+ overflow-x:hidden!important;
+ overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch;
+ padding:62px 16px calc(24px + env(safe-area-inset-bottom))!important;
+}
+@media(max-width:560px){
+ #page-social-rewards .social-rewards-task-scroll{padding:62px 12px calc(24px + env(safe-area-inset-bottom))!important}
 }
 </style>
 </body>
