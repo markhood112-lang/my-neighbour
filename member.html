@@ -10770,6 +10770,13 @@ html.private-chat-conversation-restoring #page-inbox{display:flex!important}
  align-self:flex-end!important;
  flex:0 0 auto!important;
 }
+/* Leave clear scroll space above the fixed mobile bottom navigation. */
+@media(max-width:560px){
+ #page-social-rewards.social-rewards-subpage-open>[data-social-rewards-panel]:not([hidden]){
+  padding-bottom:calc(110px + env(safe-area-inset-bottom))!important;
+  scroll-padding-bottom:calc(110px + env(safe-area-inset-bottom));
+ }
+}
 </style>
 </body>
 </html>
