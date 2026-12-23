@@ -1595,6 +1595,154 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 
 </style>
 
+<style id="socialRewardsProfessionalDesign">
+/* Focused visual polish for the Earn page only. */
+#page-social-rewards.social-rewards-page{
+ max-width:760px;
+ padding:clamp(12px,2.5vw,22px);
+ background:
+  radial-gradient(ellipse at 8% 0%,rgba(215,25,32,.09),transparent 38%),
+  linear-gradient(180deg,#f7f7f8 0%,#fff 42%,#f8f8f9 100%);
+}
+#page-social-rewards .social-rewards-heading{
+ position:relative;
+ overflow:hidden;
+ padding:20px;
+ border:1px solid rgba(255,255,255,.1);
+ border-radius:20px;
+ background:linear-gradient(128deg,#171717 0%,#292929 58%,#451d20 100%);
+ box-shadow:0 12px 30px rgba(18,18,18,.16),inset 0 1px 0 rgba(255,255,255,.08);
+ animation:srEarnRise .42s ease both;
+}
+#page-social-rewards .social-rewards-heading:before{
+ content:"";
+ position:absolute;
+ width:190px;height:190px;
+ right:-75px;top:-115px;
+ border:1px solid rgba(255,255,255,.12);
+ border-radius:50%;
+ box-shadow:0 0 0 18px rgba(255,255,255,.025),0 0 0 38px rgba(255,255,255,.02);
+ pointer-events:none;
+}
+#page-social-rewards .social-rewards-eyebrow{
+ position:relative;
+ z-index:1;
+ display:inline-flex;
+ align-items:center;
+ gap:8px;
+ margin:0;
+ color:#fff;
+ font-size:12px;
+ font-weight:850;
+ letter-spacing:.18em;
+}
+#page-social-rewards .social-rewards-eyebrow:before{
+ content:"";
+ width:22px;height:3px;
+ border-radius:9px;
+ background:#ef4b52;
+ box-shadow:0 0 12px rgba(239,75,82,.7);
+}
+#page-social-rewards .social-reward-earnings-summary{
+ position:relative;
+ z-index:1;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:9px;
+ margin-top:15px;
+}
+#page-social-rewards .social-reward-earning-stat{
+ min-height:76px;
+ padding:11px 10px;
+ gap:5px;
+ border:1px solid rgba(255,255,255,.12);
+ border-radius:13px;
+ background:rgba(255,255,255,.09);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
+ transition:transform .2s ease,background .2s ease,border-color .2s ease;
+}
+#page-social-rewards .social-reward-earning-stat span{font-size:9px;letter-spacing:.02em;color:#e5e5e5}
+#page-social-rewards .social-reward-earning-stat strong{font-size:clamp(12px,2.1vw,17px);font-weight:800;letter-spacing:-.02em}
+#page-social-rewards .social-reward-earning-stat small{font-size:8px;color:#c7c7c7}
+#page-social-rewards .social-reward-earning-stat.today{
+ border-color:rgba(255,91,98,.48);
+ background:linear-gradient(145deg,rgba(215,25,32,.88),rgba(145,17,24,.82));
+}
+#page-social-rewards .social-reward-earning-stat:hover{transform:translateY(-2px);background:rgba(255,255,255,.14)}
+#page-social-rewards .social-reward-earning-stat.today:hover{background:linear-gradient(145deg,#e52c35,#a9151d)}
+#page-social-rewards .social-rewards-section-menu{
+ gap:12px;
+ margin:18px 0 22px;
+}
+#page-social-rewards .social-rewards-menu-card{
+ position:relative;
+ overflow:hidden;
+ min-height:104px;
+ padding:14px;
+ border:1px solid #e8e8eb;
+ border-radius:16px;
+ background:linear-gradient(145deg,#fff 0%,#fbfbfc 72%,#fff4f4 100%);
+ box-shadow:0 5px 16px rgba(20,20,25,.055),inset 0 1px 0 #fff;
+ transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s ease,border-color .22s ease;
+ animation:srEarnRise .42s ease both;
+}
+#page-social-rewards .social-rewards-menu-card:after{
+ content:"";
+ position:absolute;
+ inset:0;
+ background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.72) 48%,transparent 68%);
+ transform:translateX(-130%);
+ transition:transform .55s ease;
+ pointer-events:none;
+}
+#page-social-rewards .social-rewards-menu-card:hover{
+ transform:translateY(-4px);
+ border-color:rgba(215,25,32,.38);
+ box-shadow:0 12px 24px rgba(35,20,20,.11),0 3px 8px rgba(215,25,32,.06);
+}
+#page-social-rewards .social-rewards-menu-card:hover:after{transform:translateX(130%)}
+#page-social-rewards .social-rewards-menu-card:active{transform:translateY(-1px) scale(.99)}
+#page-social-rewards .social-rewards-menu-card:focus-visible{
+ outline:3px solid rgba(215,25,32,.28);
+ outline-offset:3px;
+}
+#page-social-rewards .social-rewards-menu-image{
+ width:58px;height:58px;flex-basis:58px;
+ border-radius:14px;
+ box-shadow:0 4px 10px rgba(20,20,20,.09);
+ transition:transform .22s ease;
+}
+#page-social-rewards .social-rewards-menu-card:hover .social-rewards-menu-image{transform:scale(1.06) rotate(-2deg)}
+#page-social-rewards .social-rewards-menu-copy strong{font-size:12px;font-weight:800;letter-spacing:-.01em}
+#page-social-rewards .social-rewards-menu-copy small{font-size:10px;line-height:1.45;color:#666970}
+#page-social-rewards .social-rewards-menu-arrow{transition:transform .2s ease,background .2s ease}
+#page-social-rewards .social-rewards-menu-card:hover .social-rewards-menu-arrow{transform:translateX(3px);background:#d71920;color:#fff}
+#page-social-rewards .social-rewards-panel{
+ border:1px solid #ececef;
+ border-radius:18px;
+ box-shadow:0 10px 28px rgba(20,20,25,.07);
+}
+@keyframes srEarnRise{
+ from{opacity:0;transform:translateY(9px)}
+ to{opacity:1;transform:translateY(0)}
+}
+@media(max-width:560px){
+ #page-social-rewards.social-rewards-page{padding:10px}
+ #page-social-rewards .social-rewards-heading{padding:15px;border-radius:16px}
+ #page-social-rewards .social-reward-earnings-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #page-social-rewards .social-reward-earning-stat{min-height:66px;padding:9px}
+ #page-social-rewards .social-rewards-section-menu{gap:9px}
+ #page-social-rewards .social-rewards-menu-card{min-height:86px;padding:10px;gap:8px}
+ #page-social-rewards .social-rewards-menu-image{width:44px;height:44px;flex-basis:44px;border-radius:11px}
+}
+@media(prefers-reduced-motion:reduce){
+ #page-social-rewards .social-rewards-heading,
+ #page-social-rewards .social-rewards-menu-card{animation:none;transition:none}
+ #page-social-rewards .social-rewards-menu-card:after{display:none}
+ #page-social-rewards .social-reward-earning-stat,
+ #page-social-rewards .social-rewards-menu-image,
+ #page-social-rewards .social-rewards-menu-arrow{transition:none}
+}
+</style>
 </head>
 <body>
 <header class="topbar">
