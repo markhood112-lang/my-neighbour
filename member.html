@@ -1596,6 +1596,10 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 </style>
 
 <style id="socialRewardsIconGridDesign">
+#page-social-rewards .social-rewards-menu-stack{display:flex;flex-direction:column;align-items:stretch;gap:0;width:100%;min-width:0}
+#page-social-rewards .social-rewards-menu-stack>.social-rewards-icon-grid{order:1;width:100%;margin-bottom:12px}
+#page-social-rewards .social-rewards-menu-stack>.social-rewards-referral-banner{order:2;display:flex;position:relative;clear:both;width:100%;margin:0 0 20px;grid-column:1/-1;align-self:stretch}
+
 #page-social-rewards .social-rewards-icon-grid{
  display:grid;
  grid-template-columns:repeat(4,minmax(0,1fr));
@@ -2431,7 +2435,8 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 
 
 
-  <div class="social-rewards-section-menu social-rewards-icon-grid" id="socialRewardsSectionMenu" aria-label="Social Rewards">
+    <div class="social-rewards-menu-stack">
+<div class="social-rewards-section-menu social-rewards-icon-grid" id="socialRewardsSectionMenu" aria-label="Social Rewards">
     <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="campaigns"><img class="social-rewards-menu-image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='16' fill='%23fff0f0'/%3E%3Cpath d='M17 35h10l27-14v38L27 45H17z' fill='%23d71920'/%3E%3Cpath d='M27 45l7 17h10l-8-21' fill='%23a9141a'/%3E%3Cpath d='M60 31q8 8 0 16M65 25q14 14 0 28' fill='none' stroke='%23d71920' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" alt="Megaphone representing approved social campaigns"><span class="social-rewards-menu-content"><span class="social-rewards-menu-copy"><strong>Available campaigns</strong><small>Explore approved campaigns and earn rewards.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></span></button>
     <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="my-campaigns"><img class="social-rewards-menu-image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='16' fill='%23f0f4ff'/%3E%3Cpath d='M13 27a5 5 0 0 1 5-5h17l6 7h21a5 5 0 0 1 5 5v25a5 5 0 0 1-5 5H18a5 5 0 0 1-5-5z' fill='%233d65bd'/%3E%3Cpath d='M13 37h54' stroke='%23fff' stroke-width='3' opacity='.8'/%3E%3Cpath d='M25 48h13M25 55h25' stroke='%23dce7ff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" alt="Folder representing your submitted campaigns"><span class="social-rewards-menu-content"><span class="social-rewards-menu-copy"><strong>My campaigns</strong><small>Manage your submitted promotions.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></span></button>
     <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="my-tasks"><img class="social-rewards-menu-image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='16' fill='%23effaf3'/%3E%3Crect x='20' y='13' width='41' height='55' rx='6' fill='%232c9a5b'/%3E%3Crect x='26' y='21' width='29' height='39' rx='3' fill='%23fff'/%3E%3Cpath d='m31 32 4 4 7-8m-11 17 4 4 7-8m5-9h5m-5 17h5' fill='none' stroke='%232c9a5b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" alt="Checklist representing tasks and completed rewards"><span class="social-rewards-menu-content"><span class="social-rewards-menu-copy"><strong>My tasks</strong><small>Track completed tasks and earnings.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></span></button>
@@ -2439,6 +2444,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
   </div>
 
       <button type="button" class="social-rewards-referral-banner" id="openSocialRewardReferrals"><img class="social-rewards-menu-image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='16' fill='%23fff0f0'/%3E%3Ccircle cx='31' cy='28' r='10' fill='%23d71920'/%3E%3Ccircle cx='53' cy='33' r='8' fill='%23ef777c'/%3E%3Cpath d='M12 64c1-13 8-20 19-20s18 7 19 20M43 49c3-4 7-6 12-6 8 0 13 6 14 16' fill='none' stroke='%23a9141a' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M40 13v12m-6-6h12' stroke='%23d71920' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" alt="People representing member referrals"><span class="social-rewards-referral-content"><span class="social-rewards-referral-copy"><strong class="social-rewards-referral-title">Refer &amp; Earn</strong><small class="social-rewards-referral-description">Invite neighbours and earn ₦700 for each successful registration.</small></span><span class="social-rewards-referral-arrow" aria-hidden="true">›</span></span></button>
+  </div>
 
   <section class="social-rewards-panel" data-social-rewards-panel="campaigns" hidden>
     <button type="button" class="social-rewards-back social-rewards-close" data-social-rewards-back aria-label="Close page" title="Close page">×</button>
