@@ -10747,5 +10747,29 @@ html.private-chat-conversation-restoring #page-inbox{display:flex!important}
  #page-chat .public-chat-refresh-indicator:before{content:"";width:12px;height:12px;border:2px solid #607d8b;border-top-color:#00a884;border-radius:50%;animation:publicChatRefreshSpin .7s linear infinite}
  @keyframes publicChatRefreshSpin{to{transform:rotate(360deg)}}
 </style>
+
+<style id="socialRewardsCloseAlwaysVisible">
+/* Each Earn subpage is its own fixed scroll surface; its close control stays at the top. */
+#page-social-rewards.social-rewards-subpage-open>[data-social-rewards-panel]:not([hidden]){
+ position:fixed!important;
+ inset:0!important;
+ z-index:1201!important;
+ width:100vw!important;
+ height:100dvh!important;
+ min-height:0!important;
+ max-height:100dvh!important;
+ overflow-x:hidden!important;
+ overflow-y:auto!important;
+ overscroll-behavior:contain!important;
+ -webkit-overflow-scrolling:touch;
+}
+#page-social-rewards .social-rewards-close{
+ position:sticky!important;
+ top:max(8px,env(safe-area-inset-top))!important;
+ z-index:5!important;
+ align-self:flex-end!important;
+ flex:0 0 auto!important;
+}
+</style>
 </body>
 </html>
