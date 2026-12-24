@@ -1463,6 +1463,70 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 /* Enforce the campaigns-only homepage after all other homepage styles. */
 #page-home.page-panel.active > :not(#homeEarningsSummary):not(#homeSocialRewardCampaignSection){display:none!important}
 #page-home.page-panel.active #homeFeedSection{display:none!important}
+
+/* MY NEIGHBOUR HOME DASHBOARD — approved black / white / red presentation */
+body:has(#page-home.active) .topbar{height:68px;background:#000!important;border-bottom:1px solid #292929!important;padding:0 16px!important;gap:12px;box-shadow:0 3px 18px #0008}
+body:has(#page-home.active) .brand{display:flex;align-items:center;gap:7px;color:#fff!important;font-size:20px;letter-spacing:-.45px}
+body:has(#page-home.active) .brand span{color:#fff!important}
+body:has(#page-home.active) .search-wrap{display:none!important}
+body:has(#page-home.active) .top-actions{margin-left:auto;gap:12px}
+body:has(#page-home.active) .topbar #notificationButton{display:grid!important;place-items:center;width:40px;height:40px;border:0!important;border-radius:50%;background:#171717!important;color:#fff!important}
+body:has(#page-home.active) .topbar #notificationButton svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8}
+body:has(#page-home.active) .topbar #topProfileButton{display:flex!important;flex-direction:row!important;align-items:center!important;padding:0!important;border:0!important;background:transparent!important}
+body:has(#page-home.active) .topbar #topAvatar{width:39px;height:39px;border:2px solid #f00}
+body:has(#page-home.active) .topbar .top-profile-label{display:none!important}
+body:has(#page-home.active) .topbar #headerInboxButton{display:none!important}
+body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!important;padding:12px 13px 112px!important;display:block!important}
+#page-home.active{display:block!important;visibility:visible!important;min-height:65vh}
+#page-home .home-greeting{margin:5px 3px 17px}
+#page-home .home-greeting h1{font-size:24px;line-height:1.2;color:#fff;font-weight:800}
+#page-home .home-greeting p{font-size:13px;color:#aaa;line-height:1.5}
+#page-home .home-wallet-card{width:100%;max-width:none;margin:0 0 20px;padding:18px 17px 16px;border:1px solid #f00;border-radius:20px;background:#111!important;box-shadow:0 8px 25px #f001;color:#fff}
+#page-home .home-wallet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#fff;font-size:14px;font-weight:700}
+#page-home .home-wallet-head span:first-child{display:flex;align-items:center;gap:8px}
+#page-home .home-wallet-head span:last-child{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#241012;color:#f33;font-size:18px}
+#page-home .home-wallet-amount{margin:8px 0 2px;color:#fff;font-size:39px;line-height:1.12;font-weight:850;letter-spacing:-.7px}
+#page-home .home-wallet-available{margin:0;color:#aaa;font-size:11px}
+#page-home .home-recharge-balance{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:11px 0 14px;padding:9px 10px;border:1px solid #3b2224;border-radius:10px;background:#191112;color:#c5bfc0;font-size:11px}
+#page-home .home-recharge-balance strong{color:#fff;font-size:12px}
+#page-home .home-recharge-balance span{color:#999}
+#page-home .home-wallet-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#page-home .home-wallet-button{min-height:47px;border:1px solid #f00;border-radius:25px;background:#101010;color:#fff;font-size:14px;font-weight:800}
+#page-home .home-wallet-button.primary{background:#f00;border-color:#f00;color:#fff}
+#page-home .home-wallet-button.secondary{background:#101010;border-color:#f00;color:#fff}
+#page-home .home-wallet-button:focus-visible,#page-home .home-shortcut:focus-visible,#page-home .home-referral-banner:focus-visible,#page-home .home-see-all:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#page-home .home-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:22px 0 23px}
+#page-home .home-shortcut{display:flex;min-width:0;align-items:center;flex-direction:column;gap:8px;padding:0 2px;border:0;background:transparent;color:#fff;font-size:10px;font-weight:600;line-height:1.25;text-align:center}
+#page-home .home-shortcut-icon{display:grid;place-items:center;width:61px;height:61px;border:1px solid #6c171c;border-radius:50%;background:#281012;color:#f33;font-size:27px}
+#page-home .home-referral-banner{position:relative;display:flex;overflow:hidden;flex-direction:column;align-items:flex-start;width:100%;min-height:174px;margin:0 0 25px;padding:15px;border:1px solid #f00;border-radius:16px;background:#111;color:#fff;text-align:left}
+#page-home .home-featured-tag{margin-bottom:10px;padding:5px 9px;border:1px solid #762126;border-radius:18px;background:#2b0d0f;color:#ff777b;font-size:9px;font-weight:800}
+#page-home .home-referral-title{font-size:22px;font-weight:850;line-height:1.25}
+#page-home .home-referral-title strong{color:#f00}
+#page-home .home-referral-copy{max-width:78%;margin-top:4px;color:#bbb;font-size:11px;line-height:1.5}
+#page-home .home-referral-cta{display:block;width:100%;margin-top:13px;padding:10px 12px;border-radius:22px;background:#f00;color:#fff;font-size:12px;font-weight:800;text-align:center}
+#page-home .home-referral-gift{position:absolute;right:17px;top:44px;bottom:auto;display:grid;place-items:center;width:65px;height:65px;border:1px solid #762126;border-radius:50%;background:#261012;font-size:34px}
+#page-home .home-social-campaigns{display:block!important;width:100%;margin:0;padding:0;background:transparent}
+#page-home .home-social-campaigns>.section-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;padding:0}
+#page-home .home-social-campaigns>.section-head h2{margin:0;color:#fff;font-size:19px;font-weight:800}
+#page-home .home-see-all{border:0;background:transparent;color:#f00;font-size:12px;font-weight:800}
+#page-home #homeSocialRewardCampaignList{display:grid;gap:9px;min-height:45px}
+#page-home #homeSocialRewardCampaignList .social-reward-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;min-height:91px;margin:0;padding:12px;border:1px solid #5b2024;border-radius:13px;background:#111;color:#fff}
+#page-home #homeSocialRewardCampaignList .social-reward-card h4{color:#fff;font-size:13px}
+#page-home #homeSocialRewardCampaignList .social-reward-account{color:#aaa;font-size:11px}
+#page-home #homeSocialRewardCampaignList .social-reward-platform{border-radius:12px;background:#321215;color:#ff777b}
+#page-home #homeSocialRewardCampaignList .social-reward-meta strong{border-radius:20px;background:#f00;color:#fff}
+#page-home #homeSocialRewardCampaignList .social-reward-meta span{color:#aaa}
+#page-home #homeSocialRewardCampaignList .social-reward-actions{display:flex;justify-content:flex-end;gap:7px}
+#page-home #homeSocialRewardCampaignList .social-reward-actions .social-reward-button{min-height:33px}
+#page-home #homeSocialRewardCampaignList .home-feed-empty,#page-home #homeSocialRewardCampaignList .empty-panel{display:block;min-height:48px;padding:16px;border:1px dashed #4a292b;border-radius:12px;background:#111;color:#aaa;font-size:12px;text-align:center}
+.home-main-nav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;min-height:88px;padding:8px 5px calc(8px + env(safe-area-inset-bottom))!important;border-top:1px solid #383838!important;border-radius:19px 19px 0 0;background:#080808!important;box-shadow:0 -6px 22px #f001}
+.home-main-nav button{min-height:58px!important;color:#bbb!important;font-size:12px!important;font-weight:700!important}
+.home-main-nav button svg{width:29px!important;height:29px!important}
+.home-main-nav button.active{color:#f00!important}
+.home-main-nav button.home-nav-earn{top:-17px;min-height:80px!important}
+.home-main-nav button.home-nav-earn svg{width:70px!important;height:70px!important}
+@media(min-width:561px){body:has(#page-home.active) .topbar{padding:0 max(18px,calc((100vw - 900px)/2))!important}body:has(#page-home.active) .layout{max-width:760px!important;padding:18px 20px 115px!important}#page-home .home-wallet-card,#page-home .home-shortcuts,#page-home .home-referral-banner{max-width:760px}#page-home .home-wallet-amount{font-size:43px}#page-home .home-shortcut-icon{width:72px;height:72px}}
+@media(max-width:380px){#page-home .home-shortcut-icon{width:54px;height:54px}#page-home .home-shortcut{font-size:9px}#page-home .home-wallet-amount{font-size:35px}#page-home .home-referral-copy{max-width:74%}}
 </style>
 
 <style>
@@ -2014,7 +2078,7 @@ body:not(.member-section-open) .layout{display:block!important;margin:0 auto!imp
 <div class="status-card"><strong id="membershipStatusDescription"></strong><span id="membershipStatusBadge"></span></div>
 </div>
 <section class="home-greeting"><h1>Good morning, <strong id="homeGreetingName">Member</strong> 👋</h1><p>What would you like to do today?</p></section>
-<section class="home-wallet-card"><div class="home-wallet-head"><span>▣ &nbsp; Earnings Balance</span><span>◉</span></div><strong class="home-wallet-amount" id="socialRewardsBalance">₦0.00</strong><p class="home-wallet-available">Available for withdrawal</p><p class="home-recharge-balance">Recharge Balance: <strong id="homeRechargeBalance">₦0.00</strong> <span>for promotion</span></p><div class="home-wallet-actions"><button type="button" id="homeRechargeButton" class="home-wallet-button primary">＋ Recharge</button><button type="button" id="homeWithdrawButton" class="home-wallet-button secondary">↓ Withdraw</button></div></section>
+<section class="home-wallet-card"><div class="home-wallet-head"><span>▣ &nbsp; Earnings Balance</span><span aria-label="Wallet balance visibility" title="Wallet balance">◉</span></div><strong class="home-wallet-amount" id="socialRewardsBalance">₦0.00</strong><p class="home-wallet-available">Available for withdrawal</p><p class="home-recharge-balance">Recharge Balance: <strong id="homeRechargeBalance">₦0.00</strong> <span>for promotion</span></p><div class="home-wallet-actions"><button type="button" id="homeRechargeButton" class="home-wallet-button primary">＋ Recharge</button><button type="button" id="homeWithdrawButton" class="home-wallet-button secondary">↓ Withdraw</button></div></section>
 <section class="home-shortcuts"><button type="button" class="home-shortcut" id="homeAvailableCampaignsButton"><span class="home-shortcut-icon">♢</span><span>Available<br>Campaigns</span></button><button type="button" class="home-shortcut" id="homeMyTasksButton"><span class="home-shortcut-icon">☑</span><span>My Tasks</span></button><button type="button" class="home-shortcut" id="homeAdvertiseButton"><span class="home-shortcut-icon">↗</span><span>Advertise</span></button><button type="button" class="home-shortcut" id="homeMyEarningsButton"><span class="home-shortcut-icon">₦</span><span>My Earnings</span></button></section>
 <button type="button" class="home-referral-banner" id="homeReferEarnButton"><span class="home-featured-tag">✦ FEATURED</span><span class="home-referral-title">Refer &amp; Earn <strong>₦700</strong></span><span class="home-referral-copy">Invite friends and earn ₦700 when they complete their first task.</span><span class="home-referral-cta">Invite Now →</span><span class="home-referral-gift">🎁</span></button>
 <section class="section home-social-campaigns" id="homeSocialRewardCampaignSection" aria-label="Today's tasks"><div class="section-head"><div><h2>Today's tasks</h2></div><button type="button" class="home-see-all" id="homeTasksSeeAll">See all ›</button></div><label class="home-campaign-search-wrap" for="homeCampaignSearch">Search tasks</label><input id="homeCampaignSearch" class="home-campaign-search" type="search" placeholder="Search tasks..." autocomplete="off"><p id="homeCampaignSearchCount" class="home-campaign-search-count"></p><div id="homeSocialRewardCampaignList" class="social-reward-list"><div class="home-feed-empty">No tasks yet</div></div></section>
