@@ -8,6 +8,10 @@ update public.social_reward_member_bank_accounts
    set locked_at = coalesce(locked_at, updated_at, now())
  where locked_at is null;
 
+alter table public.social_reward_member_bank_accounts
+  alter column locked_at set default now(),
+  alter column locked_at set not null;
+
 create table if not exists public.social_reward_member_bank_account_changes (
   id uuid primary key default gen_random_uuid(),
   member_id uuid not null references auth.users(id) on delete restrict,
@@ -51,8 +55,13 @@ create table if not exists public.social_reward_withdrawal_requests (
   reviewed_at timestamptz,
   created_at timestamptz not null default now(),
   constraint social_reward_withdrawal_amount_math
-    check (fee_ngn = round(amount_ngn * 0.10)::integer
-       and transfer_amount_ngn = amount_ngn - fee_ngn),
+    check (
+      (status in ('pending','paid')
+        and fee_ngn = round(amount_ngn * 0.10)::integer
+        and transfer_amount_ngn = amount_ngn - fee_ngn)
+      or
+      (status = 'rejected' and fee_ngn = 0 and transfer_amount_ngn = 0)
+    ),
   constraint social_reward_withdrawal_review_fields
     check (
       (status = 'pending' and reviewed_by is null and reviewed_at is null
@@ -278,6 +287,8 @@ begin
 
     update public.social_reward_withdrawal_requests
        set status = 'rejected',
+           fee_ngn = 0,
+           transfer_amount_ngn = 0,
            rejection_reason = v_reason,
            reviewed_by = v_actor,
            reviewed_at = v_reviewed_at
