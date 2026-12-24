@@ -2044,7 +2044,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
 <section class="page-panel active" id="page-home">
 <section class="home-greeting"><h1>Good morning, <strong id="homeGreetingName">Member</strong> 👋</h1><p>What would you like to do today?</p></section>
 <section class="home-wallet-card"><div class="home-wallet-head"><span>▣ &nbsp; Earnings Balance</span><button type="button" class="home-wallet-visibility" id="homeWalletVisibilityButton" aria-label="Hide wallet balances" aria-pressed="false" title="Hide or show wallet balances">◉</button></div><strong class="home-wallet-amount" id="socialRewardsBalance">₦0.00</strong><p class="home-wallet-available">Available for withdrawal</p><p class="home-recharge-balance">Recharge Balance: <strong id="homeRechargeBalance">₦0.00</strong> <span>for promotion</span></p><div class="home-wallet-actions"><button type="button" id="homeRechargeButton" class="home-wallet-button primary">＋ Recharge</button><button type="button" id="homeWithdrawButton" class="home-wallet-button secondary">↓ Withdraw</button></div></section>
-<section class="home-shortcuts"><button type="button" class="home-shortcut" id="homeAvailableCampaignsButton"><span class="home-shortcut-icon">♢</span><span>Available<br>Campaigns</span></button><button type="button" class="home-shortcut" id="homeMyTasksButton"><span class="home-shortcut-icon">☑</span><span>My Tasks</span></button><button type="button" class="home-shortcut" id="homeAdvertiseButton"><span class="home-shortcut-icon">↗</span><span>Advertise</span></button><button type="button" class="home-shortcut" id="homeMyEarningsButton"><span class="home-shortcut-icon">₦</span><span>My Earnings</span></button></section>
+
 <button type="button" class="home-referral-banner" id="homeReferEarnButton"><span class="home-featured-tag">✦ FEATURED</span><span class="home-referral-title">Refer &amp; Earn <strong>₦700</strong></span><span class="home-referral-copy">Invite friends and earn ₦700 when they complete their first task.</span><span class="home-referral-cta">Invite Now →</span><span class="home-referral-gift">🎁</span></button>
 <section class="home-social-campaigns" id="homeSocialRewardCampaignSection" aria-label="Tasks for you" style="display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:5!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;flex:0 0 auto!important;"><div class="section-head" style="display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:6!important;"><div><h2 style="display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:6!important;">Tasks For You </h2></div><button type="button" class="home-see-all" id="homeTasksSeeAll">See all &gt;</button></div><div id="homeSocialRewardCampaignList" class="social-reward-list"><div class="home-task-empty">No tasks available yet. Check back soon.</div></div></section>
 <div hidden aria-hidden="true"><span id="welcomeTitle"></span><span id="welcomeArea"></span><span id="membershipStatusDescription"></span><span id="membershipStatusBadge"></span><span id="socialRewardTodayEarnings">₦0.00</span><span id="socialRewardTotalEarned">₦0.00</span><span id="socialRewardsBalanceNote"></span><span id="socialRewardPaidEarnings">₦0.00</span><span id="socialRewardPendingEarnings">₦0.00</span></div>
@@ -2797,7 +2797,14 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
 </main>
 </div>
   <button type="button" class="floating-ai-button" id="floatingAiButton" hidden aria-label="Open MY Neighbour AI Assistant. Drag to move." title="Drag to move or tap to open"><span class="floating-ai-star">✦</span><span>AI</span></button>
-<nav class="mobile-nav home-main-nav" aria-label="Main navigation"><button class="active" id="homeMainNavHomeButton" data-page="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10H14v-6H10v6H3z"/></svg><span>Home</span></button><button id="homeMainNavEarnButton" data-page="social-rewards" class="home-nav-earn"><span class="home-nav-earn-icon" aria-hidden="true">₦</span><span>Earn</span></button><button id="homeMainNavProfileButton" data-page="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/></svg><span>Profile</span></button></nav>
+<nav class="mobile-nav home-main-nav" aria-label="Main navigation">
+ <button type="button" class="active" id="homeMainNavHomeButton" data-page="home" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10H14v-6H10v6H3z"/></svg><span>Home</span></button>
+ <button type="button" id="homeMainNavCampaignsButton" data-page="available-campaigns" aria-label="Campaigns"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 12 12 22 2 12Z"/></svg><span>Campaigns</span></button>
+ <button type="button" id="homeMainNavTasksButton" data-page="my-tasks" aria-label="My Tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m7 12 3 3 7-7"/></svg><span>My Tasks</span></button>
+ <button type="button" id="homeMainNavAdvertiseButton" data-page="advertise" aria-label="Advertise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 16 4l4 4L8 20H4zM13 7l4 4M3 21l5-1M17 3l1-2M21 8l2-1"/></svg><span>Advertise</span></button>
+ <button type="button" id="homeMainNavEarningsButton" data-page="my-earnings" aria-label="Earnings"><span class="home-nav-naira" aria-hidden="true">₦</span><span>Earnings</span></button>
+ <button type="button" id="homeMainNavProfileButton" data-page="profile" aria-label="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/></svg><span>Profile</span></button>
+</nav>
 <nav class="social-rewards-bottom-nav" aria-label="Social Rewards navigation">
   <button type="button" data-social-rewards-tab="campaigns" aria-label="Available campaigns"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h4l10-4v16L7 16H3zM7 16l2 5h4l-3-6M20 9q3 3 0 6"/></svg><span>Available<br>campaigns</span></button>
   <button type="button" data-social-rewards-tab="my-campaigns" aria-label="My campaigns"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3zM3 10h18"/></svg><span>My campaigns</span></button>
@@ -8701,7 +8708,48 @@ async function loadSocialRewardsAdmin(){
    const metricRows=metrics.map(([label,value])=>"<tr><th>"+escapeHtml(label)+"</th><td>"+socialRewardMoney(value)+"</td></tr>").join("");
    const printWindow=window.open("","_blank");
    if(!printWindow){memberToast("Please allow pop-ups to print the financial statement.");return;}
-   printWindow.document.write("<!doctype html><html><head><title>MY Neighbour Social Rewards Financial Statement</title><meta charset='utf-8'><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1,h2{margin-bottom:8px}p{color:#555}.meta{margin-bottom:22px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#f1f1f1}.note{font-size:12px;color:#555}@media print{body{margin:12mm}button{display:none}}</style></head><body><h1>MY Neighbour</h1><h2>Social Rewards Financial Statement</h2><p class='meta'>Reporting period: "+escapeHtml(reportFrom||"All available dates")+" to "+escapeHtml(reportTo||"Latest available")+"<br>Generated: "+escapeHtml(new Date().toLocaleString())+"</p><h2>Financial summary</h2><table><tbody>"+metricRows+"</tbody></table><h2>Campaign reconciliation</h2><table><thead><tr><th>Campaign</th><th>Platform</th><th>Budget</th><th>Planned reward pool</th><th>Remaining reward reserve</th><th>Slots remaining</th><th>Gross confirmed legacy funding</th><th>Wallet campaign debit</th><th>Refunds paid</th><th>Net recorded campaign funding</th><th>Unconfirmed claims</th><th>Rewards paid</th><th>Rewards outstanding</th><th>Tasks pending review</th><th>Commission allocated</th><th>Commission earned (wallet campaigns)</th></tr></thead><tbody>"+campaignRows+"</tbody></table><p class='note'>This statement is generated from MY Neighbour database records. It is not a bank statement, does not independently verify bank transfers or cash balances, and pending task claims are not approved payout liabilities. Manual payout records indicate entries marked paid in the application; they do not independently prove bank settlement.</p><button onclick='window.print()'>Print</button> </body></html>");
+   printWindow.document.write("<!doctype html><html><head><title>MY Neighbour Social Rewards Financial Statement</title><meta charset='utf-8'><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1,h2{margin-bottom:8px}p{color:#555}.meta{margin-bottom:22px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#f1f1f1}.note{font-size:12px;color:#555}@media print{body{margin:12mm}button{display:none}}</style></head><body><h1>MY Neighbour</h1><h2>Social Rewards Financial Statement</h2><p class='meta'>Reporting period: "+escapeHtml(reportFrom||"All available dates")+" to "+escapeHtml(reportTo||"Latest available")+"<br>Generated: "+escapeHtml(new Date().toLocaleString())+"</p><h2>Financial summary</h2><table><tbody>"+metricRows+"</tbody></table><h2>Campaign reconciliation</h2><table><thead><tr><th>Campaign</th><th>Platform</th><th>Budget</th><th>Planned reward pool</th><th>Remaining reward reserve</th><th>Slots remaining</th><th>Gross confirmed legacy funding</th><th>Wallet campaign debit</th><th>Refunds paid</th><th>Net recorded campaign funding</th><th>Unconfirmed claims</th><th>Rewards paid</th><th>Rewards outstanding</th><th>Tasks pending review</th><th>Commission allocated</th><th>Commission earned (wallet campaigns)</th></tr></thead><tbody>"+campaignRows+"</tbody></table><p class='note'>This statement is generated from MY Neighbour database records. It is not a bank statement, does not independently verify bank transfers or cash balances, and pending task claims are not approved payout liabilities. Manual payout records indicate entries marked paid in the application; they do not independently prove bank settlement.</p><button onclick='window.print()'>Print</button> 
+<style id="six-item-global-bottom-navigation">
+@media(max-width:560px){
+ .mobile-nav.home-main-nav{
+  position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;
+  z-index:1200!important;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  align-items:center!important;width:100%!important;height:calc(78px + env(safe-area-inset-bottom))!important;
+  min-height:calc(78px + env(safe-area-inset-bottom))!important;max-height:none!important;
+  margin:0!important;padding:4px 2px calc(4px + env(safe-area-inset-bottom))!important;
+  box-sizing:border-box!important;gap:0!important;overflow:visible!important;
+  background:#000!important;border-top:1px solid #303030!important;border-radius:14px 14px 0 0!important;
+ }
+ .mobile-nav.home-main-nav>button{
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-width:0!important;max-width:none!important;height:68px!important;min-height:68px!important;
+  margin:0!important;padding:3px 0!important;gap:3px!important;border:0!important;border-radius:8px!important;
+  background:transparent!important;color:#929292!important;font-size:9px!important;font-weight:650!important;
+  line-height:1.1!important;white-space:nowrap!important;overflow:visible!important;transform:none!important;
+  -webkit-tap-highlight-color:transparent!important;
+ }
+ .mobile-nav.home-main-nav>button.active{color:#ff3038!important;background:#211012!important}
+ .mobile-nav.home-main-nav>button>svg{
+  display:block!important;width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;
+  flex:0 0 20px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;
+ }
+ .mobile-nav.home-main-nav>button>span:last-child{
+  display:block!important;max-width:100%!important;height:12px!important;min-height:12px!important;
+  overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;
+  font-size:9px!important;line-height:12px!important;text-align:center!important;
+ }
+ .mobile-nav.home-main-nav .home-nav-naira{
+  display:grid!important;place-items:center!important;width:20px!important;height:20px!important;
+  flex:0 0 20px!important;color:currentColor!important;font-size:21px!important;font-weight:800!important;line-height:20px!important;
+ }
+ body:has(#page-home.active):not(.member-section-open) .layout{
+  bottom:calc(78px + env(safe-area-inset-bottom))!important;
+ }
+}
+</style>
+
+</body></html>");
    printWindow.document.close();printWindow.focus();
    setTimeout(()=>printWindow.print(),300);
   };
@@ -9304,7 +9352,7 @@ function showPage(page, options = {}){
   }
   document.querySelectorAll(".page-panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+page));
   
-  document.querySelectorAll("[data-page]").forEach(button=>{const isCurrent=button.dataset.page===page||(button.id==="homeMainNavEarnButton"&&["social-rewards","recharge","withdraw","available-campaigns","my-tasks","advertise","my-earnings","refer-earn","my-campaigns"].includes(page));button.classList.toggle("active",isCurrent);if(isCurrent)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});
+  document.querySelectorAll("[data-page]").forEach(button=>{const isCurrent=button.dataset.page===page;button.classList.toggle("active",isCurrent);if(isCurrent)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});
   const marketplaceNavButton=document.getElementById("marketplaceNavButton");
   const marketplaceMobileNavButton=document.getElementById("marketplaceMobileNavButton");
   [marketplaceNavButton,marketplaceMobileNavButton].forEach(button=>{
@@ -9651,10 +9699,6 @@ bindHomeDashboardButton("homeWalletVisibilityButton",()=>{
 });
 bindHomeDashboardButton("homeRechargeButton",()=>showPage("recharge"));
 bindHomeDashboardButton("homeWithdrawButton",()=>showPage("withdraw"));
-bindHomeDashboardButton("homeAvailableCampaignsButton",()=>showPage("available-campaigns"));
-bindHomeDashboardButton("homeMyTasksButton",()=>showPage("my-tasks"));
-bindHomeDashboardButton("homeAdvertiseButton",()=>showPage("advertise"));
-bindHomeDashboardButton("homeMyEarningsButton",()=>showPage("my-earnings"));
 bindHomeDashboardButton("homeReferEarnButton",()=>{showPage("refer-earn");if(typeof loadCommunityInvitations==="function")loadCommunityInvitations();});
 bindHomeDashboardButton("homeTasksSeeAll",()=>showPage("available-campaigns"));
 
