@@ -6674,7 +6674,10 @@ async function loadCommunityInvitations(options={}){
       if(historyRetry)historyRetry.hidden=false;
     }
   };
-  await Promise.all([loadCode(),loadHistory()]);
+  const jobs=[];
+  if(options.retryHistory!==true)jobs.push(loadCode());
+  if(options.retryCode!==true)jobs.push(loadHistory());
+  await Promise.all(jobs);
 }
 
 async function submitCommunitySafetyAlert(event){
