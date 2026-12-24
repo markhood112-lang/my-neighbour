@@ -9026,28 +9026,7 @@ function initSocialRewards(userId,profile){
  document.querySelectorAll("[data-social-rewards-tab]").forEach(button=>button.addEventListener("click",()=>socialRewardSetTab(button.dataset.socialRewardsTab)));
  document.querySelectorAll("[data-social-rewards-back]").forEach(button=>button.addEventListener("click",()=>socialRewardSetTab(null)));
  document.getElementById("refreshSocialRewardCampaigns").addEventListener("click",loadSocialRewardCampaigns);
-  const openRewardPage=(tab,targetId)=>{showPage("social-rewards");socialRewardSetTab(tab);if(targetId)window.requestAnimationFrame(()=>window.setTimeout(()=>document.getElementById(targetId)?.scrollIntoView({block:"start",behavior:"smooth"}),40));};
-  const bindHomeAction=(id,handler)=>{const button=document.getElementById(id);if(button)button.addEventListener("click",handler);};
-  document.querySelector(".home-main-nav [data-page=\"social-rewards\"]")?.addEventListener("click",()=>socialRewardSetTab("campaigns"));
-  bindHomeAction("homeWalletVisibilityButton",()=>{
-    const walletEye=document.getElementById("homeWalletVisibilityButton");
-    const walletCard=document.querySelector("#page-home .home-wallet-card");
-    if(!walletEye||!walletCard)return;
-    const hidden=walletCard.classList.toggle("wallet-balances-hidden");
-    walletEye.setAttribute("aria-pressed",String(hidden));
-    walletEye.setAttribute("aria-label",hidden?"Show wallet balances":"Hide wallet balances");
-    walletEye.title=hidden?"Show wallet balances":"Hide wallet balances";
-    walletEye.textContent=hidden?"◎":"◉";
-  });
-  bindHomeAction("homeRechargeButton",()=>openRewardPage("advertise","socialRewardWalletDepositForm"));
-  bindHomeAction("homeWithdrawButton",()=>openRewardPage("my-tasks","socialRewardWithdrawalCard"));
-  bindHomeAction("homeAvailableCampaignsButton",()=>openRewardPage("campaigns"));
-  bindHomeAction("homeMyTasksButton",()=>openRewardPage("my-tasks","mySocialRewardTaskList"));
-  bindHomeAction("homeAdvertiseButton",()=>openRewardPage("advertise","socialRewardCampaignForm"));
-  bindHomeAction("homeMyEarningsButton",()=>openRewardPage("my-tasks","socialRewardLedgerList"));
-  bindHomeAction("homeTasksSeeAll",()=>openRewardPage("campaigns"));
-  bindHomeAction("homeReferEarnButton",()=>{showPage("community");communitySetTab("invites");});
- const homeCampaignSearch=document.getElementById("homeCampaignSearch");if(homeCampaignSearch)homeCampaignSearch.addEventListener("input",renderHomeAvailableCampaigns);
+  const homeCampaignSearch=document.getElementById("homeCampaignSearch");if(homeCampaignSearch)homeCampaignSearch.addEventListener("input",renderHomeAvailableCampaigns);
  document.getElementById("refreshMySocialRewardCampaigns").addEventListener("click",loadMySocialRewardCampaigns);
  document.getElementById("refreshMySocialRewardTasks").addEventListener("click",loadMySocialRewardTasks);
  document.getElementById("openSocialRewardReferrals").addEventListener("click",()=>{
@@ -9397,6 +9376,37 @@ function goBackMemberPage(){
   }
 }
 document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
+function openHomeSocialRewards(tab,targetId){
+ showPage("social-rewards");
+ socialRewardSetTab(tab);
+ if(targetId)window.requestAnimationFrame(()=>window.setTimeout(()=>{
+  const target=document.getElementById(targetId);
+  if(target)target.scrollIntoView({block:"start",behavior:"smooth"});
+ },40));
+}
+function bindHomeDashboardButton(id,handler){
+ const button=document.getElementById(id);
+ if(button)button.addEventListener("click",handler);
+}
+bindHomeDashboardButton("homeWalletVisibilityButton",()=>{
+ const button=document.getElementById("homeWalletVisibilityButton");
+ const card=document.querySelector("#page-home .home-wallet-card");
+ if(!button||!card)return;
+ const hidden=card.classList.toggle("wallet-balances-hidden");
+ button.setAttribute("aria-pressed",String(hidden));
+ button.setAttribute("aria-label",hidden?"Show wallet balances":"Hide wallet balances");
+ button.title=hidden?"Show wallet balances":"Hide wallet balances";
+ button.textContent=hidden?"◎":"◉";
+});
+bindHomeDashboardButton("homeRechargeButton",()=>openHomeSocialRewards("advertise","socialRewardWalletDepositForm"));
+bindHomeDashboardButton("homeWithdrawButton",()=>openHomeSocialRewards("my-tasks","socialRewardWithdrawalCard"));
+bindHomeDashboardButton("homeAvailableCampaignsButton",()=>openHomeSocialRewards("campaigns"));
+bindHomeDashboardButton("homeMyTasksButton",()=>openHomeSocialRewards("my-tasks","mySocialRewardTaskList"));
+bindHomeDashboardButton("homeAdvertiseButton",()=>openHomeSocialRewards("advertise","socialRewardCampaignForm"));
+bindHomeDashboardButton("homeMyEarningsButton",()=>openHomeSocialRewards("my-tasks","socialRewardLedgerList"));
+bindHomeDashboardButton("homeReferEarnButton",()=>{showPage("community");communitySetTab("invites");});
+bindHomeDashboardButton("homeTasksSeeAll",()=>openHomeSocialRewards("campaigns"));
+bindHomeDashboardButton("homeMainNavEarnButton",()=>openHomeSocialRewards("campaigns"));
 function openMarketplaceSection(){
   showPage("marketplace");
   scheduleMemberPageTask("marketplace",loadMarketplace);
