@@ -1461,6 +1461,10 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 .community-subpage-content{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px max(14px,calc((100vw - 980px)/2)) 28px}
 .community-subpage-content>.community-panel{display:block!important;width:100%;max-width:980px;margin:0 auto}
 .community-subpage-content>.community-panel[hidden]{display:none!important}
+
+/* Enforce the campaigns-only homepage after all other homepage styles. */
+#page-home.page-panel.active > :not(#homeSocialRewardCampaignSection){display:none!important}
+#page-home.page-panel.active #homeFeedSection{display:none!important}
 </style>
 
 <style>
