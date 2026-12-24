@@ -2725,7 +2725,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
 </main>
 </div>
   <button type="button" class="floating-ai-button" id="floatingAiButton" hidden aria-label="Open MY Neighbour AI Assistant. Drag to move." title="Drag to move or tap to open"><span class="floating-ai-star">✦</span><span>AI</span></button>
-<nav class="mobile-nav home-main-nav" aria-label="Main navigation"><button class="active" data-page="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10H14v-6H10v6H3z"/></svg><span>Home</span></button><button data-page="explore"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15 9-2 6-4-2 2-4z"/></svg><span>Explore</span></button><button data-page="social-rewards" class="home-nav-earn"><span class="home-nav-earn-icon" aria-hidden="true">₦</span><span>Earn</span></button><button data-page="chat"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3H13a8 8 0 0 1 8 8z"/></svg><span>Chat</span></button><button data-page="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/></svg><span>Profile</span></button></nav>
+<nav class="mobile-nav home-main-nav" aria-label="Main navigation"><button class="active" data-page="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10H14v-6H10v6H3z"/></svg><span>Home</span></button><button data-page="social-rewards" class="home-nav-earn"><span class="home-nav-earn-icon" aria-hidden="true">₦</span><span>Earn</span></button><button data-page="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/></svg><span>Profile</span></button></nav>
 <nav class="social-rewards-bottom-nav" aria-label="Social Rewards navigation">
   <button type="button" data-social-rewards-tab="campaigns" aria-label="Available campaigns"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h4l10-4v16L7 16H3zM7 16l2 5h4l-3-6M20 9q3 3 0 6"/></svg><span>Available<br>campaigns</span></button>
   <button type="button" data-social-rewards-tab="my-campaigns" aria-label="My campaigns"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3zM3 10h18"/></svg><span>My campaigns</span></button>
@@ -11319,7 +11319,7 @@ html.private-chat-conversation-restoring #page-inbox{display:flex!important}
 </style>
 
 <style id="home-dashboard-mobile-layout-fix">
-/* Keep the single five-item member navigation inside the bottom bar. */
+/* Keep the single three-item member navigation evenly spaced inside the bottom bar. */
 @media(max-width:560px){
  body:has(#page-home.active) .topbar{
   top:0!important;
@@ -11341,7 +11341,7 @@ html.private-chat-conversation-restoring #page-inbox{display:flex!important}
   min-height:78px!important;
   height:auto!important;
   padding:6px 5px calc(6px + env(safe-area-inset-bottom))!important;
-  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
   align-items:center!important;
   overflow:visible!important;
   transform:none!important;
