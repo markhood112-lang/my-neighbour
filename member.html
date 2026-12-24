@@ -6528,7 +6528,7 @@ async function loadCommunityInvitations(options={}){
   const messageNode=document.getElementById("communityInviteMessage");
   if(!codeNode||!linkInput||!history||!countNode)return;
   const timeoutMs=8000;
-  const timingStart=performance.now();
+  const timingStart=Number(window.__myNeighbourInvitationPageOpenAt)||performance.now();
   const debugTiming=()=>{try{return localStorage.getItem("myNeighbour:invitation-debug")==="1";}catch(_){return false;}};
   const timing=(step,details={})=>{if(debugTiming())console.info("[MY Neighbour invitation timing]",{step,elapsedMs:Number((performance.now()-timingStart).toFixed(2)),...details});};
   const lastCodeCacheKey="myNeighbour:invitation-code:last";
@@ -9443,6 +9443,7 @@ function showPage(page, options = {}){
   const openComposerPage=page==="create-post";
   if(openComposerPage)page="home";
   if (!MEMBER_PAGES.includes(page)) page = "home";
+  if(page==="refer-earn")window.__myNeighbourInvitationPageOpenAt=performance.now();
   if(page!=="community"&&typeof communityCloseSubpage==="function"&&communitySubpageOverlay)communityCloseSubpage({history:false});
   if (page === "coin-admin" && coinAdminRole !== "owner" && coinAdminRole !== "admin") page = "home";
   if (page !== currentMemberPage) {
