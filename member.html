@@ -6643,7 +6643,7 @@ async function loadCommunityInvitations(options={}){
   const initialCode=profileCode||(fixedMatches&&fixedCodeSnapshot.code)||(savedCode&&savedCode.code)||null;
   if(initialCode){
     renderCode(initialCode,(fixedMatches&&fixedCodeSnapshot.link)||(savedCode&&savedCode.link)||makeLink(initialCode));
-    if(profileCode)writeCodeCache(profileCode);
+    if(profileCode||savedCode)writeCodeCache(initialCode);
   }else{
     // Do not overwrite a code already painted from the fixed cache while identity is being confirmed.
     if(!codeNode.dataset.code){codeNode.textContent="Loading your code...";toggleCodeActions(false);}
