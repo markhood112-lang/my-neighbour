@@ -163,7 +163,7 @@ BEGIN
   ) RETURNING id INTO v_campaign_id;
 
   INSERT INTO public.member_posts(author_id,content,media_paths,category,social_reward_campaign_id)
-  VALUES(v_actor,v_title||E'\\n'||v_instructions,'{}','Professional Services',v_campaign_id)
+  VALUES(v_actor,v_title||chr(10)||v_instructions,'{}','Professional Services',v_campaign_id)
   RETURNING id INTO v_post_id;
 
   UPDATE public.social_reward_advertiser_wallets
