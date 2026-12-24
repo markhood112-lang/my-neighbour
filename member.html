@@ -721,7 +721,7 @@ body.create-post-page-open .topbar,body.create-post-page-open .mobile-nav{displa
 
 
 /* Homepage displays only the available campaigns list */
-#page-home>*:not(#homeSocialRewardCampaignSection){display:none!important}
+#page-home>*:not(#homeEarningsSummary):not(#homeSocialRewardCampaignSection){display:none!important}
 /* Prevent detached full-screen post comments from appearing over the campaigns-only homepage. */
 body>.home-feed-comments-page{display:none!important}
 
@@ -1461,7 +1461,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 .community-subpage-content>.community-panel[hidden]{display:none!important}
 
 /* Enforce the campaigns-only homepage after all other homepage styles. */
-#page-home.page-panel.active > :not(#homeSocialRewardCampaignSection){display:none!important}
+#page-home.page-panel.active > :not(#homeEarningsSummary):not(#homeSocialRewardCampaignSection){display:none!important}
 #page-home.page-panel.active #homeFeedSection{display:none!important}
 </style>
 
@@ -1536,6 +1536,16 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 }
 </style>
 
+<style id="homeEarningsSummaryStyle">
+#page-home .home-earnings-summary{margin:0 0 16px;padding:13px;border:1px solid #303036;border-radius:15px;background:linear-gradient(155deg,#19191d,#121215);color:#fff}
+#page-home .home-earnings-title{margin:0 0 10px;color:#ff777d;font-size:11px;font-weight:800;letter-spacing:.12em}
+#page-home .home-earnings-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#page-home .home-earning-stat{display:flex;min-width:0;min-height:68px;flex-direction:column;justify-content:center;gap:4px;padding:9px;border:1px solid #35353c;border-radius:12px;background:#202025}
+#page-home .home-earning-stat span{color:#bdbdc5;font-size:10px;font-weight:700}
+#page-home .home-earning-stat strong{color:#fff;font-size:16px;line-height:1.2}
+#page-home .home-earning-stat small{color:#92929b;font-size:9px;line-height:1.3}
+@media(max-width:480px){#page-home .home-earnings-summary{padding:10px}#page-home .home-earnings-stats{gap:6px}#page-home .home-earning-stat{padding:7px 6px;min-height:66px}#page-home .home-earning-stat span{font-size:9px}#page-home .home-earning-stat strong{font-size:13px}#page-home .home-earning-stat small{font-size:8px}}
+</style>
 <style id="socialRewardsSmallerEarningsColumn">
 /* Keep the MY EARNINGS panel compact without changing its figures or behaviour. */
 #page-social-rewards.social-rewards-page{max-width:420px}
@@ -1942,6 +1952,14 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <section class="page-panel active" id="page-home">
       <div class="welcome"><div><h1 id="welcomeTitle">Welcome to MY Neighbour</h1><p>Discover people, opportunities and useful services around your community.</p></div><div class="welcome-tag" id="welcomeArea">Your neighbourhood</div></div>
       <div class="status-card"><div class="status-symbol">✓</div><div class="status-copy"><strong>Account status</strong><p id="membershipStatusDescription">Your account status will appear here when your member profile is available.</p></div><span class="status-badge" id="membershipStatusBadge">UNAVAILABLE</span></div>
+      <section class="home-earnings-summary" id="homeEarningsSummary" aria-label="MY EARNINGS">
+        <p class="home-earnings-title">MY EARNINGS</p>
+        <div class="home-earnings-stats">
+          <article class="home-earning-stat available"><span>Available rewards</span><strong id="socialRewardsBalance">₦0.00</strong><small id="socialRewardsBalanceNote">Verified rewards only</small></article>
+          <article class="home-earning-stat today"><span>Today's earnings</span><strong id="socialRewardTodayEarnings">₦0.00</strong><small>Rewards credited today</small></article>
+          <article class="home-earning-stat"><span>Total earned</span><strong id="socialRewardTotalEarned">₦0.00</strong><small>All credited rewards</small></article>
+        </div>
+      </section>
       <section class="section home-social-campaigns" id="homeSocialRewardCampaignSection" aria-label="Available campaigns">
         <div class="section-head"><div><h2>Available Campaigns</h2><p>Complete tasks and earn rewards.</p></div></div>
         <div id="homeSocialRewardCampaignList" class="social-reward-list"><div class="home-feed-empty">Loading campaigns...</div></div>
@@ -2424,19 +2442,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 </div></section>
   
 <section class="page-panel social-rewards-page" id="page-social-rewards">
-  <div class="social-rewards-heading">
-    <div>
-      <p class="social-rewards-eyebrow">MY EARNINGS</p>
 
-    </div>
-    <section class="social-reward-earnings-summary" aria-label="Your earnings summary">
-      <article class="social-reward-earning-stat available"><span>Available rewards</span><strong id="socialRewardsBalance">₦0.00</strong><small id="socialRewardsBalanceNote">Verified rewards only</small></article>
-      <article class="social-reward-earning-stat today"><span>Today's earnings</span><strong id="socialRewardTodayEarnings">₦0.00</strong><small>Rewards credited today</small></article>
-      <article class="social-reward-earning-stat"><span>Total earned</span><strong id="socialRewardTotalEarned">₦0.00</strong><small>All credited rewards</small></article>
-      <article class="social-reward-earning-stat" hidden><span>Already paid</span><strong id="socialRewardPaidEarnings">₦0.00</strong><small>Recorded payouts</small></article>
-      <article class="social-reward-earning-stat" hidden><span>Pending review</span><strong id="socialRewardPendingEarnings">₦0.00</strong><small>Tasks awaiting approval</small></article>
-    </section>
-  </div>
 
 
 
