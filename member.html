@@ -2004,6 +2004,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
     <button class="icon-btn" id="headerInboxButton" aria-label="Open Inbox" title="Inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16l1 11h-5l-2 3h-4l-2-3H3L4 4z"/><path d="M3 15h5l2 3h4l2-3h5"/></svg><span>Inbox</span></button>
   </div>
 </header>
+<div id="memberInnerPageHeadingHost" aria-label="Page heading" hidden></div>
 <div class="layout">
   <aside class="sidebar">
     <div class="side-label">YOUR SPACE</div>
@@ -9277,6 +9278,41 @@ let lastNonChatPage = "home";
 // when the site is opened from a home-screen shortcut or a deep link.
 const memberPageStack = [];
 
+function mountMemberInnerPageHeading(page){
+  const host=document.getElementById("memberInnerPageHeadingHost");
+  if(!host)return;
+  const mounted=host.firstElementChild;
+  if(mounted){
+    const marker=mounted.__memberHeadingPlaceholder;
+    if(marker&&marker.parentNode)marker.parentNode.insertBefore(mounted,marker);
+    if(marker)marker.remove();
+    delete mounted.__memberHeadingPlaceholder;
+  }
+  host.replaceChildren();
+  host.hidden=true;
+  if(!window.matchMedia("(max-width: 560px)").matches)return;
+  const selectors={
+    "notifications":"#page-notifications>.member-inner-page-head",
+    "social-rewards":"#page-social-rewards>.member-rewards-page-head",
+    "recharge":"#page-recharge>.member-rewards-page-head",
+    "withdraw":"#page-withdraw>.member-rewards-page-head",
+    "available-campaigns":"#page-available-campaigns>.member-rewards-page-head",
+    "my-tasks":"#page-my-tasks>.member-rewards-page-head",
+    "advertise":"#page-advertise>.member-rewards-page-head",
+    "my-earnings":"#page-my-earnings>.member-rewards-page-head",
+    "my-campaigns":"#page-my-campaigns>.member-rewards-page-head",
+    "refer-earn":"#page-refer-earn>.member-rewards-page-head"
+  };
+  const selector=selectors[page];
+  if(!selector)return;
+  const heading=document.querySelector(selector);
+  if(!heading||!heading.parentNode)return;
+  const marker=document.createComment("member page heading original position");
+  heading.parentNode.insertBefore(marker,heading);
+  heading.__memberHeadingPlaceholder=marker;
+  host.appendChild(heading);
+  host.hidden=false;
+}
 function showPage(page, options = {}){
   const openComposerPage=page==="create-post";
   if(openComposerPage)page="home";
@@ -9309,6 +9345,7 @@ function showPage(page, options = {}){
     if(bankDetailsPage)bankDetailsPage.hidden=true;
   }
   document.querySelectorAll(".page-panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+page));
+  mountMemberInnerPageHeading(page);
   
   document.querySelectorAll("[data-page]").forEach(button=>{const isCurrent=button.dataset.page===page;button.classList.toggle("active",isCurrent);if(isCurrent)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});
   const marketplaceNavButton=document.getElementById("marketplaceNavButton");
@@ -9337,6 +9374,8 @@ function showPage(page, options = {}){
 
 // Defer page-specific work until after the browser has had a chance to paint
 // the newly selected page. Ignore queued work if the member navigates away.
+window.addEventListener("resize",()=>mountMemberInnerPageHeading(currentMemberPage));
+
 function scheduleMemberPageTask(page,task){
   if(typeof task!=="function")return;
   window.requestAnimationFrame(()=>window.setTimeout(()=>{
@@ -12286,23 +12325,41 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
 </style>
 
 <style id="global-inner-page-scroll-start-fix">
-/* Shared inner-page scroll viewport: reserve the fixed heading and fixed bottom bar. */
+/* Structural fix: page headings are mounted as body-level siblings, never inside .layout. */
 @media(max-width:560px){
+ #memberInnerPageHeadingHost{
+  position:fixed!important;top:0!important;left:0!important;right:0!important;
+  z-index:1300!important;display:flex!important;align-items:stretch!important;
+  width:100%!important;height:calc(58px + env(safe-area-inset-top))!important;
+  min-height:calc(58px + env(safe-area-inset-top))!important;
+  margin:0!important;padding:0!important;overflow:hidden!important;
+  box-sizing:border-box!important;background:#000!important;
+  border-bottom:1px solid #292929!important;isolation:isolate!important;
+ }
+ #memberInnerPageHeadingHost[hidden]{display:none!important}
+ #memberInnerPageHeadingHost>.member-rewards-page-head,
+ #memberInnerPageHeadingHost>.member-inner-page-head{
+  position:relative!important;inset:auto!important;top:auto!important;left:auto!important;right:auto!important;
+  display:flex!important;align-items:center!important;gap:12px!important;
+  width:100%!important;height:100%!important;min-height:0!important;
+  margin:0!important;padding:env(safe-area-inset-top) 12px 0!important;
+  box-sizing:border-box!important;background:#000!important;color:#fff!important;
+  border:0!important;border-radius:0!important;transform:none!important;
+  opacity:1!important;isolation:isolate!important;
+ }
  body.member-section-open .layout{
-  position:fixed!important;
-  top:0!important;right:0!important;bottom:0!important;left:0!important;
-  height:auto!important;min-height:0!important;max-height:none!important;
-  box-sizing:border-box!important;
-  padding-top:calc(70px + env(safe-area-inset-top))!important;
-  padding-bottom:calc(92px + env(safe-area-inset-bottom))!important;
+  position:fixed!important;top:calc(58px + env(safe-area-inset-top))!important;
+  right:0!important;bottom:calc(80px + env(safe-area-inset-bottom))!important;left:0!important;
+  width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+  margin:0!important;padding:0 12px 12px!important;box-sizing:border-box!important;
   overflow-x:hidden!important;overflow-y:auto!important;
-  overscroll-behavior-y:contain!important;
-  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;
+  background:#080808!important;
  }
  body.member-section-open .content{
   position:relative!important;top:auto!important;transform:none!important;
   height:auto!important;min-height:0!important;max-height:none!important;
-  margin-top:0!important;padding-top:0!important;overflow:visible!important;
+  margin:0!important;padding:0!important;overflow:visible!important;
  }
  body.member-section-open .page-panel,
  body.member-section-open .page-panel.active{
@@ -12311,17 +12368,17 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
   margin-top:0!important;padding-top:0!important;
   overflow:visible!important;overscroll-behavior:auto!important;
  }
- /* These are the only intentional fixed headings; content scrolls beneath them. */
- body.member-section-open .member-rewards-page-head,
- body.member-section-open #page-notifications>.member-inner-page-head,
- body.member-section-open #page-profile>.profile-page-heading,
- body.member-section-open #page-profile .profile-bank-details-header,
- body.member-section-open #memberProfileHeadingOverlay{
-  background:#000!important;opacity:1!important;isolation:isolate!important;
- }
- /* Refer & Earn keeps its separately reserved one-screen layout. */
+ /* First content begins 12px below the fixed heading. */
+ body.member-section-open .member-rewards-page-content{padding-top:12px!important}
+ body.member-section-open #page-notifications.active{padding-top:12px!important}
+ body.member-section-open #page-profile.active{padding-top:12px!important}
+ /* Refer & Earn retains its compact one-screen content area below the body-level heading. */
  body.member-section-open:has(#page-refer-earn.active) .layout{
-  overflow:hidden!important;padding-top:0!important;padding-bottom:0!important;
+  overflow:hidden!important;padding:0!important;
+ }
+ body.member-section-open #page-refer-earn.active{
+  top:calc(58px + env(safe-area-inset-top))!important;
+  bottom:calc(80px + env(safe-area-inset-bottom))!important;
  }
 }
 </style>
