@@ -2483,7 +2483,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
     <button type="button" class="profile-tab" id="profileAboutTab">About</button>
     <button type="button" class="profile-tab" id="profileSettingsTab">Profile Settings</button>
   </div></div></div>
-  <div id="memberProfileBankContent"></div>
+  <button type="button" id="profileBankDetailsMenu" class="profile-bank-details-menu"><span class="profile-bank-details-menu-icon" aria-hidden="true">🏦</span><span>Bank Details</span><span class="profile-bank-details-menu-arrow" aria-hidden="true">›</span></button>
   <section class="profile-own-posts" id="profileOwnPostsSection" aria-label="My posts">
     <h3 class="profile-own-posts-title">My Posts</h3>
     <div id="profileOwnPostsList" class="profile-own-posts-list"><div class="home-feed-empty">Loading your posts...</div></div>
@@ -2519,7 +2519,15 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
 </div>
 <button class="nav-btn" id="profileSignOutButton" type="button"><span class="nav-emoji">⇥</span>Sign Out</button>
   </section>
-</div></section>
+</div>
+<section id="profileBankDetailsPage" class="profile-bank-details-page" hidden>
+  <header class="profile-bank-details-header">
+    <button type="button" id="profileBankDetailsBack" aria-label="Back to Profile">←</button>
+    <h2>Bank Details</h2>
+  </header>
+  <div id="memberProfileBankContent"></div>
+</section>
+</section>
   
 <section class="page-panel social-rewards-page" id="page-social-rewards"><header class="member-rewards-page-head"><h1>Earn</h1></header>
 
@@ -9438,8 +9446,25 @@ function prepareIndependentRewardsPages(){
  const memberBankForm=document.getElementById("socialRewardMemberBankForm");
  const memberBankCard=memberBankForm?.closest(".social-reward-member-bank-card");
  if(memberBankCard)document.getElementById("memberProfileBankContent").append(memberBankCard);
+ const bankMenuButton=document.getElementById("profileBankDetailsMenu");
+ const bankDetailsBackButton=document.getElementById("profileBankDetailsBack");
+ function openProfileBankDetails(){
+  if(currentMemberPage!=="profile")showPage("profile");
+  const profilePage=document.getElementById("page-profile");
+  if(profilePage)profilePage.classList.add("bank-details-open");
+  const bankPage=document.getElementById("profileBankDetailsPage");
+  if(bankPage)bankPage.hidden=false;
+ }
+ function closeProfileBankDetails(){
+  const profilePage=document.getElementById("page-profile");
+  if(profilePage)profilePage.classList.remove("bank-details-open");
+  const bankPage=document.getElementById("profileBankDetailsPage");
+  if(bankPage)bankPage.hidden=true;
+ }
+ if(bankMenuButton)bankMenuButton.addEventListener("click",openProfileBankDetails);
+ if(bankDetailsBackButton)bankDetailsBackButton.addEventListener("click",closeProfileBankDetails);
  const addBankDetailsButton=document.getElementById("socialRewardAddBankDetails");
- if(addBankDetailsButton)addBankDetailsButton.addEventListener("click",()=>showPage("profile"));
+ if(addBankDetailsButton)addBankDetailsButton.addEventListener("click",openProfileBankDetails);
  const referrals=document.getElementById("communityInvitesPanel");
  if(referrals){referrals.removeAttribute("data-community-panel");referrals.hidden=false;referrals.classList.add("active");document.getElementById("memberReferEarnContent").append(referrals);}
  document.querySelectorAll("[data-member-home-back]").forEach(button=>button.addEventListener("click",()=>showPage("home")));
@@ -11421,6 +11446,16 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
 #page-withdraw #socialRewardWithdrawalNoBank p{margin:0 0 12px;color:#ddd;font-size:12px;line-height:1.5}
 @media(max-width:560px){#page-profile .profile-contact-details{margin:5px 0 0!important;color:#b8b8b8!important;font-size:11px!important;line-height:1.5!important;overflow-wrap:anywhere}
 #page-profile #socialRewardMemberBankCard{margin:16px 10px!important;padding:15px!important}}
+</style>
+<style id="member-bank-profile-navigation-styles">
+#page-profile .profile-bank-details-menu{display:flex;align-items:center;gap:12px;width:calc(100% - 28px);min-height:54px;margin:14px auto 18px;padding:0 15px;background:#111;color:#fff;border:1px solid #383838;border-radius:12px;text-align:left;font-size:14px;font-weight:750}
+#page-profile .profile-bank-details-menu-icon{font-size:19px}
+#page-profile .profile-bank-details-menu-arrow{margin-left:auto;color:#ff343b;font-size:25px;line-height:1}
+#page-profile.bank-details-open>:not(#profileBankDetailsPage){display:none!important}
+#page-profile .profile-bank-details-page{min-height:50vh;padding:0 0 24px;background:#050505;color:#fff}
+#page-profile .profile-bank-details-header{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid #292929}
+#page-profile .profile-bank-details-header button{width:38px;height:38px;border:0;border-radius:9px;background:#171717;color:#fff;font-size:24px}
+#page-profile .profile-bank-details-header h2{margin:0;color:#fff;font-size:19px;font-weight:800}
 </style>
 </body>
 </html>
