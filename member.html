@@ -2483,6 +2483,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
     <button type="button" class="profile-tab" id="profileAboutTab">About</button>
     <button type="button" class="profile-tab" id="profileSettingsTab">Profile Settings</button>
   </div></div></div>
+  <div id="memberProfileBankContent"></div>
   <section class="profile-own-posts" id="profileOwnPostsSection" aria-label="My posts">
     <h3 class="profile-own-posts-title">My Posts</h3>
     <div id="profileOwnPostsList" class="profile-own-posts-list"><div class="home-feed-empty">Loading your posts...</div></div>
@@ -2552,21 +2553,32 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
     <button type="button" id="closeSocialRewardMyTasks" class="social-rewards-back social-rewards-close" data-social-rewards-back aria-label="Close page" title="Close page">×</button>
     <div class="social-rewards-task-scroll">
       <div class="social-rewards-panel-head"><div><h3>My tasks and earnings</h3><p>See your task reviews and verified rewards.</p></div><button type="button" id="refreshMySocialRewardTasks" hidden>Refresh</button></div>
-      <section class="social-reward-member-bank-card">
-        <h3>Your Nigerian payout bank account</h3>
-        <p>Only you and authorised MY Neighbour Admin staff can view these details. Admin uses them to pay your approved rewards.</p>
+      <section class="social-reward-member-bank-card" id="socialRewardMemberBankCard">
+        <h3>Bank Details</h3>
+        <p>Save your Nigerian bank details here. These details will be used automatically for withdrawals.</p>
         <form id="socialRewardMemberBankForm" class="social-reward-form">
-          <label>Bank name<input id="socialRewardMemberBankName" maxlength="80" required placeholder="e.g. First Bank"></label>
-          <label>Account name<input id="socialRewardMemberAccountName" maxlength="120" required placeholder="Name registered with your bank"></label>
-          <label>10-digit account number<input id="socialRewardMemberAccountNumber" inputmode="numeric" pattern="[0-9]{10}" minlength="10" maxlength="10" required placeholder="0123456789"></label>
-          <button type="submit" class="social-reward-button" id="saveSocialRewardMemberBank">Save bank account</button>
-          <p class="social-reward-status" id="socialRewardMemberBankStatus" role="status"></p>
+          <label>Bank name
+            <select id="socialRewardMemberBankName" required>
+              <option value="">Select your bank</option>
+              <option>Access Bank</option><option>Citibank Nigeria</option><option>Ecobank Nigeria</option><option>Fidelity Bank</option><option>First Bank of Nigeria</option><option>First City Monument Bank (FCMB)</option><option>Globus Bank</option><option>Guaranty Trust Bank (GTBank)</option><option>Heritage Bank</option><option>Jaiz Bank</option><option>Keystone Bank</option><option>Lotus Bank</option><option>Moniepoint MFB</option><option>Opay</option><option>Optimus Bank</option><option>Palmpay</option><option>Parallex Bank</option><option>Polaris Bank</option><option>PremiumTrust Bank</option><option>Providus Bank</option><option>Stanbic IBTC Bank</option><option>Standard Chartered Bank</option><option>Sterling Bank</option><option>SunTrust Bank</option><option>TAJBank</option><option>Titan Trust Bank</option><option>Union Bank of Nigeria</option><option>United Bank for Africa (UBA)</option><option>Unity Bank</option><option>Wema Bank</option><option>Zenith Bank</option>
+            </select>
+          </label>
+          <label>Account Number (10 digits)<input id="socialRewardMemberAccountNumber" type="text" inputmode="numeric" pattern="[0-9]{10}" minlength="10" maxlength="10" required placeholder="0123456789"></label>
+          <label>Account Name<input id="socialRewardMemberAccountName" type="text" maxlength="120" required placeholder="Name registered with your bank"></label>
+          <button type="submit" class="social-reward-button" id="saveSocialRewardMemberBank">Save Bank Details</button>
+          <p class="social-reward-status" id="socialRewardMemberBankStatus" role="status" aria-live="polite"></p>
+          <p class="social-reward-status" id="socialRewardMemberBankSuccess" role="status" aria-live="polite" hidden>Bank details saved successfully.</p>
         </form>
       </section>
       <section class="social-reward-member-bank-card" id="socialRewardWithdrawalCard">
         <h3>Withdraw to your bank</h3>
         <p>Minimum ₦1,000. A 10% fee applies. Withdrawals are open daily from 10am to 6pm Nigeria time, once per day.</p>
         <p><strong>Available to withdraw: <span id="socialRewardWithdrawalAvailable">₦0</span></strong></p>
+        <div id="socialRewardWithdrawalNoBank" class="social-reward-status" hidden>
+          <p>Add your bank details in Profile before requesting a withdrawal.</p>
+          <button type="button" class="social-reward-button" id="socialRewardAddBankDetails">Add Bank Details</button>
+        </div>
+        <div id="socialRewardWithdrawalRequestFormWrap">
         <form id="socialRewardWithdrawalForm" class="social-reward-form">
           <label>Withdrawal amount (whole naira only)<input id="socialRewardWithdrawalAmount" type="number" inputmode="numeric" min="1000" step="1" required placeholder="1000"></label>
           <div class="social-reward-withdrawal-preview">
@@ -2578,6 +2590,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
           <button type="submit" class="social-reward-button" id="submitSocialRewardWithdrawal" disabled>Request withdrawal</button>
           <p class="social-reward-status" id="socialRewardWithdrawalStatus" role="status" aria-live="polite"></p>
         </form>
+        </div>
         <h4>Withdrawal history</h4>
         <div id="socialRewardWithdrawalHistory" class="social-reward-list"><div class="home-feed-empty">Loading withdrawal history...</div></div>
       </section>
@@ -8191,13 +8204,39 @@ async function socialRewardSubmitTask(event){
 }
 async function loadSocialRewardMemberBankAccount(){
  const {data,error}=await communitySafeQuery(supabaseClient.from("social_reward_member_bank_accounts").select("bank_name,account_name,account_number").eq("user_id",socialRewardsState.userId).maybeSingle());
- if(error){socialRewardMessage("socialRewardMemberBankStatus","Bank details could not be loaded. Please try again.");return;}
- const ids=["socialRewardMemberBankName","socialRewardMemberAccountName","socialRewardMemberAccountNumber"];
- const values=[data?.bank_name||"",data?.account_name||"",data?.account_number||""];
- ids.forEach((id,i)=>{const input=document.getElementById(id);input.value=values[i];input.readOnly=!!data;input.disabled=!!data;});
- const button=document.getElementById("saveSocialRewardMemberBank");
- if(data){button.hidden=true;socialRewardMessage("socialRewardMemberBankStatus","Bank details locked. Contact admin to change your bank details.");}
- else{button.hidden=false;button.disabled=false;socialRewardMessage("socialRewardMemberBankStatus","Save your bank details carefully. You will not be able to change them yourself.");}
+ const bankInput=document.getElementById("socialRewardMemberBankName");
+ const accountNameInput=document.getElementById("socialRewardMemberAccountName");
+ const accountNumberInput=document.getElementById("socialRewardMemberAccountNumber");
+ const saveButton=document.getElementById("saveSocialRewardMemberBank");
+ const success=document.getElementById("socialRewardMemberBankSuccess");
+ const noBank=document.getElementById("socialRewardWithdrawalNoBank");
+ const withdrawalForm=document.getElementById("socialRewardWithdrawalRequestFormWrap");
+ if(error){
+  socialRewardMessage("socialRewardMemberBankStatus","Bank details could not be loaded. Please try again.");
+  if(noBank){noBank.hidden=false;noBank.querySelector("p").textContent="Bank details could not be checked. Please try again before requesting a withdrawal.";noBank.querySelector("button").hidden=true;}
+  if(withdrawalForm)withdrawalForm.hidden=true;
+  return;
+ }
+ const hasBank=!!data;
+ if(hasBank&&!Array.from(bankInput.options).some(option=>option.value===data.bank_name)){
+  const savedOption=document.createElement("option");savedOption.value=data.bank_name;savedOption.textContent=data.bank_name;bankInput.append(savedOption);
+ }
+ bankInput.value=data?.bank_name||"";
+ accountNameInput.value=data?.account_name||"";
+ accountNumberInput.value=data?.account_number||"";
+ [bankInput,accountNameInput,accountNumberInput].forEach(input=>{input.disabled=hasBank;input.readOnly=hasBank&&input.tagName!=="SELECT";});
+ saveButton.hidden=hasBank;
+ saveButton.disabled=hasBank;
+ if(success)success.hidden=true;
+ if(hasBank){
+  socialRewardMessage("socialRewardMemberBankStatus","Bank details locked for security. Contact admin to change.");
+  if(noBank)noBank.hidden=true;
+  if(withdrawalForm)withdrawalForm.hidden=false;
+ }else{
+  socialRewardMessage("socialRewardMemberBankStatus","");
+  if(noBank){noBank.hidden=false;noBank.querySelector("button").hidden=false;noBank.querySelector("p").textContent="Add your bank details in Profile before requesting a withdrawal.";}
+  if(withdrawalForm)withdrawalForm.hidden=true;
+ }
 }
 async function saveSocialRewardMemberBankAccount(event){
  event.preventDefault();
@@ -8210,8 +8249,9 @@ async function saveSocialRewardMemberBankAccount(event){
  try{
   const {error}=await communitySafeQuery(supabaseClient.from("social_reward_member_bank_accounts").insert({user_id:socialRewardsState.userId,bank_name:bankName,account_name:accountName,account_number:accountNumber}));
   if(error)throw error;
-  status.textContent="Your bank details have been saved and locked.";
   await loadSocialRewardMemberBankAccount();
+  const success=document.getElementById("socialRewardMemberBankSuccess");
+  if(success){success.hidden=false;success.textContent="Bank details saved successfully.";} 
  }catch(error){
   console.warn("Social reward member bank account save failed:",error);
   status.textContent=String(error?.message||"Bank details could not be saved. Please try again.");
@@ -9396,7 +9436,9 @@ function prepareIndependentRewardsPages(){
  if(myCampaigns){myCampaigns.removeAttribute("data-social-rewards-panel");myCampaigns.hidden=false;myCampaigns.querySelector("[data-social-rewards-back]")?.remove();document.getElementById("memberMyCampaignsContent").append(myCampaigns);}
  const memberBankForm=document.getElementById("socialRewardMemberBankForm");
  const memberBankCard=memberBankForm?.closest(".social-reward-member-bank-card");
- if(memberBankCard)document.getElementById("memberWithdrawContent").append(memberBankCard);
+ if(memberBankCard)document.getElementById("memberProfileBankContent").append(memberBankCard);
+ const addBankDetailsButton=document.getElementById("socialRewardAddBankDetails");
+ if(addBankDetailsButton)addBankDetailsButton.addEventListener("click",()=>showPage("profile"));
  const referrals=document.getElementById("communityInvitesPanel");
  if(referrals){referrals.removeAttribute("data-community-panel");referrals.hidden=false;referrals.classList.add("active");document.getElementById("memberReferEarnContent").append(referrals);}
  document.querySelectorAll("[data-member-home-back]").forEach(button=>button.addEventListener("click",()=>showPage("home")));
