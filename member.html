@@ -8976,7 +8976,9 @@ async function loadSocialRewardsAdmin(){
  }
  if(ledgerError)pHost.append(socialRewardNode("div","home-feed-empty","Available member balances could not be loaded."));
  else {
-  const entriesByMember=new Map();availableRows.forEach(row=>{const entries=entriesByMember.get(row.member_id)||[];entries.push(row);entriesByMember.set(row.member_id,entries);});
+  const withdrawalBlock=await communitySafeQuery(supabaseClient.from("social_reward_withdrawal_requests").select("member_id,status").in("status",["pending","paid"]));
+   const blockedMemberIds=new Set((withdrawalBlock.data||[]).map(row=>row.member_id));
+   const entriesByMember=new Map();availableRows.filter(row=>!blockedMemberIds.has(row.member_id)).forEach(row=>{const entries=entriesByMember.get(row.member_id)||[];entries.push(row);entriesByMember.set(row.member_id,entries);});
   const memberIds=[...entriesByMember.keys()];
   if(!memberIds.length)pHost.append(socialRewardNode("div","home-feed-empty","No member rewards are awaiting manual payout."));
   else {
@@ -9028,6 +9030,7 @@ async function loadSocialRewardsAdmin(){
    });
   }
  }
+ await loadSocialRewardWithdrawalsAdmin();
 }
 async function loadSocialRewardBankAccount(){
  const message=document.getElementById("socialRewardBankAccountMessage");
