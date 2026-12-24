@@ -723,6 +723,8 @@ body.create-post-page-open .topbar,body.create-post-page-open .mobile-nav{displa
 
 /* Homepage displays only the available campaigns list */
 #page-home>*:not(#homeSocialRewardCampaignSection){display:none!important}
+/* Prevent detached full-screen post comments from appearing over the campaigns-only homepage. */
+body>.home-feed-comments-page{display:none!important}
 
 /* Home feed: scoped styles only */
 .home-feed-composer,.home-feed-post{background:#141414;border:1px solid #303030;border-radius:12px;padding:15px;margin-top:14px;color:#f2f2f2}
@@ -5476,7 +5478,7 @@ async function loadHomeFeed(options={}){
       commentInput.value="";commentSubmit.disabled=false;commentSubmit.textContent="Comment";
     });
     commentSection.append(commentList,commentForm);
-    if(isHomeFeed)document.body.append(commentSection);else card.append(commentSection);
+    card.append(commentSection);
     feedFragment.append(card);
   }
   if(feedDataIssues.length){
