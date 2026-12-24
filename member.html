@@ -2699,8 +2699,8 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
       <label>Instructions for members<textarea id="socialRewardInstructions" required minlength="10" maxlength="2000" rows="3" placeholder="Explain the campaign and how members should complete the task."></textarea></label>
       <div class="social-reward-form-grid">
         <input id="socialRewardPerMember" type="hidden" value="15">
-        <label>Price per follow (₦)<input type="text" value="20.00" readonly></label>
-        <label>Total campaign payment (₦)<input id="socialRewardBudget" type="number" min="20" step="20" readonly required></label>
+        <label>Price per follow (₦)<input type="text" value="30.00" readonly></label>
+        <label>Total campaign payment (₦)<input id="socialRewardBudget" type="number" min="30" step="30" readonly required></label>
         <label>Maximum approved follows<input id="socialRewardMaxCompletions" type="number" min="1" max="100000" step="1" required></label>
       </div>
       <p class="social-reward-form-hint" id="socialRewardCampaignFundingHint">Pay into your MY Neighbour advertiser wallet first. Your campaign can only be submitted after Admin confirms your bank transfer. The confirmed wallet balance must cover the full campaign cost.</p>
@@ -8394,7 +8394,7 @@ async function loadMySocialRewardTasks(options={}){
 let socialRewardWalletAvailableBalance=0;
 function updateSocialRewardCampaignFundingGate(){
  const max=Number(document.getElementById("socialRewardMaxCompletions")?.value||0);
- const required=Number.isInteger(max)&&max>0&&max<=100000?max*20:0;
+ const required=Number.isInteger(max)&&max>0&&max<=100000?max*30:0;
  const button=document.getElementById("submitSocialRewardCampaign");
  const hint=document.getElementById("socialRewardCampaignFundingHint");
  const funded=required>0&&socialRewardWalletAvailableBalance>=required;
@@ -8527,7 +8527,7 @@ async function socialRewardSubmitCampaign(event){
  const title=document.getElementById("socialRewardCampaignTitle").value.trim();
  const instructions=document.getElementById("socialRewardInstructions").value.trim();
  const max=Number(document.getElementById("socialRewardMaxCompletions").value);
- const budget=max*20;
+ const budget=max*30;
  if(!Number.isInteger(max)||max<1||max>100000||socialRewardWalletAvailableBalance<budget){
   socialRewardMessage("socialRewardCampaignFormStatus","You must first pay into your advertiser wallet and wait for Admin to confirm the transfer. Your confirmed balance must cover the full campaign cost.");
   await loadSocialRewardAdvertiserWallet();
@@ -9470,7 +9470,7 @@ function initSocialRewards(userId,profile){
  document.getElementById("socialRewardMaxCompletions").addEventListener("input",()=>{
   const max=Number(document.getElementById("socialRewardMaxCompletions").value);
   document.getElementById("socialRewardPerMember").value="15";
-  document.getElementById("socialRewardBudget").value=Number.isInteger(max)&&max>0&&max<=100000?String(max*20):"";
+  document.getElementById("socialRewardBudget").value=Number.isInteger(max)&&max>0&&max<=100000?String(max*30):"";
   socialRewardMessage("socialRewardCampaignFormStatus","");
   updateSocialRewardCampaignFundingGate();
  });
