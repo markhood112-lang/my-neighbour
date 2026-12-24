@@ -8135,21 +8135,39 @@ function socialRewardCampaignCard(campaign,mode){
  card.append(actions);return card;
 }
 let socialRewardTaskDialogOpener=null;
-function socialRewardCloseTaskDialog(){
+function socialRewardCloseTaskDialog(options={}){
  const dialog=document.getElementById("socialRewardTaskDialog");
  if(!dialog||dialog.hidden)return;
  dialog.hidden=true;
  if(socialRewardTaskDialogOpener&&document.contains(socialRewardTaskDialogOpener))socialRewardTaskDialogOpener.focus();
  socialRewardTaskDialogOpener=null;
+ const hadHistoryEntry=socialRewardTaskDialogHistoryEntry;
+ socialRewardTaskDialogHistoryEntry=false;
+ if(hadHistoryEntry&&!options.fromPopState&&window.history.state?.memberTaskDialog)window.history.back();
 }
+let socialRewardTaskDialogHistoryEntry=false;
 function socialRewardOpenTask(campaign){
+ if(!campaign||!campaign.id){memberToast("This task is no longer available. Refresh and try again.");return;}
+ const dialog=document.getElementById("socialRewardTaskDialog");
+ const campaignIdInput=document.getElementById("socialRewardTaskCampaignId");
+ const campaignName=document.getElementById("socialRewardTaskCampaignName");
+ const handleInput=document.getElementById("socialRewardMemberHandle");
+ if(!dialog||!campaignIdInput||!campaignName||!handleInput){
+  console.error("Social reward task details could not open: required dialog element is missing.");
+  memberToast("Task details could not be opened. Please try again.");
+  return;
+ }
  socialRewardsState.selectedCampaign=campaign;
  socialRewardTaskDialogOpener=document.activeElement;
- document.getElementById("socialRewardTaskCampaignId").value=campaign.id;
- document.getElementById("socialRewardTaskCampaignName").textContent=campaign.campaign_title+" · "+socialRewardMoney(campaign.reward_per_member_ngn);
- document.getElementById("socialRewardTaskDialog").hidden=false;
+ campaignIdInput.value=String(campaign.id);
+ campaignName.textContent=campaign.campaign_title+" · "+socialRewardMoney(campaign.reward_per_member_ngn);
+ dialog.hidden=false;
+ if(!socialRewardTaskDialogHistoryEntry){
+  window.history.pushState({...window.history.state,memberTaskDialog:true,memberTaskCampaignId:String(campaign.id)},"",window.location.href);
+  socialRewardTaskDialogHistoryEntry=true;
+ }
  socialRewardMessage("socialRewardTaskFormStatus","");
- document.getElementById("socialRewardMemberHandle").focus();
+ handleInput.focus();
 }
 async function socialRewardSubmitFunding(campaign){
  const amount=await memberPrompt("Enter the amount you paid for this campaign (₦)",String(campaign.campaign_budget_ngn));
@@ -8170,8 +8188,31 @@ async function socialRewardSubmitFunding(campaign){
  memberToast("Payment reference submitted. The campaign will remain inactive until an administrator confirms the payment.");
  await loadSocialRewards();
 }
+function openHomeCampaignTaskCard(card){
+ const campaignId=String(card?.dataset?.campaignId||"");
+ const campaign=(socialRewardsState.campaigns||[]).find(item=>String(item.id)===campaignId);
+ if(!campaign){memberToast("This task is no longer available. Refresh and try again.");return;}
+ try{socialRewardOpenTask(campaign);}
+ catch(error){console.error("Opening homepage task details failed:",error);memberToast("Task details could not be opened. Please try again.");}
+}
 function renderHomeAvailableCampaigns(){
  const host=document.getElementById("homeSocialRewardCampaignList");if(!host)return;
+ if(!host.dataset.taskCardEventsBound){
+  host.dataset.taskCardEventsBound="true";
+  host.addEventListener("click",event=>{
+   const target=event.target instanceof Element?event.target:event.target?.parentElement;
+   const card=target?.closest(".home-task-card[data-campaign-id]");
+   if(!card||!host.contains(card))return;
+   openHomeCampaignTaskCard(card);
+  });
+  host.addEventListener("keydown",event=>{
+   const target=event.target instanceof Element?event.target:event.target?.parentElement;
+   const card=target?.closest(".home-task-card[data-campaign-id]");
+   if(!card||!host.contains(card)||(event.key!=="Enter"&&event.key!==" "))return;
+   event.preventDefault();
+   openHomeCampaignTaskCard(card);
+  });
+ }
  const query=String(document.getElementById("homeCampaignSearch")?.value||"").trim().toLowerCase();
  const campaigns=socialRewardsState.campaigns||[];
  const matches=query?campaigns.filter(c=>[c.campaign_title,c.platform,c.account_handle,c.instructions].some(value=>String(value||"").toLowerCase().includes(query))):campaigns;
@@ -8184,6 +8225,7 @@ function renderHomeAvailableCampaigns(){
  }else{
   matches.slice(0,3).forEach(campaign=>{
    const card=socialRewardNode("article","home-task-card");
+   card.dataset.campaignId=String(campaign.id||"");
    card.tabIndex=0;card.setAttribute("role","button");
    card.setAttribute("aria-label","View task details: "+campaign.campaign_title);
    const platform=String(campaign.platform||"").toLowerCase();
@@ -8200,9 +8242,6 @@ function renderHomeAvailableCampaigns(){
    const arrow=socialRewardNode("span","home-task-arrow","›");
    arrow.setAttribute("aria-hidden","true");
    card.append(icon,details,reward,arrow);
-   const openDetails=()=>socialRewardOpenTask(campaign);
-   card.addEventListener("click",openDetails);
-   card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openDetails();}});
    fragment.append(card);
   });
  }
@@ -9732,6 +9771,11 @@ function restoreMemberPageFromUrl(event, options = {}){
 }
 
 window.addEventListener("popstate", event=>{
+  const taskDialog=document.getElementById("socialRewardTaskDialog");
+  if(taskDialog&&!taskDialog.hidden){
+   socialRewardCloseTaskDialog({fromPopState:true});
+   return;
+  }
   if(communitySubpageClosingHistory){
     communitySubpageClosingHistory=false;
     if(event.state&&event.state.memberPage==="community")return;
@@ -9774,6 +9818,8 @@ function goBackMemberPage(){
 document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
 
 function prepareIndependentRewardsPages(){
+ const taskDialog=document.getElementById("socialRewardTaskDialog");
+ if(taskDialog&&taskDialog.parentElement!==document.body)document.body.append(taskDialog);
  const campaign=document.querySelector('#page-social-rewards [data-social-rewards-panel="campaigns"]');
  if(campaign){campaign.removeAttribute("data-social-rewards-panel");campaign.hidden=false;campaign.querySelector("[data-social-rewards-back]")?.remove();document.getElementById("memberAvailableCampaignsContent").append(campaign);}
  const tasks=document.querySelector('#page-social-rewards [data-social-rewards-panel="my-tasks"]');
@@ -12209,6 +12255,50 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
  #page-home .home-shortcut-icon{width:34px!important;height:34px!important}
  #page-home .home-referral-banner{margin-bottom:6px!important}
  #page-home #homeSocialRewardCampaignList .home-task-card{min-height:44px!important;padding:4px 6px!important}
+}
+</style>
+
+<style id="social-reward-task-dialog-fix">
+#socialRewardTaskDialog{
+ position:fixed!important;inset:0!important;z-index:15000!important;
+ display:flex;align-items:center;justify-content:center;
+ box-sizing:border-box;width:100%;height:100%;min-height:100dvh;
+ padding:16px;background:rgba(0,0,0,.78);
+ -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);
+ overflow-y:auto;overscroll-behavior:contain;
+}
+#socialRewardTaskDialog[hidden]{display:none!important}
+#socialRewardTaskDialog .social-reward-form{
+ position:relative;width:min(100%,480px);max-height:calc(100dvh - 32px);
+ overflow-y:auto;margin:auto;padding:22px;border:1px solid #454545;
+ border-radius:17px;background:#151515;color:#fff;
+ box-shadow:0 20px 70px rgba(0,0,0,.65);
+}
+#socialRewardTaskDialog h3{margin:0 42px 12px 0;color:#fff;font-size:18px}
+#socialRewardTaskDialog #socialRewardTaskCampaignName{margin:0 0 16px;color:#bbb;font-size:13px}
+#socialRewardTaskDialog .social-reward-dialog-close{
+ position:absolute;top:12px;right:12px;display:grid;place-items:center;
+ width:34px;height:34px;border:1px solid #454545;border-radius:9px;
+ background:#242424;color:#fff;font-size:23px;line-height:1;cursor:pointer;
+}
+#socialRewardTaskDialog .social-reward-form>label{color:#eee}
+#socialRewardTaskDialog .social-reward-form input,
+#socialRewardTaskDialog .social-reward-form textarea{
+ width:100%;box-sizing:border-box;background:#090909;color:#fff;border-color:#505050;
+}
+#page-home #homeSocialRewardCampaignList .home-task-card{
+ cursor:pointer;-webkit-tap-highlight-color:rgba(215,25,32,.18);
+ touch-action:manipulation;transition:transform .12s ease,background .12s ease,border-color .12s ease;
+}
+#page-home #homeSocialRewardCampaignList .home-task-card:active{
+ transform:scale(.985);background:#241114!important;border-color:#f00!important;
+}
+#page-home #homeSocialRewardCampaignList .home-task-card:focus-visible{
+ outline:2px solid #f00;outline-offset:2px;
+}
+@media(max-width:560px){
+ #socialRewardTaskDialog{padding:12px}
+ #socialRewardTaskDialog .social-reward-form{max-height:calc(100dvh - 24px);padding:19px}
 }
 </style>
 
