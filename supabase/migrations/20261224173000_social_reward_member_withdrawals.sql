@@ -481,6 +481,10 @@ $function$;
 revoke all on function public.request_social_reward_withdrawal(integer) from public, anon;
 revoke all on function public.admin_review_social_reward_withdrawal(uuid,text,text,text) from public, anon;
 revoke all on function public.admin_change_social_reward_member_bank_account(uuid,text,text,text,text) from public, anon;
+-- This older all-at-once payout RPC is not used by the current member page.
+-- Disable it so it cannot bypass withdrawal reservations.
+revoke all on function public.admin_pay_social_rewards(uuid,text) from public, anon, authenticated;
+
 revoke all on function public.admin_record_social_reward_payout(uuid[],text) from public, anon;
 
 grant execute on function public.request_social_reward_withdrawal(integer) to authenticated;
