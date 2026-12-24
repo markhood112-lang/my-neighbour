@@ -2302,6 +2302,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
     <article class="refer-earn-card refer-earn-history-card">
       <h3>Invitation results</h3>
       <div id="communityInviteHistory" class="community-card-list refer-earn-history-list" aria-live="polite"></div>
+      <button type="button" id="communityInviteHistoryRetry" class="community-action-button refer-earn-retry" hidden>Tap to retry</button>
     </article>
 
     <div class="community-feature-card refer-earn-admin-area" id="communityInviteAdminArea" hidden>
@@ -6522,88 +6523,86 @@ async function loadCommunityInvitations(options={}){
   const linkInput=document.getElementById("communityInviteLink");
   const history=document.getElementById("communityInviteHistory");
   const countNode=document.getElementById("communityInviteCount");
-  const retryButton=document.getElementById("communityInviteRetry");
+  const codeRetry=document.getElementById("communityInviteRetry");
+  const historyRetry=document.getElementById("communityInviteHistoryRetry");
   const messageNode=document.getElementById("communityInviteMessage");
-  if(!codeNode||!linkInput||!history||!countNode){console.error("Refer & Earn elements are missing from the page.");return;}
-  const silent=!!options.silent;
-  const deadline=Date.now()+10000;
-  const withDeadline=async task=>{
-    const remaining=deadline-Date.now();
-    if(remaining<=0)return {data:null,error:new Error("Referral loading timed out after 10 seconds.")};
-    let timer;
+  if(!codeNode||!linkInput||!history||!countNode)return;
+  const timeoutMs=8000;
+  let userId=communityFeatureState.userId;
+  if(!userId){
     try{
-      return await Promise.race([
-        Promise.resolve().then(task),
-        new Promise(resolve=>{timer=setTimeout(()=>resolve({data:null,error:new Error("Referral loading timed out after 10 seconds.")}),remaining);})
+      const auth=await Promise.race([
+        supabaseClient.auth.getSession(),
+        new Promise((_,reject)=>setTimeout(()=>reject(new Error("Sign-in check timed out.")),timeoutMs))
       ]);
-    }finally{clearTimeout(timer);}
-  };
-  const showFailure=(message)=>{
-    codeNode.textContent="Invitation code unavailable";
-    codeNode.dataset.code="";
-    linkInput.value="";
-    countNode.textContent="Registration count unavailable";
-    history.replaceChildren(communityNode("p","community-feature-meta",message));
-    if(messageNode)messageNode.textContent=message;
-    if(retryButton)retryButton.hidden=false;
-    if(silent)memberToast("Referral details could not be refreshed");
-  };
-  if(!silent){
-    codeNode.textContent="Loading your code...";
-    countNode.textContent="Loading invitation history...";
-    linkInput.value="";
-    history.replaceChildren();
-    if(messageNode)messageNode.textContent="";
-    if(retryButton)retryButton.hidden=true;
-  }
-  try{
-    let userId=communityFeatureState.userId;
-    if(!userId){
-      const authResult=await withDeadline(()=>supabaseClient.auth.getSession());
-      if(authResult.error)throw new Error("Could not confirm your sign-in session: "+(authResult.error.message||"authentication error"));
-      userId=authResult.data&&authResult.data.session&&authResult.data.session.user&&authResult.data.session.user.id;
-      if(!userId)throw new Error("Your sign-in session is unavailable. Please sign in again, then retry.");
-      communityFeatureState.userId=userId;
+      userId=auth.data&&auth.data.session&&auth.data.session.user&&auth.data.session.user.id;
+      if(auth.error)throw auth.error;
+      if(userId)communityFeatureState.userId=userId;
+    }catch(error){
+      if(!codeNode.dataset.code){
+        codeNode.textContent="Invitation code unavailable";
+        codeNode.dataset.code="";
+        linkInput.value="";
+        if(codeRetry)codeRetry.hidden=false;
+        [document.getElementById("copyCommunityInviteCode"),document.getElementById("copyCommunityInviteLink"),document.getElementById("shareCommunityInviteWhatsApp")].forEach(button=>{if(button)button.disabled=true;});
+      }
+      if(!history.children.length)history.replaceChildren(communityNode("p","community-feature-meta","Could not confirm your sign-in. Tap to retry."));
+      if(historyRetry)historyRetry.hidden=false;
+      return;
     }
-    const profileResult=await withDeadline(()=>communitySafeQuery(supabaseClient.from("member_invitation_codes").select("referral_code").eq("user_id",userId).maybeSingle()));
-    const {data:profile,error:profileError}=profileResult;
-    if(profileError)throw new Error("Invitation code query failed: "+(profileError.message||String(profileError)));
-    if(!profile||!profile.referral_code)throw new Error("No invitation code is registered for this member account.");
-    const code=String(profile.referral_code).toUpperCase();
-    const admin=communityIsAdmin();
-    let query=supabaseClient.from("member_referrals").select("id,inviter_user_id,referred_user_id,created_at,status",{count:"exact"}).order("created_at",{ascending:false}).limit(admin?200:100);
-    if(!admin)query=query.eq("inviter_user_id",userId);
-    const referralResult=await withDeadline(()=>communitySafeQuery(query));
-    const {data:referrals,error,count:queryResultCount}=referralResult;
-    if(error)throw new Error("Invitation history query failed: "+(error.message||String(error)));
+  }
+  if(!userId){
+    if(!history.children.length)history.replaceChildren(communityNode("p","community-feature-meta","Sign-in is unavailable. Tap to retry."));
+    if(historyRetry)historyRetry.hidden=false;
+    return;
+  }
+  const codeCacheKey="myNeighbour:invitation-code:v1:"+userId;
+  const historyCacheKey="myNeighbour:invitation-history:v1:"+userId;
+  const makeLink=code=>{
+    const url=new URL("index.html",window.location.href);
+    url.searchParams.set("ref",code);
+    return url.toString();
+  };
+  const setCode=(code,save=true)=>{
+    const clean=String(code||"").trim().toUpperCase();
+    if(!clean)return false;
+    const link=makeLink(clean);
+    codeNode.textContent=clean;
+    codeNode.dataset.code=clean;
+    linkInput.value=link;
+    [document.getElementById("copyCommunityInviteCode"),document.getElementById("copyCommunityInviteLink"),document.getElementById("shareCommunityInviteWhatsApp")].forEach(button=>{if(button)button.disabled=false;});
+    if(save){try{localStorage.setItem(codeCacheKey,JSON.stringify({code:clean,link}));}catch(_){}}
+    if(codeRetry)codeRetry.hidden=true;
+    return true;
+  };
+  const readCache=key=>{try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):null;}catch(_){return null;}};
+  const profile=communityFeatureState.profile||{};
+  const profileCode=profile.referral_code||profile.invitation_code||profile.invite_code||null;
+  const savedCode=readCache(codeCacheKey);
+  const initialCode=profileCode||(savedCode&&savedCode.code)||codeNode.dataset.code;
+  if(initialCode)setCode(initialCode,false);
+  else{
+    codeNode.textContent="Loading your code...";
+    [document.getElementById("copyCommunityInviteCode"),document.getElementById("copyCommunityInviteLink"),document.getElementById("shareCommunityInviteWhatsApp")].forEach(button=>{if(button)button.disabled=true;});
+  }
+  const renderHistory=(snapshot,save=true)=>{
+    const rows=Array.isArray(snapshot.referrals)?snapshot.referrals:[];
+    const rewards=Array.isArray(snapshot.rewards)?snapshot.rewards:[];
+    const admin=!!snapshot.admin;
     document.getElementById("communityInviteAdminArea").hidden=!admin;
-    codeNode.textContent=code;
-    codeNode.dataset.code=code;
-    const inviteUrl=new URL("index.html",window.location.href);
-    inviteUrl.searchParams.set("ref",code);
-    linkInput.value=inviteUrl.toString();
-    if(messageNode)messageNode.textContent="";
-    if(retryButton)retryButton.hidden=true;
-    const rows=referrals||[];
+    const rewardByReferral=new Map(rewards.map(item=>[item.referral_id,item]));
+    history.replaceChildren();
     if(admin){
       countNode.textContent="Recent referral records shown: "+rows.length;
       const summary=document.getElementById("communityInviteAdminSummary");
-      summary.textContent="Total referral registrations: "+(typeof queryResultCount==="number"?queryResultCount:rows.length)+". Each eligible successful registration earns the inviter ₦700 in Available rewards.";
+      summary.textContent="Total referral registrations: "+(typeof snapshot.count==="number"?snapshot.count:rows.length)+". Each eligible successful registration earns the inviter ₦700 in Available rewards.";
       const host=document.getElementById("communityInviteAdminList");
       host.replaceChildren();
       if(!rows.length)host.append(communityNode("p","community-feature-meta","No referral registrations have been recorded yet."));
       rows.forEach(r=>{const card=communityNode("article","community-feature-card");card.append(communityNode("p","community-feature-meta","Inviter account: "+r.inviter_user_id),communityNode("p","community-feature-meta","New account: "+r.referred_user_id),communityNode("p","community-feature-meta","Registered: "+communityFormatDate(r.created_at)));host.append(card);});
     }else{
-      history.replaceChildren();
-      countNode.textContent="Successful registrations through your invitation: "+(typeof queryResultCount==="number"?queryResultCount:rows.length);
+      countNode.textContent="Successful registrations through your invitation: "+(typeof snapshot.count==="number"?snapshot.count:rows.length);
       if(!rows.length)history.append(communityNode("p","community-feature-meta","No one has registered using your invitation yet. Share your link with neighbours."));
-      let rewardRows=[];
-      if(rows.length){
-        const rewardResult=await withDeadline(()=>communitySafeQuery(supabaseClient.from("social_reward_ledger").select("referral_id,amount_ngn,entry_status").in("referral_id",rows.map(r=>r.id))));
-        if(rewardResult.error)throw new Error("Referral reward details query failed: "+(rewardResult.error.message||String(rewardResult.error)));
-        rewardRows=rewardResult.data||[];
-      }
-      const rewardByReferral=new Map(rewardRows.map(item=>[item.referral_id,item]));
       rows.forEach(r=>{
         const card=communityNode("article","community-feature-card");
         const reward=rewardByReferral.get(r.id);
@@ -6617,11 +6616,67 @@ async function loadCommunityInvitations(options={}){
         history.append(card);
       });
     }
-  }catch(error){
-    console.error("Refer & Earn loading failed:",error);
-    showFailure(error&&error.message?error.message:"Referral details could not be loaded. Please retry.");
+    if(save){try{localStorage.setItem(historyCacheKey,JSON.stringify(snapshot));}catch(_){}}
+    if(historyRetry)historyRetry.hidden=true;
+  };
+  const cachedHistory=readCache(historyCacheKey);
+  if(cachedHistory){
+    try{renderHistory(cachedHistory,false);}catch(_){}
+  }else{
+    countNode.textContent="—";
+    history.replaceChildren(communityNode("p","community-feature-meta","Loading invitation results…"));
   }
+  if(messageNode)messageNode.textContent="";
+  const runWithTimeout=async task=>{
+    let timer;
+    try{
+      return await Promise.race([
+        Promise.resolve().then(task),
+        new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("This request took more than 8 seconds.")),timeoutMs);})
+      ]);
+    }finally{clearTimeout(timer);}
+  };
+  const loadCode=async()=>{
+    try{
+      const result=await runWithTimeout(()=>communitySafeQuery(supabaseClient.from("member_invitation_codes").select("referral_code").eq("user_id",userId).maybeSingle()));
+      if(result.error)throw result.error;
+      if(!result.data||!result.data.referral_code)throw new Error("No invitation code is registered for this member account.");
+      setCode(result.data.referral_code,true);
+    }catch(error){
+      console.error("Invitation code refresh failed:",error);
+      if(!codeNode.dataset.code){
+        codeNode.textContent="Invitation code unavailable";
+        if(codeRetry)codeRetry.hidden=false;
+        if(messageNode)messageNode.textContent=error.message||"Invitation code could not be loaded. Tap to retry.";
+      }
+    }
+  };
+  const loadHistory=async()=>{
+    try{
+      const admin=communityIsAdmin();
+      let query=supabaseClient.from("member_referrals").select("id,inviter_user_id,referred_user_id,created_at,status",{count:"exact"}).order("created_at",{ascending:false}).limit(admin?200:100);
+      if(!admin)query=query.eq("inviter_user_id",userId);
+      const referralResult=await runWithTimeout(()=>communitySafeQuery(query));
+      if(referralResult.error)throw referralResult.error;
+      const rows=referralResult.data||[];
+      let rewards=[];
+      if(!admin&&rows.length){
+        const rewardResult=await runWithTimeout(()=>communitySafeQuery(supabaseClient.from("social_reward_ledger").select("referral_id,amount_ngn,entry_status").in("referral_id",rows.map(r=>r.id))));
+        if(rewardResult.error)throw rewardResult.error;
+        rewards=rewardResult.data||[];
+      }
+      renderHistory({admin,referrals:rows,rewards,count:typeof referralResult.count==="number"?referralResult.count:rows.length},true);
+    }catch(error){
+      console.error("Invitation history refresh failed:",error);
+      if(!history.children.length||!cachedHistory){
+        history.replaceChildren(communityNode("p","community-feature-meta",(error.message||"Invitation results could not be loaded.")+" Tap to retry."));
+      }
+      if(historyRetry)historyRetry.hidden=false;
+    }
+  };
+  await Promise.all([loadCode(),loadHistory()]);
 }
+
 async function submitCommunitySafetyAlert(event){
   event.preventDefault();
   const area=String(communityFeatureState.profile&&communityFeatureState.profile.neighbourhood||"").trim();
@@ -7856,7 +7911,8 @@ function initCommunityFeatures(userId,profile){
   document.getElementById("communityPowerForm").addEventListener("submit",submitCommunityPowerOutage);
   document.getElementById("refreshCommunityAgency").addEventListener("click",loadCommunityAgencyUpdates);
   document.getElementById("refreshCommunityInvites").addEventListener("click",loadCommunityInvitations);
-  document.getElementById("communityInviteRetry").addEventListener("click",()=>loadCommunityInvitations());
+  document.getElementById("communityInviteRetry").addEventListener("click",()=>loadCommunityInvitations({retryCode:true}));
+  document.getElementById("communityInviteHistoryRetry").addEventListener("click",()=>loadCommunityInvitations({retryHistory:true}));
   document.getElementById("copyCommunityInviteCode").addEventListener("click",()=>copyCommunityInvite("code"));
   document.getElementById("copyCommunityInviteLink").addEventListener("click",()=>copyCommunityInvite("link"));
   document.getElementById("shareCommunityInviteWhatsApp").addEventListener("click",shareCommunityInviteWhatsApp);
