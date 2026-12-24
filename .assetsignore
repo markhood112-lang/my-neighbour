@@ -2,3 +2,5 @@ docs/
 supabase/
 README.md
 wrangler.jsonc
+.git/
+.wrangler/
