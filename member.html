@@ -1593,6 +1593,36 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 #page-social-rewards .social-rewards-back{display:inline-flex;align-items:center;min-height:37px;margin:0 0 15px;padding:8px 12px;border:1px solid #e4e4e6;border-radius:9px;background:#fff;color:#333;font-size:11px;font-weight:700}
 @media(max-width:560px){#page-social-rewards .social-rewards-section-menu{gap:8px;margin:14px 0 17px}#page-social-rewards .social-rewards-menu-card{min-height:92px;padding:11px 9px;gap:8px;border-radius:12px}#page-social-rewards .social-rewards-menu-icon{width:33px;height:33px;flex-basis:33px;font-size:19px}#page-social-rewards .social-rewards-menu-copy strong{font-size:11px}#page-social-rewards .social-rewards-menu-copy small{font-size:9px}#page-social-rewards .social-rewards-menu-arrow{font-size:21px}}
 </style>
+<style id="socialRewardsBottomNavigation">
+.social-rewards-bottom-nav{display:none}
+@media(max-width:560px){
+  body.social-rewards-page-open .mobile-nav{display:none!important}
+  body.social-rewards-page-open .social-rewards-bottom-nav{
+    position:fixed;left:0;right:0;bottom:0;z-index:120;
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:2px;padding:7px 5px calc(7px + env(safe-area-inset-bottom));
+    border-top:1px solid #303030;background:#141414;
+  }
+  body.social-rewards-page-open .social-rewards-bottom-nav button{
+    display:flex;min-width:0;min-height:52px;flex-direction:column;
+    align-items:center;justify-content:center;gap:4px;padding:3px 1px;
+    border:0;border-radius:8px;background:transparent;color:#b8b8b8;
+    font-size:9px;font-weight:650;line-height:1.15;text-align:center;
+  }
+  body.social-rewards-page-open .social-rewards-bottom-nav button.active{
+    background:#2a1719;color:#ff777d;
+  }
+  body.social-rewards-page-open .social-rewards-bottom-nav svg{
+    width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;
+    stroke-linecap:round;stroke-linejoin:round;
+  }
+  #page-social-rewards #socialRewardsSectionMenu{display:none!important}
+  #page-social-rewards{padding-bottom:88px!important}
+  #page-social-rewards.social-rewards-subpage-open>[data-social-rewards-panel]:not([hidden]){
+    padding-bottom:calc(96px + env(safe-area-inset-bottom))!important;
+  }
+}
+</style>
 <style id="socialRewardsSeparatePages">
 #page-social-rewards.social-rewards-subpage-open>.social-rewards-heading,#page-social-rewards.social-rewards-subpage-open>.social-rewards-menu-stack{display:none!important}
 #page-social-rewards.social-rewards-subpage-open>[data-social-rewards-panel]:not([hidden]){position:relative;inset:auto;z-index:1;width:100%;height:auto;min-height:100dvh;max-height:none;max-width:none;margin:0;padding:clamp(16px,3vw,28px) clamp(16px,3vw,28px) calc(40px + env(safe-area-inset-bottom));overflow:visible;overscroll-behavior:auto;border:0;border-radius:0;background:var(--sr-surface,#fff);box-shadow:none}
@@ -2636,6 +2666,12 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
   <button data-page="social-rewards" aria-label="Social Rewards"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v20M17 6H9a3 3 0 0 0 0 6h6a3 3 0 0 1 0 6H6"/></svg>EARN</button>
   <button data-page="notifications" aria-label="Notifications"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>ALERTS</button>
   <button data-page="coin-admin" id="coinAdminMobileNav" aria-label="Coins administration" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v12M9 9h4a2 2 0 1 1 0 4H9"/></svg>COINS</button>
+</nav>
+<nav class="social-rewards-bottom-nav" aria-label="Social Rewards navigation">
+  <button type="button" data-social-rewards-tab="campaigns" aria-label="Available campaigns"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h4l10-4v16L7 16H3zM7 16l2 5h4l-3-6M20 9q3 3 0 6"/></svg><span>Available<br>campaigns</span></button>
+  <button type="button" data-social-rewards-tab="my-campaigns" aria-label="My campaigns"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3zM3 10h18"/></svg><span>My campaigns</span></button>
+  <button type="button" data-social-rewards-tab="my-tasks" aria-label="My tasks"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5h12v16H4V5h2M8 3h8v4H8zM8 12l2 2 4-4M8 17h8"/></svg><span>My tasks</span></button>
+  <button type="button" data-social-rewards-tab="advertise" aria-label="Advertise"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16 11-11 4 4L8 20H4zM13 7l4 4M3 21l5-1M17 3l1-2M21 8l2-1"/></svg><span>Advertise</span></button>
 </nav>
 <script>
 const MEMBER_PAGES = ["home","create-post","marketplace","explore","social-rewards","chat","inbox","coin-admin","notifications","profile"];
@@ -8880,6 +8916,7 @@ function showPage(page, options = {}){
   if (page !== "profile") lastNonProfilePage = page;
   if (page !== "chat") lastNonChatPage = page;
   document.body.classList.toggle("member-section-open", page !== "home");
+  document.body.classList.toggle("social-rewards-page-open", page === "social-rewards");
   const floatingAiButton=document.getElementById("floatingAiButton");
   if(floatingAiButton)floatingAiButton.hidden=page!=="home";
   document.body.classList.toggle("create-post-page-open", page === "create-post");
