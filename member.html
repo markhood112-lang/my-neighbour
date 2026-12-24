@@ -721,10 +721,8 @@ body.create-post-page-open .topbar,body.create-post-page-open .mobile-nav{displa
 @media(max-width:520px){.marketplace-section{padding:12px}.marketplace-grid{grid-template-columns:1fr 1fr;gap:8px}.marketplace-ad-card{padding:10px}.marketplace-ad-card h3{font-size:13px}}
 
 
-/* Homepage shows only available campaigns; keep existing elements and handlers intact */
-#page-home>.welcome,
-#page-home>.status-card,
-#page-home>#homeFeedSection{display:none!important}
+/* Homepage displays only the available campaigns list */
+#page-home>*:not(#homeSocialRewardCampaignSection){display:none!important}
 
 /* Home feed: scoped styles only */
 .home-feed-composer,.home-feed-post{background:#141414;border:1px solid #303030;border-radius:12px;padding:15px;margin-top:14px;color:#f2f2f2}
