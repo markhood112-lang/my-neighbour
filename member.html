@@ -6528,7 +6528,8 @@ async function loadCommunityInvitations(options={}){
   const messageNode=document.getElementById("communityInviteMessage");
   if(!codeNode||!linkInput||!history||!countNode)return;
   const timeoutMs=8000;
-  let userId=communityFeatureState.userId;
+  let userId=communityFeatureState.userId||homeFeedUserId||null;
+  if(userId)communityFeatureState.userId=userId;
   if(!userId){
     try{
       const auth=await Promise.race([
