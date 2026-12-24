@@ -9,6 +9,12 @@
 <script>
 try{
  const pages=["home","create-post","marketplace","explore","social-rewards","chat","inbox","coin-admin","notifications","profile"];
+ const rawHash=location.hash.replace(/^#/,"").toLowerCase();
+ const requested=rawHash.startsWith("page-")?rawHash.slice(5):rawHash;
+ const savedCurrent=localStorage.getItem("currentPage")||"";
+ const savedLegacy=sessionStorage.getItem("myNeighbourLastMemberPage")||localStorage.getItem("myNeighbourLastMemberPage")||"";
+ const saved=savedCurrent.startsWith("page-")?savedCurrent.slice(5):savedCurrent||savedLegacy;
+ const deepMessage=(new URLSearchParams(location.search).get("message")||"").trim().toLowerCase();
  const isSharedPost=rawHash.startsWith("post-");
  const page=isSharedPost?"home":pages.includes(requested)?requested:/^[a-z0-9_]{3,20}$/.test(deepMessage)?"inbox":pages.includes(saved)?saved:"home";
  if(page!=="home"){
