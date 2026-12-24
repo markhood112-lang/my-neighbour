@@ -194,41 +194,8 @@ button:active{transform:translateY(1px)}
             </div>
 
             <div class="field">
-                <label for="username">Username</label>
-                <input type="text" id="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" placeholder="Choose a username" autocomplete="username" required>
-            </div>
-
-            <div class="field">
-                <label for="dateOfBirth">Date of Birth</label>
-                <input type="date" id="dateOfBirth" required>
-            </div>
-
-            <div class="field">
-                <label>Sex</label>
-                <div class="sex-options" role="radiogroup" aria-label="Sex">
-                    <label class="sex-option"><input type="radio" name="sex" value="male" required> Male</label>
-                    <label class="sex-option"><input type="radio" name="sex" value="female" required> Female</label>
-                </div>
-            </div>
-
-            <div class="field">
-                <label for="neighbourhood">Neighbourhood</label>
-                <input type="text" id="neighbourhood" maxlength="80" placeholder="e.g. Amukpe, Sapele" autocomplete="address-level3" required>
-            </div>
-
-            <div class="field">
-                <label for="phone">Nigerian Phone Number</label>
+                <label for="phone">Phone Number</label>
                 <input type="tel" id="phone" placeholder="08012345678 or +2348012345678" autocomplete="tel" required>
-            </div>
-
-            <div class="field">
-                <label for="invitationCode">Invitation Code (Optional)</label>
-                <input type="text" id="invitationCode" maxlength="12" pattern="[A-Fa-f0-9]{12}" placeholder="Enter a neighbour's invitation code" autocomplete="off">
-            </div>
-
-            <div class="field">
-                <label for="signupEmail">Email Address</label>
-                <input type="email" id="signupEmail" placeholder="Enter your email" autocomplete="email" required>
             </div>
 
             <div class="field">
@@ -240,7 +207,7 @@ button:active{transform:translateY(1px)}
             </div>
 
             <div class="field">
-                <label for="confirmPassword">Confirm Password</label>
+                <label for="confirmPassword">Re-enter Password</label>
                 <div class="password-box">
                     <input type="password" id="confirmPassword" minlength="8" placeholder="Enter password again" autocomplete="new-password" required>
                     <button type="button" class="eye-btn" onclick="togglePassword('confirmPassword',this)">👁</button>
@@ -265,8 +232,8 @@ button:active{transform:translateY(1px)}
 
         <form id="signinForm">
             <div class="field">
-                <label for="signinEmail">Email Address</label>
-                <input type="email" id="signinEmail" placeholder="Enter your registered email" autocomplete="email" required>
+                <label for="signinIdentifier">Phone Number or Email Address</label>
+                <input type="text" id="signinIdentifier" placeholder="Enter your phone number or email" autocomplete="username" required>
             </div>
 
             <div class="field">
@@ -470,49 +437,31 @@ function isAtLeast18(dateString) {
 // Prefill an optional invitation code from a neighbour's shared link.
 const invitationParams = new URLSearchParams(window.location.search);
 const linkedInvitationCode = (invitationParams.get("ref") || "").trim().toUpperCase();
-if (/^[A-F0-9]{12}$/.test(linkedInvitationCode)) {
-    document.getElementById("invitationCode").value = linkedInvitationCode;
-}
+// Referral codes remain supported through shared invitation links.
 
 // CREATE ACCOUNT
 document.getElementById("signupForm").addEventListener("submit",async function(event){
     event.preventDefault();
 
     const fullName = document.getElementById("fullName").value.trim();
-    const username = document.getElementById("username").value.trim();
-    const dateOfBirth = document.getElementById("dateOfBirth").value;
-    const sex = document.querySelector('input[name="sex"]:checked')?.value || "";
-    const neighbourhood = document.getElementById("neighbourhood").value.trim();
     const rawPhone = document.getElementById("phone").value.trim();
-    const email = document.getElementById("signupEmail").value.trim().toLowerCase();
-    const invitationCode = document.getElementById("invitationCode").value.trim().toUpperCase();
+    const phone = normalizeNigerianPhone(rawPhone);
+    const invitationCode = linkedInvitationCode;
     const password = signupPassword.value;
     const confirm = confirmPassword.value;
 
-    if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
-        showStatus("signupStatus","Username must be 3–20 characters using only letters, numbers or underscores.");
+    if (!fullName) {
+        showStatus("signupStatus","Please enter your full name.");
         return;
     }
-    if (!dateOfBirth || !isAtLeast18(dateOfBirth)) {
-        showStatus("signupStatus","You must be at least 18 years old to create an account.");
-        return;
-    }
-    if (!["male","female"].includes(sex)) {
-        showStatus("signupStatus","Please select your sex.");
-        return;
-    }
-    if (!neighbourhood) {
-        showStatus("signupStatus","Please enter your neighbourhood.");
-        return;
-    }
-    const phone = normalizeNigerianPhone(rawPhone);
+
     if (!phone) {
         showStatus("signupStatus","Enter a valid Nigerian phone number, for example 08012345678 or +2348012345678.");
         return;
     }
 
     if (invitationCode && !/^[A-F0-9]{12}$/.test(invitationCode)) {
-        showStatus("signupStatus","Invitation codes must contain 12 characters using A–F and 0–9. Check the code and try again.");
+        showStatus("signupStatus","This invitation link is not valid. Ask your neighbour for a new link.");
         return;
     }
 
@@ -530,19 +479,11 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
 
     try {
         const {data,error} = await supabaseClient.auth.signUp({
-            email: email,
+            phone: phone,
             password: password,
             options: {
-                emailRedirectTo: SITE_URL,
                 data: {
                     full_name: fullName,
-                    username: username,
-                    date_of_birth: dateOfBirth,
-                    sex: sex,
-                    neighbourhood: neighbourhood,
-                    phone: phone,
-                    phone_verified: false,
-                    membership_status: "active",
                     invitation_code: invitationCode
                 }
             }
@@ -554,12 +495,9 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
             await registerCurrentDevice(supabaseClient);
             window.location.replace("member.html");
             return;
-        } else {
-            showStatus("signupStatus","Registration submitted. If your account was not signed in automatically, return to the sign-in form and sign in with your email and password.",true);
-            document.getElementById("signupForm").reset();
-            passwordMessage.textContent = "";
         }
 
+        showStatus("signupStatus","Your account was created, but automatic sign-in was not returned. Phone confirmation must be turned off in Supabase Auth settings for immediate entry.");
     } catch(error) {
         showStatus("signupStatus",error.message || "Registration failed. Please try again.");
     } finally {
@@ -571,16 +509,27 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
 document.getElementById("signinForm").addEventListener("submit",async function(event){
     event.preventDefault();
 
-    const email = document.getElementById("signinEmail").value.trim();
+    const identifier = document.getElementById("signinIdentifier").value.trim();
     const password = document.getElementById("signinPassword").value;
 
     setLoading("signinButton",true,"Sign In");
 
     try {
-        const {data,error} = await supabaseClient.auth.signInWithPassword({
-            email: email,
-            password: password
-        });
+        let credentials;
+
+        if (identifier.includes("@")) {
+            // Keep existing email-based accounts working.
+            credentials = { email: identifier.toLowerCase(), password: password };
+        } else {
+            const phone = normalizeNigerianPhone(identifier);
+            if (!phone) {
+                showStatus("signinStatus","Enter a valid Nigerian phone number or your existing account email.");
+                return;
+            }
+            credentials = { phone: phone, password: password };
+        }
+
+        const {data,error} = await supabaseClient.auth.signInWithPassword(credentials);
 
         if (error) throw error;
 
@@ -589,7 +538,7 @@ document.getElementById("signinForm").addEventListener("submit",async function(e
         return;
 
     } catch(error) {
-        showStatus("signinStatus",error.message || "Sign-in failed. Check your email and password.");
+        showStatus("signinStatus",error.message || "Sign-in failed. Check your phone number or email and password.");
     } finally {
         setLoading("signinButton",false,"Sign In");
     }
@@ -599,11 +548,12 @@ document.getElementById("signinForm").addEventListener("submit",async function(e
 document.getElementById("forgotPassword").addEventListener("click",async function(event){
     event.preventDefault();
 
-    const email = document.getElementById("signinEmail").value.trim();
+    const identifier = document.getElementById("signinIdentifier").value.trim();
+    const email = identifier.includes("@") ? identifier.toLowerCase() : "";
 
     if (!email) {
-        showStatus("signinStatus","Please enter your email address first.");
-        document.getElementById("signinEmail").focus();
+        showStatus("signinStatus","Enter your account email address to request a password reset.");
+        document.getElementById("signinIdentifier").focus();
         return;
     }
 
