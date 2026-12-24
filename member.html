@@ -8,7 +8,7 @@
 <title>MY Neighbour | Community</title>
 <script>
 try{
- const pages=["home","create-post","marketplace","explore","social-rewards","chat","inbox","coin-admin","notifications","profile","community"];
+ const pages=["home","create-post","marketplace","explore","social-rewards","chat","inbox","coin-admin","notifications","profile","community","recharge","withdraw","available-campaigns","my-tasks","advertise","my-earnings","refer-earn"];
  const rawHash=location.hash.replace(/^#/,"").toLowerCase();
  const requested=rawHash.startsWith("page-")?rawHash.slice(5):rawHash;
  const savedCurrent=localStorage.getItem("currentPage")||"";
@@ -32,7 +32,14 @@ try{
    html.member-page-restoring-notifications #page-notifications,
    html.member-page-restoring-profile #page-profile,
    html.member-page-restoring-coin-admin #page-coin-admin,
-   html.member-page-restoring-community #page-community{display:block!important}
+   html.member-page-restoring-community #page-community,
+   html.member-page-restoring-recharge #page-recharge,
+   html.member-page-restoring-withdraw #page-withdraw,
+   html.member-page-restoring-available-campaigns #page-available-campaigns,
+   html.member-page-restoring-my-tasks #page-my-tasks,
+   html.member-page-restoring-advertise #page-advertise,
+   html.member-page-restoring-my-earnings #page-my-earnings,
+   html.member-page-restoring-refer-earn #page-refer-earn{display:block!important}
    html.member-page-restoring-inbox #page-inbox{display:flex!important}
   `;
   document.head.appendChild(restoreStyle);
@@ -2723,6 +2730,14 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
   
 </section>
 
+
+<section class="page-panel member-rewards-page" id="page-recharge"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back" data-member-home-back aria-label="Back to Homepage">←</button><h1>Recharge</h1></header><div id="memberRechargeContent" class="member-rewards-page-content"></div></section>
+<section class="page-panel member-rewards-page" id="page-withdraw"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back" data-member-home-back aria-label="Back to Homepage">←</button><h1>Withdraw</h1></header><div id="memberWithdrawContent" class="member-rewards-page-content"></div></section>
+<section class="page-panel member-rewards-page" id="page-available-campaigns"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back" data-member-home-back aria-label="Back to Homepage">←</button><h1>Available Campaigns</h1></header><div id="memberAvailableCampaignsContent" class="member-rewards-page-content"></div></section>
+<section class="page-panel member-rewards-page" id="page-my-tasks"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back" data-member-home-back aria-label="Back to Homepage">←</button><h1>My Tasks</h1></header><div id="memberMyTasksContent" class="member-rewards-page-content"></div></section>
+<section class="page-panel member-rewards-page" id="page-advertise"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back" data-member-home-back aria-label="Back to Homepage">←</button><h1>Advertise</h1></header><div id="memberAdvertiseContent" class="member-rewards-page-content"></div></section>
+<section class="page-panel member-rewards-page" id="page-my-earnings"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back" data-member-home-back aria-label="Back to Homepage">←</button><h1>My Earnings</h1></header><div id="memberMyEarningsContent" class="member-rewards-page-content"></div></section>
+<section class="page-panel member-rewards-page" id="page-refer-earn"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back" data-member-home-back aria-label="Back to Homepage">←</button><h1>Refer &amp; Earn</h1></header><div id="memberReferEarnContent" class="member-rewards-page-content"></div></section>
 </main>
 </div>
   <button type="button" class="floating-ai-button" id="floatingAiButton" hidden aria-label="Open MY Neighbour AI Assistant. Drag to move." title="Drag to move or tap to open"><span class="floating-ai-star">✦</span><span>AI</span></button>
@@ -2734,7 +2749,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
   <button type="button" data-social-rewards-tab="advertise" aria-label="Advertise"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16 11-11 4 4L8 20H4zM13 7l4 4M3 21l5-1M17 3l1-2M21 8l2-1"/></svg><span>Advertise</span></button>
 </nav>
 <script>
-const MEMBER_PAGES = ["home","create-post","marketplace","explore","social-rewards","chat","inbox","coin-admin","notifications","profile","community"];
+const MEMBER_PAGES = ["home","create-post","marketplace","explore","social-rewards","chat","inbox","coin-admin","notifications","profile","community","recharge","withdraw","available-campaigns","my-tasks","advertise","my-earnings","refer-earn"];
 
 function memberToast(message){
  const host=memberEnsureToastHost();const item=document.createElement("div");
@@ -7806,25 +7821,10 @@ function socialRewardMoney(value){return "₦"+Number(value||0).toLocaleString("
 function socialRewardMessage(id,message){const el=document.getElementById(id);if(el)el.textContent=message;}
 let socialRewardSubpageOverflowBefore=null;
 function socialRewardSetTab(tab){
- const page=document.getElementById("page-social-rewards");
- const menu=document.getElementById("socialRewardsSectionMenu");
- const fixedScrollShell=tab==="my-tasks"||tab==="advertise";
- if(fixedScrollShell&&!socialRewardSubpageOverflowBefore){
-  socialRewardSubpageOverflowBefore={html:document.documentElement.style.overflow,body:document.body.style.overflow};
-  document.documentElement.style.overflow="hidden";
-  document.body.style.overflow="hidden";
- }
- if(page)page.classList.toggle("social-rewards-subpage-open",!!tab);
- if(menu)menu.hidden=!!tab;
- document.querySelectorAll("[data-social-rewards-tab]").forEach(b=>b.classList.toggle("active",!!tab&&b.dataset.socialRewardsTab===tab));
- document.querySelectorAll("[data-social-rewards-panel]").forEach(p=>p.hidden=!tab||p.dataset.socialRewardsPanel!==tab);
- if(!fixedScrollShell&&socialRewardSubpageOverflowBefore){
-  document.documentElement.style.overflow=socialRewardSubpageOverflowBefore.html;
-  document.body.style.overflow=socialRewardSubpageOverflowBefore.body;
-  socialRewardSubpageOverflowBefore=null;
- }
- if(tab)window.scrollTo({top:0,behavior:"instant"});
+ const destination=({campaigns:"available-campaigns","my-campaigns":"social-rewards","my-tasks":"my-tasks",advertise:"advertise"})[tab]||"social-rewards";
+ if(typeof showPage==="function")showPage(destination);
 }
+
 function socialRewardPlatformLabel(platform){return ({tiktok:"TikTok",instagram:"Instagram",facebook:"Facebook"})[platform]||platform;}
 function socialRewardStatusLabel(value){return String(value||"pending").replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());}
 function socialRewardCampaignCard(campaign,mode){
@@ -9023,7 +9023,7 @@ function initSocialRewards(userId,profile){
    updateSocialRewardWithdrawalControls(balance);
   },30000);
  }
- document.querySelectorAll("[data-social-rewards-tab]").forEach(button=>button.addEventListener("click",()=>socialRewardSetTab(button.dataset.socialRewardsTab)));
+ document.querySelectorAll("#page-social-rewards [data-social-rewards-tab]").forEach(button=>button.addEventListener("click",()=>socialRewardSetTab(button.dataset.socialRewardsTab)));
  document.querySelectorAll("[data-social-rewards-back]").forEach(button=>button.addEventListener("click",()=>socialRewardSetTab(null)));
  document.getElementById("refreshSocialRewardCampaigns").addEventListener("click",loadSocialRewardCampaigns);
   const homeCampaignSearch=document.getElementById("homeCampaignSearch");if(homeCampaignSearch)homeCampaignSearch.addEventListener("input",renderHomeAvailableCampaigns);
@@ -9100,7 +9100,7 @@ function showPage(page, options = {}){
   document.body.classList.toggle("profile-page-open", page === "profile");
   document.querySelectorAll(".page-panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+page));
   
-  document.querySelectorAll("[data-page]").forEach(button=>{const isCurrent=button.dataset.page===page;button.classList.toggle("active",isCurrent);if(isCurrent)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});
+  document.querySelectorAll("[data-page]").forEach(button=>{const isCurrent=button.dataset.page===page||(button.id==="homeMainNavEarnButton"&&["social-rewards","recharge","withdraw","available-campaigns","my-tasks","advertise","my-earnings","refer-earn"].includes(page));button.classList.toggle("active",isCurrent);if(isCurrent)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});
   const marketplaceNavButton=document.getElementById("marketplaceNavButton");
   const marketplaceMobileNavButton=document.getElementById("marketplaceMobileNavButton");
   [marketplaceNavButton,marketplaceMobileNavButton].forEach(button=>{
@@ -9376,14 +9376,35 @@ function goBackMemberPage(){
   }
 }
 document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
-function openHomeSocialRewards(tab,targetId){
- showPage("social-rewards");
- socialRewardSetTab(tab);
- if(targetId)window.requestAnimationFrame(()=>window.setTimeout(()=>{
-  const target=document.getElementById(targetId);
-  if(target)target.scrollIntoView({block:"start",behavior:"smooth"});
- },40));
+
+function prepareIndependentRewardsPages(){
+ const campaign=document.querySelector('#page-social-rewards [data-social-rewards-panel="campaigns"]');
+ if(campaign){campaign.removeAttribute("data-social-rewards-panel");campaign.hidden=false;campaign.querySelector("[data-social-rewards-back]")?.remove();document.getElementById("memberAvailableCampaignsContent").append(campaign);}
+ const tasks=document.querySelector('#page-social-rewards [data-social-rewards-panel="my-tasks"]');
+ if(tasks){
+  tasks.removeAttribute("data-social-rewards-panel");tasks.hidden=false;
+  tasks.querySelector("[data-social-rewards-back]")?.remove();
+  const withdrawal=document.getElementById("socialRewardWithdrawalCard");
+  if(withdrawal)document.getElementById("memberWithdrawContent").append(withdrawal);
+  const ledger=tasks.querySelector(".social-rewards-ledger-wrap");
+  if(ledger)document.getElementById("memberMyEarningsContent").append(ledger);
+  const heading=tasks.querySelector(".social-rewards-panel-head h3");if(heading)heading.textContent="My tasks";
+  document.getElementById("memberMyTasksContent").append(tasks);
+ }
+ const advertise=document.querySelector('#page-social-rewards [data-social-rewards-panel="advertise"]');
+ if(advertise){
+  advertise.removeAttribute("data-social-rewards-panel");advertise.hidden=false;
+  advertise.querySelector("[data-social-rewards-back]")?.remove();
+  const depositForm=document.getElementById("socialRewardWalletDepositForm");
+  const depositCard=depositForm?.closest(".social-reward-card");
+  if(depositCard)document.getElementById("memberRechargeContent").append(depositCard);
+  document.getElementById("memberAdvertiseContent").append(advertise);
+ }
+ const referrals=document.getElementById("communityInvitesPanel");
+ if(referrals){referrals.removeAttribute("data-community-panel");referrals.hidden=false;document.getElementById("memberReferEarnContent").append(referrals);}
+ document.querySelectorAll("[data-member-home-back]").forEach(button=>button.addEventListener("click",()=>showPage("home")));
 }
+prepareIndependentRewardsPages();
 function bindHomeDashboardButton(id,handler){
  const button=document.getElementById(id);
  if(button)button.addEventListener("click",handler);
@@ -9398,15 +9419,18 @@ bindHomeDashboardButton("homeWalletVisibilityButton",()=>{
  button.title=hidden?"Show wallet balances":"Hide wallet balances";
  button.textContent=hidden?"◎":"◉";
 });
-bindHomeDashboardButton("homeRechargeButton",()=>openHomeSocialRewards("advertise","socialRewardWalletDepositForm"));
-bindHomeDashboardButton("homeWithdrawButton",()=>openHomeSocialRewards("my-tasks","socialRewardWithdrawalCard"));
-bindHomeDashboardButton("homeAvailableCampaignsButton",()=>openHomeSocialRewards("campaigns"));
-bindHomeDashboardButton("homeMyTasksButton",()=>openHomeSocialRewards("my-tasks","mySocialRewardTaskList"));
-bindHomeDashboardButton("homeAdvertiseButton",()=>openHomeSocialRewards("advertise","socialRewardCampaignForm"));
-bindHomeDashboardButton("homeMyEarningsButton",()=>openHomeSocialRewards("my-tasks","socialRewardLedgerList"));
-bindHomeDashboardButton("homeReferEarnButton",()=>{showPage("community");communitySetTab("invites");});
-bindHomeDashboardButton("homeTasksSeeAll",()=>openHomeSocialRewards("campaigns"));
-bindHomeDashboardButton("homeMainNavEarnButton",()=>openHomeSocialRewards("campaigns"));
+bindHomeDashboardButton("homeRechargeButton",()=>showPage("recharge"));
+bindHomeDashboardButton("homeWithdrawButton",()=>showPage("withdraw"));
+bindHomeDashboardButton("homeAvailableCampaignsButton",()=>showPage("available-campaigns"));
+bindHomeDashboardButton("homeMyTasksButton",()=>showPage("my-tasks"));
+bindHomeDashboardButton("homeAdvertiseButton",()=>showPage("advertise"));
+bindHomeDashboardButton("homeMyEarningsButton",()=>showPage("my-earnings"));
+bindHomeDashboardButton("homeReferEarnButton",()=>{showPage("refer-earn");if(typeof loadCommunityInvitations==="function")loadCommunityInvitations();});
+bindHomeDashboardButton("homeTasksSeeAll",()=>showPage("available-campaigns"));
+bindHomeDashboardButton("homeMainNavEarnButton",()=>showPage("social-rewards"));
+bindHomeDashboardButton("notificationButton",()=>showPage("notifications"));
+bindHomeDashboardButton("topProfileButton",()=>showPage("profile"));
+
 function openMarketplaceSection(){
   showPage("marketplace");
   scheduleMemberPageTask("marketplace",loadMarketplace);
@@ -11148,6 +11172,18 @@ html.private-chat-conversation-restoring #page-inbox{display:flex!important}
  #page-chat .public-chat-refresh-indicator{display:flex;align-items:center;justify-content:center;min-height:22px;padding:3px 8px;color:#9fb0ba;font-size:11px;gap:6px}
  #page-chat .public-chat-refresh-indicator:before{content:"";width:12px;height:12px;border:2px solid #607d8b;border-top-color:#00a884;border-radius:50%;animation:publicChatRefreshSpin .7s linear infinite}
  @keyframes publicChatRefreshSpin{to{transform:rotate(360deg)}}
+.member-rewards-page{padding:16px 14px calc(110px + env(safe-area-inset-bottom));background:#09090b;color:#f4f4f5;min-height:calc(100dvh - 66px)}
+.member-rewards-page-head{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:8px 0;border-bottom:1px solid #29292d}
+.member-rewards-page-head h1{margin:0;font-size:22px;font-weight:800;color:#fff}
+.member-page-home-back{width:40px;height:40px;flex:0 0 40px;border:1px solid #444;border-radius:50%;background:#171717;color:#fff;font-size:25px;line-height:1}
+.member-rewards-page-content{min-width:0}
+.member-rewards-page .social-rewards-panel{display:block!important;position:static!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.member-rewards-page .social-rewards-task-scroll{height:auto!important;max-height:none!important;overflow:visible!important}
+.member-rewards-page .social-rewards-ledger-wrap{margin-top:0}
+#page-social-rewards #socialRewardsSectionMenu{display:grid!important}
+body.social-rewards-page-open .mobile-nav{display:grid!important}
+body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
+@media(max-width:560px){.member-rewards-page{min-height:calc(100dvh - 58px);padding:10px 12px calc(105px + env(safe-area-inset-bottom))}.member-rewards-page-head h1{font-size:20px}}
 </style>
 
 <style id="socialRewardsCloseAlwaysVisible">
