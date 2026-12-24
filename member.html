@@ -5738,10 +5738,6 @@ function initHomeFeed(userId,profile,meta){
     localStorage.setItem(homeFeedCacheKey(),JSON.stringify(previous));
   }catch(error){console.warn("Could not save the home feed profile summary:",error);}
   const closeCreatePost=document.getElementById("closeCreatePostPage");if(closeCreatePost)closeCreatePost.addEventListener("click",()=>showPage("home"));
-  });
-  const restored=restoreHomeFeedSnapshot();
-  if(!restored)showHomeFeedPlaceholders();
-  loadHomeFeed({silent:true});
 }
 
 
