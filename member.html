@@ -8038,7 +8038,7 @@ async function loadMySocialRewardTasks(options={}){
  const creditedRows=rows.filter(r=>["available","paid"].includes(String(r.entry_status||"").toLowerCase()));
  const ledgerAvailable=rows.filter(r=>r.entry_status==="available").reduce((sum,r)=>sum+Number(r.amount_ngn||0),0);
  const reserved=(socialRewardsState.withdrawals||[]).filter(w=>["pending","paid"].includes(w.status)).reduce((sum,w)=>sum+Number(w.amount_ngn||0),0);
- const available=socialRewardsState.withdrawals===null?0:Math.max(0,ledgerAvailable-reserved);
+ const available=socialRewardsState.withdrawals===null?ledgerAvailable:Math.max(0,ledgerAvailable-reserved);
  const paid=rows.filter(r=>r.entry_status==="paid").reduce((sum,r)=>sum+Number(r.amount_ngn||0),0);
  const totalEarned=creditedRows.reduce((sum,r)=>sum+Number(r.amount_ngn||0),0);
  const todayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -8334,8 +8334,9 @@ async function submitSocialRewardWithdrawal(event){
  if(!Number.isInteger(amount)||amount<1000){socialRewardMessage("socialRewardWithdrawalStatus","Enter at least ₦1,000 in whole naira.");return;}
  if(amount>available){socialRewardMessage("socialRewardWithdrawalStatus","You cannot withdraw more than your available wallet balance.");return;}
  const fee=Math.round(amount*.10),net=amount-fee;
- if(!await memberConfirm("Confirm your withdrawal?\nAmount: "+socialRewardWholeMoney(amount)+"\nFee: "+socialRewardWholeMoney(fee)+"\nBank receives: "+socialRewardWholeMoney(net)+"\nWallet deduction: "+socialRewardWholeMoney(amount)))return;
- button.disabled=true;button.textContent="Submitting...";
+ button.disabled=true;
+ if(!await memberConfirm("Confirm your withdrawal?\nAmount: "+socialRewardWholeMoney(amount)+"\nFee: "+socialRewardWholeMoney(fee)+"\nBank receives: "+socialRewardWholeMoney(net)+"\nWallet deduction: "+socialRewardWholeMoney(amount))){updateSocialRewardWithdrawalControls(available);return;}
+ button.textContent="Submitting...";
  try{
   const result=await supabaseClient.rpc("request_social_reward_withdrawal",{p_amount_ngn:amount});
   if(result.error)throw result.error;
