@@ -8016,18 +8016,29 @@ async function loadAllMySocialRewardLedgerRows(){
 }
 async function loadMySocialRewardTasks(options={}){
  const host=document.getElementById("mySocialRewardTaskList"),ledgerHost=document.getElementById("socialRewardLedgerList");if(!host||!ledgerHost)return;
- const [tasks,ledger]=await Promise.all([
+ const [tasks,ledger,withdrawals]=await Promise.all([
   communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_social_handle,proof_note,status,reward_ngn,review_note,created_at").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100)),
-  loadAllMySocialRewardLedgerRows()
+  loadAllMySocialRewardLedgerRows(),
+  communitySafeQuery(supabaseClient.from("social_reward_withdrawal_requests").select("id,amount_ngn,fee_ngn,transfer_amount_ngn,status,transfer_reference,rejection_reason,created_at,request_date_lagos").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100))
  ]);
- if(options.silent&&(tasks.error||ledger.error)){memberToast("Couldn't refresh");return;}
+ if(options.silent&&(tasks.error||ledger.error||withdrawals.error)){memberToast("Couldn't refresh");return;}
  if(!options.silent)await loadSocialRewardMemberBankAccount();
+ if(withdrawals.error){
+  socialRewardsState.withdrawals=null;
+  socialRewardMessage("socialRewardWithdrawalStatus","Withdrawal information could not be loaded. Please refresh before requesting money.");
+  const history=document.getElementById("socialRewardWithdrawalHistory");if(history)history.replaceChildren(socialRewardNode("div","home-feed-empty","Withdrawal history could not be loaded."));
+ }else{
+  socialRewardsState.withdrawals=withdrawals.data||[];
+  renderSocialRewardWithdrawalHistory(socialRewardsState.withdrawals);
+ }
  if(tasks.error){if(!options.silent||!host.children.length)host.replaceChildren(socialRewardNode("div","home-feed-empty","Your tasks could not be loaded."));if(options.silent)memberToast("Couldn't refresh");}
  else{const taskFragment=document.createDocumentFragment();if(!(tasks.data||[]).length)taskFragment.append(socialRewardNode("div","home-feed-empty","You have not submitted any tasks yet."));else (tasks.data||[]).forEach(t=>{const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",socialRewardStatusLabel(t.status)),socialRewardNode("p","",t.member_social_handle+" · "+socialRewardMoney(t.reward_ngn)),socialRewardNode("p","",t.proof_note));if(t.review_note)card.append(socialRewardNode("small","",t.review_note));taskFragment.append(card);});if((tasks.data||[]).length===100)taskFragment.append(socialRewardNode("p","social-reward-muted","Showing up to your latest 100 task submissions."));host.replaceChildren(taskFragment);}
  if(ledger.error){if(!options.silent||!ledgerHost.children.length)ledgerHost.replaceChildren(socialRewardNode("div","home-feed-empty","Reward history could not be loaded."));if(options.silent)memberToast("Couldn't refresh");return;}
  const rows=ledger.data||[];
  const creditedRows=rows.filter(r=>["available","paid"].includes(String(r.entry_status||"").toLowerCase()));
- const available=rows.filter(r=>r.entry_status==="available").reduce((sum,r)=>sum+Number(r.amount_ngn||0),0);
+ const ledgerAvailable=rows.filter(r=>r.entry_status==="available").reduce((sum,r)=>sum+Number(r.amount_ngn||0),0);
+ const reserved=(socialRewardsState.withdrawals||[]).filter(w=>["pending","paid"].includes(w.status)).reduce((sum,w)=>sum+Number(w.amount_ngn||0),0);
+ const available=socialRewardsState.withdrawals===null?0:Math.max(0,ledgerAvailable-reserved);
  const paid=rows.filter(r=>r.entry_status==="paid").reduce((sum,r)=>sum+Number(r.amount_ngn||0),0);
  const totalEarned=creditedRows.reduce((sum,r)=>sum+Number(r.amount_ngn||0),0);
  const todayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -8037,9 +8048,10 @@ async function loadMySocialRewardTasks(options={}){
  document.getElementById("socialRewardsBalance").textContent=socialRewardMoney(available);
  document.getElementById("socialRewardTodayEarnings").textContent=socialRewardMoney(todayEarned);
  document.getElementById("socialRewardTotalEarned").textContent=socialRewardMoney(totalEarned);
- 
  document.getElementById("socialRewardPaidEarnings").textContent=socialRewardMoney(paid);
  document.getElementById("socialRewardPendingEarnings").textContent=socialRewardMoney(pending);
+ const availableNode=document.getElementById("socialRewardWithdrawalAvailable");if(availableNode)availableNode.textContent=socialRewardWholeMoney(available);
+ updateSocialRewardWithdrawalControls(available);
  const ledgerFragment=document.createDocumentFragment();
  if(!rows.length)ledgerFragment.append(socialRewardNode("div","home-feed-empty","No verified rewards yet."));
  else{
@@ -9065,7 +9077,7 @@ async function loadSocialRewards(options={}){
  if(socialRewardsState.admin&&!options.silent)await loadSocialRewardsAdmin();
 }
 function initSocialRewards(userId,profile){
- socialRewardsState={userId,role:String(profile?.role||"member").toLowerCase(),campaigns:[],myCampaigns:[],myTasks:[],ledger:[],admin:["owner","admin"].includes(String(profile?.role||"member").toLowerCase())};
+ socialRewardsState={userId,role:String(profile?.role||"member").toLowerCase(),campaigns:[],myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:["owner","admin"].includes(String(profile?.role||"member").toLowerCase())};
  document.querySelectorAll("[data-social-rewards-tab]").forEach(button=>button.addEventListener("click",()=>socialRewardSetTab(button.dataset.socialRewardsTab)));
  document.querySelectorAll("[data-social-rewards-back]").forEach(button=>button.addEventListener("click",()=>socialRewardSetTab(null)));
  document.getElementById("refreshSocialRewardCampaigns").addEventListener("click",loadSocialRewardCampaigns);
@@ -9087,6 +9099,8 @@ function initSocialRewards(userId,profile){
  });
  document.getElementById("socialRewardTaskForm").addEventListener("submit",socialRewardSubmitTask);
  document.getElementById("socialRewardMemberBankForm").addEventListener("submit",saveSocialRewardMemberBankAccount);
+  document.getElementById("socialRewardWithdrawalForm").addEventListener("submit",submitSocialRewardWithdrawal);
+  document.getElementById("socialRewardWithdrawalAmount").addEventListener("input",()=>updateSocialRewardWithdrawalControls(Number((document.getElementById("socialRewardWithdrawalAvailable").textContent||"").replace(/[^0-9]/g,""))));
  document.getElementById("closeSocialRewardTaskDialog").addEventListener("click",socialRewardCloseTaskDialog);
  document.addEventListener("keydown",event=>{const dialog=document.getElementById("socialRewardTaskDialog");if(dialog.hidden)return;if(event.key==="Escape"){event.preventDefault();socialRewardCloseTaskDialog();}else if(event.key==="Tab"){const focusable=Array.from(dialog.querySelectorAll('button:not([hidden]),input:not([type="hidden"]):not([hidden]),textarea:not([hidden]),select:not([hidden]),[tabindex]:not([tabindex="-1"])')).filter(el=>!el.disabled&&el.getClientRects().length);if(!focusable.length)return;const first=focusable[0],last=focusable[focusable.length-1];if(event.shiftKey&&(document.activeElement===first||!dialog.contains(document.activeElement))){event.preventDefault();last.focus();}else if(!event.shiftKey&&(document.activeElement===last||!dialog.contains(document.activeElement))){event.preventDefault();first.focus();}}});
  if(socialRewardsState.admin){
