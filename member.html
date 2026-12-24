@@ -913,6 +913,13 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
 
 
 /* Home feed and marketplace visual refresh — presentation only. */
+#page-home .home-social-campaigns{margin:0 0 20px;padding:15px;border:1px solid #303036;border-radius:17px;background:linear-gradient(155deg,#19191d,#121215)}
+#page-home .home-social-campaigns>.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:2px 1px 10px;border-bottom:1px solid #303036}
+#page-home .home-social-campaigns>.section-head h2{margin:0;color:#fff;font-size:18px}
+#page-home .home-social-campaigns>.section-head p{margin:5px 0 0;color:#a1a1aa;font-size:11px}
+#page-home .home-social-campaigns .social-reward-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+#page-home .home-social-campaigns .social-reward-card{min-width:0;margin:0}
+@media(max-width:560px){#page-home .home-social-campaigns{padding:11px}#page-home .home-social-campaigns .social-reward-list{grid-template-columns:1fr}}
 #page-home #homeFeedSection{padding:0 0 8px}
 #page-home #homeFeedSection>.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:3px 1px 13px;border-bottom:1px solid #29292f}
 #page-home #homeFeedSection>.section-head h2{margin:0;color:#fff;font-size:21px;letter-spacing:-.55px}
@@ -1928,6 +1935,10 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <section class="page-panel active" id="page-home">
       <div class="welcome"><div><h1 id="welcomeTitle">Welcome to MY Neighbour</h1><p>Discover people, opportunities and useful services around your community.</p></div><div class="welcome-tag" id="welcomeArea">Your neighbourhood</div></div>
       <div class="status-card"><div class="status-symbol">✓</div><div class="status-copy"><strong>Account status</strong><p id="membershipStatusDescription">Your account status will appear here when your member profile is available.</p></div><span class="status-badge" id="membershipStatusBadge">UNAVAILABLE</span></div>
+      <section class="section home-social-campaigns" id="homeSocialRewardCampaignSection" aria-label="Available campaigns">
+        <div class="section-head"><div><h2>Available Campaigns</h2><p>Complete tasks and earn rewards.</p></div></div>
+        <div id="homeSocialRewardCampaignList" class="social-reward-list"><div class="home-feed-empty">Loading campaigns...</div></div>
+      </section>
       <section class="section" id="homeFeedSection" aria-label="Community feed">
         <div class="section-head"><div><h2>Community Feed</h2><p>Updates shared by members of your community.</p></div><button type="button" class="home-feed-refresh" id="refreshHomeFeed">Refresh</button></div>
         <form class="home-feed-composer" id="homeFeedComposer" hidden>
@@ -7878,15 +7889,12 @@ async function socialRewardSubmitFunding(campaign){
  await loadSocialRewards();
 }
 async function loadSocialRewardCampaigns(options={}){
- const host=document.getElementById("socialRewardCampaignList");if(!host)return;
- if(!options.silent)host.replaceChildren(socialRewardNode("div","home-feed-empty","Loading campaigns..."));
- const {data,error}=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,advertiser_id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("status","active").eq("funding_status","funded").order("created_at",{ascending:false}).limit(100));
- if(error){if(!options.silent||!host.children.length)host.replaceChildren(socialRewardNode("div","home-feed-empty","Campaigns could not be loaded. Please refresh."));if(options.silent)memberToast("Couldn't refresh");return;}
- const campaigns=data||[];const fragment=document.createDocumentFragment();
- if(!campaigns.length)fragment.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));
- else campaigns.forEach(c=>fragment.append(socialRewardCampaignCard(c,"available")));
- socialRewardsState.campaigns=campaigns;
- host.replaceChildren(fragment);
+ const hosts=[document.getElementById("socialRewardCampaignList"),document.getElementById("homeSocialRewardCampaignList")].filter(Boolean);if(!hosts.length)return;
+ if(!options.silent)hosts.forEach(host=>host.replaceChildren(socialRewardNode("div","home-feed-empty","Loading campaigns...")));
+ const {data,error}=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,advertiser_id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("status","active").eq("funding_status","funded").order("created_at",{ascending:false}).limit(1000));
+ if(error){hosts.forEach(host=>{if(!options.silent||!host.children.length)host.replaceChildren(socialRewardNode("div","home-feed-empty","Campaigns could not be loaded. Please refresh."));});if(options.silent)memberToast("Couldn't refresh");return;}
+ const campaigns=data||[];socialRewardsState.campaigns=campaigns;
+ hosts.forEach(host=>{const fragment=document.createDocumentFragment();if(!campaigns.length)fragment.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));else campaigns.forEach(c=>fragment.append(socialRewardCampaignCard(c,"available")));host.replaceChildren(fragment);});
 }
 async function loadMySocialRewardCampaigns(options={}){
  const host=document.getElementById("mySocialRewardCampaignList");if(!host)return;
