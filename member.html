@@ -655,6 +655,11 @@ body{background:#080808;color:#f2f2f2}
 #page-profile #lockProfileSetting:before{width:26px!important;height:26px!important;top:4px!important;left:4px!important}
 #page-profile #lockProfileSetting:checked:before{transform:translateX(24px)!important}
 #page-profile #profileSignOutButton{display:flex!important;position:static!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:min(280px,80%)!important;min-height:54px!important;box-sizing:border-box!important;margin:20px auto 20px!important;padding:14px 22px!important;border:0!important;border-radius:12px!important;background:transparent!important;color:#fff!important;text-align:center!important;text-decoration:none!important;font-size:18px!important;font-weight:800!important}
+#page-profile .profile-signout-button{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;min-height:56px!important;margin:18px 0 8px!important;padding:15px 18px!important;border:1px solid #7e2025!important;border-radius:12px!important;background:#241012!important;color:#ff555c!important;font-size:16px!important;font-weight:800!important;text-align:center!important;box-shadow:none!important;cursor:pointer!important}
+#page-profile .profile-signout-button:active{background:#3a1418!important}
+#page-profile .profile-signout-button:focus-visible{outline:3px solid #ff777c!important;outline-offset:3px}
+html.member-auth-checking body{visibility:hidden!important}
+
 @media(max-width:560px){
  #page-profile .profile-page-title{margin:12px 16px 8px!important;font-size:25px!important}
  #page-profile .cover-photo-wrap{height:180px!important}
@@ -2578,7 +2583,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
   </label>
   <p class="privacy-message" id="privacySaveMessage" role="status" aria-live="polite"></p>
 </div>
-<button class="nav-btn" id="profileSignOutButton" type="button"><span class="nav-emoji">⇥</span>Sign Out</button>
+
   </section>
 </div>
 <section id="profileBankDetailsPage" class="profile-bank-details-page" hidden>
@@ -2588,6 +2593,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
   </header>
   <div id="memberProfileBankContent"></div>
 </section>
+<button class="profile-signout-button" id="profileSignOutButton" type="button"><span aria-hidden="true">⇥</span>Sign Out</button>
 </section>
   
 <section class="page-panel social-rewards-page" id="page-social-rewards"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>Earn</h1></header>
@@ -10048,13 +10054,46 @@ document.getElementById("topProfileButton").addEventListener("click",()=>showPag
 document.getElementById("closeProfilePage").addEventListener("click",goBackMemberPage);
 document.getElementById("closeChatPage").addEventListener("click",goBackMemberPage);
 document.getElementById("closeInboxPage").addEventListener("click",goBackMemberPage);
-document.querySelectorAll("#signOutButton, #profileSignOutButton").forEach(button=>button.addEventListener("click",async()=>{
-  const {error}=await supabaseClient.auth.signOut();
-  if(error){memberToast("Could not sign out. Please try again.");return}
-  clearPrivateChatSnapshot();
-  try{sessionStorage.removeItem("myNeighbourSelectedPrivateConversation");}catch(_){}
-  window.location.replace("index.html");
-}));
+function clearMemberAccountCaches(){
+ const exactLocalKeys=[
+  "myNeighbour:invitation-code:last",
+  "myNeighbour:home-tasks:last",
+  "myNeighbour:member-first-name:last",
+  "myNeighbourSocialRewardCampaignRequest",
+  "currentPage",
+  "myNeighbourLastMemberPage"
+ ];
+ const localPrefixes=[
+  "myNeighbour:invitation-code:v1:",
+  "myNeighbour:invitation-history:v1:",
+  "myNeighbourHomeFeedSnapshot:"
+ ];
+ try{
+  exactLocalKeys.forEach(key=>localStorage.removeItem(key));
+  for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key&&localPrefixes.some(prefix=>key.startsWith(prefix)))localStorage.removeItem(key);}
+ }catch(error){console.warn("Some member caches could not be cleared:",error);}
+ const sessionKeys=[
+  "myNeighbourPrivateConversationSnapshot",
+  "myNeighbourSelectedPrivateConversation",
+  "myNeighbourSelectedPublicRoom",
+  "myNeighbourPublicChatNoAutoOpen",
+  "myNeighbourLastMemberPage"
+ ];
+ try{sessionKeys.forEach(key=>sessionStorage.removeItem(key));}catch(error){console.warn("Some member session caches could not be cleared:",error);}
+}
+async function handleMemberSignOut(button){
+ if(button.disabled)return;
+ const confirmed=await memberDialog({kind:"confirm",title:"Sign out",message:"Sign out of My Neighbour?",cancelText:"Cancel",okText:"Sign Out"});
+ if(!confirmed)return;
+ button.disabled=true;
+ const {error}=await supabaseClient.auth.signOut();
+ if(error){button.disabled=false;memberToast("Could not sign out. Please try again.");return;}
+ clearPrivateChatSnapshot();
+ clearMemberAccountCaches();
+ document.documentElement.classList.add("member-auth-checking");
+ window.location.replace("index.html#signin");
+}
+document.querySelectorAll("#signOutButton, #profileSignOutButton").forEach(button=>button.addEventListener("click",()=>handleMemberSignOut(button)));
 document.querySelectorAll(".category").forEach(button=>button.addEventListener("click",()=>{
   const term=button.dataset.category;
   const isExploreCategory=Array.from(document.querySelectorAll("#allCategories .category")).some(card=>card.dataset.category===term);
@@ -10696,14 +10735,27 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
   const query=event.target.value;
   universalSearchDebounceTimer=setTimeout(()=>{universalSearchDebounceTimer=null;runUniversalSearch(query);},250);
 });
+let memberSessionUserId=null;
+window.addEventListener("pagehide",()=>{document.documentElement.classList.add("member-auth-checking");});
+window.addEventListener("pageshow",event=>{
+ if(!event.persisted)return;
+ document.documentElement.classList.add("member-auth-checking");
+ (async()=>{
+  const {data,error}=await supabaseClient.auth.getSession();
+  if(error||!data.session){window.location.replace("index.html#signin");return;}
+  if(!memberSessionUserId||data.session.user.id!==memberSessionUserId){window.location.replace("member.html");return;}
+  document.documentElement.classList.remove("member-auth-checking");
+ })().catch(()=>window.location.replace("index.html#signin"));
+});
 // Restore the saved section immediately, before the account request finishes.
 restoreMemberPageFromUrl();
 // Rebuild a selected private conversation synchronously before the browser paints.
 restorePrivateConversationSnapshot();
 (async function loadMember(){
   const {data,error}=await supabaseClient.auth.getSession();
-  if(error||!data.session){window.location.replace("index.html");return}
+  if(error||!data.session){window.location.replace("index.html#signin");return}
   const user=data.session.user;
+  memberSessionUserId=user.id;
   registerCurrentDevice(supabaseClient);
   initPrivateChat(user.id);
   initMemberNotifications(user.id);
