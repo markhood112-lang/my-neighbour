@@ -8591,72 +8591,6 @@ async function loadSocialRewardsAdmin(){
    const printWindow=window.open("","_blank");
    if(!printWindow){memberToast("Please allow pop-ups to print the financial statement.");return;}
    printWindow.document.write("<!doctype html><html><head><title>MY Neighbour Social Rewards Financial Statement</title><meta charset='utf-8'><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1,h2{margin-bottom:8px}p{color:#555}.meta{margin-bottom:22px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#f1f1f1}.note{font-size:12px;color:#555}@media print{body{margin:12mm}button{display:none}}</style></head><body><h1>MY Neighbour</h1><h2>Social Rewards Financial Statement</h2><p class='meta'>Reporting period: "+escapeHtml(reportFrom||"All available dates")+" to "+escapeHtml(reportTo||"Latest available")+"<br>Generated: "+escapeHtml(new Date().toLocaleString())+"</p><h2>Financial summary</h2><table><tbody>"+metricRows+"</tbody></table><h2>Campaign reconciliation</h2><table><thead><tr><th>Campaign</th><th>Platform</th><th>Budget</th><th>Planned reward pool</th><th>Remaining reward reserve</th><th>Slots remaining</th><th>Gross confirmed legacy funding</th><th>Wallet campaign debit</th><th>Refunds paid</th><th>Net recorded campaign funding</th><th>Unconfirmed claims</th><th>Rewards paid</th><th>Rewards outstanding</th><th>Tasks pending review</th><th>Commission allocated</th><th>Commission earned (wallet campaigns)</th></tr></thead><tbody>"+campaignRows+"</tbody></table><p class='note'>This statement is generated from MY Neighbour database records. It is not a bank statement, does not independently verify bank transfers or cash balances, and pending task claims are not approved payout liabilities. Manual payout records indicate entries marked paid in the application; they do not independently prove bank settlement.</p><button onclick='window.print()'>Print</button> 
-<style id="home-dashboard-mobile-layout-fix">
-/* Keep the single five-item member navigation inside the bottom bar. */
-@media(max-width:560px){
- body:has(#page-home.active) .topbar{
-  top:0!important;
-  height:calc(58px + env(safe-area-inset-top))!important;
-  min-height:calc(58px + env(safe-area-inset-top))!important;
-  padding-top:env(safe-area-inset-top)!important;
-  box-sizing:border-box!important;
- }
- body:has(#page-home.active) .layout{
-  padding-bottom:calc(150px + env(safe-area-inset-bottom))!important;
- }
- #page-home .home-social-campaigns{
-  padding-bottom:calc(24px + env(safe-area-inset-bottom));
- }
- .home-main-nav{
-  position:fixed!important;
-  left:0!important;right:0!important;bottom:0!important;top:auto!important;
-  z-index:1000!important;
-  min-height:78px!important;
-  height:auto!important;
-  padding:6px 5px calc(6px + env(safe-area-inset-bottom))!important;
-  grid-template-columns:repeat(5,minmax(0,1fr))!important;
-  align-items:center!important;
-  overflow:visible!important;
-  transform:none!important;
- }
- .home-main-nav button{
-  position:static!important;
-  top:auto!important;
-  transform:none!important;
-  min-width:0!important;
-  min-height:58px!important;
-  height:58px!important;
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:center!important;
-  justify-content:center!important;
-  gap:3px!important;
-  padding:2px 0!important;
-  white-space:nowrap!important;
- }
- .home-main-nav button.home-nav-earn{
-  position:static!important;
-  top:auto!important;
-  min-height:58px!important;
-  height:58px!important;
- }
- .home-main-nav button.home-nav-earn svg{display:none!important}
- .home-main-nav .home-nav-earn-icon{
-  width:54px!important;height:54px!important;
-  flex:0 0 54px!important;
-  display:grid!important;place-items:center!important;
-  border:2px solid #fff!important;border-radius:50%!important;
-  background:#f00!important;color:#fff!important;
-  font-size:31px!important;font-weight:800!important;
-  line-height:1!important;
-  box-shadow:0 2px 10px rgba(255,0,0,.35)!important;
- }
- .home-main-nav button.home-nav-earn span:last-child{
-  display:block!important;font-size:10px!important;line-height:12px!important;
- }
-}
-</style>
-
 </body></html>");
    printWindow.document.close();printWindow.focus();
    setTimeout(()=>printWindow.print(),300);
@@ -11385,5 +11319,70 @@ html.private-chat-conversation-restoring #page-inbox{display:flex!important}
 }
 </style>
 
+<style id="home-dashboard-mobile-layout-fix">
+/* Keep the single five-item member navigation inside the bottom bar. */
+@media(max-width:560px){
+ body:has(#page-home.active) .topbar{
+  top:0!important;
+  height:calc(58px + env(safe-area-inset-top))!important;
+  min-height:calc(58px + env(safe-area-inset-top))!important;
+  padding-top:env(safe-area-inset-top)!important;
+  box-sizing:border-box!important;
+ }
+ body:has(#page-home.active) .layout{
+  padding-bottom:calc(150px + env(safe-area-inset-bottom))!important;
+ }
+ #page-home .home-social-campaigns{
+  padding-bottom:calc(24px + env(safe-area-inset-bottom));
+ }
+ .home-main-nav{
+  position:fixed!important;
+  left:0!important;right:0!important;bottom:0!important;top:auto!important;
+  z-index:1000!important;
+  min-height:78px!important;
+  height:auto!important;
+  padding:6px 5px calc(6px + env(safe-area-inset-bottom))!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  align-items:center!important;
+  overflow:visible!important;
+  transform:none!important;
+ }
+ .home-main-nav button{
+  position:static!important;
+  top:auto!important;
+  transform:none!important;
+  min-width:0!important;
+  min-height:58px!important;
+  height:58px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:3px!important;
+  padding:2px 0!important;
+  white-space:nowrap!important;
+ }
+ .home-main-nav button.home-nav-earn{
+  position:static!important;
+  top:auto!important;
+  min-height:58px!important;
+  height:58px!important;
+ }
+ .home-main-nav button.home-nav-earn svg{display:none!important}
+ .home-main-nav .home-nav-earn-icon{
+  width:54px!important;height:54px!important;
+  flex:0 0 54px!important;
+  display:grid!important;place-items:center!important;
+  border:2px solid #fff!important;border-radius:50%!important;
+  background:#f00!important;color:#fff!important;
+  font-size:31px!important;font-weight:800!important;
+  line-height:1!important;
+  box-shadow:0 2px 10px rgba(255,0,0,.35)!important;
+ }
+ .home-main-nav button.home-nav-earn span:last-child{
+  display:block!important;font-size:10px!important;line-height:12px!important;
+ }
+}
+</style>
 </body>
 </html>
