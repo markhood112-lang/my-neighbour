@@ -8296,7 +8296,7 @@ async function loadSocialRewardCampaigns(options={}){
  if(homeHost){
   timeoutId=window.setTimeout(()=>{
    if(requestId!==homeCampaignLoadSequence)return;
-   if(!options.silent)showHomeCampaignLoadState("Campaigns are taking too long to load.",true);
+   if(currentMemberPage==="home")showHomeCampaignLoadState("Campaigns are taking too long to load.",true);
    if(window.__myNeighbourHomeCampaignTargetId&&currentMemberPage==="available-campaigns")memberToast("Could not check that task. Please try again.");
   },8000);
  }
@@ -8309,6 +8309,7 @@ async function loadSocialRewardCampaigns(options={}){
   }
  }catch(loadError){error=loadError;}
  if(timeoutId)window.clearTimeout(timeoutId);
+ if(requestId!==homeCampaignLoadSequence)return;
  if(error){
   if(homeHost&&requestId===homeCampaignLoadSequence)showHomeCampaignLoadState("Campaigns could not be loaded.",true);
   if(rewardsHost&&(!options.silent||!rewardsHost.children.length))rewardsHost.replaceChildren(socialRewardNode("div","home-feed-empty","Campaigns could not be loaded. Please refresh."));
