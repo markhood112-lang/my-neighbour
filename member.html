@@ -8253,7 +8253,7 @@ async function socialRewardSubmitTask(event){
  }finally{button.disabled=false;button.textContent="Send for verification";}
 }
 async function loadSocialRewardMemberBankAccount(){
- const {data,error}=await communitySafeQuery(supabaseClient.from("social_reward_member_bank_accounts").select("bank_name,account_name,account_number,locked_at").eq("user_id",socialRewardsState.userId).maybeSingle());
+ const {data,error}=await communitySafeQuery(supabaseClient.from("social_reward_member_bank_accounts").select("bank_name,account_name,account_number").eq("user_id",socialRewardsState.userId).maybeSingle());
  if(error){socialRewardMessage("socialRewardMemberBankStatus","Bank details could not be loaded. Please try again.");return;}
  const ids=["socialRewardMemberBankName","socialRewardMemberAccountName","socialRewardMemberAccountNumber"];
  const values=[data?.bank_name||"",data?.account_name||"",data?.account_number||""];
