@@ -8709,45 +8709,7 @@ async function loadSocialRewardsAdmin(){
    const printWindow=window.open("","_blank");
    if(!printWindow){memberToast("Please allow pop-ups to print the financial statement.");return;}
    printWindow.document.write("<!doctype html><html><head><title>MY Neighbour Social Rewards Financial Statement</title><meta charset='utf-8'><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1,h2{margin-bottom:8px}p{color:#555}.meta{margin-bottom:22px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#f1f1f1}.note{font-size:12px;color:#555}@media print{body{margin:12mm}button{display:none}}</style></head><body><h1>MY Neighbour</h1><h2>Social Rewards Financial Statement</h2><p class='meta'>Reporting period: "+escapeHtml(reportFrom||"All available dates")+" to "+escapeHtml(reportTo||"Latest available")+"<br>Generated: "+escapeHtml(new Date().toLocaleString())+"</p><h2>Financial summary</h2><table><tbody>"+metricRows+"</tbody></table><h2>Campaign reconciliation</h2><table><thead><tr><th>Campaign</th><th>Platform</th><th>Budget</th><th>Planned reward pool</th><th>Remaining reward reserve</th><th>Slots remaining</th><th>Gross confirmed legacy funding</th><th>Wallet campaign debit</th><th>Refunds paid</th><th>Net recorded campaign funding</th><th>Unconfirmed claims</th><th>Rewards paid</th><th>Rewards outstanding</th><th>Tasks pending review</th><th>Commission allocated</th><th>Commission earned (wallet campaigns)</th></tr></thead><tbody>"+campaignRows+"</tbody></table><p class='note'>This statement is generated from MY Neighbour database records. It is not a bank statement, does not independently verify bank transfers or cash balances, and pending task claims are not approved payout liabilities. Manual payout records indicate entries marked paid in the application; they do not independently prove bank settlement.</p><button onclick='window.print()'>Print</button> 
-<style id="six-item-global-bottom-navigation">
-@media(max-width:560px){
- .mobile-nav.home-main-nav{
-  position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;
-  z-index:1200!important;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
-  align-items:center!important;width:100%!important;height:calc(78px + env(safe-area-inset-bottom))!important;
-  min-height:calc(78px + env(safe-area-inset-bottom))!important;max-height:none!important;
-  margin:0!important;padding:4px 2px calc(4px + env(safe-area-inset-bottom))!important;
-  box-sizing:border-box!important;gap:0!important;overflow:visible!important;
-  background:#000!important;border-top:1px solid #303030!important;border-radius:14px 14px 0 0!important;
- }
- .mobile-nav.home-main-nav>button{
-  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
-  width:100%!important;min-width:0!important;max-width:none!important;height:68px!important;min-height:68px!important;
-  margin:0!important;padding:3px 0!important;gap:3px!important;border:0!important;border-radius:8px!important;
-  background:transparent!important;color:#929292!important;font-size:9px!important;font-weight:650!important;
-  line-height:1.1!important;white-space:nowrap!important;overflow:visible!important;transform:none!important;
-  -webkit-tap-highlight-color:transparent!important;
- }
- .mobile-nav.home-main-nav>button.active{color:#ff3038!important;background:#211012!important}
- .mobile-nav.home-main-nav>button>svg{
-  display:block!important;width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;
-  flex:0 0 20px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;
-  stroke-linecap:round!important;stroke-linejoin:round!important;
- }
- .mobile-nav.home-main-nav>button>span:last-child{
-  display:block!important;max-width:100%!important;height:12px!important;min-height:12px!important;
-  overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;
-  font-size:9px!important;line-height:12px!important;text-align:center!important;
- }
- .mobile-nav.home-main-nav .home-nav-naira{
-  display:grid!important;place-items:center!important;width:20px!important;height:20px!important;
-  flex:0 0 20px!important;color:currentColor!important;font-size:21px!important;font-weight:800!important;line-height:20px!important;
- }
- body:has(#page-home.active):not(.member-section-open) .layout{
-  bottom:calc(78px + env(safe-area-inset-bottom))!important;
- }
-}
-</style>
+
 
 </body></html>");
    printWindow.document.close();printWindow.focus();
@@ -12287,5 +12249,44 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
 }
 </style>
 
+<style id="six-item-global-bottom-navigation">
+@media(max-width:560px){
+ .mobile-nav.home-main-nav{
+  position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;
+  z-index:1200!important;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  align-items:center!important;width:100%!important;height:calc(78px + env(safe-area-inset-bottom))!important;
+  min-height:calc(78px + env(safe-area-inset-bottom))!important;max-height:none!important;
+  margin:0!important;padding:4px 2px calc(4px + env(safe-area-inset-bottom))!important;
+  box-sizing:border-box!important;gap:0!important;overflow:visible!important;
+  background:#000!important;border-top:1px solid #303030!important;border-radius:14px 14px 0 0!important;
+ }
+ .mobile-nav.home-main-nav>button{
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-width:0!important;max-width:none!important;height:68px!important;min-height:68px!important;
+  margin:0!important;padding:3px 0!important;gap:3px!important;border:0!important;border-radius:8px!important;
+  background:transparent!important;color:#929292!important;font-size:9px!important;font-weight:650!important;
+  line-height:1.1!important;white-space:nowrap!important;overflow:visible!important;transform:none!important;
+  -webkit-tap-highlight-color:transparent!important;
+ }
+ .mobile-nav.home-main-nav>button.active{color:#ff3038!important;background:#211012!important}
+ .mobile-nav.home-main-nav>button>svg{
+  display:block!important;width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;
+  flex:0 0 20px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;
+ }
+ .mobile-nav.home-main-nav>button>span:last-child{
+  display:block!important;max-width:100%!important;height:12px!important;min-height:12px!important;
+  overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;
+  font-size:9px!important;line-height:12px!important;text-align:center!important;
+ }
+ .mobile-nav.home-main-nav .home-nav-naira{
+  display:grid!important;place-items:center!important;width:20px!important;height:20px!important;
+  flex:0 0 20px!important;color:currentColor!important;font-size:21px!important;font-weight:800!important;line-height:20px!important;
+ }
+ body:has(#page-home.active):not(.member-section-open) .layout{
+  bottom:calc(78px + env(safe-area-inset-bottom))!important;
+ }
+}
+</style>
 </body>
 </html>
