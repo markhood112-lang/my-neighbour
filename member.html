@@ -9174,6 +9174,7 @@ function showPage(page, options = {}){
   if(page!=="profile"){
     const profilePanel=document.getElementById("page-profile");
     profilePanel?.classList.remove("bank-details-open");
+    document.body.classList.remove("profile-bank-details-open");
     const bankDetailsPage=document.getElementById("profileBankDetailsPage");
     if(bankDetailsPage)bankDetailsPage.hidden=true;
   }
@@ -9484,12 +9485,14 @@ function prepareIndependentRewardsPages(){
   if(currentMemberPage!=="profile")showPage("profile");
   const profilePage=document.getElementById("page-profile");
   if(profilePage)profilePage.classList.add("bank-details-open");
+  document.body.classList.add("profile-bank-details-open");
   const bankPage=document.getElementById("profileBankDetailsPage");
   if(bankPage)bankPage.hidden=false;
  }
  function closeProfileBankDetails(){
   const profilePage=document.getElementById("page-profile");
   if(profilePage)profilePage.classList.remove("bank-details-open");
+  document.body.classList.remove("profile-bank-details-open");
   const bankPage=document.getElementById("profileBankDetailsPage");
   if(bankPage)bankPage.hidden=true;
  }
@@ -11704,5 +11707,29 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
  #page-profile.bank-details-open .profile-bank-details-page{padding-top:0!important}
 }
 </style>
+<style id="profile-body-level-heading-fix">
+@media(max-width:560px){
+ #memberProfileHeadingOverlay{position:fixed!important;top:0!important;left:0!important;right:0!important;width:100%!important;height:calc(58px + env(safe-area-inset-top))!important;min-height:calc(58px + env(safe-area-inset-top))!important;box-sizing:border-box!important;padding:env(safe-area-inset-top) 12px 0!important;z-index:2147483000!important;background:#000!important;border-bottom:1px solid #292929!important;isolation:isolate!important;display:none!important}
+ body.profile-page-open #memberProfileHeadingOverlay{display:block!important}
+ #memberProfileHeadingOverlay>.profile-page-heading,#memberProfileHeadingOverlay>.profile-bank-details-header{position:static!important;inset:auto!important;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;display:none!important;align-items:center!important;gap:12px!important;border:0!important;border-radius:0!important;background:#000!important;transform:none!important}
+ body.profile-page-open:not(.profile-bank-details-open) #memberProfileHeadingOverlay>.profile-page-heading{display:flex!important}
+ body.profile-page-open.profile-bank-details-open #memberProfileHeadingOverlay>.profile-bank-details-header{display:flex!important}
+ #memberProfileHeadingOverlay h1,#memberProfileHeadingOverlay h2{margin:0!important;color:#fff!important;font-size:19px!important;line-height:1.25!important;font-weight:800!important}
+ #memberProfileHeadingOverlay .profile-page-close,#memberProfileHeadingOverlay .profile-bank-details-header button{position:static!important;inset:auto!important;display:grid!important;place-items:center!important;flex:0 0 38px!important;width:38px!important;height:38px!important;margin:0!important;padding:0!important;border:1px solid #383838!important;border-radius:9px!important;background:#171717!important;color:#fff!important;font-size:25px!important;line-height:1!important}
+}
+</style>
+<script id="profile-body-level-heading-mount">
+(function(){
+ const profileHeading=document.querySelector("#page-profile>.profile-page-heading");
+ const bankHeading=document.querySelector("#profileBankDetailsPage>.profile-bank-details-header");
+ if(!profileHeading||!bankHeading||document.getElementById("memberProfileHeadingOverlay"))return;
+ const overlay=document.createElement("div");
+ overlay.id="memberProfileHeadingOverlay";
+ overlay.setAttribute("aria-label","Profile page heading");
+ overlay.append(profileHeading,bankHeading);
+ document.body.appendChild(overlay);
+})();
+</script>
+
 </body>
 </html>
