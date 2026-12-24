@@ -12284,5 +12284,46 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
  }
 }
 </style>
+
+<style id="global-inner-page-scroll-start-fix">
+/* Shared inner-page scroll viewport: reserve the fixed heading and fixed bottom bar. */
+@media(max-width:560px){
+ body.member-section-open .layout{
+  position:fixed!important;
+  top:0!important;right:0!important;bottom:0!important;left:0!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  box-sizing:border-box!important;
+  padding-top:calc(70px + env(safe-area-inset-top))!important;
+  padding-bottom:calc(92px + env(safe-area-inset-bottom))!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+ }
+ body.member-section-open .content{
+  position:relative!important;top:auto!important;transform:none!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  margin-top:0!important;padding-top:0!important;overflow:visible!important;
+ }
+ body.member-section-open .page-panel,
+ body.member-section-open .page-panel.active{
+  position:relative!important;top:auto!important;transform:none!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  margin-top:0!important;padding-top:0!important;
+  overflow:visible!important;overscroll-behavior:auto!important;
+ }
+ /* These are the only intentional fixed headings; content scrolls beneath them. */
+ body.member-section-open .member-rewards-page-head,
+ body.member-section-open #page-notifications>.member-inner-page-head,
+ body.member-section-open #page-profile>.profile-page-heading,
+ body.member-section-open #page-profile .profile-bank-details-header,
+ body.member-section-open #memberProfileHeadingOverlay{
+  background:#000!important;opacity:1!important;isolation:isolate!important;
+ }
+ /* Refer & Earn keeps its separately reserved one-screen layout. */
+ body.member-section-open:has(#page-refer-earn.active) .layout{
+  overflow:hidden!important;padding-top:0!important;padding-bottom:0!important;
+ }
+}
+</style>
 </body>
 </html>
