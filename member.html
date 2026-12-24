@@ -9149,6 +9149,12 @@ function showPage(page, options = {}){
   document.body.classList.toggle("inbox-page-open", page === "inbox");
   if(page!=="inbox")document.body.classList.remove("private-chat-conversation-open");
   document.body.classList.toggle("profile-page-open", page === "profile");
+  if(page!=="profile"){
+    const profilePanel=document.getElementById("page-profile");
+    profilePanel?.classList.remove("bank-details-open");
+    const bankDetailsPage=document.getElementById("profileBankDetailsPage");
+    if(bankDetailsPage)bankDetailsPage.hidden=true;
+  }
   document.querySelectorAll(".page-panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+page));
   
   document.querySelectorAll("[data-page]").forEach(button=>{const isCurrent=button.dataset.page===page||(button.id==="homeMainNavEarnButton"&&["social-rewards","recharge","withdraw","available-campaigns","my-tasks","advertise","my-earnings","refer-earn","my-campaigns"].includes(page));button.classList.toggle("active",isCurrent);if(isCurrent)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});
