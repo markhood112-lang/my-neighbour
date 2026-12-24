@@ -6543,7 +6543,6 @@ async function loadCommunityInvitations(options={}){
   let codeCacheKey=null;
   let historyCacheKey=null;
   let fixedCodeSnapshot=null;
-  let cachedHistory=null;
   const toggleCodeActions=enabled=>{
     [document.getElementById("copyCommunityInviteCode"),document.getElementById("copyCommunityInviteLink"),document.getElementById("shareCommunityInviteWhatsApp")].forEach(button=>{if(button)button.disabled=!enabled;});
   };
