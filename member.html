@@ -9428,7 +9428,8 @@ async function saveSocialRewardBankAccount(event){
 }
 
 async function loadSocialRewards(options={}){
- await Promise.all([loadSocialRewardCampaigns(options),loadMySocialRewardCampaigns(options),loadMySocialRewardTasks(options),loadSocialRewardAdvertiserWallet(options)]);
+ const campaignOptions={...options,silent:options.silent??(currentMemberPage==="home")};
+ await Promise.all([loadSocialRewardCampaigns(campaignOptions),loadMySocialRewardCampaigns(options),loadMySocialRewardTasks(options),loadSocialRewardAdvertiserWallet(options)]);
  if(socialRewardsState.admin&&!options.silent)await loadSocialRewardsAdmin();
 }
 function initSocialRewards(userId,profile){
