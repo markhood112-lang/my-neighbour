@@ -2046,7 +2046,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
 <section class="home-wallet-card"><div class="home-wallet-head"><span>▣ &nbsp; Earnings Balance</span><button type="button" class="home-wallet-visibility" id="homeWalletVisibilityButton" aria-label="Hide wallet balances" aria-pressed="false" title="Hide or show wallet balances">◉</button></div><strong class="home-wallet-amount" id="socialRewardsBalance">₦0.00</strong><p class="home-wallet-available">Available for withdrawal</p><p class="home-recharge-balance">Recharge Balance: <strong id="homeRechargeBalance">₦0.00</strong> <span>for promotion</span></p><div class="home-wallet-actions"><button type="button" id="homeRechargeButton" class="home-wallet-button primary">＋ Recharge</button><button type="button" id="homeWithdrawButton" class="home-wallet-button secondary">↓ Withdraw</button></div></section>
 <section class="home-shortcuts"><button type="button" class="home-shortcut" id="homeAvailableCampaignsButton"><span class="home-shortcut-icon">♢</span><span>Available<br>Campaigns</span></button><button type="button" class="home-shortcut" id="homeMyTasksButton"><span class="home-shortcut-icon">☑</span><span>My Tasks</span></button><button type="button" class="home-shortcut" id="homeAdvertiseButton"><span class="home-shortcut-icon">↗</span><span>Advertise</span></button><button type="button" class="home-shortcut" id="homeMyEarningsButton"><span class="home-shortcut-icon">₦</span><span>My Earnings</span></button></section>
 <button type="button" class="home-referral-banner" id="homeReferEarnButton"><span class="home-featured-tag">✦ FEATURED</span><span class="home-referral-title">Refer &amp; Earn <strong>₦700</strong></span><span class="home-referral-copy">Invite friends and earn ₦700 when they complete their first task.</span><span class="home-referral-cta">Invite Now →</span><span class="home-referral-gift">🎁</span></button>
-<section class="section home-social-campaigns" id="homeSocialRewardCampaignSection" aria-label="Tasks for you"><div class="section-head"><div><h2>Tasks For You</h2></div><button type="button" class="home-see-all" id="homeTasksSeeAll">See all &gt;</button></div><label class="home-campaign-search-wrap" for="homeCampaignSearch">Search tasks</label><input id="homeCampaignSearch" class="home-campaign-search" type="search" placeholder="Search tasks..." autocomplete="off"><p id="homeCampaignSearchCount" class="home-campaign-search-count"></p><div id="homeSocialRewardCampaignList" class="social-reward-list"><div class="home-feed-empty">No tasks yet</div></div></section>
+<section class="section home-social-campaigns" id="homeSocialRewardCampaignSection" aria-label="Tasks for you"><div class="section-head"><div><h2>Tasks For You</h2></div><button type="button" class="home-see-all" id="homeTasksSeeAll">See all &gt;</button></div><label class="home-campaign-search-wrap" for="homeCampaignSearch">Search tasks</label><input id="homeCampaignSearch" class="home-campaign-search" type="search" placeholder="Search tasks..." autocomplete="off"><p id="homeCampaignSearchCount" class="home-campaign-search-count"></p><div id="homeSocialRewardCampaignList" class="social-reward-list"><div class="home-task-empty">No tasks available yet. Check back soon.</div></div></section>
 <div hidden aria-hidden="true"><span id="welcomeTitle"></span><span id="welcomeArea"></span><span id="membershipStatusDescription"></span><span id="membershipStatusBadge"></span><span id="socialRewardTodayEarnings">₦0.00</span><span id="socialRewardTotalEarned">₦0.00</span><span id="socialRewardsBalanceNote"></span><span id="socialRewardPaidEarnings">₦0.00</span><span id="socialRewardPendingEarnings">₦0.00</span></div>
 </section>
     <section class="page-panel" id="page-create-post">
@@ -7970,7 +7970,7 @@ async function loadSocialRewardCampaigns(options={}){
   if(result.error){error=result.error;break;}
   const page=result.data||[];campaigns.push(...page);if(page.length<pageSize)break;offset+=pageSize;
  }
- if(error){hosts.forEach(host=>{const isHome=host.id==="homeSocialRewardCampaignList";if(isHome){host.replaceChildren(socialRewardNode("div","home-feed-empty","No tasks yet"));}else if(!options.silent||!host.children.length){host.replaceChildren(socialRewardNode("div","home-feed-empty","Campaigns could not be loaded. Please refresh."));}});if(options.silent)memberToast("Couldn't refresh");return;}
+ if(error){hosts.forEach(host=>{const isHome=host.id==="homeSocialRewardCampaignList";if(isHome){host.replaceChildren(socialRewardNode("div","home-task-empty","No tasks available yet. Check back soon."));}else if(!options.silent||!host.children.length){host.replaceChildren(socialRewardNode("div","home-feed-empty","Campaigns could not be loaded. Please refresh."));}});if(options.silent)memberToast("Couldn't refresh");return;}
  socialRewardsState.campaigns=campaigns;
  const rewardsHost=document.getElementById("socialRewardCampaignList");
  if(rewardsHost){const fragment=document.createDocumentFragment();if(!campaigns.length)fragment.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));else campaigns.forEach(c=>fragment.append(socialRewardCampaignCard(c,"available")));rewardsHost.replaceChildren(fragment);}
@@ -9327,6 +9327,12 @@ async function refreshOwnProfileDetails(){
   const userNameFirst=name.split(/\s+/)[0];
   setText("welcomeTitle","Welcome, "+userNameFirst);setText("welcomeArea",area);setText("topName",userNameFirst);setText("homeGreetingName",userNameFirst);
   const mark=initials(name);setText("topAvatarInitials",mark);setText("profileAvatar",mark);setText("sidebarProfileAvatarInitials",mark);
+  const topAvatarFallback=document.getElementById("topAvatar");
+  const topAvatarFallbackInitials=document.getElementById("topAvatarInitials");
+  const topAvatarFallbackImage=document.getElementById("topAvatarImage");
+  if(topAvatarFallback){topAvatarFallback.classList.remove("has-photo");topAvatarFallback.style.backgroundImage="none";}
+  if(topAvatarFallbackInitials)topAvatarFallbackInitials.hidden=false;
+  if(topAvatarFallbackImage){topAvatarFallbackImage.hidden=true;topAvatarFallbackImage.removeAttribute("src");}
   if(profile.avatar_path){
     const {data,error:signError}=await communitySafeQuery(supabaseClient.storage.from("member-avatars").createSignedUrl(profile.avatar_path,3600));
     if(!signError&&data?.signedUrl){
@@ -11765,15 +11771,32 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
  /* Preserve the existing header and fixed bottom navigation; compact only homepage content. */
  body:has(#page-home.active):not(.member-section-open) .layout{
   box-sizing:border-box!important;
+  top:calc(58px + env(safe-area-inset-top))!important;
+  bottom:calc(78px + env(safe-area-inset-bottom))!important;
   padding:6px 10px 8px!important;
   overflow-x:hidden!important;
-  overflow-y:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
  }
  #page-home.active{
-  display:block!important;
-  min-height:0!important;
-  padding:0 0 4px!important;
+  display:block!important;visibility:visible!important;height:auto!important;
+  min-height:0!important;overflow:visible!important;padding:0 0 4px!important;
  }
+ #page-home .home-social-campaigns{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  position:relative!important;height:auto!important;min-height:0!important;
+  overflow:visible!important;flex:none!important;
+ }
+ #page-home #homeSocialRewardCampaignList{visibility:visible!important;opacity:1!important;overflow:visible!important;}
+ #topAvatar{
+  display:grid!important;place-items:center!important;flex:0 0 39px!important;
+  width:39px!important;height:39px!important;min-width:39px!important;min-height:39px!important;
+  border-radius:50%!important;overflow:hidden!important;position:relative!important;
+  background:#321215!important;color:#fff!important;font-size:13px!important;font-weight:800!important;
+ }
+ #topAvatarInitials{display:block!important;line-height:1!important;}
+ #topAvatarImage{border-radius:50%!important;}
+ #topAvatarImage[hidden]{display:none!important;}
  #page-home .home-greeting{margin:0 2px 7px!important}
  #page-home .home-greeting h1{font-size:18px!important;line-height:1.15!important}
  #page-home .home-greeting p{margin:2px 0 0!important;font-size:10px!important;line-height:1.25!important}
