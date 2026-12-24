@@ -1993,6 +1993,19 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
  #page-social-rewards .social-rewards-menu-arrow{transition:none}
 }
 </style>
+<style id="social-reward-proof-phase1-styles">
+.social-reward-proof-hint{margin:4px 0 10px;color:#aaa;font-size:11px;line-height:1.45}
+.social-reward-proof-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.social-reward-proof-review-panel{min-width:0;padding:11px;border:1px solid #393939;border-radius:10px;background:#111}
+.social-reward-proof-review-panel>b{display:block;font-size:10px;letter-spacing:.7px;color:#bbb}
+.social-reward-proof-review-panel p{overflow-wrap:anywhere;font-size:11px;line-height:1.45}
+.social-reward-proof-thumbnail{display:block;width:100%;max-height:210px;object-fit:contain;border-radius:8px;background:#080808;margin-bottom:6px}
+.social-reward-proof-image-link{display:block;color:#f3b3b5;font-size:11px;text-decoration:none}
+.social-reward-proof-warning{padding:8px 10px;border:1px solid #8a5a21;border-radius:8px;background:#2b1e0d;color:#ffd28a;font-size:11px;line-height:1.4}
+.social-reward-proof-rejection{color:#ff9b9f;font-size:12px}
+.social-reward-proof-muted{font-size:11px;color:#aaa}
+@media(max-width:560px){.social-reward-proof-review-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -2791,7 +2804,9 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
       <p id="socialRewardTaskCampaignName"></p>
       <input id="socialRewardTaskCampaignId" type="hidden">
       <label>Your social media username<input id="socialRewardMemberHandle" required maxlength="80" placeholder="@yourusername"></label>
-      <label>Verification details<textarea id="socialRewardProofNote" required minlength="10" maxlength="2000" rows="3" placeholder="Tell us which account you followed and provide details for review."></textarea></label>
+      <label>Screenshot proof <input id="socialRewardProofImage" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+      <p class="social-reward-proof-hint">Upload a clear JPG, PNG or WebP screenshot showing Following on the target account. Maximum 5MB after compression.</p>
+      <label>Optional verification note<textarea id="socialRewardProofNote" maxlength="2000" rows="2" placeholder="Add any helpful details (optional)."></textarea></label>
       <label>Optional public profile or proof link<input id="socialRewardProofUrl" type="url" maxlength="500" placeholder="https://..."></label>
       <button type="submit" id="submitSocialRewardTask">Send for verification</button>
       <p id="socialRewardTaskFormStatus" class="social-reward-status" role="status"></p>
@@ -2847,7 +2862,8 @@ function memberDialog(options={}){
   const opener=document.activeElement;
   title.textContent=options.title||"MY Neighbour";message.textContent=String(options.message??"");fieldHost.replaceChildren();
   let field=null;
-  if(options.input){field=document.createElement(options.multiline?"textarea":"input");field.className="member-dialog-field";field.value=String(options.value??"");field.placeholder=options.placeholder||"";field.setAttribute("aria-label",options.title||"Enter a value");fieldHost.append(field);}
+  if(options.select){field=document.createElement("select");field.className="member-dialog-field";(options.select||[]).forEach(item=>{const option=document.createElement("option");option.value=String(item.value);option.textContent=String(item.label);field.append(option);});field.value=String(options.value??field.options[0]?.value??"");field.setAttribute("aria-label",options.title||"Choose an option");fieldHost.append(field);}
+  else if(options.input){field=document.createElement(options.multiline?"textarea":"input");field.className="member-dialog-field";field.value=String(options.value??"");field.placeholder=options.placeholder||"";field.setAttribute("aria-label",options.title||"Enter a value");fieldHost.append(field);}
   cancel.hidden=options.kind==="alert";cancel.textContent=options.cancelText||"Cancel";ok.textContent=options.okText||(options.kind==="confirm"?"Continue":"OK");
   layer.classList.add("is-open");
   const finish=value=>{layer.classList.remove("is-open");layer.removeEventListener("click",outside);document.removeEventListener("keydown",keys);if(opener&&document.contains(opener))opener.focus();resolve(value);};
@@ -8348,7 +8364,7 @@ async function loadAllMySocialRewardLedgerRows(){
 async function loadMySocialRewardTasks(options={}){
  const host=document.getElementById("mySocialRewardTaskList"),ledgerHost=document.getElementById("socialRewardLedgerList");if(!host||!ledgerHost)return;
  const [tasks,ledger,withdrawals]=await Promise.all([
-  communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_social_handle,proof_note,status,reward_ngn,review_note,created_at").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100)),
+  communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_social_handle,proof_note,status,reward_ngn,review_note,rejection_reason,proof_image_path,created_at").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100)),
   loadAllMySocialRewardLedgerRows(),
   communitySafeQuery(supabaseClient.from("social_reward_withdrawal_requests").select("id,amount_ngn,fee_ngn,transfer_amount_ngn,status,transfer_reference,rejection_reason,created_at,request_date_lagos").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100))
  ]);
@@ -8363,7 +8379,7 @@ async function loadMySocialRewardTasks(options={}){
   renderSocialRewardWithdrawalHistory(socialRewardsState.withdrawals);
  }
  if(tasks.error){if(!options.silent||!host.children.length)host.replaceChildren(socialRewardNode("div","home-feed-empty","Your tasks could not be loaded."));if(options.silent)memberToast("Couldn't refresh");}
- else{const taskFragment=document.createDocumentFragment();if(!(tasks.data||[]).length)taskFragment.append(socialRewardNode("div","home-feed-empty","You have not submitted any tasks yet."));else (tasks.data||[]).forEach(t=>{const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",socialRewardStatusLabel(t.status)),socialRewardNode("p","",t.member_social_handle+" · "+socialRewardMoney(t.reward_ngn)),socialRewardNode("p","",t.proof_note));if(t.review_note)card.append(socialRewardNode("small","",t.review_note));taskFragment.append(card);});if((tasks.data||[]).length===100)taskFragment.append(socialRewardNode("p","social-reward-muted","Showing up to your latest 100 task submissions."));host.replaceChildren(taskFragment);}
+ else{const taskFragment=document.createDocumentFragment();if(!(tasks.data||[]).length)taskFragment.append(socialRewardNode("div","home-feed-empty","You have not submitted any tasks yet."));else (tasks.data||[]).forEach(t=>{const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",socialRewardStatusLabel(t.status)),socialRewardNode("p","",t.member_social_handle+" · "+socialRewardMoney(t.reward_ngn)));if(t.proof_note)card.append(socialRewardNode("p","",t.proof_note));if(t.rejection_reason)card.append(socialRewardNode("p","social-reward-proof-rejection","Rejection reason: "+t.rejection_reason));if(t.review_note)card.append(socialRewardNode("small","",t.review_note));if(t.status==="rejected"&&(tasks.data||[]).filter(row=>row.campaign_id===t.campaign_id&&row.status==="rejected").length===1){const campaign=socialRewardsState.campaigns.find(row=>row.id===t.campaign_id&&row.status==="active"&&row.funding_status==="funded");if(campaign){const retry=socialRewardNode("button","social-reward-button secondary","Resubmit with a new screenshot");retry.type="button";retry.addEventListener("click",()=>socialRewardOpenTask(campaign));card.append(retry);}}taskFragment.append(card);});if((tasks.data||[]).length===100)taskFragment.append(socialRewardNode("p","social-reward-muted","Showing up to your latest 100 task submissions."));host.replaceChildren(taskFragment);}
  if(ledger.error){if(!options.silent||!ledgerHost.children.length)ledgerHost.replaceChildren(socialRewardNode("div","home-feed-empty","Reward history could not be loaded."));if(options.silent)memberToast("Couldn't refresh");return;}
  const rows=ledger.data||[];
  const creditedRows=rows.filter(r=>["available","paid"].includes(String(r.entry_status||"").toLowerCase()));
@@ -8562,6 +8578,24 @@ async function socialRewardSubmitCampaign(event){
  socialRewardSetTab("my-campaigns");
  await Promise.all([loadSocialRewardAdvertiserWallet(),loadMySocialRewardCampaigns(),loadSocialRewardCampaigns(),loadHomeFeed({silent:true})]);
 }
+async function socialRewardPrepareProofImage(file){
+ if(!file)throw new Error("Choose a screenshot showing Following on the target account.");
+ if(!["image/jpeg","image/png","image/webp"].includes(String(file.type||"").toLowerCase()))throw new Error("Only JPG, PNG and WebP screenshots are accepted.");
+ if(file.size>25*1024*1024)throw new Error("The selected image is too large to process. Choose an image under 25MB.");
+ let output=file;const bitmap=await createImageBitmap(file);
+ try{
+  const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));
+  if(scale<1||file.size>5*1024*1024){
+   let width=Math.max(1,Math.round(bitmap.width*scale)),height=Math.max(1,Math.round(bitmap.height*scale));
+   const makeBlob=quality=>new Promise(resolve=>{const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;const ctx=canvas.getContext("2d");if(!ctx){resolve(null);return;}ctx.drawImage(bitmap,0,0,width,height);canvas.toBlob(resolve,"image/webp",quality);});
+   let blob=await makeBlob(.86);if(blob&&blob.size>5*1024*1024)blob=await makeBlob(.72);
+   if(blob&&blob.size>5*1024*1024){width=Math.max(1,Math.round(width*.75));height=Math.max(1,Math.round(height*.75));blob=await makeBlob(.62);}
+   if(!blob||blob.size>5*1024*1024)throw new Error("The screenshot is still larger than 5MB after compression. Choose a smaller image.");
+   output=new File([blob],"social-proof.webp",{type:"image/webp",lastModified:Date.now()});
+  }
+ }finally{bitmap.close?.();}
+ if(output.size>5*1024*1024)throw new Error("Screenshot must be 5MB or smaller.");return output;
+}
 async function socialRewardSubmitTask(event){
  event.preventDefault();
  const campaignId=document.getElementById("socialRewardTaskCampaignId").value;
@@ -8570,18 +8604,32 @@ async function socialRewardSubmitTask(event){
  const handle=document.getElementById("socialRewardMemberHandle").value.trim();
  const note=document.getElementById("socialRewardProofNote").value.trim();
  const proofUrl=document.getElementById("socialRewardProofUrl").value.trim();
+ const sourceFile=document.getElementById("socialRewardProofImage")?.files?.[0];
+ if(!handle){socialRewardMessage("socialRewardTaskFormStatus","Enter your social media username.");return;}
+ if(!sourceFile){socialRewardMessage("socialRewardTaskFormStatus","A screenshot showing Following is required.");return;}
  if(proofUrl){try{const u=new URL(proofUrl);if(u.protocol!=="https:")throw new Error();}catch(_){socialRewardMessage("socialRewardTaskFormStatus","The proof link must use HTTPS.");return;}}
- const button=document.getElementById("submitSocialRewardTask");button.disabled=true;button.textContent="Sending...";
+ const button=document.getElementById("submitSocialRewardTask");button.disabled=true;button.textContent="Preparing screenshot...";
+ let proofPath=null;
  try{
-  const {data:submissionResult,error}=await communitySafeQuery(supabaseClient.rpc("submit_social_reward_task",{p_campaign_id:campaignId,p_member_social_handle:handle,p_proof_note:note,p_proof_url:proofUrl||null}));
-  if(error)throw error;
-  if(!submissionResult?.submission_id)throw new Error("The task submission could not be confirmed. Please refresh and check your task list.");
+  const proofFile=await socialRewardPrepareProofImage(sourceFile);
+  const ext=proofFile.type==="image/png"?"png":proofFile.type==="image/jpeg"?"jpg":"webp";
+  const auth=await supabaseClient.auth.getUser();if(auth.error||!auth.data?.user)throw new Error("Your sign-in session has expired. Sign in again.");
+  proofPath=auth.data.user.id+"/"+campaignId+"/"+crypto.randomUUID()+"."+ext;
+  const upload=await supabaseClient.storage.from("social-reward-proofs").upload(proofPath,proofFile,{contentType:proofFile.type,upsert:false,cacheControl:"3600"});
+  if(upload.error)throw upload.error;
+  button.textContent="Verifying screenshot...";
+  const {data:submissionResult,error}=await supabaseClient.functions.invoke("verify-social-reward-proof",{body:{campaign_id:campaignId,proof_image_path:proofPath,member_social_handle:handle,proof_note:note,proof_url:proofUrl||null}});
+  if(error)throw error;if(submissionResult?.error)throw new Error(submissionResult.error);
+  if(!submissionResult?.submission_id)throw new Error("The task submission could not be confirmed. Refresh and check My Tasks.");
   document.getElementById("socialRewardTaskForm").reset();socialRewardCloseTaskDialog();
-  socialRewardMessage("socialRewardTaskFormStatus","Task submitted for verification.");
-  socialRewardSetTab("my-tasks");await loadMySocialRewardTasks();
+  let notice="Task submitted with screenshot proof for Admin review.";
+  if(submissionResult.duplicate_proof)notice+=" The screenshot matches another submission and has been flagged for manual review.";
+  if(submissionResult.username_reused)notice+=" This social username has been used by another member and has been flagged for manual review.";
+  memberToast(notice);socialRewardSetTab("my-tasks");await loadMySocialRewardTasks();
  }catch(error){
+  if(proofPath)await supabaseClient.storage.from("social-reward-proofs").remove([proofPath]).catch(()=>{});
   console.warn("Social reward task submission failed:",error);
-  socialRewardMessage("socialRewardTaskFormStatus",error.code==="23505"?"You have already submitted this campaign.":error.message||"Your task could not be submitted.");
+  socialRewardMessage("socialRewardTaskFormStatus",error?.context?.body?.error||error.message||"Your task could not be submitted.");
  }finally{button.disabled=false;button.textContent="Send for verification";}
 }
 async function loadSocialRewardMemberBankAccount(){
@@ -8794,7 +8842,7 @@ async function loadSocialRewardsAdmin(){
  const [campaigns,funding,submissions,managedCampaigns,refunds]=await Promise.all([
   communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("*").eq("status","pending_review").order("created_at",{ascending:true}).limit(100)),
   communitySafeQuery(supabaseClient.from("social_reward_funding_records").select("*,social_reward_campaigns(campaign_title,campaign_budget_ngn,status)").eq("status","submitted").order("created_at",{ascending:true}).limit(100)),
-  communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,member_social_handle,proof_note,proof_url,reward_ngn,status,created_at").eq("status","pending_review").order("created_at",{ascending:true}).limit(100)),
+  communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,member_social_handle,proof_note,proof_url,proof_image_path,proof_image_sha256,proof_submitted_at,duplicate_proof,username_reused,reward_ngn,status,created_at").eq("status","pending_review").order("created_at",{ascending:true}).limit(100)),
   communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,campaign_title,platform,account_handle,status,funding_status,approved_completions,max_completions").in("status",["approved","active","paused","completed","cancelled"]).order("updated_at",{ascending:false}).limit(200)),
   communitySafeQuery(supabaseClient.from("social_reward_refund_records").select("*").order("created_at",{ascending:false}).limit(100))
  ]);
@@ -9225,24 +9273,55 @@ async function loadSocialRewardsAdmin(){
  });
  if(submissions.error)sHost.append(socialRewardNode("div","home-feed-empty","Task submissions could not be loaded."));
  else if(!(submissions.data||[]).length)sHost.append(socialRewardNode("div","home-feed-empty","No member tasks awaiting review."));
- else (submissions.data||[]).forEach(t=>{
-  const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",socialRewardMoney(t.reward_ngn)+" · "+t.member_social_handle),socialRewardNode("p","",t.proof_note));
-  if(t.proof_url){const link=socialRewardNode("a","social-reward-inline-link","Open submitted proof");link.href=t.proof_url;link.target="_blank";link.rel="noopener noreferrer";card.append(link);}
-  const actions=socialRewardNode("div","social-reward-actions");
-  [["Approve and credit reward",true],["Reject task",false]].forEach(([label,approve])=>{const b=socialRewardNode("button","social-reward-button",label);b.type="button";b.addEventListener("click",async()=>{
-   b.disabled=true;b.textContent=approve?"Approving...":"Rejecting...";
-   try{
-    const note=await memberPrompt("Optional review note","");
-    if(note===null)return;
-    const result=await communitySafeQuery(supabaseClient.rpc("admin_review_social_reward_submission",{p_submission_id:t.id,p_approve:approve,p_review_note:note.trim()||null}));
-    if(result.error)throw result.error;
-    if(approve&&(!result.data||result.data.reward_credited!==true))throw new Error("The task was not confirmed as credited. Refresh the admin panel and check its reward history.");
-    await loadSocialRewardsAdmin();await loadMySocialRewardTasks();
-   }catch(error){console.warn("Social reward task review failed:",error);memberToast("Task review failed: "+String(error?.message||error));}
-   finally{b.disabled=false;b.textContent=label;}
-  });actions.append(b);});
-  card.append(actions);sHost.append(card);
- });
+ else{
+  const submissionRows=submissions.data||[],campaignIds=[...new Set(submissionRows.map(row=>row.campaign_id))],memberIds=[...new Set(submissionRows.map(row=>row.member_id))];
+  const [targetRows,earnerRows]=await Promise.all([
+   communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_handle,account_url,campaign_title,advertiser_id").in("id",campaignIds)),
+   communitySafeQuery(supabaseClient.from("member_profiles").select("user_id,username").in("user_id",memberIds))
+  ]);
+  const targetById=new Map((targetRows.data||[]).map(row=>[row.id,row])),earnerById=new Map((earnerRows.data||[]).map(row=>[row.user_id,row]));
+  for(const t of submissionRows){
+   const target=targetById.get(t.campaign_id),earner=earnerById.get(t.member_id),card=socialRewardNode("article","social-reward-card");
+   card.append(socialRewardNode("strong","",socialRewardMoney(t.reward_ngn)+" · "+(earner?.username?"@"+earner.username:"Member")+" proof"));
+   const compare=socialRewardNode("div","social-reward-proof-review-grid");
+   const targetPanel=socialRewardNode("section","social-reward-proof-review-panel");
+   targetPanel.append(socialRewardNode("b","","TARGET ACCOUNT"),socialRewardNode("p","",target?(socialRewardPlatformLabel(target.platform)+" · @"+target.account_handle):"Campaign details unavailable"));
+   if(target?.account_url){const a=socialRewardNode("a","social-reward-inline-link","Open target account");a.href=target.account_url;a.target="_blank";a.rel="noopener noreferrer";targetPanel.append(a);}
+   const proofPanel=socialRewardNode("section","social-reward-proof-review-panel");
+   proofPanel.append(socialRewardNode("b","","EARNER PROOF"),socialRewardNode("p","","Site username: "+(earner?.username?"@"+earner.username:"Unavailable")+" · "+(target?.platform?socialRewardPlatformLabel(target.platform)+" username: ":"Social username: ")+t.member_social_handle));
+   if(t.proof_image_path){
+    const signed=await supabaseClient.storage.from("social-reward-proofs").createSignedUrl(t.proof_image_path,300);
+    if(!signed.error&&signed.data?.signedUrl){const a=socialRewardNode("a","social-reward-proof-image-link","Tap screenshot to view full size");a.href=signed.data.signedUrl;a.target="_blank";a.rel="noopener noreferrer";const img=document.createElement("img");img.src=signed.data.signedUrl;img.alt="Private Social Rewards screenshot proof";img.loading="lazy";img.className="social-reward-proof-thumbnail";a.prepend(img);proofPanel.append(a);}
+    else proofPanel.append(socialRewardNode("p","social-reward-proof-warning","Private screenshot could not be opened."));
+   }else proofPanel.append(socialRewardNode("p","social-reward-proof-muted","Legacy pending submission: no screenshot was required when it was submitted."));
+   compare.append(targetPanel,proofPanel);card.append(compare);
+   if(t.duplicate_proof)card.append(socialRewardNode("p","social-reward-proof-warning","Duplicate proof warning: exact screenshot hash found on another submission. Review manually; not auto-rejected."));
+   if(t.username_reused)card.append(socialRewardNode("p","social-reward-proof-warning","Username used by another member: same normalized platform username found on another member submission."));
+   if(t.proof_note)card.append(socialRewardNode("p","","Note: "+t.proof_note));
+   if(t.proof_url){const link=socialRewardNode("a","social-reward-inline-link","Open optional proof link");link.href=t.proof_url;link.target="_blank";link.rel="noopener noreferrer";card.append(link);}
+   const actions=socialRewardNode("div","social-reward-actions");
+   [["Approve and credit reward",true],["Reject task",false]].forEach(([label,approve])=>{const b=socialRewardNode("button","social-reward-button",label);b.type="button";b.addEventListener("click",async()=>{
+    b.disabled=true;b.textContent=approve?"Approving...":"Rejecting...";
+    try{
+     let reason=null,note="";
+     if(approve){const entered=await memberPrompt("Optional review note","");if(entered===null)return;note=entered.trim();}
+     else{
+      reason=await memberDialog({kind:"prompt",title:"Rejection reason",message:"Choose one fixed reason for rejecting this task.",select:[
+       {value:"Screenshot unclear",label:"Screenshot unclear"},{value:"Not following target",label:"Not following target"},
+       {value:"Wrong account",label:"Wrong account"},{value:"Duplicate proof",label:"Duplicate proof"},{value:"Other",label:"Other"}
+      ],value:"Screenshot unclear",okText:"Continue"});
+      if(reason===null)return;const entered=await memberPrompt("Optional note for the earner","");if(entered===null)return;note=entered.trim();
+     }
+     const result=await communitySafeQuery(supabaseClient.rpc("admin_review_social_reward_submission",{p_submission_id:t.id,p_approve:approve,p_review_note:note||null,p_rejection_reason:reason}));
+     if(result.error)throw result.error;
+     if(approve&&(!result.data||result.data.reward_credited!==true))throw new Error("The task was not confirmed as credited. Refresh the admin panel and check its reward history.");
+     await loadSocialRewardsAdmin();await loadMySocialRewardTasks();
+    }catch(error){console.warn("Social reward task review failed:",error);memberToast("Task review failed: "+String(error?.message||error));}
+    finally{b.disabled=false;b.textContent=label;}
+   });actions.append(b);});
+   card.append(actions);sHost.append(card);
+  }
+ }
  const auditCards=[];
  const labels={social_reward_campaigns:"Campaign",social_reward_funding_records:"Advertiser funding",social_reward_wallet_deposits:"Advertiser wallet deposit",social_reward_wallet_ledger:"Advertiser wallet transaction",social_reward_submissions:"Member task",social_reward_ledger:"Member reward"};
  const searchInput=document.getElementById("socialRewardAuditSearch"),typeInput=document.getElementById("socialRewardAuditType"),actionInput=document.getElementById("socialRewardAuditAction"),fromInput=document.getElementById("socialRewardAuditFrom"),toInput=document.getElementById("socialRewardAuditTo"),statusNode=document.getElementById("socialRewardAuditFilterStatus"),loadMoreButton=document.getElementById("loadMoreSocialRewardAudit");
