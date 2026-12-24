@@ -11633,73 +11633,75 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
 </style>
 
 <style id="member-inner-page-fixed-heading-correction">
-/* Homepage alone owns the MY Neighbour brand header. Inner pages use their own fixed heading. */
-html[class*="member-page-restoring-"] .topbar{display:none!important}
+/* Fixed viewport heading bars: never scroll with the page content. */
 @media(max-width:560px){
+ body.member-section-open>.topbar{display:none!important}
+ body:not(.member-section-open)>.topbar{
+  display:flex!important;
+  position:fixed!important;top:0!important;left:0!important;right:0!important;
+  z-index:1200!important;
+ }
  body:not(.member-section-open)>.topbar .search-wrap,
  body:not(.member-section-open)>.topbar #headerInboxButton{display:none!important}
  body:not(.member-section-open)>.topbar #topProfileButton{display:flex!important}
  body:not(.member-section-open)>.topbar #topProfileButton .top-profile-text{display:none!important}
-}
-@media(max-width:560px){
- body.member-section-open>.topbar{display:none!important}
+
+ .layout{
+  top:calc(58px + env(safe-area-inset-top))!important;
+  bottom:0!important;
+  padding-top:0!important;
+  padding-bottom:calc(78px + env(safe-area-inset-bottom))!important;
+ }
  body.member-section-open .layout{
   top:0!important;
-  height:auto!important;
-  bottom:calc(78px + env(safe-area-inset-bottom))!important;
+  bottom:0!important;
+  padding-top:calc(58px + env(safe-area-inset-top))!important;
+  padding-bottom:calc(78px + env(safe-area-inset-bottom))!important;
  }
- body:not(.member-section-open)>.topbar{display:flex!important}
+
  .member-rewards-page-head,
  #page-notifications>.member-inner-page-head,
  #page-profile>.profile-page-heading,
  #page-profile .profile-bank-details-header{
-  position:sticky!important;
-  top:0!important;
-  z-index:1101!important;
+  position:fixed!important;
+  top:0!important;left:0!important;right:0!important;
+  width:100%!important;
+  min-height:calc(58px + env(safe-area-inset-top))!important;
+  height:calc(58px + env(safe-area-inset-top))!important;
+  margin:0!important;
+  padding:env(safe-area-inset-top) 12px 0!important;
+  box-sizing:border-box!important;
   display:flex!important;
   align-items:center!important;
   gap:12px!important;
-  min-height:58px!important;
-  margin:0 -12px 14px!important;
-  padding:8px 12px!important;
-  box-sizing:border-box!important;
+  z-index:1201!important;
   background:#000!important;
+  border:0!important;
   border-bottom:1px solid #292929!important;
   border-radius:0!important;
+  transform:none!important;
   isolation:isolate!important;
  }
  .member-rewards-page-head h1,
  #page-profile>.profile-page-heading h1,
  #page-profile .profile-bank-details-header h2{
-  margin:0!important;
-  color:#fff!important;
-  font-size:19px!important;
-  line-height:1.25!important;
-  font-weight:800!important;
+  margin:0!important;color:#fff!important;
+  font-size:19px!important;line-height:1.25!important;font-weight:800!important;
  }
  .member-page-home-back,
  #page-profile .profile-page-heading .profile-page-close,
  #page-profile .profile-bank-details-header button{
-  position:static!important;
-  inset:auto!important;
-  display:grid!important;
-  place-items:center!important;
-  flex:0 0 38px!important;
-  width:38px!important;
-  height:38px!important;
-  margin:0!important;
-  padding:0!important;
-  border:1px solid #383838!important;
-  border-radius:9px!important;
-  background:#171717!important;
-  color:#fff!important;
-  font-size:25px!important;
-  line-height:1!important;
+  position:static!important;inset:auto!important;
+  display:grid!important;place-items:center!important;
+  flex:0 0 38px!important;width:38px!important;height:38px!important;
+  margin:0!important;padding:0!important;
+  border:1px solid #383838!important;border-radius:9px!important;
+  background:#171717!important;color:#fff!important;
+  font-size:25px!important;line-height:1!important;
  }
- #page-profile>.profile-page-heading{margin:0 -12px 14px!important}
  #page-profile.bank-details-open>.profile-page-heading{display:none!important}
- #page-profile.bank-details-open .profile-bank-details-header{margin-top:0!important}
- #page-notifications>.member-inner-page-head{justify-content:flex-start!important}
+ #page-profile.bank-details-open .profile-bank-details-header{display:flex!important}
+ #page-profile.bank-details-open .profile-bank-details-page{padding-top:0!important}
 }
 </style>
 </body>
