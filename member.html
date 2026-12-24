@@ -8,7 +8,7 @@
 <title>MY Neighbour | Community</title>
 <script>
 try{
- const pages=["home","create-post","marketplace","explore","social-rewards","chat","inbox","coin-admin","notifications","profile"];
+ const pages=["home","create-post","marketplace","explore","social-rewards","chat","inbox","coin-admin","notifications","profile","community"];
  const rawHash=location.hash.replace(/^#/,"").toLowerCase();
  const requested=rawHash.startsWith("page-")?rawHash.slice(5):rawHash;
  const savedCurrent=localStorage.getItem("currentPage")||"";
@@ -31,7 +31,8 @@ try{
    html.member-page-restoring-chat #page-chat,
    html.member-page-restoring-notifications #page-notifications,
    html.member-page-restoring-profile #page-profile,
-   html.member-page-restoring-coin-admin #page-coin-admin{display:block!important}
+   html.member-page-restoring-coin-admin #page-coin-admin,
+   html.member-page-restoring-community #page-community{display:block!important}
    html.member-page-restoring-inbox #page-inbox{display:flex!important}
   `;
   document.head.appendChild(restoreStyle);
@@ -2034,7 +2035,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
   <main class="content">
 <section class="page-panel active" id="page-home">
 <section class="home-greeting"><h1>Good morning, <strong id="homeGreetingName">Member</strong> 👋</h1><p>What would you like to do today?</p></section>
-<section class="home-wallet-card"><div class="home-wallet-head"><span>▣ &nbsp; Earnings Balance</span><span aria-label="Wallet balance visibility" title="Wallet balance">◉</span></div><strong class="home-wallet-amount" id="socialRewardsBalance">₦0.00</strong><p class="home-wallet-available">Available for withdrawal</p><p class="home-recharge-balance">Recharge Balance: <strong id="homeRechargeBalance">₦0.00</strong> <span>for promotion</span></p><div class="home-wallet-actions"><button type="button" id="homeRechargeButton" class="home-wallet-button primary">＋ Recharge</button><button type="button" id="homeWithdrawButton" class="home-wallet-button secondary">↓ Withdraw</button></div></section>
+<section class="home-wallet-card"><div class="home-wallet-head"><span>▣ &nbsp; Earnings Balance</span><button type="button" class="home-wallet-visibility" id="homeWalletVisibilityButton" aria-label="Hide wallet balances" aria-pressed="false" title="Hide or show wallet balances">◉</button></div><strong class="home-wallet-amount" id="socialRewardsBalance">₦0.00</strong><p class="home-wallet-available">Available for withdrawal</p><p class="home-recharge-balance">Recharge Balance: <strong id="homeRechargeBalance">₦0.00</strong> <span>for promotion</span></p><div class="home-wallet-actions"><button type="button" id="homeRechargeButton" class="home-wallet-button primary">＋ Recharge</button><button type="button" id="homeWithdrawButton" class="home-wallet-button secondary">↓ Withdraw</button></div></section>
 <section class="home-shortcuts"><button type="button" class="home-shortcut" id="homeAvailableCampaignsButton"><span class="home-shortcut-icon">♢</span><span>Available<br>Campaigns</span></button><button type="button" class="home-shortcut" id="homeMyTasksButton"><span class="home-shortcut-icon">☑</span><span>My Tasks</span></button><button type="button" class="home-shortcut" id="homeAdvertiseButton"><span class="home-shortcut-icon">↗</span><span>Advertise</span></button><button type="button" class="home-shortcut" id="homeMyEarningsButton"><span class="home-shortcut-icon">₦</span><span>My Earnings</span></button></section>
 <button type="button" class="home-referral-banner" id="homeReferEarnButton"><span class="home-featured-tag">✦ FEATURED</span><span class="home-referral-title">Refer &amp; Earn <strong>₦700</strong></span><span class="home-referral-copy">Invite friends and earn ₦700 when they complete their first task.</span><span class="home-referral-cta">Invite Now →</span><span class="home-referral-gift">🎁</span></button>
 <section class="section home-social-campaigns" id="homeSocialRewardCampaignSection" aria-label="Today's tasks"><div class="section-head"><div><h2>Today's tasks</h2></div><button type="button" class="home-see-all" id="homeTasksSeeAll">See all ›</button></div><label class="home-campaign-search-wrap" for="homeCampaignSearch">Search tasks</label><input id="homeCampaignSearch" class="home-campaign-search" type="search" placeholder="Search tasks..." autocomplete="off"><p id="homeCampaignSearchCount" class="home-campaign-search-count"></p><div id="homeSocialRewardCampaignList" class="social-reward-list"><div class="home-feed-empty">No tasks yet</div></div></section>
@@ -2733,7 +2734,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
   <button type="button" data-social-rewards-tab="advertise" aria-label="Advertise"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16 11-11 4 4L8 20H4zM13 7l4 4M3 21l5-1M17 3l1-2M21 8l2-1"/></svg><span>Advertise</span></button>
 </nav>
 <script>
-const MEMBER_PAGES = ["home","create-post","marketplace","explore","social-rewards","chat","inbox","coin-admin","notifications","profile"];
+const MEMBER_PAGES = ["home","create-post","marketplace","explore","social-rewards","chat","inbox","coin-admin","notifications","profile","community"];
 
 function memberToast(message){
  const host=memberEnsureToastHost();const item=document.createElement("div");
@@ -7911,6 +7912,7 @@ function socialRewardPlatformLabel(platform){return ({tiktok:"TikTok",instagram:
 function socialRewardStatusLabel(value){return String(value||"pending").replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());}
 function socialRewardCampaignCard(campaign,mode){
  const card=socialRewardNode("article","social-reward-card");
+ if(mode==="available"){card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label","View campaign details: "+campaign.campaign_title);const openDetails=()=>socialRewardOpenTask(campaign);card.addEventListener("click",event=>{if(event.target.closest("a,button"))return;openDetails();});card.addEventListener("keydown",event=>{if((event.key==="Enter"||event.key===" ")&&!event.target.closest("a,button")){event.preventDefault();openDetails();}});}
  const top=socialRewardNode("div","social-reward-card-top");
  const platform=socialRewardNode("span","social-reward-platform",socialRewardPlatformLabel(campaign.platform));
  const status=socialRewardNode("span","social-reward-status-pill",socialRewardStatusLabel(campaign.status));
@@ -9107,13 +9109,23 @@ function initSocialRewards(userId,profile){
  document.querySelectorAll("[data-social-rewards-tab]").forEach(button=>button.addEventListener("click",()=>socialRewardSetTab(button.dataset.socialRewardsTab)));
  document.querySelectorAll("[data-social-rewards-back]").forEach(button=>button.addEventListener("click",()=>socialRewardSetTab(null)));
  document.getElementById("refreshSocialRewardCampaigns").addEventListener("click",loadSocialRewardCampaigns);
-  const openRewardPage=tab=>{showPage("social-rewards");socialRewardSetTab(tab);};
-  document.getElementById("homeRechargeButton").addEventListener("click",()=>openRewardPage("advertise"));
-  document.getElementById("homeWithdrawButton").addEventListener("click",()=>openRewardPage("my-tasks"));
+  const openRewardPage=(tab,targetId)=>{showPage("social-rewards");socialRewardSetTab(tab);if(targetId)window.requestAnimationFrame(()=>window.setTimeout(()=>document.getElementById(targetId)?.scrollIntoView({block:"start",behavior:"smooth"}),40));};
+  const walletEye=document.getElementById("homeWalletVisibilityButton");
+  if(walletEye)walletEye.addEventListener("click",()=>{
+   const walletCard=document.querySelector("#page-home .home-wallet-card");
+   if(!walletCard)return;
+   const hidden=walletCard.classList.toggle("wallet-balances-hidden");
+   walletEye.setAttribute("aria-pressed",String(hidden));
+   walletEye.setAttribute("aria-label",hidden?"Show wallet balances":"Hide wallet balances");
+   walletEye.title=hidden?"Show wallet balances":"Hide wallet balances";
+   walletEye.textContent=hidden?"◎":"◉";
+  });
+  document.getElementById("homeRechargeButton").addEventListener("click",()=>openRewardPage("advertise","socialRewardWalletDepositForm"));
+  document.getElementById("homeWithdrawButton").addEventListener("click",()=>openRewardPage("my-tasks","socialRewardWithdrawalCard"));
   document.getElementById("homeAvailableCampaignsButton").addEventListener("click",()=>openRewardPage("campaigns"));
-  document.getElementById("homeMyTasksButton").addEventListener("click",()=>openRewardPage("my-tasks"));
-  document.getElementById("homeAdvertiseButton").addEventListener("click",()=>openRewardPage("advertise"));
-  document.getElementById("homeMyEarningsButton").addEventListener("click",()=>openRewardPage("my-tasks"));
+  document.getElementById("homeMyTasksButton").addEventListener("click",()=>openRewardPage("my-tasks","mySocialRewardTaskList"));
+  document.getElementById("homeAdvertiseButton").addEventListener("click",()=>openRewardPage("advertise","socialRewardCampaignForm"));
+  document.getElementById("homeMyEarningsButton").addEventListener("click",()=>openRewardPage("my-tasks","socialRewardLedgerList"));
   document.getElementById("homeTasksSeeAll").addEventListener("click",()=>openRewardPage("campaigns"));
   document.getElementById("homeReferEarnButton").addEventListener("click",()=>document.getElementById("openSocialRewardReferrals").click());
  const homeCampaignSearch=document.getElementById("homeCampaignSearch");if(homeCampaignSearch)homeCampaignSearch.addEventListener("input",renderHomeAvailableCampaigns);
@@ -11382,6 +11394,10 @@ html.private-chat-conversation-restoring #page-inbox{display:flex!important}
   display:block!important;font-size:10px!important;line-height:12px!important;
  }
 }
+
+/* Wallet visibility control obscures both live balances without changing their values. */
+.home-wallet-visibility{border:0;background:transparent;color:inherit;padding:0;font:inherit;line-height:1;cursor:pointer}
+#page-home .home-wallet-card.wallet-balances-hidden #socialRewardsBalance,#page-home .home-wallet-card.wallet-balances-hidden #homeRechargeBalance{filter:blur(7px);user-select:none}
 </style>
 </body>
 </html>
