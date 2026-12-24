@@ -2043,7 +2043,21 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
   </aside>
   <main class="content">
 <section class="page-panel active" id="page-home">
-<section class="home-greeting"><h1>Good morning, <strong id="homeGreetingName">Member</strong> 👋</h1><p>What would you like to do today?</p></section>
+<section class="home-greeting"><h1><span id="homeGreetingPeriod">Good morning</span>, <strong id="homeGreetingName"></strong> 👋</h1><p>What would you like to do today?</p></section>
+<script>
+(function(){
+ try{
+  const saved=JSON.parse(localStorage.getItem("myNeighbour:member-first-name:last")||"null");
+  const first=String(saved&&saved.firstName||"").trim();
+  const hour=new Date().getHours();
+  const period=hour<12?"Good morning":hour<17?"Good afternoon":"Good evening";
+  const periodNode=document.getElementById("homeGreetingPeriod");
+  const nameNode=document.getElementById("homeGreetingName");
+  if(periodNode)periodNode.textContent=period;
+  if(nameNode&&first)nameNode.textContent=first.charAt(0).toUpperCase()+first.slice(1);
+ }catch(_){}
+})();
+</script>
 <section class="home-wallet-card"><div class="home-wallet-head"><span>▣ &nbsp; Earnings Balance</span><button type="button" class="home-wallet-visibility" id="homeWalletVisibilityButton" aria-label="Hide wallet balances" aria-pressed="false" title="Hide or show wallet balances">◉</button></div><strong class="home-wallet-amount" id="socialRewardsBalance">₦0.00</strong><p class="home-wallet-available">Available for withdrawal</p><p class="home-recharge-balance">Recharge Balance: <strong id="homeRechargeBalance">₦0.00</strong> <span>for promotion</span></p><div class="home-wallet-actions"><button type="button" id="homeRechargeButton" class="home-wallet-button primary">＋ Recharge</button><button type="button" id="homeWithdrawButton" class="home-wallet-button secondary">↓ Withdraw</button></div></section>
 
 <button type="button" class="home-referral-banner" id="homeReferEarnButton"><span class="home-featured-tag">✦ FEATURED</span><span class="home-referral-title">Earn up to <strong>₦700 per friend</strong></span><span class="home-referral-copy">Earn ₦1 every time your friend completes an approved task, up to ₦700 per friend.</span><span class="home-referral-cta">Invite Now →</span><span class="home-referral-gift">🎁</span></button>
@@ -9646,6 +9660,24 @@ function memberPagePullShow(mode,distance=0){
   memberPagePullIndicator.style.opacity=mode==="hidden"?"0":"1";
   memberPagePullIndicator.style.transform=mode==="hidden"?"translate(-50%,-48px)":"translate(-50%,"+Math.min(mode==="refreshing"?8:distance*.2,22)+"px)";
 }
+const HOME_MEMBER_FIRST_NAME_CACHE_KEY="myNeighbour:member-first-name:last";
+function homeGreetingPeriod(){
+  const hour=new Date().getHours();
+  return hour<12?"Good morning":hour<17?"Good afternoon":"Good evening";
+}
+function updateHomeGreeting(fullName,options={}){
+  const clean=String(fullName||"").trim();
+  const first=clean?clean.split(/\s+/)[0]:"";
+  const display=first?first.charAt(0).toUpperCase()+first.slice(1):"Member";
+  const period=document.getElementById("homeGreetingPeriod");
+  const name=document.getElementById("homeGreetingName");
+  if(period)period.textContent=homeGreetingPeriod();
+  if(name)name.textContent=display;
+  if(first&&options.save!==false){
+    try{localStorage.setItem(HOME_MEMBER_FIRST_NAME_CACHE_KEY,JSON.stringify({firstName:display,savedAt:Date.now()}));}catch(_){}
+  }
+  return display;
+}
 async function refreshOwnProfileDetails(){
   if(!homeFeedUserId)throw new Error("Profile user is unavailable");
   const {data:profile,error}=await communitySafeQuery(supabaseClient.from("member_profiles")
@@ -9683,7 +9715,7 @@ async function refreshOwnProfileDetails(){
   const usernameLink=document.getElementById("publicProfileLink");
   if(usernameLink&&profile.username){usernameLink.href="member-profile.html?username="+encodeURIComponent(profile.username);usernameLink.hidden=false;}
   const userNameFirst=name.split(/\s+/)[0];
-  setText("welcomeTitle","Welcome, "+userNameFirst);setText("welcomeArea",area);setText("topName",userNameFirst);setText("homeGreetingName",userNameFirst);
+  setText("welcomeTitle","Welcome, "+userNameFirst);setText("welcomeArea",area);setText("topName",userNameFirst);updateHomeGreeting(profile.full_name||"");
   const mark=initials(name);setText("topAvatarInitials",mark);setText("profileAvatar",mark);setText("sidebarProfileAvatarInitials",mark);
   const topAvatarFallback=document.getElementById("topAvatar");
   const topAvatarFallbackInitials=document.getElementById("topAvatarInitials");
@@ -10620,6 +10652,7 @@ restorePrivateConversationSnapshot();
   }
 
   homeFeedOwnProfile=profile||{};
+   if(profileLoadStatus!=="error")updateHomeGreeting((profile&&profile.full_name)||meta.full_name||"");
   initCommunityFeatures(user.id,profile);
   loadHomeFeed({silent:true});
   initSocialRewards(user.id,profile);
