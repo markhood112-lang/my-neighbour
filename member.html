@@ -2279,6 +2279,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
       </div>
       <button type="button" class="community-action-button refer-earn-whatsapp" id="shareCommunityInviteWhatsApp"><span aria-hidden="true">◉</span> Share on WhatsApp</button>
       <p id="communityInviteMessage" role="status" aria-live="polite"></p>
+      <button type="button" id="communityInviteRetry" class="community-action-button refer-earn-retry" hidden>Retry loading</button>
     </article>
 
     <div class="refer-earn-stats">
@@ -6510,50 +6511,108 @@ function shareCommunityInviteWhatsApp(){
   window.open("https://wa.me/?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
 }
 async function loadCommunityInvitations(options={}){
-  const codeNode=document.getElementById("communityInviteCode");const linkInput=document.getElementById("communityInviteLink");
-  const history=document.getElementById("communityInviteHistory");const countNode=document.getElementById("communityInviteCount");
-  if(!communityFeatureState.userId)return;
-  if(!options.silent){codeNode.textContent="Loading your code...";history.replaceChildren();}
-  const {data:profile,error:profileError}=await communitySafeQuery(supabaseClient.from("member_invitation_codes").select("referral_code").eq("user_id",communityFeatureState.userId).maybeSingle());
-  if(profileError||!profile||!profile.referral_code){if(options.silent)memberToast("Refresh failed");else{codeNode.textContent="Your invitation code could not be loaded.";linkInput.value="";communityMessage("communityInviteMessage","Please refresh. If the problem continues, contact support.");}return;}
-  const code=String(profile.referral_code).toUpperCase();
-  const admin=communityIsAdmin();
-  let query=supabaseClient.from("member_referrals").select("id,inviter_user_id,referred_user_id,created_at,status",{count:"exact"}).order("created_at",{ascending:false}).limit(admin?200:100);
-  if(!admin)query=query.eq("inviter_user_id",communityFeatureState.userId);
-  const {data:referrals,error,count:queryResultCount}=await communitySafeQuery(query);
-  if(error){if(options.silent)memberToast("Refresh failed");else{countNode.textContent="Invitation history could not be loaded.";history.append(communityNode("p","community-feature-meta","Please refresh to try again."));}return;}
-  document.getElementById("communityInviteAdminArea").hidden=!admin;
-  codeNode.textContent=code;codeNode.dataset.code=code;
-  const inviteUrl=new URL("index.html",window.location.href);inviteUrl.searchParams.set("ref",code);linkInput.value=inviteUrl.toString();
-  const rows=referrals||[];
-  if(admin){
-    countNode.textContent="Recent referral records shown: "+rows.length;
-    const summary=document.getElementById("communityInviteAdminSummary");summary.textContent="Total referral registrations: "+(typeof queryResultCount==="number"?queryResultCount:rows.length)+". Each eligible successful registration earns the inviter ₦700 in Available rewards.";
-    const host=document.getElementById("communityInviteAdminList");host.replaceChildren();
-    if(!rows.length)host.append(communityNode("p","community-feature-meta","No referral registrations have been recorded yet."));
-    rows.forEach(r=>{const card=communityNode("article","community-feature-card");card.append(communityNode("p","community-feature-meta","Inviter account: "+r.inviter_user_id),communityNode("p","community-feature-meta","New account: "+r.referred_user_id),communityNode("p","community-feature-meta","Registered: "+communityFormatDate(r.created_at)));host.append(card);});
-  }else{
+  const codeNode=document.getElementById("communityInviteCode");
+  const linkInput=document.getElementById("communityInviteLink");
+  const history=document.getElementById("communityInviteHistory");
+  const countNode=document.getElementById("communityInviteCount");
+  const retryButton=document.getElementById("communityInviteRetry");
+  const messageNode=document.getElementById("communityInviteMessage");
+  if(!codeNode||!linkInput||!history||!countNode){console.error("Refer & Earn elements are missing from the page.");return;}
+  const silent=!!options.silent;
+  const deadline=Date.now()+10000;
+  const withDeadline=async task=>{
+    const remaining=deadline-Date.now();
+    if(remaining<=0)return {data:null,error:new Error("Referral loading timed out after 10 seconds.")};
+    let timer;
+    try{
+      return await Promise.race([
+        Promise.resolve().then(task),
+        new Promise(resolve=>{timer=setTimeout(()=>resolve({data:null,error:new Error("Referral loading timed out after 10 seconds.")}),remaining);})
+      ]);
+    }finally{clearTimeout(timer);}
+  };
+  const showFailure=(message)=>{
+    codeNode.textContent="Invitation code unavailable";
+    codeNode.dataset.code="";
+    linkInput.value="";
+    countNode.textContent="Registration count unavailable";
+    history.replaceChildren(communityNode("p","community-feature-meta",message));
+    if(messageNode)messageNode.textContent=message;
+    if(retryButton)retryButton.hidden=false;
+    if(silent)memberToast("Referral details could not be refreshed");
+  };
+  if(!silent){
+    codeNode.textContent="Loading your code...";
+    countNode.textContent="Loading invitation history...";
+    linkInput.value="";
     history.replaceChildren();
-    countNode.textContent="Successful registrations through your invitation: "+(typeof queryResultCount==="number"?queryResultCount:rows.length);
-    if(!rows.length)history.append(communityNode("p","community-feature-meta","No one has registered using your invitation yet. Share your link with neighbours."));
-    let rewardRows=[];
-    if(rows.length){
-      const rewardResult=await communitySafeQuery(supabaseClient.from("social_reward_ledger").select("referral_id,amount_ngn,entry_status").in("referral_id",rows.map(r=>r.id)));
-      if(!rewardResult.error)rewardRows=rewardResult.data||[];
+    if(messageNode)messageNode.textContent="";
+    if(retryButton)retryButton.hidden=true;
+  }
+  try{
+    let userId=communityFeatureState.userId;
+    if(!userId){
+      const authResult=await withDeadline(()=>supabaseClient.auth.getSession());
+      if(authResult.error)throw new Error("Could not confirm your sign-in session: "+(authResult.error.message||"authentication error"));
+      userId=authResult.data&&authResult.data.session&&authResult.data.session.user&&authResult.data.session.user.id;
+      if(!userId)throw new Error("Your sign-in session is unavailable. Please sign in again, then retry.");
+      communityFeatureState.userId=userId;
     }
-    const rewardByReferral=new Map(rewardRows.map(item=>[item.referral_id,item]));
-    rows.forEach(r=>{
-      const card=communityNode("article","community-feature-card");
-      const reward=rewardByReferral.get(r.id);
-      card.append(communityNode("p","community-feature-meta","A new member registered using your invitation."));
-      card.append(communityNode("p","community-feature-meta","Registration date: "+communityFormatDate(r.created_at)));
-      if(reward&&["available","paid"].includes(String(reward.entry_status||"").toLowerCase())){
-        card.append(communityNode("p","community-feature-meta","₦"+Number(reward.amount_ngn||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+" referral reward credited to Available rewards."));
-      }else{
-        card.append(communityNode("p","community-feature-meta","This registration was recorded before referral rewards were activated."));
+    const profileResult=await withDeadline(()=>communitySafeQuery(supabaseClient.from("member_invitation_codes").select("referral_code").eq("user_id",userId).maybeSingle()));
+    const {data:profile,error:profileError}=profileResult;
+    if(profileError)throw new Error("Invitation code query failed: "+(profileError.message||String(profileError)));
+    if(!profile||!profile.referral_code)throw new Error("No invitation code is registered for this member account.");
+    const code=String(profile.referral_code).toUpperCase();
+    const admin=communityIsAdmin();
+    let query=supabaseClient.from("member_referrals").select("id,inviter_user_id,referred_user_id,created_at,status",{count:"exact"}).order("created_at",{ascending:false}).limit(admin?200:100);
+    if(!admin)query=query.eq("inviter_user_id",userId);
+    const referralResult=await withDeadline(()=>communitySafeQuery(query));
+    const {data:referrals,error,count:queryResultCount}=referralResult;
+    if(error)throw new Error("Invitation history query failed: "+(error.message||String(error)));
+    document.getElementById("communityInviteAdminArea").hidden=!admin;
+    codeNode.textContent=code;
+    codeNode.dataset.code=code;
+    const inviteUrl=new URL("index.html",window.location.href);
+    inviteUrl.searchParams.set("ref",code);
+    linkInput.value=inviteUrl.toString();
+    if(messageNode)messageNode.textContent="";
+    if(retryButton)retryButton.hidden=true;
+    const rows=referrals||[];
+    if(admin){
+      countNode.textContent="Recent referral records shown: "+rows.length;
+      const summary=document.getElementById("communityInviteAdminSummary");
+      summary.textContent="Total referral registrations: "+(typeof queryResultCount==="number"?queryResultCount:rows.length)+". Each eligible successful registration earns the inviter ₦700 in Available rewards.";
+      const host=document.getElementById("communityInviteAdminList");
+      host.replaceChildren();
+      if(!rows.length)host.append(communityNode("p","community-feature-meta","No referral registrations have been recorded yet."));
+      rows.forEach(r=>{const card=communityNode("article","community-feature-card");card.append(communityNode("p","community-feature-meta","Inviter account: "+r.inviter_user_id),communityNode("p","community-feature-meta","New account: "+r.referred_user_id),communityNode("p","community-feature-meta","Registered: "+communityFormatDate(r.created_at)));host.append(card);});
+    }else{
+      history.replaceChildren();
+      countNode.textContent="Successful registrations through your invitation: "+(typeof queryResultCount==="number"?queryResultCount:rows.length);
+      if(!rows.length)history.append(communityNode("p","community-feature-meta","No one has registered using your invitation yet. Share your link with neighbours."));
+      let rewardRows=[];
+      if(rows.length){
+        const rewardResult=await withDeadline(()=>communitySafeQuery(supabaseClient.from("social_reward_ledger").select("referral_id,amount_ngn,entry_status").in("referral_id",rows.map(r=>r.id))));
+        if(rewardResult.error)throw new Error("Referral reward details query failed: "+(rewardResult.error.message||String(rewardResult.error)));
+        rewardRows=rewardResult.data||[];
       }
-      history.append(card);
-    });
+      const rewardByReferral=new Map(rewardRows.map(item=>[item.referral_id,item]));
+      rows.forEach(r=>{
+        const card=communityNode("article","community-feature-card");
+        const reward=rewardByReferral.get(r.id);
+        card.append(communityNode("p","community-feature-meta","A new member registered using your invitation."));
+        card.append(communityNode("p","community-feature-meta","Registration date: "+communityFormatDate(r.created_at)));
+        if(reward&&["available","paid"].includes(String(reward.entry_status||"").toLowerCase())){
+          card.append(communityNode("p","community-feature-meta","₦"+Number(reward.amount_ngn||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+" referral reward credited to Available rewards."));
+        }else{
+          card.append(communityNode("p","community-feature-meta","This registration was recorded before referral rewards were activated."));
+        }
+        history.append(card);
+      });
+    }
+  }catch(error){
+    console.error("Refer & Earn loading failed:",error);
+    showFailure(error&&error.message?error.message:"Referral details could not be loaded. Please retry.");
   }
 }
 async function submitCommunitySafetyAlert(event){
@@ -7790,6 +7849,7 @@ function initCommunityFeatures(userId,profile){
   document.getElementById("communityPowerForm").addEventListener("submit",submitCommunityPowerOutage);
   document.getElementById("refreshCommunityAgency").addEventListener("click",loadCommunityAgencyUpdates);
   document.getElementById("refreshCommunityInvites").addEventListener("click",loadCommunityInvitations);
+  document.getElementById("communityInviteRetry").addEventListener("click",()=>loadCommunityInvitations());
   document.getElementById("copyCommunityInviteCode").addEventListener("click",()=>copyCommunityInvite("code"));
   document.getElementById("copyCommunityInviteLink").addEventListener("click",()=>copyCommunityInvite("link"));
   document.getElementById("shareCommunityInviteWhatsApp").addEventListener("click",shareCommunityInviteWhatsApp);
@@ -12085,38 +12145,44 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
 
 </style>
 <style id="refer-earn-one-screen-layout">
-/* Refer & Earn: fit between the fixed page heading and fixed bottom navigation. */
+/* Refer & Earn: reserve the heading first, then fit the content in the remaining viewport. */
 @media(max-width:560px){
  #page-refer-earn.active{
   position:fixed!important;top:calc(58px + env(safe-area-inset-top))!important;
   right:0!important;bottom:calc(78px + env(safe-area-inset-bottom))!important;left:0!important;
+  display:flex!important;flex-direction:column!important;box-sizing:border-box!important;
   width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
   margin:0!important;padding:0 9px!important;overflow:hidden!important;overscroll-behavior:none!important;
  }
+ #page-refer-earn>.member-rewards-page-head{
+  display:flex!important;flex:0 0 55px!important;height:55px!important;min-height:55px!important;
+  box-sizing:border-box!important;align-items:center!important;margin:0!important;padding:4px 0 6px!important;
+ }
  #page-refer-earn #memberReferEarnContent{
-  display:flex!important;flex-direction:column!important;width:100%!important;height:100%!important;
-  min-height:0!important;max-height:100%!important;margin:0!important;padding:0!important;overflow:hidden!important;
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+  width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+  margin:0!important;padding:10px 0 0!important;box-sizing:border-box!important;overflow:hidden!important;
  }
  #page-refer-earn #communityInvitesPanel.refer-earn-redesign{
-  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;gap:7px!important;
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;gap:6px!important;
   width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;
-  margin:0!important;padding:7px 0 5px!important;overflow:hidden!important;
+  margin:0!important;padding:0 0 3px!important;box-sizing:border-box!important;overflow:hidden!important;
  }
  #page-refer-earn .refer-earn-hero{
-  flex:0 0 auto!important;min-height:67px!important;gap:9px!important;
-  padding:8px 43px 8px 10px!important;border-radius:12px!important;
+  flex:0 0 62px!important;min-height:62px!important;gap:8px!important;
+  padding:6px 43px 6px 9px!important;border-radius:11px!important;
  }
- #page-refer-earn .refer-earn-hero-icon{flex:0 0 40px!important;width:40px!important;height:40px!important;font-size:20px!important}
- #page-refer-earn .refer-earn-eyebrow{margin:0 0 2px!important;font-size:8px!important;letter-spacing:1px!important}
+ #page-refer-earn .refer-earn-hero-icon{flex:0 0 38px!important;width:38px!important;height:38px!important;font-size:19px!important}
+ #page-refer-earn .refer-earn-eyebrow{margin:0 0 2px!important;font-size:8px!important;letter-spacing:.8px!important}
  #page-refer-earn .refer-earn-hero h2{font-size:clamp(17px,4.8vw,20px)!important;line-height:1.08!important}
- #page-refer-earn .refer-earn-hero p{margin:3px 0 0!important;font-size:9px!important;line-height:1.2!important}
- #page-refer-earn .refer-earn-refresh{top:7px!important;right:7px!important;width:40px!important;height:40px!important;min-height:40px!important}
+ #page-refer-earn .refer-earn-hero p{margin:2px 0 0!important;font-size:9px!important;line-height:1.15!important}
+ #page-refer-earn .refer-earn-refresh{top:6px!important;right:6px!important;width:40px!important;height:40px!important;min-height:40px!important}
  #page-refer-earn .refer-earn-card,#page-refer-earn .refer-earn-stat-card{
-  flex:0 0 auto!important;min-width:0!important;padding:7px 9px!important;border-radius:11px!important;box-shadow:none!important;
+  flex:0 0 auto!important;min-width:0!important;padding:6px 8px!important;border-radius:10px!important;box-shadow:none!important;
  }
- #page-refer-earn .refer-earn-label{font-size:8px!important;line-height:1.15!important;letter-spacing:.8px!important}
+ #page-refer-earn .refer-earn-label{font-size:8px!important;line-height:1.1!important;letter-spacing:.7px!important}
  #page-refer-earn .refer-earn-helper{display:none!important}
- #page-refer-earn .refer-earn-code-row{display:grid!important;grid-template-columns:minmax(0,1fr) 100px!important;align-items:center!important;gap:7px!important;margin-top:5px!important}
+ #page-refer-earn .refer-earn-code-row{display:grid!important;grid-template-columns:minmax(0,1fr) 94px!important;align-items:center!important;gap:6px!important;margin-top:4px!important}
  #page-refer-earn .community-invite-code{
   display:flex!important;align-items:center!important;justify-content:center!important;
   width:100%!important;min-width:0!important;min-height:40px!important;height:40px!important;
@@ -12126,53 +12192,53 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
  }
  #page-refer-earn .refer-earn-copy-code{
   width:100%!important;min-width:0!important;min-height:40px!important;height:40px!important;
-  padding:5px 6px!important;border-radius:8px!important;font-size:11px!important;
+  padding:5px 5px!important;border-radius:8px!important;font-size:10px!important;
  }
- #page-refer-earn .refer-earn-link-card{display:flex!important;flex-direction:column!important;gap:6px!important}
- #page-refer-earn .refer-earn-link-row{display:grid!important;grid-template-columns:minmax(0,1fr) 88px!important;gap:6px!important;min-width:0!important}
+ #page-refer-earn .refer-earn-link-card{display:flex!important;flex-direction:column!important;gap:5px!important}
+ #page-refer-earn .refer-earn-link-row{display:grid!important;grid-template-columns:minmax(0,1fr) 80px!important;gap:5px!important;min-width:0!important}
  #page-refer-earn .community-invite-link-input{
   width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;
   padding:0 8px!important;border-radius:8px!important;font-size:10px!important;line-height:38px!important;
  }
  #page-refer-earn .refer-earn-link-row button,#page-refer-earn .refer-earn-whatsapp{
   display:flex!important;align-items:center!important;justify-content:center!important;
-  min-width:0!important;min-height:40px!important;height:40px!important;padding:5px 7px!important;
+  min-width:0!important;min-height:40px!important;height:40px!important;padding:5px 6px!important;
   border-radius:8px!important;font-size:10px!important;line-height:1.1!important;
  }
  #page-refer-earn .refer-earn-whatsapp{width:100%!important}
  #page-refer-earn #communityInviteMessage{display:block!important;min-height:0!important;margin:0!important;font-size:8px!important;line-height:1.1!important}
+ #page-refer-earn .refer-earn-retry{width:100%!important;min-height:40px!important;height:40px!important;padding:5px!important;font-size:11px!important}
  #page-refer-earn .refer-earn-stats{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important}
- #page-refer-earn .refer-earn-stat-card{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-height:40px!important;padding:7px 10px!important}
- #page-refer-earn .community-invite-count{margin:0!important;font-size:12px!important;line-height:1.2!important;text-align:right!important}
+ #page-refer-earn .refer-earn-stat-card{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-height:38px!important;padding:6px 9px!important}
+ #page-refer-earn .community-invite-count{margin:0!important;font-size:11px!important;line-height:1.15!important;text-align:right!important}
  #page-refer-earn .refer-earn-steps-card h3,#page-refer-earn .refer-earn-history-card h3{
-  margin:0 0 5px!important;font-size:11px!important;line-height:1.1!important
+  margin:0 0 4px!important;font-size:11px!important;line-height:1.05!important
  }
- #page-refer-earn .refer-earn-steps-card{padding:7px 9px!important}
- #page-refer-earn .refer-earn-steps{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}
- #page-refer-earn .refer-earn-steps li{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:3px!important;min-width:0!important;text-align:center!important}
- #page-refer-earn .refer-earn-steps li>span{flex:0 0 22px!important;width:22px!important;height:22px!important;font-size:10px!important}
- #page-refer-earn .refer-earn-steps li p{font-size:9px!important;line-height:1.15!important;font-weight:600!important}
- #page-refer-earn .refer-earn-history-card{display:flex!important;flex-direction:column!important;gap:0!important;flex:1 1 45px!important;min-height:45px!important;max-height:120px!important;overflow:hidden!important}
+ #page-refer-earn .refer-earn-steps-card{padding:6px 8px!important}
+ #page-refer-earn .refer-earn-steps{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important}
+ #page-refer-earn .refer-earn-steps li{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:2px!important;min-width:0!important;text-align:center!important}
+ #page-refer-earn .refer-earn-steps li>span{flex:0 0 20px!important;width:20px!important;height:20px!important;font-size:10px!important}
+ #page-refer-earn .refer-earn-steps li p{font-size:8px!important;line-height:1.1!important;font-weight:600!important}
+ #page-refer-earn .refer-earn-history-card{display:flex!important;flex:1 1 40px!important;flex-direction:column!important;gap:0!important;min-height:40px!important;max-height:100%!important;overflow:hidden!important;padding:6px 8px!important}
  #page-refer-earn .refer-earn-history-list{
-  display:block!important;flex:1 1 auto!important;min-height:0!important;max-height:75px!important;
+  display:block!important;flex:1 1 auto!important;min-height:0!important;max-height:none!important;
   overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
  }
- #page-refer-earn #communityInviteHistory:empty{display:block!important;min-height:0!important;height:24px!important}
+ #page-refer-earn #communityInviteHistory:empty{display:block!important;min-height:0!important;height:19px!important}
  #page-refer-earn #communityInviteHistory>p:only-child{
-  display:block!important;min-height:0!important;height:auto!important;margin:0!important;padding:5px 7px!important;
+  display:block!important;min-height:0!important;height:auto!important;margin:0!important;padding:4px 6px!important;
   border:1px dashed #39393f!important;border-radius:7px!important;background:#0b0b0d!important;
-  font-size:9px!important;line-height:1.2!important;text-align:left!important;
+  font-size:8px!important;line-height:1.15!important;text-align:left!important;
  }
  #page-refer-earn #communityInviteHistory>p:only-child:before{display:none!important;content:none!important}
- #page-refer-earn #communityInviteHistory .community-feature-card{padding:7px!important}
+ #page-refer-earn #communityInviteHistory .community-feature-card{padding:6px!important}
 }
 @media(max-width:380px){
  #page-refer-earn.active{padding-right:7px!important;padding-left:7px!important}
- #page-refer-earn #communityInvitesPanel.refer-earn-redesign{gap:6px!important;padding-top:5px!important}
- #page-refer-earn .refer-earn-hero{min-height:64px!important}
- #page-refer-earn .refer-earn-code-row{grid-template-columns:minmax(0,1fr) 92px!important}
- #page-refer-earn .refer-earn-link-row{grid-template-columns:minmax(0,1fr) 80px!important}
- #page-refer-earn .refer-earn-steps li p{font-size:8px!important}
+ #page-refer-earn #communityInvitesPanel.refer-earn-redesign{gap:5px!important}
+ #page-refer-earn .refer-earn-hero{flex-basis:60px!important;min-height:60px!important}
+ #page-refer-earn .refer-earn-code-row{grid-template-columns:minmax(0,1fr) 88px!important}
+ #page-refer-earn .refer-earn-link-row{grid-template-columns:minmax(0,1fr) 76px!important}
 }
 </style>
 
