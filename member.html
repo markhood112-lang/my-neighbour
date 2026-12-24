@@ -1536,6 +1536,11 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 }
 </style>
 
+<style id="homeEarningsStickyOnHomepage">
+/* Keep the homepage earnings panel visible while scrolling available campaigns. */
+#page-home #homeEarningsSummary{position:sticky;top:68px;z-index:8}
+@media(max-width:560px){#page-home #homeEarningsSummary{top:62px}}
+</style>
 <style id="homeEarningsSummaryStyle">
 #page-home .home-earnings-summary{margin:0 0 16px;padding:13px;border:1px solid #303036;border-radius:15px;background:linear-gradient(155deg,#19191d,#121215);color:#fff}
 #page-home .home-earnings-title{margin:0 0 10px;color:#ff777d;font-size:11px;font-weight:800;letter-spacing:.12em}
