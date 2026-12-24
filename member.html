@@ -2803,7 +2803,6 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
  <button type="button" id="homeMainNavTasksButton" data-page="my-tasks" aria-label="My Tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m7 12 3 3 7-7"/></svg><span>My Tasks</span></button>
  <button type="button" id="homeMainNavAdvertiseButton" data-page="advertise" aria-label="Advertise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 16 4l4 4L8 20H4zM13 7l4 4M3 21l5-1M17 3l1-2M21 8l2-1"/></svg><span>Advertise</span></button>
  <button type="button" id="homeMainNavEarningsButton" data-page="my-earnings" aria-label="Earnings"><span class="home-nav-naira" aria-hidden="true">₦</span><span>Earnings</span></button>
- <button type="button" id="homeMainNavProfileButton" data-page="profile" aria-label="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/></svg><span>Profile</span></button>
 </nav>
 <nav class="social-rewards-bottom-nav" aria-label="Social Rewards navigation">
   <button type="button" data-social-rewards-tab="campaigns" aria-label="Available campaigns"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h4l10-4v16L7 16H3zM7 16l2 5h4l-3-6M20 9q3 3 0 6"/></svg><span>Available<br>campaigns</span></button>
@@ -11659,7 +11658,7 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
   position:fixed!important;
   top:calc(58px + env(safe-area-inset-top))!important;
   right:0!important;
-  bottom:calc(78px + env(safe-area-inset-bottom))!important;
+  bottom:calc(80px + env(safe-area-inset-bottom))!important;
   left:0!important;
   width:100%!important;
   height:auto!important;
@@ -11695,8 +11694,8 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
   z-index:1200!important;
   display:flex!important;
   width:100%!important;
-  height:calc(78px + env(safe-area-inset-bottom))!important;
-  min-height:calc(78px + env(safe-area-inset-bottom))!important;
+  height:calc(80px + env(safe-area-inset-bottom))!important;
+  min-height:calc(80px + env(safe-area-inset-bottom))!important;
   max-height:none!important;
   margin:0!important;
   padding:5px 5px calc(5px + env(safe-area-inset-bottom))!important;
@@ -12250,7 +12249,7 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
 @media(max-width:560px){
  .mobile-nav.home-main-nav{
   position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;
-  z-index:1200!important;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  z-index:1200!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
   align-items:center!important;width:100%!important;height:calc(78px + env(safe-area-inset-bottom))!important;
   min-height:calc(78px + env(safe-area-inset-bottom))!important;max-height:none!important;
   margin:0!important;padding:4px 2px calc(4px + env(safe-area-inset-bottom))!important;
@@ -12259,9 +12258,9 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
  }
  .mobile-nav.home-main-nav>button{
   display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
-  width:100%!important;min-width:0!important;max-width:none!important;height:68px!important;min-height:68px!important;
+  width:100%!important;min-width:0!important;max-width:none!important;height:70px!important;min-height:70px!important;
   margin:0!important;padding:3px 0!important;gap:3px!important;border:0!important;border-radius:8px!important;
-  background:transparent!important;color:#929292!important;font-size:9px!important;font-weight:650!important;
+  background:transparent!important;color:#929292!important;font-size:11px!important;font-weight:700!important;
   line-height:1.1!important;white-space:nowrap!important;overflow:visible!important;transform:none!important;
   -webkit-tap-highlight-color:transparent!important;
  }
@@ -12272,9 +12271,9 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
   stroke-linecap:round!important;stroke-linejoin:round!important;
  }
  .mobile-nav.home-main-nav>button>span:last-child{
-  display:block!important;max-width:100%!important;height:12px!important;min-height:12px!important;
+  display:block!important;max-width:100%!important;height:14px!important;min-height:14px!important;
   overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;
-  font-size:9px!important;line-height:12px!important;text-align:center!important;
+  font-size:11px!important;line-height:14px!important;text-align:center!important;
  }
  .mobile-nav.home-main-nav .home-nav-naira{
   display:grid!important;place-items:center!important;width:20px!important;height:20px!important;
