@@ -9027,6 +9027,7 @@ function initSocialRewards(userId,profile){
  document.querySelectorAll("[data-social-rewards-back]").forEach(button=>button.addEventListener("click",()=>socialRewardSetTab(null)));
  document.getElementById("refreshSocialRewardCampaigns").addEventListener("click",loadSocialRewardCampaigns);
   const openRewardPage=(tab,targetId)=>{showPage("social-rewards");socialRewardSetTab(tab);if(targetId)window.requestAnimationFrame(()=>window.setTimeout(()=>document.getElementById(targetId)?.scrollIntoView({block:"start",behavior:"smooth"}),40));};
+  document.querySelector(".home-main-nav [data-page=\"social-rewards\"]")?.addEventListener("click",()=>socialRewardSetTab("campaigns"));
   const walletEye=document.getElementById("homeWalletVisibilityButton");
   if(walletEye)walletEye.addEventListener("click",()=>{
    const walletCard=document.querySelector("#page-home .home-wallet-card");
