@@ -2732,14 +2732,14 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
 </section>
 
 
-<section class="page-panel member-rewards-page" id="page-recharge"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back" data-member-home-back aria-label="Back to Homepage">←</button><h1>Recharge</h1></header><div id="memberRechargeContent" class="member-rewards-page-content"></div></section>
-<section class="page-panel member-rewards-page" id="page-withdraw"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back" data-member-home-back aria-label="Back to Homepage">←</button><h1>Withdraw</h1></header><div id="memberWithdrawContent" class="member-rewards-page-content"></div></section>
-<section class="page-panel member-rewards-page" id="page-available-campaigns"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back" data-member-home-back aria-label="Back to Homepage">←</button><h1>Available Campaigns</h1></header><div id="memberAvailableCampaignsContent" class="member-rewards-page-content"></div></section>
-<section class="page-panel member-rewards-page" id="page-my-tasks"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back" data-member-home-back aria-label="Back to Homepage">←</button><h1>My Tasks</h1></header><div id="memberMyTasksContent" class="member-rewards-page-content"></div></section>
-<section class="page-panel member-rewards-page" id="page-advertise"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back" data-member-home-back aria-label="Back to Homepage">←</button><h1>Advertise</h1></header><div id="memberAdvertiseContent" class="member-rewards-page-content"></div></section>
-<section class="page-panel member-rewards-page" id="page-my-earnings"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back" data-member-home-back aria-label="Back to Homepage">←</button><h1>My Earnings</h1></header><div id="memberMyEarningsContent" class="member-rewards-page-content"></div></section>
-<section class="page-panel member-rewards-page" id="page-my-campaigns"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back" data-member-home-back aria-label="Back to Homepage">←</button><h1>My Campaigns</h1></header><div id="memberMyCampaignsContent" class="member-rewards-page-content"></div></section>
-<section class="page-panel member-rewards-page" id="page-refer-earn"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back" data-member-home-back aria-label="Back to Homepage">←</button><h1>Refer &amp; Earn</h1></header><div id="memberReferEarnContent" class="member-rewards-page-content"></div></section>
+<section class="page-panel member-rewards-page" id="page-recharge"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>Recharge</h1></header><div id="memberRechargeContent" class="member-rewards-page-content"></div></section>
+<section class="page-panel member-rewards-page" id="page-withdraw"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>Withdraw</h1></header><div id="memberWithdrawContent" class="member-rewards-page-content"></div></section>
+<section class="page-panel member-rewards-page" id="page-available-campaigns"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>Available Campaigns</h1></header><div id="memberAvailableCampaignsContent" class="member-rewards-page-content"></div></section>
+<section class="page-panel member-rewards-page" id="page-my-tasks"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>My Tasks</h1></header><div id="memberMyTasksContent" class="member-rewards-page-content"></div></section>
+<section class="page-panel member-rewards-page" id="page-advertise"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>Advertise</h1></header><div id="memberAdvertiseContent" class="member-rewards-page-content"></div></section>
+<section class="page-panel member-rewards-page" id="page-my-earnings"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>My Earnings</h1></header><div id="memberMyEarningsContent" class="member-rewards-page-content"></div></section>
+<section class="page-panel member-rewards-page" id="page-my-campaigns"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>My Campaigns</h1></header><div id="memberMyCampaignsContent" class="member-rewards-page-content"></div></section>
+<section class="page-panel member-rewards-page" id="page-refer-earn"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>Refer &amp; Earn</h1></header><div id="memberReferEarnContent" class="member-rewards-page-content"></div></section>
 </main>
 </div>
   <button type="button" class="floating-ai-button" id="floatingAiButton" hidden aria-label="Open MY Neighbour AI Assistant. Drag to move." title="Drag to move or tap to open"><span class="floating-ai-star">✦</span><span>AI</span></button>
@@ -9360,27 +9360,11 @@ document.querySelectorAll(".page-panel:not(#page-home):not(#page-chat):not(#page
   }
 });
 function goBackMemberPage(){
-  // Page back controls always return to the Homepage dashboard.
   memberPageStack.length=0;
   showPage("home",{history:false});
   window.history.replaceState({memberPage:"home"},"","#page-home");
-  return;
-  if (memberPageStack.length) {
-    if (window.history.state && MEMBER_PAGES.includes(window.history.state.memberPage)) {
-      window.history.back();
-      return;
-    }
-    const page = memberPageStack.pop();
-    previousMemberPage = memberPageStack.length ? memberPageStack[memberPageStack.length-1] : "home";
-    showPage(page, {history:false});
-    window.history.replaceState({memberPage:page}, "", "#page-" + page);
-    return;
-  }
-  if (currentMemberPage !== "home") {
-    showPage("home", {history:false});
-    window.history.replaceState({memberPage:"home"}, "", "#page-home");
-  }
 }
+
 document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>showPage(button.dataset.page)));
 
 function prepareIndependentRewardsPages(){
