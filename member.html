@@ -8210,9 +8210,9 @@ function showHomeCampaignLoadState(message,canRetry=false){
  }
  host.replaceChildren(state);
 }
-function focusAvailableCampaignFromHome(campaigns){
+function focusAvailableCampaignFromHome(){
  const campaignId=String(window.__myNeighbourHomeCampaignTargetId||"");
- if(!campaignId)return;
+ if(!campaignId||currentMemberPage!=="available-campaigns")return;
  window.__myNeighbourHomeCampaignTargetId=null;
  const card=document.getElementById("homeCampaignTask-"+campaignId.replace(/[^a-zA-Z0-9_-]/g,""));
  if(!card){memberToast("That task is no longer available.");return;}
@@ -8288,18 +8288,17 @@ async function loadSocialRewardCampaigns(options={}){
  const homeHost=document.getElementById("homeSocialRewardCampaignList");
  if(!rewardsHost&&!homeHost)return;
  const requestId=++homeCampaignLoadSequence;
- let timedOut=false;
  let timeoutId=null;
  if(!options.silent){
   if(rewardsHost)rewardsHost.replaceChildren(socialRewardNode("div","home-feed-empty","Loading campaigns..."));
-  if(homeHost){
-   homeHost.replaceChildren(socialRewardNode("div","home-task-empty","Loading..."));
-   timeoutId=window.setTimeout(()=>{
-    if(requestId!==homeCampaignLoadSequence)return;
-    timedOut=true;
-    showHomeCampaignLoadState("Campaigns are taking too long to load.",true);
-   },8000);
-  }
+  if(homeHost)homeHost.replaceChildren(socialRewardNode("div","home-task-empty","Loading..."));
+ }
+ if(homeHost){
+  timeoutId=window.setTimeout(()=>{
+   if(requestId!==homeCampaignLoadSequence)return;
+   if(!options.silent)showHomeCampaignLoadState("Campaigns are taking too long to load.",true);
+   if(window.__myNeighbourHomeCampaignTargetId&&currentMemberPage==="available-campaigns")memberToast("Could not check that task. Please try again.");
+  },8000);
  }
  const campaigns=[];let offset=0;const pageSize=500;let error=null;
  try{
@@ -8321,7 +8320,7 @@ async function loadSocialRewardCampaigns(options={}){
  socialRewardsState.campaigns=campaigns;
  if(rewardsHost){const fragment=document.createDocumentFragment();if(!campaigns.length)fragment.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));else campaigns.forEach(c=>fragment.append(socialRewardCampaignCard(c,"available")));rewardsHost.replaceChildren(fragment);}
  renderHomeAvailableCampaigns();
- if(window.__myNeighbourHomeCampaignTargetId)focusAvailableCampaignFromHome(campaigns);
+ if(window.__myNeighbourHomeCampaignTargetId)focusAvailableCampaignFromHome();
 }
 async function loadMySocialRewardCampaigns(options={}){
  const host=document.getElementById("mySocialRewardCampaignList");if(!host)return;
@@ -12219,7 +12218,8 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
  #page-home .home-campaign-search-wrap,#page-home .home-campaign-search-count{display:none!important}
  #page-home .home-campaign-search{height:23px!important;min-height:23px!important;margin:0 0 3px!important;padding:2px 7px!important}
  #page-home #homeSocialRewardCampaignList{gap:3px!important}
- #page-home #homeSocialRewardCampaignList .home-task-retry{display:block;margin:9px auto 0;padding:7px 12px;border:1px solid #d71920;border-radius:8px;background:#241012;color:#fff;font-size:11px;font-weight:700}.home-task-card{min-height:42px!important;padding:3px 6px!important}
+ #page-home #homeSocialRewardCampaignList .home-task-card{min-height:42px!important;padding:3px 6px!important}
+#page-home #homeSocialRewardCampaignList .home-task-retry{display:block;margin:9px auto 0;padding:7px 12px;border:1px solid #d71920;border-radius:8px;background:#241012;color:#fff;font-size:11px;font-weight:700}
 }
 
 @media(max-width:560px){
