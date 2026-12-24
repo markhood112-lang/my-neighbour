@@ -2476,8 +2476,8 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
     <div id="deviceSecurityIncidentList"><p class="chat-muted">Loading security incidents...</p></div>
   </section>
     </section>
-    <section class="page-panel" id="page-notifications"><div class="section-head"><div><h2>Notifications</h2><p>Important account and community updates.</p></div></div><div class="notification-toolbar"><button type="button" id="refreshMemberNotifications">Refresh</button><button type="button" id="markAllMemberNotificationsRead">Mark all as read</button><button type="button" id="clearAllMemberNotifications">Clear inbox</button></div><p class="notification-status" id="memberNotificationStatus" role="status" aria-live="polite">Loading notifications...</p><div class="notification-list" id="memberNotificationList"></div><section class="notification-preferences"><h3>Notification preferences</h3><p>Choose which types of phone or browser alerts MY Neighbour can send.</p><div class="notification-push-control"><button type="button" id="enableMemberPush">Enable phone/browser alerts</button><button type="button" id="disableMemberPush" hidden>Turn off push alerts</button><p class="notification-status" id="memberPushStatus" role="status" aria-live="polite">Push alerts are off.</p></div><label class="notification-preference"><span>Private chat updates</span><input type="checkbox" id="notificationPrefChat" checked></label><label class="notification-preference"><span>Announcements</span><input type="checkbox" id="notificationPrefAnnouncements" checked></label><label class="notification-preference"><span>Marketplace updates</span><input type="checkbox" id="notificationPrefMarketplace" checked></label><label class="notification-preference"><span>Job updates</span><input type="checkbox" id="notificationPrefJobs" checked></label><label class="notification-preference"><span>Account and social updates</span><input type="checkbox" id="notificationPrefAccount" checked></label><label class="notification-preference"><span>Neighbourhood community updates</span><input type="checkbox" id="notificationPrefCommunity" checked></label><label class="notification-preference"><span>Safety alerts</span><input type="checkbox" id="notificationPrefSafety" checked></label><button type="button" id="saveMemberNotificationPreferences">Save preferences</button><p class="notification-status" id="memberNotificationPreferenceStatus" role="status"></p></section></section>
-    <section class="page-panel" id="page-profile"><button type="button" id="closeProfilePage" class="profile-page-close" aria-label="Go back">←</button><div class="profile-page-title">Profile</div><div class="profile-card">
+    <section class="page-panel" id="page-notifications"><header class="member-rewards-page-head member-inner-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>Notifications</h1></header><div class="notification-toolbar"><button type="button" id="refreshMemberNotifications">Refresh</button><button type="button" id="markAllMemberNotificationsRead">Mark all as read</button><button type="button" id="clearAllMemberNotifications">Clear inbox</button></div><p class="notification-status" id="memberNotificationStatus" role="status" aria-live="polite">Loading notifications...</p><div class="notification-list" id="memberNotificationList"></div><section class="notification-preferences"><h3>Notification preferences</h3><p>Choose which types of phone or browser alerts MY Neighbour can send.</p><div class="notification-push-control"><button type="button" id="enableMemberPush">Enable phone/browser alerts</button><button type="button" id="disableMemberPush" hidden>Turn off push alerts</button><p class="notification-status" id="memberPushStatus" role="status" aria-live="polite">Push alerts are off.</p></div><label class="notification-preference"><span>Private chat updates</span><input type="checkbox" id="notificationPrefChat" checked></label><label class="notification-preference"><span>Announcements</span><input type="checkbox" id="notificationPrefAnnouncements" checked></label><label class="notification-preference"><span>Marketplace updates</span><input type="checkbox" id="notificationPrefMarketplace" checked></label><label class="notification-preference"><span>Job updates</span><input type="checkbox" id="notificationPrefJobs" checked></label><label class="notification-preference"><span>Account and social updates</span><input type="checkbox" id="notificationPrefAccount" checked></label><label class="notification-preference"><span>Neighbourhood community updates</span><input type="checkbox" id="notificationPrefCommunity" checked></label><label class="notification-preference"><span>Safety alerts</span><input type="checkbox" id="notificationPrefSafety" checked></label><button type="button" id="saveMemberNotificationPreferences">Save preferences</button><p class="notification-status" id="memberNotificationPreferenceStatus" role="status"></p></section></section>
+    <section class="page-panel" id="page-profile"><header class="profile-page-heading"><button type="button" id="closeProfilePage" class="profile-page-close" aria-label="Back to Homepage">←</button><h1>Profile</h1></header><div class="profile-card">
   <div class="profile-top"><div class="cover-photo-wrap"><div class="cover-photo-image" id="profileCoverPhoto" role="img" aria-label="Profile cover photo"></div><div class="cover-controls"><label class="cover-upload-label" id="profileCoverLabel" for="profileCoverInput">Change cover photo</label><input id="profileCoverInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="cover-help" id="profileCoverHelp" role="status" aria-live="polite"></p></div></div><div class="avatar" id="profileAvatar">M</div><div class="photo-controls"><label class="photo-upload-label" id="profilePhotoLabel" for="profilePhotoInput">Change profile photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-help" id="profilePhotoHelp"></p></div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><p id="profileContactDetails" class="profile-contact-details">Email and phone not available</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a>
   <div class="profile-tabs" aria-label="Profile sections">
     <button type="button" class="profile-tab" id="profileAboutTab">About</button>
@@ -2530,7 +2530,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
 </section>
 </section>
   
-<section class="page-panel social-rewards-page" id="page-social-rewards"><header class="member-rewards-page-head"><h1>Earn</h1></header>
+<section class="page-panel social-rewards-page" id="page-social-rewards"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>Earn</h1></header>
 
 
 
@@ -11629,6 +11629,70 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
  .home-feed-comments-page,.community-subpage-overlay{
   overscroll-behavior:contain;
  }
+}
+</style>
+
+<style id="member-inner-page-fixed-heading-correction">
+/* Homepage alone owns the MY Neighbour brand header. Inner pages use their own fixed heading. */
+@media(max-width:560px){
+ body.member-section-open>.topbar{display:none!important}
+ body.member-section-open .layout{
+  top:0!important;
+  height:auto!important;
+  bottom:calc(78px + env(safe-area-inset-bottom))!important;
+ }
+ body:not(.member-section-open)>.topbar{display:flex!important}
+ .member-rewards-page-head,
+ #page-notifications>.member-inner-page-head,
+ #page-profile>.profile-page-heading,
+ #page-profile .profile-bank-details-header{
+  position:sticky!important;
+  top:0!important;
+  z-index:1101!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:12px!important;
+  min-height:58px!important;
+  margin:0 -12px 14px!important;
+  padding:8px 12px!important;
+  box-sizing:border-box!important;
+  background:#000!important;
+  border-bottom:1px solid #292929!important;
+  border-radius:0!important;
+  isolation:isolate!important;
+ }
+ .member-rewards-page-head h1,
+ #page-profile>.profile-page-heading h1,
+ #page-profile .profile-bank-details-header h2{
+  margin:0!important;
+  color:#fff!important;
+  font-size:19px!important;
+  line-height:1.25!important;
+  font-weight:800!important;
+ }
+ .member-page-home-back,
+ #page-profile .profile-page-heading .profile-page-close,
+ #page-profile .profile-bank-details-header button{
+  position:static!important;
+  inset:auto!important;
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 38px!important;
+  width:38px!important;
+  height:38px!important;
+  margin:0!important;
+  padding:0!important;
+  border:1px solid #383838!important;
+  border-radius:9px!important;
+  background:#171717!important;
+  color:#fff!important;
+  font-size:25px!important;
+  line-height:1!important;
+ }
+ #page-profile>.profile-page-heading{margin:0 -12px 14px!important}
+ #page-profile.bank-details-open>.profile-page-heading{display:none!important}
+ #page-profile.bank-details-open .profile-bank-details-header{margin-top:0!important}
+ #page-notifications>.member-inner-page-head{justify-content:flex-start!important}
 }
 </style>
 </body>
