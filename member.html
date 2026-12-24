@@ -8883,9 +8883,6 @@ function showPage(page, options = {}){
   if(page!=="inbox")document.body.classList.remove("private-chat-conversation-open");
   document.body.classList.toggle("profile-page-open", page === "profile");
   document.querySelectorAll(".page-panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+page));
-  // Release the startup page-hiding shield as soon as a destination is selected.
-  document.documentElement.classList.remove("member-page-restoring");
-  document.getElementById("memberPageFirstPaintRestore")?.remove();
   if(openComposerPage){const composer=document.getElementById("homeFeedComposer");if(composer)composer.hidden=false;}
   document.querySelectorAll("[data-page]").forEach(button=>{const isCurrent=button.dataset.page===page;button.classList.toggle("active",isCurrent);if(isCurrent)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});
   const marketplaceNavButton=document.getElementById("marketplaceNavButton");
