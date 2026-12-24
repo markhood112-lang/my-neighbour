@@ -1514,6 +1514,16 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
 #page-social-rewards .social-reward-list{display:grid;gap:12px;min-width:0}
 #page-social-rewards .social-rewards-ledger-wrap{margin-top:22px}
 #page-social-rewards .social-rewards-ledger-wrap h3{margin-bottom:12px}
+ #page-social-rewards .social-reward-withdrawal-preview{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:13px;border:1px solid #e5e5e5;border-radius:11px;background:#fafafa}
+ #page-social-rewards .social-reward-withdrawal-preview>div{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;font-size:12px}
+ #page-social-rewards .social-reward-withdrawal-preview span{color:#666}
+ #page-social-rewards .social-reward-withdrawal-preview strong{color:#171717}
+ #page-social-rewards #socialRewardWithdrawalStatus{grid-column:1/-1;min-height:18px;margin:0}
+ #page-social-rewards .withdrawal-status-pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#eee;color:#333;font-size:10px;font-weight:800;text-transform:uppercase}
+ #page-social-rewards .withdrawal-status-pill.paid{background:#e8f6ed;color:#176b3a}
+ #page-social-rewards .withdrawal-status-pill.rejected{background:#fff0f0;color:#a71920}
+ #page-social-rewards input:disabled{background:#eee!important;color:#555!important;opacity:1}
+ @media(max-width:560px){#page-social-rewards .social-reward-withdrawal-preview{grid-template-columns:1fr}}
 #page-social-rewards .social-rewards-admin>h4{margin:20px 0 8px;font-size:16px;font-weight:800}
 #page-social-rewards .social-rewards-admin .social-rewards-panel-head{margin-bottom:16px}
 #page-social-rewards .social-rewards-admin .social-reward-form{margin-bottom:12px}
@@ -2522,6 +2532,24 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
           <p class="social-reward-status" id="socialRewardMemberBankStatus" role="status"></p>
         </form>
       </section>
+      <section class="social-reward-member-bank-card" id="socialRewardWithdrawalCard">
+        <h3>Withdraw to your bank</h3>
+        <p>Minimum ₦1,000. A 10% fee applies. Withdrawals are open daily from 10am to 6pm Nigeria time, once per day.</p>
+        <p><strong>Available to withdraw: <span id="socialRewardWithdrawalAvailable">₦0</span></strong></p>
+        <form id="socialRewardWithdrawalForm" class="social-reward-form">
+          <label>Withdrawal amount (whole naira only)<input id="socialRewardWithdrawalAmount" type="number" inputmode="numeric" min="1000" step="1" required placeholder="1000"></label>
+          <div class="social-reward-withdrawal-preview">
+            <div><span>Amount</span><strong id="socialRewardWithdrawalGross">₦0</strong></div>
+            <div><span>Fee (10%)</span><strong id="socialRewardWithdrawalFee">₦0</strong></div>
+            <div><span>Bank receives</span><strong id="socialRewardWithdrawalNet">₦0</strong></div>
+            <div><span>Wallet deduction</span><strong id="socialRewardWithdrawalDeduction">₦0</strong></div>
+          </div>
+          <button type="submit" class="social-reward-button" id="submitSocialRewardWithdrawal" disabled>Request withdrawal</button>
+          <p class="social-reward-status" id="socialRewardWithdrawalStatus" role="status" aria-live="polite"></p>
+        </form>
+        <h4>Withdrawal history</h4>
+        <div id="socialRewardWithdrawalHistory" class="social-reward-list"><div class="home-feed-empty">Loading withdrawal history...</div></div>
+      </section>
       <div id="mySocialRewardTaskList" class="social-reward-list"><div class="home-feed-empty">Loading your tasks...</div></div>
       <div class="social-rewards-ledger-wrap"><h3>Reward history</h3><div id="socialRewardLedgerList" class="social-reward-list"><div class="home-feed-empty">Loading reward history...</div></div></div>
     </div>
@@ -2628,6 +2656,14 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <h4>Advertiser wallet deposits awaiting confirmation</h4><div id="socialRewardAdminWalletDeposits" class="social-reward-list"></div>
     <h4>Historical campaign funding references</h4><div id="socialRewardAdminFunding" class="social-reward-list"></div>
     <h4>Member tasks awaiting review</h4><div id="socialRewardAdminSubmissions" class="social-reward-list"></div>
+    <h4>Member withdrawal requests</h4>
+    <p class="social-reward-payout-note">Approve only after the bank transfer is completed and enter its transfer reference. Rejection returns the full amount to the member's available wallet.</p>
+    <div id="socialRewardAdminWithdrawalQueue" class="social-reward-list"><div class="home-feed-empty">Loading withdrawal requests...</div></div>
+    <h4>Locked member bank details</h4>
+    <p class="social-reward-payout-note">Members cannot edit saved bank details. Change them only after the member contacts Admin; enter the reason so the old and new details are recorded.</p>
+    <div id="socialRewardAdminMemberBanks" class="social-reward-list"><div class="home-feed-empty">Loading locked bank details...</div></div>
+    <h4>Member bank detail change history</h4>
+    <div id="socialRewardAdminBankChangeHistory" class="social-reward-list"><div class="home-feed-empty">Loading bank change history...</div></div>
     <h4>Manual member reward payouts</h4>
     <p class="social-reward-payout-note">Transfer the displayed amount to the member's saved bank account first. Then record the transfer reference here. This action records a payment; it does not send money.</p>
     <div id="socialRewardAdminPayouts" class="social-reward-list"><div class="home-feed-empty">Loading member payouts...</div></div>
@@ -7826,7 +7862,7 @@ function initCommunityFeatures(userId,profile){
 }
 
 
-let socialRewardsState={userId:null,role:"member",campaigns:[],myCampaigns:[],myTasks:[],ledger:[],admin:false,selectedCampaign:null};
+let socialRewardsState={userId:null,role:"member",campaigns:[],myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:false,selectedCampaign:null};
 function socialRewardNode(tag,cls,text){
  const el=document.createElement(tag);
  if(cls)el.className=cls;
