@@ -2252,27 +2252,57 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
     <h4>Verified public agency announcements</h4>
     <div class="community-card-list" id="communityAgencyUpdatesList" aria-live="polite"><div class="home-feed-empty">Official agency announcements will appear here.</div></div>
   </section>
-  <section class="community-panel" id="communityInvitesPanel" data-community-panel="invites" hidden>
-    <div class="community-panel-head"><div><h3>Refer &amp; Earn</h3><p>Earn ₦700 in Available rewards for every new member who successfully registers with your invitation code.</p></div><button type="button" id="refreshCommunityInvites">Refresh</button></div>
-    <div class="community-feature-card">
-      <h4>Your invitation code</h4>
-      <p class="community-feature-meta">Share this code or link. When a new member uses it during signup, the invitation is recorded against your account.</p>
+  <section class="community-panel refer-earn-redesign" id="communityInvitesPanel" data-community-panel="invites" hidden>
+    <article class="refer-earn-hero">
+      <div class="refer-earn-hero-icon" aria-hidden="true">♙</div>
+      <div class="refer-earn-hero-copy">
+        <span class="refer-earn-eyebrow">INVITE YOUR NEIGHBOURS</span>
+        <h2>Earn ₦700 per friend</h2>
+        <p>for every new member who registers with your invitation code</p>
+      </div>
+      <button type="button" id="refreshCommunityInvites" class="refer-earn-refresh" aria-label="Refresh referral information" title="Refresh">↻</button>
+    </article>
+
+    <article class="refer-earn-card refer-earn-code-card">
+      <div class="refer-earn-card-heading">
+        <div><span class="refer-earn-label">YOUR INVITATION CODE</span><p class="refer-earn-helper">Share this code with friends and neighbours.</p></div>
+      </div>
       <p id="communityInviteCode" class="community-invite-code">Loading your code...</p>
-      <label for="communityInviteLink">Your invitation link</label>
-      <input id="communityInviteLink" class="community-invite-link-input" type="text" readonly value="">
-      <div class="community-moderation-actions">
-        <button type="button" class="community-action-button" id="copyCommunityInviteCode">Copy code</button>
-        <button type="button" class="community-action-button" id="copyCommunityInviteLink">Copy invitation link</button>
-        <button type="button" class="community-action-button" id="shareCommunityInviteWhatsApp">Share on WhatsApp</button>
+      <button type="button" class="community-action-button refer-earn-copy-code" id="copyCommunityInviteCode">Copy Code</button>
+    </article>
+
+    <article class="refer-earn-card refer-earn-link-card">
+      <span class="refer-earn-label">YOUR INVITATION LINK</span>
+      <input id="communityInviteLink" class="community-invite-link-input" type="text" readonly value="" aria-label="Your invitation link">
+      <div class="refer-earn-share-actions">
+        <button type="button" class="community-action-button refer-earn-copy-link" id="copyCommunityInviteLink">Copy Link</button>
+        <button type="button" class="community-action-button refer-earn-whatsapp" id="shareCommunityInviteWhatsApp"><span aria-hidden="true">◉</span> Share on WhatsApp</button>
       </div>
       <p id="communityInviteMessage" role="status" aria-live="polite"></p>
+    </article>
+
+    <div class="refer-earn-stats">
+      <article class="refer-earn-stat-card">
+        <span class="refer-earn-label">SUCCESSFUL REGISTRATIONS</span>
+        <p id="communityInviteCount" class="community-invite-count">Loading invitation history...</p>
+      </article>
     </div>
-    <div class="community-feature-card">
-      <h4>Invitation results</h4>
-      <p id="communityInviteCount" class="community-invite-count">Loading invitation history...</p>
-      <div id="communityInviteHistory" class="community-card-list" aria-live="polite"></div>
-    </div>
-    <div class="community-feature-card" id="communityInviteAdminArea" hidden>
+
+    <article class="refer-earn-card refer-earn-steps-card">
+      <h3>How it works</h3>
+      <ol class="refer-earn-steps">
+        <li><span>1</span><p>Share your code or link</p></li>
+        <li><span>2</span><p>Friend registers with it</p></li>
+        <li><span>3</span><p>You earn reward</p></li>
+      </ol>
+    </article>
+
+    <article class="refer-earn-card refer-earn-history-card">
+      <h3>Invitation results</h3>
+      <div id="communityInviteHistory" class="community-card-list refer-earn-history-list" aria-live="polite"></div>
+    </article>
+
+    <div class="community-feature-card refer-earn-admin-area" id="communityInviteAdminArea" hidden>
       <h4>Owner/Admin referral monitoring</h4>
       <p id="communityInviteAdminSummary" class="community-feature-meta">Referral activity summary.</p>
       <div id="communityInviteAdminList" class="community-card-list"></div>
@@ -11948,6 +11978,109 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
  .home-main-nav button.home-nav-earn{height:72px!important;min-height:72px!important;max-height:72px!important;gap:1px!important}
  .home-main-nav .home-nav-earn-icon{width:43px!important;height:43px!important;min-width:43px!important;min-height:43px!important;flex:0 0 43px!important;font-size:25px!important}
  .home-main-nav button.home-nav-earn span:last-child{display:block!important;height:13px!important;min-height:13px!important;line-height:13px!important;margin:0!important;position:relative!important;z-index:3!important;color:#fff!important}
+}
+</style>
+
+
+<style id="refer-earn-premium-redesign">
+/* Refer & Earn only: presentation changes; referral data and event handlers remain untouched. */
+#page-refer-earn{min-width:0;overflow-x:hidden}
+#page-refer-earn .member-rewards-page-content{min-width:0;width:100%;max-width:620px;margin:0 auto}
+#page-refer-earn #communityInvitesPanel.refer-earn-redesign{
+ display:flex!important;flex-direction:column;gap:14px;width:100%;min-width:0;
+ margin:0!important;padding:0!important;border:0!important;background:transparent!important;
+ color:#fff;overflow:visible!important;
+}
+#page-refer-earn .refer-earn-hero{
+ position:relative;display:flex;align-items:center;gap:13px;min-width:0;
+ padding:19px 48px 19px 16px;border:1px solid #702027;border-radius:19px;
+ background:radial-gradient(circle at 100% 0%,rgba(215,25,32,.27),transparent 48%),linear-gradient(135deg,#26090d 0%,#111 72%);
+ box-shadow:0 8px 24px rgba(0,0,0,.24),0 0 18px rgba(215,25,32,.08);
+}
+#page-refer-earn .refer-earn-hero-icon{
+ display:grid;place-items:center;flex:0 0 54px;width:54px;height:54px;border-radius:50%;
+ border:1px solid #8d252c;background:#3a1015;color:#ff424a;font-size:27px;font-weight:800;
+}
+#page-refer-earn .refer-earn-hero-copy{min-width:0}
+#page-refer-earn .refer-earn-eyebrow{display:block;margin-bottom:5px;color:#ff777c;font-size:9px;font-weight:800;letter-spacing:1.4px}
+#page-refer-earn .refer-earn-hero h2{margin:0;color:#fff;font-size:clamp(19px,5.2vw,25px);font-weight:900;line-height:1.15;letter-spacing:-.4px}
+#page-refer-earn .refer-earn-hero p{margin:6px 0 0;color:#c4bfc0;font-size:11px;line-height:1.45}
+#page-refer-earn .refer-earn-refresh{
+ position:absolute;top:10px;right:10px;display:grid;place-items:center;width:31px;height:31px;
+ padding:0;border:1px solid #713039;border-radius:50%;background:#1a1113;color:#ff646b;
+ font-size:20px;line-height:1;
+}
+#page-refer-earn .refer-earn-card,#page-refer-earn .refer-earn-stat-card{
+ min-width:0;padding:16px;border:1px solid #29292d;border-radius:17px;background:#111;
+ box-shadow:0 5px 18px rgba(0,0,0,.16);
+}
+#page-refer-earn .refer-earn-label{display:block;color:#99999f;font-size:9px;font-weight:800;letter-spacing:1.15px;line-height:1.35}
+#page-refer-earn .refer-earn-helper{margin:5px 0 0;color:#a4a4aa;font-size:10px;line-height:1.4}
+#page-refer-earn .community-invite-code{
+ display:flex;align-items:center;justify-content:center;min-height:58px;width:100%;margin:13px 0 11px;
+ padding:10px;border:1px dashed #d71920;border-radius:12px;background:#180d0f;
+ color:#fff;font-size:clamp(22px,7vw,29px);font-weight:900;letter-spacing:4px;text-align:center;
+ overflow-wrap:anywhere;word-break:break-word;
+}
+#page-refer-earn .refer-earn-copy-code{
+ display:block;width:100%;min-height:45px;border:1px solid #e21d25!important;border-radius:11px!important;
+ background:#e01922!important;color:#fff!important;font-size:13px!important;font-weight:800!important;
+ box-shadow:0 5px 14px rgba(215,25,32,.2);
+}
+#page-refer-earn .refer-earn-link-card{display:flex;flex-direction:column;gap:10px}
+#page-refer-earn .community-invite-link-input{
+ display:block;width:100%;min-width:0;max-width:100%;height:46px;margin:0;padding:0 12px;
+ border:1px solid #38383e;border-radius:11px;background:#080808;color:#dedee2;
+ font-size:11px;line-height:44px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;
+}
+#page-refer-earn .refer-earn-share-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:9px;min-width:0}
+#page-refer-earn .refer-earn-share-actions button{
+ display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:44px;
+ padding:8px 9px;border-radius:11px;font-size:11px;font-weight:800;white-space:nowrap;
+}
+#page-refer-earn .refer-earn-copy-link{border:1px solid #d71920!important;background:#160d0f!important;color:#ff555d!important}
+#page-refer-earn .refer-earn-whatsapp{border:1px solid #128c51!important;background:#128c51!important;color:#fff!important}
+#page-refer-earn .refer-earn-whatsapp span{font-size:17px;line-height:1}
+#page-refer-earn #communityInviteMessage{min-height:0;margin:0;color:#b9b9bf;font-size:10px;line-height:1.4}
+#page-refer-earn .refer-earn-stats{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#page-refer-earn .refer-earn-stat-card{min-width:0}
+#page-refer-earn .community-invite-count{margin:8px 0 0;color:#fff;font-size:14px;font-weight:800;line-height:1.45;overflow-wrap:anywhere}
+#page-refer-earn .refer-earn-steps-card h3,#page-refer-earn .refer-earn-history-card h3{
+ margin:0 0 13px;color:#fff;font-size:15px;font-weight:850
+}
+#page-refer-earn .refer-earn-steps{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+#page-refer-earn .refer-earn-steps li{display:flex;align-items:center;gap:11px;min-width:0}
+#page-refer-earn .refer-earn-steps li>span{
+ display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:50%;
+ background:#d71920;color:#fff;font-size:12px;font-weight:900;box-shadow:0 0 12px rgba(215,25,32,.2)
+}
+#page-refer-earn .refer-earn-steps li p{margin:0;color:#e6e6e8;font-size:12px;font-weight:650;line-height:1.4}
+#page-refer-earn .refer-earn-history-list{display:grid;gap:9px;min-width:0}
+#page-refer-earn #communityInviteHistory:empty{display:block;min-height:110px}
+#page-refer-earn #communityInviteHistory>p:only-child{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
+ min-height:116px;margin:0;padding:16px;border:1px dashed #39393f;border-radius:13px;
+ background:#0b0b0d;color:#aaaab1;font-size:11px;line-height:1.5;text-align:center;
+}
+#page-refer-earn #communityInviteHistory>p:only-child:before{
+ content:"♧";display:grid;place-items:center;width:39px;height:39px;border-radius:50%;
+ background:#241013;color:#ff555d;font-size:23px;
+}
+#page-refer-earn #communityInviteHistory .community-feature-card{
+ min-width:0;padding:13px;border:1px solid #303036;border-radius:12px;background:#0c0c0e;color:#eee;
+}
+#page-refer-earn .refer-earn-admin-area{width:100%;min-width:0}
+@media(max-width:380px){
+ #page-refer-earn #communityInvitesPanel.refer-earn-redesign{gap:11px}
+ #page-refer-earn .refer-earn-hero{gap:10px;padding:16px 42px 16px 12px}
+ #page-refer-earn .refer-earn-hero-icon{flex-basis:46px;width:46px;height:46px;font-size:23px}
+ #page-refer-earn .refer-earn-card,#page-refer-earn .refer-earn-stat-card{padding:13px}
+ #page-refer-earn .refer-earn-share-actions{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:7px}
+ #page-refer-earn .refer-earn-share-actions button{font-size:10px;padding:7px 6px}
+}
+@media(min-width:561px){
+ #page-refer-earn .refer-earn-hero{padding:22px 54px 22px 20px}
+ #page-refer-earn .refer-earn-stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 }
 </style>
 
