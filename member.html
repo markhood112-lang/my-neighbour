@@ -1996,7 +1996,10 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
         </div>
       </section>
       <section class="section home-social-campaigns" id="homeSocialRewardCampaignSection" aria-label="Available campaigns">
-        <div class="section-head"><div><h2>Available Campaigns</h2><p>Complete tasks and earn rewards.</p></div></div>
+        <div class="section-head"><div><h2>Available Campaigns</h2><p>Scroll through and search all active, funded campaigns.</p></div></div>
+        <label class="home-campaign-search-wrap" for="homeCampaignSearch">Search campaigns</label>
+        <input id="homeCampaignSearch" class="home-campaign-search" type="search" placeholder="Search by campaign, platform or account..." autocomplete="off">
+        <p id="homeCampaignSearchCount" class="home-campaign-search-count" aria-live="polite"></p>
         <div id="homeSocialRewardCampaignList" class="social-reward-list"><div class="home-feed-empty">Loading campaigns...</div></div>
       </section>
       <section class="section" id="homeFeedSection" aria-label="Community feed">
@@ -7924,13 +7927,32 @@ async function socialRewardSubmitFunding(campaign){
  memberToast("Payment reference submitted. The campaign will remain inactive until an administrator confirms the payment.");
  await loadSocialRewards();
 }
+function renderHomeAvailableCampaigns(){
+ const host=document.getElementById("homeSocialRewardCampaignList");if(!host)return;
+ const query=String(document.getElementById("homeCampaignSearch")?.value||"").trim().toLowerCase();
+ const campaigns=socialRewardsState.campaigns||[];
+ const matches=query?campaigns.filter(c=>[c.campaign_title,c.platform,c.account_handle,c.instructions].some(value=>String(value||"").toLowerCase().includes(query))):campaigns;
+ const fragment=document.createDocumentFragment();
+ if(!campaigns.length)fragment.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));
+ else if(!matches.length)fragment.append(socialRewardNode("div","home-feed-empty","No campaigns match your search."));
+ else matches.forEach(c=>fragment.append(socialRewardCampaignCard(c,"available")));
+ host.replaceChildren(fragment);
+ const count=document.getElementById("homeCampaignSearchCount");if(count)count.textContent=query?matches.length+" of "+campaigns.length+" campaigns":campaigns.length+" campaigns available";
+}
 async function loadSocialRewardCampaigns(options={}){
  const hosts=[document.getElementById("socialRewardCampaignList"),document.getElementById("homeSocialRewardCampaignList")].filter(Boolean);if(!hosts.length)return;
  if(!options.silent)hosts.forEach(host=>host.replaceChildren(socialRewardNode("div","home-feed-empty","Loading campaigns...")));
- const {data,error}=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,advertiser_id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("status","active").eq("funding_status","funded").order("created_at",{ascending:false}).limit(1000));
+ const campaigns=[];let offset=0;const pageSize=500;let error=null;
+ while(true){
+  const result=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,advertiser_id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("status","active").eq("funding_status","funded").order("created_at",{ascending:false}).range(offset,offset+pageSize-1));
+  if(result.error){error=result.error;break;}
+  const page=result.data||[];campaigns.push(...page);if(page.length<pageSize)break;offset+=pageSize;
+ }
  if(error){hosts.forEach(host=>{if(!options.silent||!host.children.length)host.replaceChildren(socialRewardNode("div","home-feed-empty","Campaigns could not be loaded. Please refresh."));});if(options.silent)memberToast("Couldn't refresh");return;}
- const campaigns=data||[];socialRewardsState.campaigns=campaigns;
- hosts.forEach(host=>{const fragment=document.createDocumentFragment();if(!campaigns.length)fragment.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));else campaigns.forEach(c=>fragment.append(socialRewardCampaignCard(c,"available")));host.replaceChildren(fragment);});
+ socialRewardsState.campaigns=campaigns;
+ const rewardsHost=document.getElementById("socialRewardCampaignList");
+ if(rewardsHost){const fragment=document.createDocumentFragment();if(!campaigns.length)fragment.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));else campaigns.forEach(c=>fragment.append(socialRewardCampaignCard(c,"available")));rewardsHost.replaceChildren(fragment);}
+ renderHomeAvailableCampaigns();
 }
 async function loadMySocialRewardCampaigns(options={}){
  const host=document.getElementById("mySocialRewardCampaignList");if(!host)return;
@@ -8860,6 +8882,7 @@ function initSocialRewards(userId,profile){
  document.querySelectorAll("[data-social-rewards-tab]").forEach(button=>button.addEventListener("click",()=>socialRewardSetTab(button.dataset.socialRewardsTab)));
  document.querySelectorAll("[data-social-rewards-back]").forEach(button=>button.addEventListener("click",()=>socialRewardSetTab(null)));
  document.getElementById("refreshSocialRewardCampaigns").addEventListener("click",loadSocialRewardCampaigns);
+ const homeCampaignSearch=document.getElementById("homeCampaignSearch");if(homeCampaignSearch)homeCampaignSearch.addEventListener("input",renderHomeAvailableCampaigns);
  document.getElementById("refreshMySocialRewardCampaigns").addEventListener("click",loadMySocialRewardCampaigns);
  document.getElementById("refreshMySocialRewardTasks").addEventListener("click",loadMySocialRewardTasks);
  document.getElementById("openSocialRewardReferrals").addEventListener("click",()=>{
@@ -11069,6 +11092,10 @@ html.private-chat-conversation-restoring #page-inbox{display:flex!important}
 #page-home>.home-social-campaigns>.section-head{margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid #303036}
 #page-home>.home-social-campaigns>.section-head h2{font-size:20px}
 #page-home>.home-social-campaigns .social-reward-list{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+#page-home .home-campaign-search-wrap{display:block;margin:0 0 6px;color:#b7b7bf;font-size:11px;font-weight:700}
+#page-home .home-campaign-search{display:block;width:100%;height:43px;margin:0 0 6px;padding:0 13px;border:1px solid #3b3b43;border-radius:10px;background:#17171b;color:#fff;font:inherit;font-size:13px;outline:none}
+#page-home .home-campaign-search:focus{border-color:#d71920}
+#page-home .home-campaign-search-count{min-height:15px;margin:0 0 12px;color:#999;font-size:10px}
 @media(max-width:560px){#page-home>.home-social-campaigns .social-reward-list{grid-template-columns:1fr}}
 </style>
 </body>
