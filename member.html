@@ -8213,6 +8213,7 @@ async function loadSocialRewardMemberBankAccount(){
  const withdrawalForm=document.getElementById("socialRewardWithdrawalRequestFormWrap");
  if(error){
   socialRewardMessage("socialRewardMemberBankStatus","Bank details could not be loaded. Please try again.");
+  saveButton.disabled=true;
   if(noBank){noBank.hidden=false;noBank.querySelector("p").textContent="Bank details could not be checked. Please try again before requesting a withdrawal.";noBank.querySelector("button").hidden=true;}
   if(withdrawalForm)withdrawalForm.hidden=true;
   return;
@@ -11401,6 +11402,22 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
 /* Wallet visibility control obscures both live balances without changing their values. */
 .home-wallet-visibility{border:0;background:transparent;color:inherit;padding:0;font:inherit;line-height:1;cursor:pointer}
 #page-home .home-wallet-card.wallet-balances-hidden #socialRewardsBalance,#page-home .home-wallet-card.wallet-balances-hidden #homeRechargeBalance{filter:blur(7px);user-select:none}
+</style>
+<style id="member-bank-profile-styles">
+#page-profile #socialRewardMemberBankCard{margin:18px 12px!important;padding:18px!important;background:#111!important;color:#fff!important;border:1px solid #383838!important;border-radius:14px!important}
+#page-profile #socialRewardMemberBankCard h3{margin:0 0 8px;color:#fff;font-size:17px;font-weight:800}
+#page-profile #socialRewardMemberBankCard>p{color:#bdbdbd;font-size:12px;line-height:1.55}
+#page-profile #socialRewardMemberBankForm{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;margin-top:15px}
+#page-profile #socialRewardMemberBankForm>label{display:flex;flex-direction:column;gap:7px;color:#eee;font-size:12px;font-weight:700}
+#page-profile #socialRewardMemberBankForm input,#page-profile #socialRewardMemberBankForm select{width:100%;min-height:44px;padding:11px 12px;background:#080808;color:#fff;border:1px solid #484848;border-radius:9px;font:inherit;font-size:13px}
+#page-profile #socialRewardMemberBankForm input:focus,#page-profile #socialRewardMemberBankForm select:focus{outline:2px solid #d71920;outline-offset:1px}
+#page-profile #socialRewardMemberBankForm input:disabled,#page-profile #socialRewardMemberBankForm select:disabled{opacity:1;background:#1b1b1b;color:#ddd;border-color:#383838}
+#page-profile #saveSocialRewardMemberBank,#page-withdraw #socialRewardAddBankDetails{min-height:43px;padding:11px 16px;border:0;border-radius:9px;background:#d71920;color:#fff;font-size:13px;font-weight:800}
+#page-profile #socialRewardMemberBankStatus,#page-profile #socialRewardMemberBankSuccess{min-height:16px;margin:0;color:#ff777b;font-size:12px;line-height:1.5}
+#page-profile #socialRewardMemberBankSuccess{color:#8ee0a5}
+#page-withdraw #socialRewardWithdrawalNoBank{margin:12px 0 18px;padding:14px;background:#171717;border:1px solid #3c3030;border-radius:11px;color:#fff}
+#page-withdraw #socialRewardWithdrawalNoBank p{margin:0 0 12px;color:#ddd;font-size:12px;line-height:1.5}
+@media(max-width:560px){#page-profile #socialRewardMemberBankCard{margin:16px 10px!important;padding:15px!important}}
 </style>
 </body>
 </html>
