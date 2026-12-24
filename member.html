@@ -9081,6 +9081,12 @@ async function loadSocialRewards(options={}){
 }
 function initSocialRewards(userId,profile){
  socialRewardsState={userId,role:String(profile?.role||"member").toLowerCase(),campaigns:[],myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:["owner","admin"].includes(String(profile?.role||"member").toLowerCase())};
+ if(!window.socialRewardWithdrawalClock){
+  window.socialRewardWithdrawalClock=window.setInterval(()=>{
+   const balance=Number((document.getElementById("socialRewardWithdrawalAvailable")?.textContent||"").replace(/[^0-9]/g,""));
+   updateSocialRewardWithdrawalControls(balance);
+  },30000);
+ }
  document.querySelectorAll("[data-social-rewards-tab]").forEach(button=>button.addEventListener("click",()=>socialRewardSetTab(button.dataset.socialRewardsTab)));
  document.querySelectorAll("[data-social-rewards-back]").forEach(button=>button.addEventListener("click",()=>socialRewardSetTab(null)));
  document.getElementById("refreshSocialRewardCampaigns").addEventListener("click",loadSocialRewardCampaigns);
