@@ -8241,11 +8241,14 @@ async function socialRewardSubmitTask(event){
  }finally{button.disabled=false;button.textContent="Send for verification";}
 }
 async function loadSocialRewardMemberBankAccount(){
- const {data,error}=await communitySafeQuery(supabaseClient.from("social_reward_member_bank_accounts").select("bank_name,account_name,account_number").eq("user_id",socialRewardsState.userId).maybeSingle());
+ const {data,error}=await communitySafeQuery(supabaseClient.from("social_reward_member_bank_accounts").select("bank_name,account_name,account_number,locked_at").eq("user_id",socialRewardsState.userId).maybeSingle());
  if(error){socialRewardMessage("socialRewardMemberBankStatus","Bank details could not be loaded. Please try again.");return;}
- document.getElementById("socialRewardMemberBankName").value=data?.bank_name||"";
- document.getElementById("socialRewardMemberAccountName").value=data?.account_name||"";
- document.getElementById("socialRewardMemberAccountNumber").value=data?.account_number||"";
+ const ids=["socialRewardMemberBankName","socialRewardMemberAccountName","socialRewardMemberAccountNumber"];
+ const values=[data?.bank_name||"",data?.account_name||"",data?.account_number||""];
+ ids.forEach((id,i)=>{const input=document.getElementById(id);input.value=values[i];input.readOnly=!!data;input.disabled=!!data;});
+ const button=document.getElementById("saveSocialRewardMemberBank");
+ if(data){button.hidden=true;socialRewardMessage("socialRewardMemberBankStatus","Bank details locked. Contact admin to change your bank details.");}
+ else{button.hidden=false;button.disabled=false;socialRewardMessage("socialRewardMemberBankStatus","Save your bank details carefully. You will not be able to change them yourself.");}
 }
 async function saveSocialRewardMemberBankAccount(event){
  event.preventDefault();
@@ -8253,16 +8256,164 @@ async function saveSocialRewardMemberBankAccount(event){
  const accountName=document.getElementById("socialRewardMemberAccountName").value.trim();
  const accountNumber=document.getElementById("socialRewardMemberAccountNumber").value.trim();
  const status=document.getElementById("socialRewardMemberBankStatus");
- if(!bankName||!accountName||!/^\d{10}$/.test(accountNumber)){status.textContent="Enter your bank name, account name and valid 10-digit account number.";return;}
+ if(!bankName||!accountName||!/^[0-9]{10}$/.test(accountNumber)){status.textContent="Enter your bank name, account name and valid 10-digit account number.";return;}
  const button=document.getElementById("saveSocialRewardMemberBank");button.disabled=true;button.textContent="Saving...";
  try{
-  const {error}=await communitySafeQuery(supabaseClient.from("social_reward_member_bank_accounts").upsert({user_id:socialRewardsState.userId,bank_name:bankName,account_name:accountName,account_number:accountNumber,updated_at:new Date().toISOString()},{onConflict:"user_id"}));
+  const {error}=await communitySafeQuery(supabaseClient.from("social_reward_member_bank_accounts").insert({user_id:socialRewardsState.userId,bank_name:bankName,account_name:accountName,account_number:accountNumber}));
   if(error)throw error;
-  status.textContent="Your payout bank account has been saved securely.";
+  status.textContent="Your bank details have been saved and locked.";
+  await loadSocialRewardMemberBankAccount();
  }catch(error){
   console.warn("Social reward member bank account save failed:",error);
-  status.textContent="Bank account could not be saved: "+String(error?.message||error);
- }finally{button.disabled=false;button.textContent="Save bank account";}
+  status.textContent=String(error?.message||"Bank details could not be saved. Please try again.");
+ }finally{button.textContent="Save bank account";}
+}
+function socialRewardWholeMoney(value){return "₦"+Math.round(Number(value||0)).toLocaleString("en-NG",{maximumFractionDigits:0});}
+function socialRewardLagosParts(date=new Date()){
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(date);
+ const get=type=>parts.find(part=>part.type===type)?.value||"00";
+ return {dateKey:get("year")+"-"+get("month")+"-"+get("day"),hour:Number(get("hour")),minute:Number(get("minute"))};
+}
+function renderSocialRewardWithdrawalHistory(rows){
+ const host=document.getElementById("socialRewardWithdrawalHistory");if(!host)return;
+ host.replaceChildren();
+ if(!rows?.length){host.append(socialRewardNode("div","home-feed-empty","You have not made a withdrawal request yet."));return;}
+ rows.forEach(row=>{
+  const card=socialRewardNode("article","social-reward-card");
+  card.append(socialRewardNode("span","withdrawal-status-pill "+row.status,row.status));
+  card.append(socialRewardNode("strong","",socialRewardWholeMoney(row.amount_ngn)+" requested"));
+  card.append(socialRewardNode("p","","Fee: "+socialRewardWholeMoney(row.fee_ngn)+" · Bank receives: "+socialRewardWholeMoney(row.transfer_amount_ngn)));
+  card.append(socialRewardNode("small","",new Date(row.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})+" (Nigeria time)"));
+  if(row.status==="paid"&&row.transfer_reference)card.append(socialRewardNode("p","","Transfer reference: "+row.transfer_reference));
+  if(row.status==="rejected"&&row.rejection_reason)card.append(socialRewardNode("p","","Reason: "+row.rejection_reason));
+  host.append(card);
+ });
+}
+function updateSocialRewardWithdrawalControls(available=0){
+ const button=document.getElementById("submitSocialRewardWithdrawal");if(!button)return;
+ const input=document.getElementById("socialRewardWithdrawalAmount"),amount=Number(input?.value||0);
+ const valid=Number.isInteger(amount)&&amount>=1000&&amount<=available;
+ const parts=socialRewardLagosParts(),inside=parts.hour>=10&&parts.hour<18;
+ const today=(socialRewardsState.withdrawals||[]).find(row=>row.request_date_lagos===parts.dateKey);
+ let message="";
+ if(today?.status==="rejected")message="Withdrawal rejected: "+today.rejection_reason+". Contact admin if you need help. You can withdraw again tomorrow from 10am.";
+ else if(today)message="You have already withdrawn today. Try again tomorrow from 10am.";
+ else if(!inside)message="Withdrawal is open daily from 10am to 6pm.";
+ else if(!document.getElementById("socialRewardMemberBankName")?.value)message="Save your bank details before requesting a withdrawal.";
+ else if(socialRewardsState.withdrawals===null)message="Withdrawal information could not be loaded. Please refresh.";
+ else if(available<1000)message="Minimum withdrawal is ₦1,000. Your available balance is too low.";
+ else if(input?.value&&!Number.isInteger(amount))message="Enter a whole-naira amount only.";
+ else if(input?.value&&amount>available)message="You cannot withdraw more than your available wallet balance.";
+ socialRewardMessage("socialRewardWithdrawalStatus",message);
+ button.disabled=!!today||!inside||!valid||socialRewardsState.withdrawals===null||!document.getElementById("socialRewardMemberBankName")?.value;
+ const fee=Number.isInteger(amount)&&amount>0?Math.round(amount*.10):0;
+ document.getElementById("socialRewardWithdrawalGross").textContent=socialRewardWholeMoney(amount);
+ document.getElementById("socialRewardWithdrawalFee").textContent=socialRewardWholeMoney(fee);
+ document.getElementById("socialRewardWithdrawalNet").textContent=socialRewardWholeMoney(Math.max(0,amount-fee));
+ document.getElementById("socialRewardWithdrawalDeduction").textContent=socialRewardWholeMoney(amount);
+}
+async function submitSocialRewardWithdrawal(event){
+ event.preventDefault();
+ const input=document.getElementById("socialRewardWithdrawalAmount"),button=document.getElementById("submitSocialRewardWithdrawal");
+ const available=Number((document.getElementById("socialRewardWithdrawalAvailable").textContent||"").replace(/[^0-9]/g,""));
+ updateSocialRewardWithdrawalControls(available);
+ if(button.disabled)return;
+ const amount=Number(input.value);
+ if(!Number.isInteger(amount)||amount<1000){socialRewardMessage("socialRewardWithdrawalStatus","Enter at least ₦1,000 in whole naira.");return;}
+ if(amount>available){socialRewardMessage("socialRewardWithdrawalStatus","You cannot withdraw more than your available wallet balance.");return;}
+ const fee=Math.round(amount*.10),net=amount-fee;
+ if(!await memberConfirm("Confirm your withdrawal?\nAmount: "+socialRewardWholeMoney(amount)+"\nFee: "+socialRewardWholeMoney(fee)+"\nBank receives: "+socialRewardWholeMoney(net)+"\nWallet deduction: "+socialRewardWholeMoney(amount)))return;
+ button.disabled=true;button.textContent="Submitting...";
+ try{
+  const result=await supabaseClient.rpc("request_social_reward_withdrawal",{p_amount_ngn:amount});
+  if(result.error)throw result.error;
+  socialRewardMessage("socialRewardWithdrawalStatus","Your withdrawal request has been submitted. Status: Pending.");
+  input.value="";
+  await loadMySocialRewardTasks();
+ }catch(error){
+  socialRewardMessage("socialRewardWithdrawalStatus",String(error?.message||"Withdrawal request failed. Please try again."));
+  await loadMySocialRewardTasks();
+ }finally{button.textContent="Request withdrawal";updateSocialRewardWithdrawalControls(available);}
+}
+async function loadSocialRewardWithdrawalsAdmin(){
+ if(!socialRewardsState.admin)return;
+ const queue=document.getElementById("socialRewardAdminWithdrawalQueue"),banksHost=document.getElementById("socialRewardAdminMemberBanks"),historyHost=document.getElementById("socialRewardAdminBankChangeHistory");
+ if(!queue||!banksHost||!historyHost)return;
+ const [requests,banks,changes]=await Promise.all([
+  communitySafeQuery(supabaseClient.from("social_reward_withdrawal_requests").select("*").order("created_at",{ascending:false}).limit(150)),
+  communitySafeQuery(supabaseClient.from("social_reward_member_bank_accounts").select("user_id,bank_name,account_name,account_number,updated_at").order("updated_at",{ascending:false}).limit(300)),
+  communitySafeQuery(supabaseClient.from("social_reward_member_bank_account_changes").select("*").order("changed_at",{ascending:false}).limit(100))
+ ]);
+ queue.replaceChildren();banksHost.replaceChildren();historyHost.replaceChildren();
+ if(requests.error)queue.append(socialRewardNode("div","home-feed-empty","Withdrawal requests could not be loaded."));
+ else if(!requests.data?.length)queue.append(socialRewardNode("div","home-feed-empty","No withdrawal requests yet."));
+ const memberIds=[...new Set([...(requests.data||[]).map(row=>row.member_id),...(banks.data||[]).map(row=>row.user_id)])];
+ const profiles=memberIds.length?await communitySafeQuery(supabaseClient.from("member_profiles").select("user_id,full_name,username").in("user_id",memberIds)):{data:[],error:null};
+ const profileMap=new Map((profiles.data||[]).map(row=>[row.user_id,row]));
+ (requests.data||[]).forEach(row=>{
+  const profile=profileMap.get(row.member_id),card=socialRewardNode("article","social-reward-card");
+  card.append(socialRewardNode("strong","",(profile?.full_name||profile?.username||"Member")+(profile?.username?" (@"+profile.username+")":"")));
+  card.append(socialRewardNode("p","","Bank: "+row.bank_name+" · Account name: "+row.account_name+" · Account number: "+row.account_number));
+  card.append(socialRewardNode("p","","Amount: "+socialRewardWholeMoney(row.amount_ngn)+" · Fee: "+socialRewardWholeMoney(row.status==="rejected"?0:row.fee_ngn)+" · Bank transfer: "+socialRewardWholeMoney(row.transfer_amount_ngn)));
+  card.append(socialRewardNode("p","","Date: "+new Date(row.created_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})+" · Status: "+row.status.toUpperCase()));
+  if(row.status==="paid")card.append(socialRewardNode("p","","Transfer reference: "+row.transfer_reference));
+  if(row.status==="rejected")card.append(socialRewardNode("p","","Rejection reason: "+row.rejection_reason));
+  if(row.status==="pending"){
+   const actions=socialRewardNode("div","social-reward-actions"),approve=socialRewardNode("button","social-reward-button","Approve after transfer"),reject=socialRewardNode("button","social-reward-button secondary","Reject");
+   approve.type="button";reject.type="button";
+   if(row.member_id===socialRewardsState.userId){approve.disabled=true;reject.disabled=true;card.append(socialRewardNode("p","social-reward-muted","You cannot review your own withdrawal."));}
+   approve.addEventListener("click",async()=>{
+    const reference=await memberPrompt("Enter the bank transfer reference after transferring "+socialRewardWholeMoney(row.transfer_amount_ngn)+" to "+row.account_name+".","");
+    if(reference===null||!reference.trim())return;
+    if(!await memberConfirm("Confirm the bank transfer has been completed?"))return;
+    approve.disabled=true;approve.textContent="Approving...";
+    const result=await supabaseClient.rpc("admin_review_social_reward_withdrawal",{p_withdrawal_id:row.id,p_decision:"approve",p_transfer_reference:reference.trim(),p_rejection_reason:null});
+    if(result.error){approve.disabled=false;approve.textContent="Approve after transfer";memberToast(result.error.message||"Withdrawal approval failed.");return;}
+    memberToast("Withdrawal marked as paid.");await loadSocialRewardWithdrawalsAdmin();await loadMySocialRewardTasks();
+   });
+   reject.addEventListener("click",async()=>{
+    const reason=await memberPrompt("Write the reason for rejecting this withdrawal (required).","");
+    if(reason===null||reason.trim().length<5){memberToast("A written rejection reason is required.");return;}
+    if(!await memberConfirm("Reject this withdrawal and return the full amount to the member's wallet?"))return;
+    reject.disabled=true;reject.textContent="Rejecting...";
+    const result=await supabaseClient.rpc("admin_review_social_reward_withdrawal",{p_withdrawal_id:row.id,p_decision:"reject",p_transfer_reference:null,p_rejection_reason:reason.trim()});
+    if(result.error){reject.disabled=false;reject.textContent="Reject";memberToast(result.error.message||"Withdrawal rejection failed.");return;}
+    memberToast("Withdrawal rejected. Full amount returned to the member.");await loadSocialRewardWithdrawalsAdmin();
+   });
+   actions.append(approve,reject);card.append(actions);
+  }
+  queue.append(card);
+ });
+ if(banks.error)banksHost.append(socialRewardNode("div","home-feed-empty","Locked bank details could not be loaded."));
+ else if(!banks.data?.length)banksHost.append(socialRewardNode("div","home-feed-empty","No member bank accounts have been saved."));
+ (banks.data||[]).forEach(row=>{
+  const profile=profileMap.get(row.user_id),card=socialRewardNode("article","social-reward-card");
+  card.append(socialRewardNode("strong","",profile?.full_name||profile?.username||"Member"));
+  card.append(socialRewardNode("p","","Bank: "+row.bank_name+" · Account name: "+row.account_name+" · Account number: "+row.account_number));
+  const change=socialRewardNode("button","social-reward-button secondary","Change bank details");change.type="button";
+  change.addEventListener("click",async()=>{
+   const bank=await memberPrompt("New bank name:",row.bank_name);if(bank===null)return;
+   const account=await memberPrompt("New account name:",row.account_name);if(account===null)return;
+   const number=await memberPrompt("New 10-digit account number:",row.account_number);if(number===null)return;
+   const reason=await memberPrompt("Reason/member request for this change:","");if(reason===null)return;
+   if(!await memberConfirm("Save these new bank details and record the old details, new details, date and reason?"))return;
+   change.disabled=true;change.textContent="Saving...";
+   const result=await supabaseClient.rpc("admin_change_social_reward_member_bank_account",{p_member_id:row.user_id,p_bank_name:bank.trim(),p_account_name:account.trim(),p_account_number:number.trim(),p_reason:reason.trim()});
+   if(result.error){change.disabled=false;change.textContent="Change bank details";memberToast(result.error.message||"Bank details were not changed.");return;}
+   memberToast("Member bank details changed and audit record saved.");await loadSocialRewardWithdrawalsAdmin();
+  });
+  card.append(change);banksHost.append(card);
+ });
+ if(changes.error)historyHost.append(socialRewardNode("div","home-feed-empty","Bank detail change history could not be loaded."));
+ else if(!changes.data?.length)historyHost.append(socialRewardNode("div","home-feed-empty","No bank detail changes have been recorded."));
+ (changes.data||[]).forEach(row=>{
+  const card=socialRewardNode("article","social-reward-card");
+  card.append(socialRewardNode("strong","","Bank details changed · "+new Date(row.changed_at).toLocaleString("en-NG",{timeZone:"Africa/Lagos"})));
+  card.append(socialRewardNode("p","","Member: "+row.member_id+" · By admin: "+row.changed_by));
+  card.append(socialRewardNode("p","","Old: "+row.old_bank_name+" · "+row.old_account_name+" · "+row.old_account_number));
+  card.append(socialRewardNode("p","","New: "+row.new_bank_name+" · "+row.new_account_name+" · "+row.new_account_number));
+  card.append(socialRewardNode("p","","Reason: "+row.reason));historyHost.append(card);
+ });
 }
 async function loadSocialRewardsAdmin(){
  if(!socialRewardsState.admin)return;
