@@ -9955,7 +9955,7 @@ bindHomeDashboardButton("homeWalletVisibilityButton",()=>{
 bindHomeDashboardButton("homeRechargeButton",()=>showPage("recharge"));
 bindHomeDashboardButton("homeWithdrawButton",()=>showPage("withdraw"));
 bindHomeDashboardButton("homeReferEarnButton",()=>showPage("refer-earn"));
-bindHomeDashboardButton("homeTasksSeeAll",()=>showPage("available-campaigns"));
+bindHomeDashboardButton("homeTasksSeeAll",()=>{window.__myNeighbourHomeCampaignTargetId=null;showPage("available-campaigns");});
 
 
 function openMarketplaceSection(){
