@@ -2046,7 +2046,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
 <section class="home-greeting"><h1>Good morning, <strong id="homeGreetingName">Member</strong> 👋</h1><p>What would you like to do today?</p></section>
 <section class="home-wallet-card"><div class="home-wallet-head"><span>▣ &nbsp; Earnings Balance</span><button type="button" class="home-wallet-visibility" id="homeWalletVisibilityButton" aria-label="Hide wallet balances" aria-pressed="false" title="Hide or show wallet balances">◉</button></div><strong class="home-wallet-amount" id="socialRewardsBalance">₦0.00</strong><p class="home-wallet-available">Available for withdrawal</p><p class="home-recharge-balance">Recharge Balance: <strong id="homeRechargeBalance">₦0.00</strong> <span>for promotion</span></p><div class="home-wallet-actions"><button type="button" id="homeRechargeButton" class="home-wallet-button primary">＋ Recharge</button><button type="button" id="homeWithdrawButton" class="home-wallet-button secondary">↓ Withdraw</button></div></section>
 
-<button type="button" class="home-referral-banner" id="homeReferEarnButton"><span class="home-featured-tag">✦ FEATURED</span><span class="home-referral-title">Refer &amp; Earn <strong>₦700</strong></span><span class="home-referral-copy">Invite friends and earn ₦700 when they complete their first task.</span><span class="home-referral-cta">Invite Now →</span><span class="home-referral-gift">🎁</span></button>
+<button type="button" class="home-referral-banner" id="homeReferEarnButton"><span class="home-featured-tag">✦ FEATURED</span><span class="home-referral-title">Earn up to <strong>₦700 per friend</strong></span><span class="home-referral-copy">Earn ₦1 every time your friend completes an approved task, up to ₦700 per friend.</span><span class="home-referral-cta">Invite Now →</span><span class="home-referral-gift">🎁</span></button>
 <section class="home-social-campaigns" id="homeSocialRewardCampaignSection" aria-label="Tasks for you" style="display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:5!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;flex:0 0 auto!important;"><div class="section-head" style="display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:6!important;"><div><h2 style="display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:6!important;">Tasks For You </h2></div><button type="button" class="home-see-all" id="homeTasksSeeAll">See all &gt;</button></div><div id="homeSocialRewardCampaignList" class="social-reward-list"><div class="home-task-empty">No tasks available yet. Check back soon.</div></div></section>
 <div hidden aria-hidden="true"><span id="welcomeTitle"></span><span id="welcomeArea"></span><span id="membershipStatusDescription"></span><span id="membershipStatusBadge"></span><span id="socialRewardTodayEarnings">₦0.00</span><span id="socialRewardTotalEarned">₦0.00</span><span id="socialRewardsBalanceNote"></span><span id="socialRewardPaidEarnings">₦0.00</span><span id="socialRewardPendingEarnings">₦0.00</span></div>
 </section>
@@ -2258,8 +2258,8 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
       <div class="refer-earn-hero-icon" aria-hidden="true">♙</div>
       <div class="refer-earn-hero-copy">
         <span class="refer-earn-eyebrow">INVITE YOUR NEIGHBOURS</span>
-        <h2>Earn ₦700 per friend</h2>
-        <p>for every new member who registers with your invitation code</p>
+        <h2>Earn up to ₦700 per friend</h2>
+        <p>Earn ₦1 every time your friend completes an approved task, up to ₦700 per friend.</p>
       </div>
       <button type="button" id="refreshCommunityInvites" class="refer-earn-refresh" aria-label="Refresh referral information" title="Refresh">↻</button>
     </article>
@@ -2285,7 +2285,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
 
     <div class="refer-earn-stats">
       <article class="refer-earn-stat-card">
-        <span class="refer-earn-label">SUCCESSFUL REGISTRATIONS</span>
+        <span class="refer-earn-label">FRIENDS REGISTERED</span>
         <p id="communityInviteCount" class="community-invite-count">Loading invitation history...</p>
       </article>
     </div>
@@ -2295,7 +2295,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
       <ol class="refer-earn-steps">
         <li><span>1</span><p>Share your code or link</p></li>
         <li><span>2</span><p>Friend registers with it</p></li>
-        <li><span>3</span><p>You earn reward</p></li>
+        <li><span>3</span><p>You earn ₦1 per approved task, up to ₦700 per friend</p></li>
       </ol>
     </article>
 
@@ -2576,7 +2576,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
     <button type="button" class="social-rewards-menu-card" data-social-rewards-tab="advertise"><img class="social-rewards-menu-image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='16' fill='%23fff6e9'/%3E%3Cpath d='M15 51 57 18l8 8-33 42-17-17z' fill='%23e28a19'/%3E%3Cpath d='m52 23 8 8M22 58l-5 8 9-3' stroke='%23a95b0b' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='m52 12 2-7m12 19 7-2M18 25l-6-4' stroke='%23e28a19' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" alt="Promotion pencil representing account advertising"><span class="social-rewards-menu-content"><span class="social-rewards-menu-copy"><strong>Advertise</strong><small>Create a campaign to promote your account.</small></span><span class="social-rewards-menu-arrow" aria-hidden="true">›</span></span></button>
   </div>
 
-      <button type="button" class="social-rewards-referral-banner" id="openSocialRewardReferrals"><img class="social-rewards-menu-image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='16' fill='%23fff0f0'/%3E%3Ccircle cx='31' cy='28' r='10' fill='%23d71920'/%3E%3Ccircle cx='53' cy='33' r='8' fill='%23ef777c'/%3E%3Cpath d='M12 64c1-13 8-20 19-20s18 7 19 20M43 49c3-4 7-6 12-6 8 0 13 6 14 16' fill='none' stroke='%23a9141a' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M40 13v12m-6-6h12' stroke='%23d71920' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" alt="People representing member referrals"><span class="social-rewards-referral-content"><span class="social-rewards-referral-copy"><strong class="social-rewards-referral-title">Refer &amp; Earn</strong><small class="social-rewards-referral-description">Invite neighbours and earn ₦700 for each successful registration.</small></span><span class="social-rewards-referral-arrow" aria-hidden="true">›</span></span></button>
+      <button type="button" class="social-rewards-referral-banner" id="openSocialRewardReferrals"><img class="social-rewards-menu-image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='16' fill='%23fff0f0'/%3E%3Ccircle cx='31' cy='28' r='10' fill='%23d71920'/%3E%3Ccircle cx='53' cy='33' r='8' fill='%23ef777c'/%3E%3Cpath d='M12 64c1-13 8-20 19-20s18 7 19 20M43 49c3-4 7-6 12-6 8 0 13 6 14 16' fill='none' stroke='%23a9141a' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M40 13v12m-6-6h12' stroke='%23d71920' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" alt="People representing member referrals"><span class="social-rewards-referral-content"><span class="social-rewards-referral-copy"><strong class="social-rewards-referral-title">Refer &amp; Earn</strong><small class="social-rewards-referral-description">Earn ₦1 per approved task your friend completes, up to ₦700 per friend.</small></span><span class="social-rewards-referral-arrow" aria-hidden="true">›</span></span></button>
   </div>
 
   <section class="social-rewards-panel" data-social-rewards-panel="campaigns" hidden>
@@ -6653,29 +6653,54 @@ async function loadCommunityInvitations(options={}){
     const rewards=Array.isArray(snapshot.rewards)?snapshot.rewards:[];
     const admin=!!snapshot.admin;
     document.getElementById("communityInviteAdminArea").hidden=!admin;
-    const rewardByReferral=new Map(rewards.map(item=>[item.referral_id,item]));
+    const rewardByReferral=new Map();
+    rewards.forEach(item=>{
+      const summary=rewardByReferral.get(item.referral_id)||{earned:0,available:0,paid:0};
+      const amount=Number(item.amount_ngn||0);
+      const status=String(item.entry_status||"").toLowerCase();
+      if(status==="available"||status==="paid")summary.earned+=amount;
+      if(status==="available")summary.available+=amount;
+      if(status==="paid")summary.paid+=amount;
+      rewardByReferral.set(item.referral_id,summary);
+    });
     history.replaceChildren();
     if(admin){
       countNode.textContent="Recent referral records shown: "+rows.length;
       const summary=document.getElementById("communityInviteAdminSummary");
-      summary.textContent="Total referral registrations: "+(typeof snapshot.count==="number"?snapshot.count:rows.length)+". Each eligible successful registration earns the inviter ₦700 in Available rewards.";
+      summary.textContent="Total referral registrations: "+(typeof snapshot.count==="number"?snapshot.count:rows.length)+". Registration pays ₦0. Inviter earns ₦1 for each approved task completed by a referred friend, up to ₦700 per friend.";
       const host=document.getElementById("communityInviteAdminList");
       host.replaceChildren();
       if(!rows.length)host.append(communityNode("p","community-feature-meta","No referral registrations have been recorded yet."));
-      rows.forEach(r=>{const card=communityNode("article","community-feature-card");card.append(communityNode("p","community-feature-meta","Inviter account: "+r.inviter_user_id),communityNode("p","community-feature-meta","New account: "+r.referred_user_id),communityNode("p","community-feature-meta","Registered: "+communityFormatDate(r.created_at)));host.append(card);});
+      rows.forEach(r=>{
+        const card=communityNode("article","community-feature-card");
+        const reward=rewardByReferral.get(r.id)||{earned:0,available:0,paid:0};
+        card.append(
+          communityNode("p","community-feature-meta","Inviter account: "+r.inviter_user_id),
+          communityNode("p","community-feature-meta","New account: "+r.referred_user_id),
+          communityNode("p","community-feature-meta","Status: Pending / Registered"),
+          communityNode("p","community-feature-meta","Registered: "+communityFormatDate(r.created_at)),
+          communityNode("p","community-feature-meta","Referral rewards earned: ₦"+Math.min(700,reward.earned).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+" / ₦700.00")
+        );
+        host.append(card);
+      });
     }else{
-      countNode.textContent="Successful registrations through your invitation: "+(typeof snapshot.count==="number"?snapshot.count:rows.length);
+      countNode.textContent="Friends registered through your invitation: "+(typeof snapshot.count==="number"?snapshot.count:rows.length);
       if(!rows.length)history.append(communityNode("p","community-feature-meta","No one has registered using your invitation yet. Share your link with neighbours."));
       rows.forEach(r=>{
         const card=communityNode("article","community-feature-card");
-        const reward=rewardByReferral.get(r.id);
+        const reward=rewardByReferral.get(r.id)||{earned:0,available:0,paid:0};
+        const earned=Math.min(700,reward.earned);
         card.append(communityNode("p","community-feature-meta","A new member registered using your invitation."));
+        card.append(communityNode("p","community-feature-meta","Status: Pending / Registered"));
         card.append(communityNode("p","community-feature-meta","Registration date: "+communityFormatDate(r.created_at)));
-        if(reward&&["available","paid"].includes(String(reward.entry_status||"").toLowerCase())){
-          card.append(communityNode("p","community-feature-meta","₦"+Number(reward.amount_ngn||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+" referral reward credited to Available rewards."));
+        card.append(communityNode("p","community-feature-meta","Earned so far: ₦"+earned.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+" / ₦700.00."));
+        if(earned>=700){
+          card.append(communityNode("p","community-feature-meta","This friend has reached the ₦700 referral reward cap."));
         }else{
-          card.append(communityNode("p","community-feature-meta","This registration was recorded before referral rewards were activated."));
+          card.append(communityNode("p","community-feature-meta","You earn ₦1 every time this friend completes an approved task."));
         }
+        if(reward.available>0)card.append(communityNode("p","community-feature-meta","Available referral rewards: ₦"+reward.available.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+"."));
+        if(reward.paid>0)card.append(communityNode("p","community-feature-meta","Already paid: ₦"+reward.paid.toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})+"."));
         history.append(card);
       });
     }
@@ -6727,7 +6752,7 @@ async function loadCommunityInvitations(options={}){
       if(referralResult.error)throw referralResult.error;
       const rows=referralResult.data||[];
       let rewards=[];
-      if(!admin&&rows.length){
+      if(rows.length){
         const rewardResult=await runWithTimeout(()=>communitySafeQuery(supabaseClient.from("social_reward_ledger").select("referral_id,amount_ngn,entry_status").in("referral_id",rows.map(r=>r.id))));
         if(rewardResult.error)throw rewardResult.error;
         rewards=rewardResult.data||[];
