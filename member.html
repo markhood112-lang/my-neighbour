@@ -8264,7 +8264,7 @@ async function saveSocialRewardMemberBankAccount(event){
  }catch(error){
   console.warn("Social reward member bank account save failed:",error);
   status.textContent=String(error?.message||"Bank details could not be saved. Please try again.");
- }finally{button.textContent="Save bank account";}
+ }finally{button.textContent="Save Bank Details";}
 }
 function socialRewardWholeMoney(value){return "₦"+Math.round(Number(value||0)).toLocaleString("en-NG",{maximumFractionDigits:0});}
 function socialRewardLagosParts(date=new Date()){
