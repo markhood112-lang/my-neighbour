@@ -1507,7 +1507,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
 #page-home .home-social-campaigns>.section-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;padding:0}
 #page-home .home-social-campaigns>.section-head h2{margin:0;color:#fff;font-size:19px;font-weight:800}
 #page-home .home-see-all{border:0;background:transparent;color:#f00;font-size:12px;font-weight:800}
-#page-home #homeSocialRewardCampaignList{display:grid;gap:9px;min-height:45px}
+#page-home #homeSocialRewardCampaignList{display:grid;gap:9px;min-height:45px}#page-home #homeSocialRewardCampaignList .home-task-skeleton{display:grid;grid-template-columns:34px minmax(0,1fr) 48px;align-items:center;gap:9px;min-height:42px;padding:6px;border:1px solid #292929;border-radius:10px;background:#111}#page-home #homeSocialRewardCampaignList .home-task-skeleton span{display:block;height:10px;border-radius:6px;background:linear-gradient(90deg,#242424,#353535,#242424);background-size:200% 100%;animation:homeTaskSkeletonPulse 1.2s ease-in-out infinite}#page-home #homeSocialRewardCampaignList .home-task-skeleton span:first-child{width:30px;height:30px;border-radius:50%}#page-home #homeSocialRewardCampaignList .home-task-skeleton span:nth-child(2){width:85%}#page-home #homeSocialRewardCampaignList .home-task-skeleton span:last-child{width:38px}@keyframes homeTaskSkeletonPulse{0%,100%{opacity:.55}50%{opacity:1}}
 #page-home #homeSocialRewardCampaignList .social-reward-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;min-height:91px;margin:0;padding:12px;border:1px solid #5b2024;border-radius:13px;background:#111;color:#fff}
 #page-home #homeSocialRewardCampaignList .social-reward-card h4{color:#fff;font-size:13px}
 #page-home #homeSocialRewardCampaignList .social-reward-account{color:#aaa;font-size:11px}
@@ -8083,7 +8083,7 @@ function initCommunityFeatures(userId,profile){
 }
 
 
-let socialRewardsState={userId:null,role:"member",campaigns:[],myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:false,selectedCampaign:null};
+let socialRewardsState={userId:null,role:"member",campaigns:[],campaignsLoaded:false,campaignsLoading:false,myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:false,selectedCampaign:null};
 function socialRewardNode(tag,cls,text){
  const el=document.createElement(tag);
  if(cls)el.className=cls;
@@ -8228,99 +8228,62 @@ function focusAvailableCampaignFromHome(){
  card.scrollIntoView({behavior:"smooth",block:"center"});
  window.setTimeout(()=>card.classList.remove("home-campaign-highlight"),2100);
 }
-function renderHomeAvailableCampaigns(){
+const HOME_TASKS_CACHE_KEY="myNeighbour:home-tasks:last";
+function readHomeTasksCache(){try{const saved=JSON.parse(localStorage.getItem(HOME_TASKS_CACHE_KEY)||"null");if(!saved||!Array.isArray(saved.campaigns))return null;return saved.campaigns.map(item=>({id:String(item.campaignId||""),campaign_title:String(item.title||"Social media task"),platform:String(item.platform||""),created_at:item.date||null,reward_per_member_ngn:Number(item.rewardAmount||0),instructions:"Complete the advertised follow task."})).filter(item=>item.id);}catch(_){return null;}}
+function saveHomeTasksCache(campaigns){const saved={savedAt:Date.now(),campaigns:(campaigns||[]).slice(0,3).map(c=>({campaignId:String(c.id||""),title:String(c.campaign_title||"Social media task"),platform:String(c.platform||""),date:c.created_at||null,rewardAmount:Number(c.reward_per_member_ngn||0)})).filter(item=>item.campaignId)};try{localStorage.setItem(HOME_TASKS_CACHE_KEY,JSON.stringify(saved));}catch(error){console.warn("Could not save homepage tasks cache:",error);}}
+function renderHomeTaskSkeletons(){const host=document.getElementById("homeSocialRewardCampaignList");if(!host)return;const fragment=document.createDocumentFragment();for(let i=0;i<3;i++){const card=socialRewardNode("div","home-task-skeleton");card.setAttribute("aria-hidden","true");card.innerHTML='<span></span><span></span><span></span>';fragment.append(card);}host.replaceChildren(fragment);host.dataset.renderSignature="skeleton";}
+function renderHomeTasksImmediately(){if(socialRewardsState.campaignsLoaded){renderHomeAvailableCampaigns(socialRewardsState.campaigns);return;}const cached=readHomeTasksCache();if(cached!==null){renderHomeAvailableCampaigns(cached);return;}renderHomeTaskSkeletons();}
+function renderHomeAvailableCampaigns(sourceCampaigns){
  const host=document.getElementById("homeSocialRewardCampaignList");if(!host)return;
  if(!host.dataset.taskCardEventsBound){
   host.dataset.taskCardEventsBound="true";
-  host.addEventListener("click",event=>{
-   const target=event.target instanceof Element?event.target:event.target?.parentElement;
-   const card=target?.closest(".home-task-card[data-campaign-id]");
-   if(!card||!host.contains(card))return;
-   openHomeCampaignTaskCard(card);
-  });
-  host.addEventListener("keydown",event=>{
-   const target=event.target instanceof Element?event.target:event.target?.parentElement;
-   const card=target?.closest(".home-task-card[data-campaign-id]");
-   if(!card||!host.contains(card)||(event.key!=="Enter"&&event.key!==" "))return;
-   event.preventDefault();
-   openHomeCampaignTaskCard(card);
-  });
+  host.addEventListener("click",event=>{const target=event.target instanceof Element?event.target:event.target?.parentElement;const card=target?.closest(".home-task-card[data-campaign-id]");if(!card||!host.contains(card))return;openHomeCampaignTaskCard(card);});
+  host.addEventListener("keydown",event=>{const target=event.target instanceof Element?event.target:event.target?.parentElement;const card=target?.closest(".home-task-card[data-campaign-id]");if(!card||!host.contains(card)||(event.key!=="Enter"&&event.key!==" "))return;event.preventDefault();openHomeCampaignTaskCard(card);});
  }
  const query=String(document.getElementById("homeCampaignSearch")?.value||"").trim().toLowerCase();
- const campaigns=socialRewardsState.campaigns||[];
+ const campaigns=Array.isArray(sourceCampaigns)?sourceCampaigns:(socialRewardsState.campaigns||[]);
  const matches=query?campaigns.filter(c=>[c.campaign_title,c.platform,c.account_handle,c.instructions].some(value=>String(value||"").toLowerCase().includes(query))):campaigns;
+ const signature=JSON.stringify({query,items:matches.slice(0,3).map(c=>[String(c.id||""),String(c.campaign_title||""),String(c.platform||""),String(c.created_at||""),Number(c.reward_per_member_ngn||0)])});
+ if(host.dataset.renderSignature===signature)return;
  const fragment=document.createDocumentFragment();
- if(!campaigns.length){
-  const empty=socialRewardNode("div","home-task-empty","No tasks available yet. Check back soon.");
-  fragment.append(empty);
- }else if(!matches.length){
-  fragment.append(socialRewardNode("div","home-task-empty","No campaigns match your search."));
- }else{
-  matches.slice(0,3).forEach(campaign=>{
-   const card=socialRewardNode("article","home-task-card");
-   card.dataset.campaignId=String(campaign.id||"");
-   card.tabIndex=0;card.setAttribute("role","button");
-   card.setAttribute("aria-label","View task details: "+campaign.campaign_title);
-   const platform=String(campaign.platform||"").toLowerCase();
-   const icons={instagram:"◎",tiktok:"♪",facebook:"f",youtube:"▶",x:"𝕏",twitter:"𝕏",whatsapp:"◉"};
-   const icon=socialRewardNode("span","home-task-icon",icons[platform]||"✓");
-   icon.setAttribute("aria-hidden","true");
-   const details=socialRewardNode("span","home-task-details");
-   details.append(socialRewardNode("strong","home-task-title",campaign.campaign_title||"Social media task"));
-   const description=String(campaign.instructions||"Complete the advertised follow task.");
-   details.append(socialRewardNode("span","home-task-description",description));
-   const created=campaign.created_at?new Date(campaign.created_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"}):"Active";
-   details.append(socialRewardNode("span","home-task-meta",socialRewardPlatformLabel(campaign.platform)+" · "+created));
-   const reward=socialRewardNode("strong","home-task-reward","+"+socialRewardMoney(campaign.reward_per_member_ngn));
-   const arrow=socialRewardNode("span","home-task-arrow","›");
-   arrow.setAttribute("aria-hidden","true");
-   card.append(icon,details,reward,arrow);
-   fragment.append(card);
-  });
- }
- host.replaceChildren(fragment);
- const count=document.getElementById("homeCampaignSearchCount");
- if(count)count.textContent=query?matches.length+" matching campaigns":campaigns.length+" active campaigns";
+ if(!campaigns.length)fragment.append(socialRewardNode("div","home-task-empty","No tasks available yet."));
+ else if(!matches.length)fragment.append(socialRewardNode("div","home-task-empty","No campaigns match your search."));
+ else matches.slice(0,3).forEach(campaign=>{
+  const card=socialRewardNode("article","home-task-card");card.dataset.campaignId=String(campaign.id||"");card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label","View task details: "+campaign.campaign_title);
+  const platform=String(campaign.platform||"").toLowerCase();const icons={instagram:"◎",tiktok:"♪",facebook:"f",youtube:"▶",x:"𝕏",twitter:"𝕏",whatsapp:"◉"};
+  const icon=socialRewardNode("span","home-task-icon",icons[platform]||"✓");icon.setAttribute("aria-hidden","true");
+  const details=socialRewardNode("span","home-task-details");details.append(socialRewardNode("strong","home-task-title",campaign.campaign_title||"Social media task"));details.append(socialRewardNode("span","home-task-description",String(campaign.instructions||"Complete the advertised follow task.")));
+  const created=campaign.created_at?new Date(campaign.created_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"}):"Active";details.append(socialRewardNode("span","home-task-meta",socialRewardPlatformLabel(campaign.platform)+" · "+created));
+  const reward=socialRewardNode("strong","home-task-reward","+"+socialRewardMoney(campaign.reward_per_member_ngn));const arrow=socialRewardNode("span","home-task-arrow","›");arrow.setAttribute("aria-hidden","true");card.append(icon,details,reward,arrow);fragment.append(card);
+ });
+ host.replaceChildren(fragment);host.dataset.renderSignature=signature;
+ const count=document.getElementById("homeCampaignSearchCount");if(count)count.textContent=query?matches.length+" matching campaigns":campaigns.length+" active campaigns";
 }
 let homeCampaignLoadSequence=0;
 async function loadSocialRewardCampaigns(options={}){
- const rewardsHost=document.getElementById("socialRewardCampaignList");
- const homeHost=document.getElementById("homeSocialRewardCampaignList");
+ const rewardsHost=document.getElementById("socialRewardCampaignList"),homeHost=document.getElementById("homeSocialRewardCampaignList");
  if(!rewardsHost&&!homeHost)return;
  const requestId=++homeCampaignLoadSequence;
+ if(!options.silent&&rewardsHost)rewardsHost.replaceChildren(socialRewardNode("div","home-feed-empty","Loading campaigns..."));
+ if(homeHost&&currentMemberPage==="home"&&!socialRewardsState.campaignsLoaded)renderHomeTasksImmediately();
+ socialRewardsState.campaignsLoading=true;
  let timeoutId=null;
- if(!options.silent){
-  if(rewardsHost)rewardsHost.replaceChildren(socialRewardNode("div","home-feed-empty","Loading campaigns..."));
-  if(homeHost)homeHost.replaceChildren(socialRewardNode("div","home-task-empty","Loading..."));
- }
- if(homeHost){
-  timeoutId=window.setTimeout(()=>{
-   if(requestId!==homeCampaignLoadSequence)return;
-   if(currentMemberPage==="home")showHomeCampaignLoadState("Campaigns are taking too long to load.",true);
-   if(window.__myNeighbourHomeCampaignTargetId&&currentMemberPage==="available-campaigns")memberToast("Could not check that task. Please try again.");
-  },8000);
- }
- const campaigns=[];let offset=0;const pageSize=500;let error=null;
- try{
-  while(true){
-   const result=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,advertiser_id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("status","active").eq("funding_status","funded").order("created_at",{ascending:false}).range(offset,offset+pageSize-1));
-   if(result.error){error=result.error;break;}
-   const page=result.data||[];campaigns.push(...page);if(page.length<pageSize)break;offset+=pageSize;
-  }
- }catch(loadError){error=loadError;}
- if(timeoutId)window.clearTimeout(timeoutId);
+ const fetchCampaigns=(async()=>{const campaigns=[];let offset=0;const pageSize=500;while(true){const result=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,advertiser_id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("status","active").eq("funding_status","funded").order("created_at",{ascending:false}).range(offset,offset+pageSize-1));if(result.error)throw result.error;const page=result.data||[];campaigns.push(...page);if(page.length<pageSize)break;offset+=pageSize;}return campaigns;})();
+ const timeout=new Promise((_,reject)=>{timeoutId=window.setTimeout(()=>reject(new Error("Campaign refresh timed out after 8 seconds.")),8000);});
+ let campaigns;
+ try{campaigns=await Promise.race([fetchCampaigns,timeout]);}
+ catch(error){
+  if(requestId===homeCampaignLoadSequence){socialRewardsState.campaignsLoading=false;
+   if(homeHost&&readHomeTasksCache()===null&&currentMemberPage==="home"){const host=document.getElementById("homeSocialRewardCampaignList");if(host){const state=socialRewardNode("div","home-task-empty","Tasks could not be loaded.");const retry=socialRewardNode("button","home-task-retry","Tap to retry");retry.type="button";retry.addEventListener("click",()=>loadSocialRewardCampaigns({silent:true}));state.append(retry);host.replaceChildren(state);host.dataset.renderSignature="error";}}
+   if(rewardsHost&&!options.silent)rewardsHost.replaceChildren(socialRewardNode("div","home-feed-empty","Campaigns could not be loaded. Please refresh."));
+   if(window.__myNeighbourHomeCampaignTargetId){window.__myNeighbourHomeCampaignTargetId=null;memberToast("That task is no longer available.");}
+   if(!options.silent)console.error("Loading available social reward campaigns failed:",error);
+  }return;
+ }finally{if(timeoutId)window.clearTimeout(timeoutId);}
  if(requestId!==homeCampaignLoadSequence)return;
- if(error){
-  if(homeHost&&requestId===homeCampaignLoadSequence)showHomeCampaignLoadState("Campaigns could not be loaded.",true);
-  if(rewardsHost&&(!options.silent||!rewardsHost.children.length))rewardsHost.replaceChildren(socialRewardNode("div","home-feed-empty","Campaigns could not be loaded. Please refresh."));
-  if(options.silent)memberToast("Couldn't refresh");
-  if(window.__myNeighbourHomeCampaignTargetId){window.__myNeighbourHomeCampaignTargetId=null;memberToast("That task is no longer available.");}
-  console.error("Loading available social reward campaigns failed:",error);
-  return;
- }
- socialRewardsState.campaigns=campaigns;
+ socialRewardsState.campaigns=campaigns;socialRewardsState.campaignsLoaded=true;socialRewardsState.campaignsLoading=false;saveHomeTasksCache(campaigns);
  if(rewardsHost){const fragment=document.createDocumentFragment();if(!campaigns.length)fragment.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));else campaigns.forEach(c=>fragment.append(socialRewardCampaignCard(c,"available")));rewardsHost.replaceChildren(fragment);}
- renderHomeAvailableCampaigns();
+ if(homeHost)renderHomeAvailableCampaigns(campaigns);
  if(window.__myNeighbourHomeCampaignTargetId)focusAvailableCampaignFromHome();
 }
 async function loadMySocialRewardCampaigns(options={}){
@@ -9469,7 +9432,8 @@ async function loadSocialRewards(options={}){
  if(socialRewardsState.admin&&!options.silent)await loadSocialRewardsAdmin();
 }
 function initSocialRewards(userId,profile){
- socialRewardsState={userId,role:String(profile?.role||"member").toLowerCase(),campaigns:[],myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:["owner","admin"].includes(String(profile?.role||"member").toLowerCase())};
+ socialRewardsState={userId,role:String(profile?.role||"member").toLowerCase(),campaigns:[],campaignsLoaded:false,campaignsLoading:false,myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:["owner","admin"].includes(String(profile?.role||"member").toLowerCase())};
+ renderHomeTasksImmediately();
  if(!window.socialRewardWithdrawalClock){
   window.socialRewardWithdrawalClock=window.setInterval(()=>{
    const balance=Number((document.getElementById("socialRewardWithdrawalAvailable")?.textContent||"").replace(/[^0-9]/g,""));
@@ -9617,6 +9581,7 @@ function showPage(page, options = {}){
     if (options.history !== false) window.history.pushState({ memberPage: page }, "", nextHash);
     else if (!window.location.hash.toLowerCase().startsWith("#post-")) window.history.replaceState({ memberPage: page }, "", nextHash);
   }
+  if(page==="home"&&typeof renderHomeTasksImmediately==="function")renderHomeTasksImmediately();
   // Paint the destination page before starting network/data work.
   if(page==="refer-earn"&&typeof loadCommunityInvitations==="function")loadCommunityInvitations();
   if (page === "notifications") scheduleMemberPageTask(page,loadMemberNotifications);
