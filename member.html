@@ -6631,7 +6631,7 @@ async function loadCommunityInvitations(options={}){
   const savedCode=readCache(codeCacheKey);
   timing("member-specific cache read",{cacheHit:!!(savedCode&&savedCode.code),cacheKey:codeCacheKey,readMs:Number((performance.now()-memberCacheReadStart).toFixed(2)),memberId:userId});
   const fixedMatches=!!(fixedCodeSnapshot&&fixedCodeSnapshot.code&&fixedCodeSnapshot.memberId===userId);
-  if(fixedCodeSnapshot&&fixedCodeSnapshot.memberId&&fixedCodeSnapshot.memberId!==userId){
+  if(fixedCodeSnapshot&&fixedCodeSnapshot.code&&fixedCodeSnapshot.memberId!==userId){
     try{if(readCache(lastCodeCacheKey)?.memberId===fixedCodeSnapshot.memberId)localStorage.removeItem(lastCodeCacheKey);}catch(_){}
     codeNode.textContent="Loading your code...";
     codeNode.dataset.code="";
@@ -6701,15 +6701,16 @@ async function loadCommunityInvitations(options={}){
     }finally{clearTimeout(timer);}
   };
   const loadCode=async()=>{
+    const queryStart=performance.now();
+    timing("code query started",{table:"member_invitation_codes",filterColumn:"user_id",memberId:userId});
     try{
-      const queryStart=performance.now();
-      timing("code query started",{table:"member_invitation_codes",filterColumn:"user_id",memberId:userId});
       const result=await runWithTimeout(()=>communitySafeQuery(supabaseClient.from("member_invitation_codes").select("referral_code").eq("user_id",userId).limit(1).maybeSingle()));
       timing("code query finished",{queryDurationMs:Number((performance.now()-queryStart).toFixed(2)),hasCode:!!(result.data&&result.data.referral_code)});
       if(result.error)throw result.error;
       if(!result.data||!result.data.referral_code)throw new Error("No invitation code is registered for this member account.");
       setCode(result.data.referral_code,true);
     }catch(error){
+      timing("code query failed",{queryDurationMs:Number((performance.now()-queryStart).toFixed(2)),message:String(error&&error.message||error)});
       console.error("Invitation code refresh failed:",error);
       if(!codeNode.dataset.code){
         codeNode.textContent="Invitation code unavailable";
