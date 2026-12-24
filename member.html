@@ -6581,7 +6581,7 @@ async function loadCommunityInvitations(options={}){
   const profileCode=profile.referral_code||profile.invitation_code||profile.invite_code||null;
   const savedCode=readCache(codeCacheKey);
   const initialCode=profileCode||(savedCode&&savedCode.code)||codeNode.dataset.code;
-  if(initialCode)setCode(initialCode,false);
+  if(initialCode){setCode(initialCode,false);if(!profileCode&&savedCode&&savedCode.link)linkInput.value=savedCode.link;}
   else{
     codeNode.textContent="Loading your code...";
     [document.getElementById("copyCommunityInviteCode"),document.getElementById("copyCommunityInviteLink"),document.getElementById("shareCommunityInviteWhatsApp")].forEach(button=>{if(button)button.disabled=true;});
