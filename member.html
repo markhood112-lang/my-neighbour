@@ -2046,7 +2046,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
 <section class="home-wallet-card"><div class="home-wallet-head"><span>▣ &nbsp; Earnings Balance</span><button type="button" class="home-wallet-visibility" id="homeWalletVisibilityButton" aria-label="Hide wallet balances" aria-pressed="false" title="Hide or show wallet balances">◉</button></div><strong class="home-wallet-amount" id="socialRewardsBalance">₦0.00</strong><p class="home-wallet-available">Available for withdrawal</p><p class="home-recharge-balance">Recharge Balance: <strong id="homeRechargeBalance">₦0.00</strong> <span>for promotion</span></p><div class="home-wallet-actions"><button type="button" id="homeRechargeButton" class="home-wallet-button primary">＋ Recharge</button><button type="button" id="homeWithdrawButton" class="home-wallet-button secondary">↓ Withdraw</button></div></section>
 <section class="home-shortcuts"><button type="button" class="home-shortcut" id="homeAvailableCampaignsButton"><span class="home-shortcut-icon">♢</span><span>Available<br>Campaigns</span></button><button type="button" class="home-shortcut" id="homeMyTasksButton"><span class="home-shortcut-icon">☑</span><span>My Tasks</span></button><button type="button" class="home-shortcut" id="homeAdvertiseButton"><span class="home-shortcut-icon">↗</span><span>Advertise</span></button><button type="button" class="home-shortcut" id="homeMyEarningsButton"><span class="home-shortcut-icon">₦</span><span>My Earnings</span></button></section>
 <button type="button" class="home-referral-banner" id="homeReferEarnButton"><span class="home-featured-tag">✦ FEATURED</span><span class="home-referral-title">Refer &amp; Earn <strong>₦700</strong></span><span class="home-referral-copy">Invite friends and earn ₦700 when they complete their first task.</span><span class="home-referral-cta">Invite Now →</span><span class="home-referral-gift">🎁</span></button>
-<section class="section home-social-campaigns" id="homeSocialRewardCampaignSection" aria-label="Tasks for you"><div class="section-head"><div><h2>Tasks For You</h2></div><button type="button" class="home-see-all" id="homeTasksSeeAll">See all &gt;</button></div><label class="home-campaign-search-wrap" for="homeCampaignSearch">Search tasks</label><input id="homeCampaignSearch" class="home-campaign-search" type="search" placeholder="Search tasks..." autocomplete="off"><p id="homeCampaignSearchCount" class="home-campaign-search-count"></p><div id="homeSocialRewardCampaignList" class="social-reward-list"><div class="home-task-empty">No tasks available yet. Check back soon.</div></div></section>
+<section class="home-social-campaigns" id="homeSocialRewardCampaignSection" aria-label="Tasks for you" style="display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:5!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;flex:0 0 auto!important;"><div class="section-head" style="display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:6!important;"><div><h2 style="display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:6!important;">Tasks For You <span style="display:inline-block!important;margin-left:5px;padding:2px 5px;border:1px solid #f00;border-radius:5px;color:#f55;font-size:8px;line-height:1.2;vertical-align:middle;">v19</span></h2></div><button type="button" class="home-see-all" id="homeTasksSeeAll">See all &gt;</button></div><label class="home-campaign-search-wrap" for="homeCampaignSearch">Search tasks</label><input id="homeCampaignSearch" class="home-campaign-search" type="search" placeholder="Search tasks..." autocomplete="off"><p id="homeCampaignSearchCount" class="home-campaign-search-count"></p><div id="homeSocialRewardCampaignList" class="social-reward-list"><div class="home-task-empty">No tasks available yet. Check back soon.</div></div></section>
 <div hidden aria-hidden="true"><span id="welcomeTitle"></span><span id="welcomeArea"></span><span id="membershipStatusDescription"></span><span id="membershipStatusBadge"></span><span id="socialRewardTodayEarnings">₦0.00</span><span id="socialRewardTotalEarned">₦0.00</span><span id="socialRewardsBalanceNote"></span><span id="socialRewardPaidEarnings">₦0.00</span><span id="socialRewardPendingEarnings">₦0.00</span></div>
 </section>
     <section class="page-panel" id="page-create-post">
@@ -11767,6 +11767,66 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
 
 
 <style id="home-tasks-one-screen-layout">
+/* v19: keep the homepage task section in normal document flow and above backgrounds. */
+@media(max-width:560px){
+ body:has(#page-home.active):not(.member-section-open) .layout{
+  position:fixed!important;top:calc(58px + env(safe-area-inset-top))!important;
+  right:0!important;bottom:calc(78px + env(safe-area-inset-bottom))!important;left:0!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+ }
+ body:has(#page-home.active):not(.member-section-open) .content{
+  display:block!important;position:relative!important;width:100%!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;contain:none!important;
+ }
+ #page-home.active{
+  display:block!important;position:relative!important;width:100%!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;contain:none!important;
+ }
+ #page-home #homeSocialRewardCampaignSection{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  position:relative!important;z-index:5!important;float:none!important;clear:both!important;
+  width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;flex:0 0 auto!important;align-self:stretch!important;
+  margin:0!important;padding:0 0 5px!important;
+ }
+ #page-home #homeSocialRewardCampaignSection>.section-head,
+ #page-home #homeSocialRewardCampaignSection>.section-head h2,
+ #page-home #homeTasksSeeAll{
+  display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:6!important;
+ }
+ #page-home #homeSocialRewardCampaignSection>.section-head h2{display:block!important}
+ #page-home #homeSocialRewardCampaignList{
+  display:grid!important;visibility:visible!important;opacity:1!important;
+  position:relative!important;z-index:5!important;height:auto!important;min-height:0!important;
+  max-height:none!important;overflow:visible!important;flex:0 0 auto!important;
+ }
+ /* Reduce the preceding blocks rather than clipping the task section. */
+ #page-home .home-greeting{margin:0 2px 4px!important}
+ #page-home .home-wallet-card{margin:0 0 5px!important;padding:6px 9px!important}
+ #page-home .home-wallet-head span:last-child{width:20px!important;height:20px!important}
+ #page-home .home-wallet-amount{font-size:23px!important;margin:1px 0!important}
+ #page-home .home-wallet-available{font-size:8px!important}
+ #page-home .home-recharge-balance{margin:3px 0 4px!important;padding:3px 6px!important}
+ #page-home .home-wallet-button{min-height:27px!important;padding:4px 8px!important;font-size:10px!important}
+ #page-home .home-shortcuts{margin:3px 0 4px!important}
+ #page-home .home-shortcut-icon{width:32px!important;height:32px!important;font-size:16px!important}
+ #page-home .home-referral-banner{margin:0 0 4px!important;padding:5px 8px!important}
+ #page-home .home-featured-tag{font-size:6px!important;padding:1px 5px!important}
+ #page-home .home-referral-title{font-size:12px!important}
+ #page-home .home-referral-copy{font-size:7px!important}
+ #page-home .home-referral-cta{margin-top:2px!important;padding:3px 7px!important;font-size:8px!important}
+ #page-home .home-referral-gift{width:30px!important;height:30px!important;top:9px!important;right:9px!important;font-size:17px!important}
+ #page-home .home-social-campaigns>.section-head{margin:0 0 3px!important;padding:0 1px 2px!important}
+ #page-home .home-social-campaigns>.section-head h2{font-size:14px!important}
+ #page-home .home-campaign-search-wrap,#page-home .home-campaign-search-count{display:none!important}
+ #page-home .home-campaign-search{height:23px!important;min-height:23px!important;margin:0 0 3px!important;padding:2px 7px!important}
+ #page-home #homeSocialRewardCampaignList{gap:3px!important}
+ #page-home #homeSocialRewardCampaignList .home-task-card{min-height:42px!important;padding:3px 6px!important}
+}
+
 @media(max-width:560px){
  /* Preserve the existing header and fixed bottom navigation; compact only homepage content. */
  body:has(#page-home.active):not(.member-section-open) .layout{
