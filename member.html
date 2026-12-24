@@ -6640,7 +6640,7 @@ async function loadCommunityInvitations(options={}){
   }
   const profile=communityFeatureState.profile||{};
   const profileCode=profile.referral_code||profile.invitation_code||profile.invite_code||null;
-  const initialCode=profileCode||(fixedMatches&&fixedCodeSnapshot.code)||(savedCode&&savedCode.code)||codeNode.dataset.code;
+  const initialCode=profileCode||(fixedMatches&&fixedCodeSnapshot.code)||(savedCode&&savedCode.code)||null;
   if(initialCode){
     renderCode(initialCode,(fixedMatches&&fixedCodeSnapshot.link)||(savedCode&&savedCode.link)||makeLink(initialCode));
     if(profileCode)writeCodeCache(profileCode);
