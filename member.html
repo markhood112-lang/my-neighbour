@@ -2483,6 +2483,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
     <button type="button" class="profile-tab" id="profileAboutTab">About</button>
     <button type="button" class="profile-tab" id="profileSettingsTab">Profile Settings</button>
   </div></div></div>
+  <button type="button" id="profileAdvertisedTasksMenu" class="profile-bank-details-menu"><span class="profile-bank-details-menu-icon" aria-hidden="true">📢</span><span>My Advertised Tasks</span><span class="profile-bank-details-menu-arrow" aria-hidden="true">›</span></button>
   <button type="button" id="profileBankDetailsMenu" class="profile-bank-details-menu"><span class="profile-bank-details-menu-icon" aria-hidden="true">🏦</span><span>Bank Details</span><span class="profile-bank-details-menu-arrow" aria-hidden="true">›</span></button>
   <section class="profile-own-posts" id="profileOwnPostsSection" aria-label="My posts">
     <h3 class="profile-own-posts-title">My Posts</h3>
@@ -2759,7 +2760,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
 <section class="page-panel member-rewards-page" id="page-my-tasks"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>My Tasks</h1></header><div id="memberMyTasksContent" class="member-rewards-page-content"></div></section>
 <section class="page-panel member-rewards-page" id="page-advertise"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>Advertise</h1></header><div id="memberAdvertiseContent" class="member-rewards-page-content"></div></section>
 <section class="page-panel member-rewards-page" id="page-my-earnings"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>My Earnings</h1></header><div id="memberMyEarningsContent" class="member-rewards-page-content"></div></section>
-<section class="page-panel member-rewards-page" id="page-my-campaigns"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>My Campaigns</h1></header><div id="memberMyCampaignsContent" class="member-rewards-page-content"></div></section>
+<section class="page-panel member-rewards-page" id="page-my-campaigns"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" id="profileAdvertisedTasksBack" aria-label="Back to Profile">←</button><h1>My Advertised Tasks</h1></header><div id="memberMyCampaignsContent" class="member-rewards-page-content"></div></section>
 <section class="page-panel member-rewards-page" id="page-refer-earn"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>Refer &amp; Earn</h1></header><div id="memberReferEarnContent" class="member-rewards-page-content"></div></section>
 </main>
 </div>
@@ -7950,13 +7951,34 @@ async function loadSocialRewardCampaigns(options={}){
 async function loadMySocialRewardCampaigns(options={}){
  const host=document.getElementById("mySocialRewardCampaignList");if(!host)return;
  const {data,error}=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,platform_fee_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100));
- if(error){if(!options.silent||!host.children.length)host.replaceChildren(socialRewardNode("div","home-feed-empty","Your campaigns could not be loaded."));if(options.silent)memberToast("Couldn't refresh");return;}
- if(!data?.length){socialRewardsState.myCampaigns=[];host.replaceChildren(socialRewardNode("div","home-feed-empty","You have not submitted a campaign yet."));return;}
- const fundingResult=await communitySafeQuery(supabaseClient.from("social_reward_funding_records").select("campaign_id,status,review_note,created_at").in("campaign_id",data.map(c=>c.id)).order("created_at",{ascending:false}));
- if(fundingResult.error){if(options.silent){memberToast("Couldn't refresh");return;}host.replaceChildren(socialRewardNode("div","home-feed-empty","Your campaign funding details could not be loaded."));return;}
- const fundingByCampaign=new Map();
+ if(error){if(!options.silent||!host.children.length)host.replaceChildren(socialRewardNode("div","home-feed-empty","Your advertised tasks could not be loaded."));if(options.silent)memberToast("Couldn't refresh");return;}
+ if(!data?.length){socialRewardsState.myCampaigns=[];const empty=socialRewardNode("div","home-feed-empty","You have not advertised any task yet.");const advertise=socialRewardNode("button","social-reward-button","Advertise Now");advertise.type="button";advertise.addEventListener("click",()=>showPage("advertise"));empty.append(advertise);host.replaceChildren(empty);return;}
+ const [fundingResult,submissionResult]=await Promise.all([
+  communitySafeQuery(supabaseClient.from("social_reward_funding_records").select("campaign_id,status,review_note,created_at").in("campaign_id",data.map(c=>c.id)).order("created_at",{ascending:false})),
+  communitySafeQuery(supabaseClient.from("social_reward_submissions").select("campaign_id,status").in("campaign_id",data.map(c=>c.id)))
+ ]);
+ if(fundingResult.error||submissionResult.error){if(options.silent){memberToast("Couldn't refresh");return;}host.replaceChildren(socialRewardNode("div","home-feed-empty","Your advertised task details could not be loaded."));return;}
+ const fundingByCampaign=new Map(),submissionCounts=new Map();
  (fundingResult.data||[]).forEach(record=>{if(!fundingByCampaign.has(record.campaign_id))fundingByCampaign.set(record.campaign_id,record);});
- const fragment=document.createDocumentFragment();data.forEach(c=>{c.funding_record=fundingByCampaign.get(c.id)||null;fragment.append(socialRewardCampaignCard(c,"mine"));});
+ (submissionResult.data||[]).forEach(record=>submissionCounts.set(record.campaign_id,(submissionCounts.get(record.campaign_id)||0)+1));
+ const fragment=document.createDocumentFragment();
+ data.forEach(c=>{
+  c.funding_record=fundingByCampaign.get(c.id)||null;
+  const card=socialRewardNode("article","social-reward-card");
+  const rawStatus=String(c.status||"").toLowerCase();
+  const completed=rawStatus==="completed"||(Number(c.max_completions)>0&&Number(c.approved_completions||0)>=Number(c.max_completions));
+  const displayStatus=completed?"Completed":rawStatus==="paused"?"Paused":rawStatus==="approved"?"Active":socialRewardStatusLabel(c.status);
+  const top=socialRewardNode("div","social-reward-card-top");
+  top.append(socialRewardNode("span","social-reward-platform",socialRewardPlatformLabel(c.platform)),socialRewardNode("span","social-reward-status-pill",displayStatus));
+  card.append(top,socialRewardNode("h4","",c.campaign_title));
+  card.append(socialRewardNode("p","","Budget: "+socialRewardMoney(c.campaign_budget_ngn)+" · Reward per person: "+socialRewardMoney(c.reward_per_member_ngn)));
+  card.append(socialRewardNode("p","",String(submissionCounts.get(c.id)||0)+" people joined/submitted"));
+  const created=c.created_at?new Intl.DateTimeFormat("en-NG",{dateStyle:"medium"}).format(new Date(c.created_at)):"Date unavailable";
+  card.append(socialRewardNode("p","social-reward-small","Created: "+created));
+  const funding=c.funding_record;
+  if(funding)card.append(socialRewardNode("p","social-reward-small","Funding: "+socialRewardStatusLabel(funding.status)));
+  fragment.append(card);
+ });
  socialRewardsState.myCampaigns=data||[];
  host.replaceChildren(fragment);
 }
@@ -9452,6 +9474,10 @@ function prepareIndependentRewardsPages(){
  const memberBankForm=document.getElementById("socialRewardMemberBankForm");
  const memberBankCard=memberBankForm?.closest(".social-reward-member-bank-card");
  if(memberBankCard)document.getElementById("memberProfileBankContent").append(memberBankCard);
+ const advertisedTasksMenuButton=document.getElementById("profileAdvertisedTasksMenu");
+ const advertisedTasksBackButton=document.getElementById("profileAdvertisedTasksBack");
+ if(advertisedTasksMenuButton)advertisedTasksMenuButton.addEventListener("click",()=>{showPage("my-campaigns");loadMySocialRewardCampaigns();});
+ if(advertisedTasksBackButton)advertisedTasksBackButton.addEventListener("click",()=>showPage("profile"));
  const bankMenuButton=document.getElementById("profileBankDetailsMenu");
  const bankDetailsBackButton=document.getElementById("profileBankDetailsBack");
  function openProfileBankDetails(){
