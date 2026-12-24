@@ -8,13 +8,7 @@
 <title>MY Neighbour | Community</title>
 <script>
 try{
- const pages=["home","create-post","marketplace","explore","community","social-rewards","chat","inbox","coin-admin","notifications","profile"];
- const rawHash=location.hash.replace(/^#/,"").toLowerCase();
- const requested=rawHash.startsWith("page-")?rawHash.slice(5):rawHash;
- const savedCurrent=localStorage.getItem("currentPage")||"";
- const savedLegacy=sessionStorage.getItem("myNeighbourLastMemberPage")||localStorage.getItem("myNeighbourLastMemberPage")||"";
- const saved=savedCurrent.startsWith("page-")?savedCurrent.slice(5):savedCurrent||savedLegacy;
- const deepMessage=(new URLSearchParams(location.search).get("message")||"").trim().toLowerCase();
+ const pages=["home","create-post","marketplace","explore","social-rewards","chat","inbox","coin-admin","notifications","profile"];
  const isSharedPost=rawHash.startsWith("post-");
  const page=isSharedPost?"home":pages.includes(requested)?requested:/^[a-z0-9_]{3,20}$/.test(deepMessage)?"inbox":pages.includes(saved)?saved:"home";
  if(page!=="home"){
@@ -28,7 +22,6 @@ try{
    html.member-page-restoring-marketplace #page-marketplace,
    html.member-page-restoring-social-rewards #page-social-rewards,
    html.member-page-restoring-explore #page-explore,
-   html.member-page-restoring-community #page-community,
    html.member-page-restoring-chat #page-chat,
    html.member-page-restoring-notifications #page-notifications,
    html.member-page-restoring-profile #page-profile,
@@ -1175,7 +1168,7 @@ body{background:#09090b!important;color:#f4f4f5!important;font-family:Inter,-app
 
 
 /* Community page visual refresh only; existing content and behavior stay unchanged. */
-#page-community{max-width:980px;margin:0 auto}
+#page-community{display:none!important;max-width:980px;margin:0 auto}
 #page-community>.section-head{position:relative;overflow:hidden;padding:22px 23px;margin:0 0 16px;border:1px solid #493033;border-radius:16px;background:linear-gradient(125deg,#2b171a,#171717 72%);color:#fff}
 #page-community>.section-head:after{content:"";position:absolute;width:170px;height:170px;right:-54px;top:-88px;border:24px solid rgba(215,25,32,.13);border-radius:50%;pointer-events:none}
 #page-community>.section-head h2{position:relative;z-index:1;color:#fff;font-size:22px;letter-spacing:-.4px}
@@ -1246,7 +1239,6 @@ html.member-page-restoring-create-post #page-create-post,
 html.member-page-restoring-marketplace #page-marketplace,
 html.member-page-restoring-social-rewards #page-social-rewards,
 html.member-page-restoring-explore #page-explore,
-html.member-page-restoring-community #page-community,
 html.member-page-restoring-chat #page-chat,
 html.member-page-restoring-notifications #page-notifications,
 html.member-page-restoring-profile #page-profile,
@@ -1910,7 +1902,6 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
     <button class="nav-btn active" data-page="home"><span class="nav-emoji">⌂</span>Home</button>
     <button class="nav-btn" data-page="explore"><span class="nav-emoji">⌕</span>Explore</button>
     <button class="nav-btn" type="button" id="marketplaceNavButton"><span class="nav-emoji">🛍️</span>Marketplace</button>
-    <button class="nav-btn" data-page="community"><span class="nav-emoji">◎</span>Community</button>
 
     <button class="nav-btn" data-page="social-rewards"><span class="nav-emoji">₦</span>Social Rewards</button>
     <button class="nav-btn" data-page="chat"><span class="nav-emoji">▤</span>Chat</button>
@@ -2635,8 +2626,7 @@ html.private-chat-conversation-restoring .layout{display:block;max-width:none;ma
   <button data-page="coin-admin" id="coinAdminMobileNav" aria-label="Coins administration" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v12M9 9h4a2 2 0 1 1 0 4H9"/></svg>COINS</button>
 </nav>
 <script>
-const MEMBER_PAGES = ["home","create-post","marketplace","explore","community","social-rewards","chat","inbox","coin-admin","notifications","profile"];
-
+const MEMBER_PAGES = ["home","create-post","marketplace","explore","social-rewards","chat","inbox","coin-admin","notifications","profile"];
 
 function memberToast(message){
  const host=memberEnsureToastHost();const item=document.createElement("div");
@@ -9599,14 +9589,7 @@ async function openUniversalSearchResult(item){
   neighbourhood_recommendations:{tab:"recommendations",load:loadCommunityRecommendations,host:"communityRecommendationList"}
  };
  const destination=destinations[item.table];
- if(!destination){showPage("community");return;}
- showPage("community");
- document.querySelector('[data-community-tab="'+destination.tab+'"]')?.click();
- await destination.load();
- const host=document.getElementById(destination.host);
- const card=host&&Array.from(host.querySelectorAll("[data-search-result-id]")).find(node=>node.dataset.searchResultId===String(item.id||""));
- if(card)highlightUniversalSearchTarget(card);
- else host?.scrollIntoView({behavior:"smooth",block:"start"});
+ showPage("home");
 }
 async function runUniversalSearch(term){
  const query=String(term||"").trim();
