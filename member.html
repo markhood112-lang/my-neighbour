@@ -11634,6 +11634,13 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
 
 <style id="member-inner-page-fixed-heading-correction">
 /* Homepage alone owns the MY Neighbour brand header. Inner pages use their own fixed heading. */
+html[class*="member-page-restoring-"] .topbar{display:none!important}
+@media(max-width:560px){
+ body:not(.member-section-open)>.topbar .search-wrap,
+ body:not(.member-section-open)>.topbar #headerInboxButton{display:none!important}
+ body:not(.member-section-open)>.topbar #topProfileButton{display:flex!important}
+ body:not(.member-section-open)>.topbar #topProfileButton .top-profile-text{display:none!important}
+}
 @media(max-width:560px){
  body.member-section-open>.topbar{display:none!important}
  body.member-section-open .layout{
