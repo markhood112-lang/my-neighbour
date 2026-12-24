@@ -6528,9 +6528,71 @@ async function loadCommunityInvitations(options={}){
   const messageNode=document.getElementById("communityInviteMessage");
   if(!codeNode||!linkInput||!history||!countNode)return;
   const timeoutMs=8000;
-  let userId=communityFeatureState.userId||homeFeedUserId||null;
+  const timingStart=performance.now();
+  const debugTiming=()=>{try{return localStorage.getItem("myNeighbour:invitation-debug")==="1";}catch(_){return false;}};
+  const timing=(step,details={})=>{if(debugTiming())console.info("[MY Neighbour invitation timing]",{step,elapsedMs:Number((performance.now()-timingStart).toFixed(2)),...details});};
+  const lastCodeCacheKey="myNeighbour:invitation-code:last";
+  const codeCacheKeyFor=id=>"myNeighbour:invitation-code:v1:"+id;
+  const readCache=key=>{try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):null;}catch(_){return null;}};
+  const makeLink=code=>{
+    const url=new URL("index.html",window.location.href);
+    url.searchParams.set("ref",code);
+    return url.toString();
+  };
+  let userId=null;
+  let codeCacheKey=null;
+  let historyCacheKey=null;
+  let fixedCodeSnapshot=null;
+  let cachedHistory=null;
+  const toggleCodeActions=enabled=>{
+    [document.getElementById("copyCommunityInviteCode"),document.getElementById("copyCommunityInviteLink"),document.getElementById("shareCommunityInviteWhatsApp")].forEach(button=>{if(button)button.disabled=!enabled;});
+  };
+  const renderCode=(code,link)=>{
+    const clean=String(code||"").trim().toUpperCase();
+    if(!clean)return false;
+    codeNode.textContent=clean;
+    codeNode.dataset.code=clean;
+    linkInput.value=link||makeLink(clean);
+    toggleCodeActions(true);
+    if(codeRetry)codeRetry.hidden=true;
+    timing("code displayed",{codeAvailable:true});
+    return true;
+  };
+  const writeCodeCache=code=>{
+    if(!userId||!codeCacheKey)return;
+    const clean=String(code||"").trim().toUpperCase();
+    if(!clean)return;
+    const payload={memberId:userId,code:clean,link:makeLink(clean)};
+    try{
+      localStorage.setItem(codeCacheKey,JSON.stringify({code:clean,link:payload.link}));
+      localStorage.setItem(lastCodeCacheKey,JSON.stringify(payload));
+      const memberSaved=readCache(codeCacheKey);
+      const lastSaved=readCache(lastCodeCacheKey);
+      timing("code cache write verified",{memberCacheExists:!!(memberSaved&&memberSaved.code===clean),lastCacheExists:!!(lastSaved&&lastSaved.memberId===userId&&lastSaved.code===clean),memberCacheKey:codeCacheKey,lastCacheKey:lastCodeCacheKey});
+    }catch(error){timing("code cache write failed",{message:String(error&&error.message||error)});}
+  };
+  const setCode=(code,save=true)=>{
+    const shown=renderCode(code);
+    if(shown&&save)writeCodeCache(code);
+    return shown;
+  };
+
+  // Read the fixed last-used cache synchronously, before checking auth or waiting for profile state.
+  const fixedReadStart=performance.now();
+  fixedCodeSnapshot=readCache(lastCodeCacheKey);
+  timing("fixed cache read",{cacheHit:!!(fixedCodeSnapshot&&fixedCodeSnapshot.code),cacheKey:lastCodeCacheKey,readMs:Number((performance.now()-fixedReadStart).toFixed(2)),cachedMemberId:fixedCodeSnapshot&&fixedCodeSnapshot.memberId||null});
+  if(fixedCodeSnapshot&&fixedCodeSnapshot.code){
+    renderCode(fixedCodeSnapshot.code,fixedCodeSnapshot.link||makeLink(fixedCodeSnapshot.code));
+  }
+
+  const idWaitStart=performance.now();
+  let idSource=null;
+  userId=communityFeatureState.userId||null;
+  if(userId)idSource="communityFeatureState";
+  if(!userId&&homeFeedUserId){userId=homeFeedUserId;idSource="homeFeedUserId";}
   if(userId)communityFeatureState.userId=userId;
   if(!userId){
+    idSource="auth.getSession()";
     try{
       const auth=await Promise.race([
         supabaseClient.auth.getSession(),
@@ -6540,51 +6602,52 @@ async function loadCommunityInvitations(options={}){
       if(auth.error)throw auth.error;
       if(userId)communityFeatureState.userId=userId;
     }catch(error){
+      timing("member ID unavailable",{source:idSource,idWaitMs:Number((performance.now()-idWaitStart).toFixed(2)),message:String(error&&error.message||error)});
       if(!codeNode.dataset.code){
         codeNode.textContent="Invitation code unavailable";
         codeNode.dataset.code="";
         linkInput.value="";
+        toggleCodeActions(false);
         if(codeRetry)codeRetry.hidden=false;
-        [document.getElementById("copyCommunityInviteCode"),document.getElementById("copyCommunityInviteLink"),document.getElementById("shareCommunityInviteWhatsApp")].forEach(button=>{if(button)button.disabled=true;});
       }
       if(!history.children.length)history.replaceChildren(communityNode("p","community-feature-meta","Could not confirm your sign-in. Tap to retry."));
       if(historyRetry)historyRetry.hidden=false;
       return;
     }
   }
+  timing("member ID available",{source:idSource,idWaitMs:Number((performance.now()-idWaitStart).toFixed(2)),memberId:userId||null});
   if(!userId){
+    if(fixedCodeSnapshot&&fixedCodeSnapshot.memberId){
+      try{if(readCache(lastCodeCacheKey)?.memberId===fixedCodeSnapshot.memberId)localStorage.removeItem(lastCodeCacheKey);}catch(_){}
+      codeNode.textContent="Invitation code unavailable";codeNode.dataset.code="";linkInput.value="";toggleCodeActions(false);
+    }
     if(!history.children.length)history.replaceChildren(communityNode("p","community-feature-meta","Sign-in is unavailable. Tap to retry."));
     if(historyRetry)historyRetry.hidden=false;
     return;
   }
-  const codeCacheKey="myNeighbour:invitation-code:v1:"+userId;
-  const historyCacheKey="myNeighbour:invitation-history:v1:"+userId;
-  const makeLink=code=>{
-    const url=new URL("index.html",window.location.href);
-    url.searchParams.set("ref",code);
-    return url.toString();
-  };
-  const setCode=(code,save=true)=>{
-    const clean=String(code||"").trim().toUpperCase();
-    if(!clean)return false;
-    const link=makeLink(clean);
-    codeNode.textContent=clean;
-    codeNode.dataset.code=clean;
-    linkInput.value=link;
-    [document.getElementById("copyCommunityInviteCode"),document.getElementById("copyCommunityInviteLink"),document.getElementById("shareCommunityInviteWhatsApp")].forEach(button=>{if(button)button.disabled=false;});
-    if(save){try{localStorage.setItem(codeCacheKey,JSON.stringify({code:clean,link}));}catch(_){}}
-    if(codeRetry)codeRetry.hidden=true;
-    return true;
-  };
-  const readCache=key=>{try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):null;}catch(_){return null;}};
+  codeCacheKey=codeCacheKeyFor(userId);
+  historyCacheKey="myNeighbour:invitation-history:v1:"+userId;
+  const memberCacheReadStart=performance.now();
+  const savedCode=readCache(codeCacheKey);
+  timing("member-specific cache read",{cacheHit:!!(savedCode&&savedCode.code),cacheKey:codeCacheKey,readMs:Number((performance.now()-memberCacheReadStart).toFixed(2)),memberId:userId});
+  const fixedMatches=!!(fixedCodeSnapshot&&fixedCodeSnapshot.code&&fixedCodeSnapshot.memberId===userId);
+  if(fixedCodeSnapshot&&fixedCodeSnapshot.memberId&&fixedCodeSnapshot.memberId!==userId){
+    try{if(readCache(lastCodeCacheKey)?.memberId===fixedCodeSnapshot.memberId)localStorage.removeItem(lastCodeCacheKey);}catch(_){}
+    codeNode.textContent="Loading your code...";
+    codeNode.dataset.code="";
+    linkInput.value="";
+    toggleCodeActions(false);
+    timing("fixed cache member mismatch cleared",{cachedMemberId:fixedCodeSnapshot.memberId,activeMemberId:userId});
+  }
   const profile=communityFeatureState.profile||{};
   const profileCode=profile.referral_code||profile.invitation_code||profile.invite_code||null;
-  const savedCode=readCache(codeCacheKey);
-  const initialCode=profileCode||(savedCode&&savedCode.code)||codeNode.dataset.code;
-  if(initialCode){setCode(initialCode,false);if(!profileCode&&savedCode&&savedCode.link)linkInput.value=savedCode.link;}
-  else{
-    codeNode.textContent="Loading your code...";
-    [document.getElementById("copyCommunityInviteCode"),document.getElementById("copyCommunityInviteLink"),document.getElementById("shareCommunityInviteWhatsApp")].forEach(button=>{if(button)button.disabled=true;});
+  const initialCode=profileCode||(fixedMatches&&fixedCodeSnapshot.code)||(savedCode&&savedCode.code)||codeNode.dataset.code;
+  if(initialCode){
+    renderCode(initialCode,(fixedMatches&&fixedCodeSnapshot.link)||(savedCode&&savedCode.link)||makeLink(initialCode));
+    if(profileCode)writeCodeCache(profileCode);
+  }else{
+    // Do not overwrite a code already painted from the fixed cache while identity is being confirmed.
+    if(!codeNode.dataset.code){codeNode.textContent="Loading your code...";toggleCodeActions(false);}
   }
   const renderHistory=(snapshot,save=true)=>{
     const rows=Array.isArray(snapshot.referrals)?snapshot.referrals:[];
@@ -6639,7 +6702,10 @@ async function loadCommunityInvitations(options={}){
   };
   const loadCode=async()=>{
     try{
-      const result=await runWithTimeout(()=>communitySafeQuery(supabaseClient.from("member_invitation_codes").select("referral_code").eq("user_id",userId).maybeSingle()));
+      const queryStart=performance.now();
+      timing("code query started",{table:"member_invitation_codes",filterColumn:"user_id",memberId:userId});
+      const result=await runWithTimeout(()=>communitySafeQuery(supabaseClient.from("member_invitation_codes").select("referral_code").eq("user_id",userId).limit(1).maybeSingle()));
+      timing("code query finished",{queryDurationMs:Number((performance.now()-queryStart).toFixed(2)),hasCode:!!(result.data&&result.data.referral_code)});
       if(result.error)throw result.error;
       if(!result.data||!result.data.referral_code)throw new Error("No invitation code is registered for this member account.");
       setCode(result.data.referral_code,true);
