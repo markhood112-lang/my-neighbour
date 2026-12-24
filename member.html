@@ -9495,6 +9495,7 @@ function showPage(page, options = {}){
     else if (!window.location.hash.toLowerCase().startsWith("#post-")) window.history.replaceState({ memberPage: page }, "", nextHash);
   }
   // Paint the destination page before starting network/data work.
+  if(page==="refer-earn"&&typeof loadCommunityInvitations==="function")loadCommunityInvitations();
   if (page === "notifications") scheduleMemberPageTask(page,loadMemberNotifications);
   if (options.scroll !== false) window.scrollTo({top:0,behavior:"auto"});
 }
@@ -9823,7 +9824,7 @@ bindHomeDashboardButton("homeWalletVisibilityButton",()=>{
 });
 bindHomeDashboardButton("homeRechargeButton",()=>showPage("recharge"));
 bindHomeDashboardButton("homeWithdrawButton",()=>showPage("withdraw"));
-bindHomeDashboardButton("homeReferEarnButton",()=>{showPage("refer-earn");if(typeof loadCommunityInvitations==="function")loadCommunityInvitations();});
+bindHomeDashboardButton("homeReferEarnButton",()=>showPage("refer-earn"));
 bindHomeDashboardButton("homeTasksSeeAll",()=>showPage("available-campaigns"));
 
 
