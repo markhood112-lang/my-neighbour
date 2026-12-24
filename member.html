@@ -11763,7 +11763,7 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
 <style id="home-tasks-one-screen-layout">
 @media(max-width:560px){
  /* Preserve the existing header and fixed bottom navigation; compact only homepage content. */
- body:not(.member-section-open)>.layout{
+ body:has(#page-home.active):not(.member-section-open) .layout{
   padding:6px 10px 8px!important;
   overflow-x:hidden!important;
   overflow-y:auto!important;
