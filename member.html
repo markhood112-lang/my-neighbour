@@ -9277,7 +9277,7 @@ async function loadSocialRewardsAdmin(){
   const submissionRows=submissions.data||[],campaignIds=[...new Set(submissionRows.map(row=>row.campaign_id))],memberIds=[...new Set(submissionRows.map(row=>row.member_id))];
   const [targetRows,earnerRows]=await Promise.all([
    communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_handle,account_url,campaign_title,advertiser_id").in("id",campaignIds)),
-   communitySafeQuery(supabaseClient.from("member_profiles").select("user_id,username").in("user_id",memberIds))
+   communitySafeQuery(supabaseClient.rpc("get_public_member_names",{p_user_ids:memberIds}))
   ]);
   const targetById=new Map((targetRows.data||[]).map(row=>[row.id,row])),earnerById=new Map((earnerRows.data||[]).map(row=>[row.user_id,row]));
   for(const t of submissionRows){
