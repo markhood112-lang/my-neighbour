@@ -10933,6 +10933,12 @@ function memberTimed(promise,label,timeoutMs=12000){
  let timer=null;
  return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" timed out after "+Math.round(timeoutMs/1000)+" seconds.")),timeoutMs);})]).finally(()=>{if(timer!==null)clearTimeout(timer);});
 }
+function startMemberFeature(label,callback){
+ try{
+  const result=callback();
+  if(result&&typeof result.then==="function")result.catch(error=>{console.warn(label+" initialisation failed:",error);showMemberStartupError(label+" could not load. Check your connection and tap Retry.");});
+ }catch(error){console.warn(label+" initialisation failed:",error);showMemberStartupError(label+" could not load. Check your connection and tap Retry.");}
+}
 window.addEventListener("pagehide",()=>{document.documentElement.classList.add("member-auth-checking");});
 window.addEventListener("pageshow",event=>{
  if(!event.persisted)return;
@@ -10984,9 +10990,9 @@ restorePrivateConversationSnapshot();
 
   homeFeedOwnProfile=profile||{};
    if(profileLoadStatus!=="error")updateHomeGreeting((profile&&profile.full_name)||meta.full_name||"");
-  initCommunityFeatures(user.id,profile);
-  loadHomeFeed({silent:true});
-  initSocialRewards(user.id,profile);
+  startMemberFeature("Community features",()=>initCommunityFeatures(user.id,profile));
+  startMemberFeature("Home feed",()=>loadHomeFeed({silent:true}));
+  startMemberFeature("Social Rewards",()=>initSocialRewards(user.id,profile));
 
   // Show the account status as soon as the profile request finishes.
   // Later profile, photo, or chat setup must not prevent this badge from updating.
@@ -11001,9 +11007,9 @@ restorePrivateConversationSnapshot();
       ? "Your current account status is "+statusLabel+". If you believe this is incorrect, contact MY Neighbour support."
       : "Your account status is unavailable because your member profile could not be loaded. This does not mean your account is pending.";
 
-  initCoinAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member");
-  initDeviceSecurityAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member");
-  initMarketplace(profile&&profile.role?String(profile.role).toLowerCase():"member",profileLoadStatus);
+  startMemberFeature("Coin administration",()=>initCoinAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member"));
+  startMemberFeature("Device security",()=>initDeviceSecurityAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member"));
+  startMemberFeature("Marketplace",()=>initMarketplace(profile&&profile.role?String(profile.role).toLowerCase():"member",profileLoadStatus));
   // Start public chat restoration in the background. Do not hold the page
   // behind the first-paint shield while room and message requests finish.
   initPublicChat(user.id,profile&&profile.role?String(profile.role).toLowerCase():"member")
