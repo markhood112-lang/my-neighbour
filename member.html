@@ -8396,15 +8396,21 @@ async function socialRewardSubmitUnfollowReport(submissionId){
 }
 async function loadMySocialRewardCampaigns(options={}){
  const host=document.getElementById("mySocialRewardCampaignList");if(!host)return;
+ try{await loadMySocialRewardCampaignsInternal(options);}
+ catch(error){console.error("My campaigns loader failed:",error);socialRewardShowLoadError(host,error,()=>loadMySocialRewardCampaigns(options),"My campaigns");}
+ finally{if(host.textContent.includes("Loading"))socialRewardShowLoadError(host,new Error("The My campaigns loader finished without rendering a result."),()=>loadMySocialRewardCampaigns(options),"My campaigns");}
+}
+async function loadMySocialRewardCampaignsInternal(options={}){
+ const host=document.getElementById("mySocialRewardCampaignList");if(!host)return;
  const {data,error}=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,platform_fee_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100));
- if(error){if(!options.silent||!host.children.length)host.replaceChildren(socialRewardNode("div","home-feed-empty","Your advertised tasks could not be loaded."));if(options.silent)memberToast("Couldn't refresh");return;}
+ if(error){socialRewardShowLoadError(host,error,()=>loadMySocialRewardCampaigns(options),"My campaigns");return;}
  if(!data?.length){socialRewardsState.myCampaigns=[];const empty=socialRewardNode("div","home-feed-empty","You have not advertised any task yet.");const advertise=socialRewardNode("button","social-reward-button","Advertise Now");advertise.type="button";advertise.addEventListener("click",()=>showPage("advertise"));empty.append(advertise);host.replaceChildren(empty);return;}
  const [fundingResult,submissionResult,reportsResult]=await Promise.all([
   communitySafeQuery(supabaseClient.from("social_reward_funding_records").select("campaign_id,status,review_note,created_at").in("campaign_id",data.map(c=>c.id)).order("created_at",{ascending:false})),
   communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,status,reviewed_at,member_social_handle,reward_ngn").in("campaign_id",data.map(c=>c.id))),
   communitySafeQuery(supabaseClient.from("social_reward_unfollow_reports").select("id,submission_id,status").eq("advertiser_id",socialRewardsState.userId))
  ]);
- if(fundingResult.error||submissionResult.error||reportsResult.error){if(options.silent){memberToast("Couldn't refresh");return;}host.replaceChildren(socialRewardNode("div","home-feed-empty","Your advertised task details could not be loaded."));return;}
+ if(fundingResult.error||submissionResult.error||reportsResult.error){const error=fundingResult.error||submissionResult.error||reportsResult.error;socialRewardShowLoadError(host,error,()=>loadMySocialRewardCampaigns(options),"My campaign details");return;}
  const fundingByCampaign=new Map(),submissionCounts=new Map(),submissionsByCampaign=new Map(),reportsBySubmission=new Map();
  (fundingResult.data||[]).forEach(record=>{if(!fundingByCampaign.has(record.campaign_id))fundingByCampaign.set(record.campaign_id,record);});
  (submissionResult.data||[]).forEach(record=>{submissionCounts.set(record.campaign_id,(submissionCounts.get(record.campaign_id)||0)+1);const list=submissionsByCampaign.get(record.campaign_id)||[];list.push(record);submissionsByCampaign.set(record.campaign_id,list);});
@@ -8450,35 +8456,48 @@ async function loadAllMySocialRewardLedgerRows(){
  return {data:rows,error:null};
 }
 async function loadMySocialRewardTasks(options={}){
+ const host=document.getElementById("mySocialRewardTaskList"),ledgerHost=document.getElementById("socialRewardLedgerList"),withdrawalHost=document.getElementById("socialRewardWithdrawalHistory");
+ if(!host||!ledgerHost)return;
+ try{await loadMySocialRewardTasksInternal(options);}
+ catch(error){console.error("My Tasks loader failed:",error);socialRewardShowLoadError(host,error,()=>loadMySocialRewardTasks(options),"My Tasks");socialRewardShowLoadError(ledgerHost,error,()=>loadMySocialRewardTasks(options),"Reward history");if(withdrawalHost)socialRewardShowLoadError(withdrawalHost,error,()=>loadMySocialRewardTasks(options),"Withdrawal history");}
+ finally{
+  if(host.textContent.includes("Loading your tasks"))socialRewardShowLoadError(host,new Error("The My Tasks loader finished without rendering a result."),()=>loadMySocialRewardTasks(options),"My Tasks");
+  if(ledgerHost.textContent.includes("Loading reward history"))socialRewardShowLoadError(ledgerHost,new Error("The reward history loader finished without rendering a result."),()=>loadMySocialRewardTasks(options),"Reward history");
+  if(withdrawalHost&&withdrawalHost.textContent.includes("Loading withdrawal history"))socialRewardShowLoadError(withdrawalHost,new Error("The withdrawal history loader finished without rendering a result."),()=>loadMySocialRewardTasks(options),"Withdrawal history");
+ }
+}
+async function loadMySocialRewardTasksInternal(options={}){
  const host=document.getElementById("mySocialRewardTaskList"),ledgerHost=document.getElementById("socialRewardLedgerList");if(!host||!ledgerHost)return;
- const [tasks,ledger,withdrawals]=await Promise.all([
+ const [tasks,ledger,withdrawals,notificationResult]=await Promise.all([
   communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_social_handle,proof_note,status,reward_ngn,review_note,rejection_reason,proof_image_path,created_at").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100)),
   loadAllMySocialRewardLedgerRows(),
-  communitySafeQuery(supabaseClient.from("social_reward_withdrawal_requests").select("id,amount_ngn,fee_ngn,transfer_amount_ngn,status,transfer_reference,rejection_reason,created_at,request_date_lagos").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100))
+  communitySafeQuery(supabaseClient.from("social_reward_withdrawal_requests").select("id,amount_ngn,fee_ngn,transfer_amount_ngn,status,transfer_reference,rejection_reason,created_at,request_date_lagos").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100)),
+  communitySafeQuery(supabaseClient.from("social_reward_member_notifications").select("id,notification_type,message,created_at,read_at").eq("member_id",socialRewardsState.userId).is("read_at",null).order("created_at",{ascending:false}).limit(20))
  ]);
- if(options.silent&&(tasks.error||ledger.error||withdrawals.error)){memberToast("Couldn't refresh");return;}
+
  if(!options.silent)await loadSocialRewardMemberBankAccount();
  if(withdrawals.error){
   socialRewardsState.withdrawals=null;
   socialRewardMessage("socialRewardWithdrawalStatus","Withdrawal information could not be loaded. Please refresh before requesting money.");
-  const history=document.getElementById("socialRewardWithdrawalHistory");if(history)history.replaceChildren(socialRewardNode("div","home-feed-empty","Withdrawal history could not be loaded."));
+  const history=document.getElementById("socialRewardWithdrawalHistory");if(history)socialRewardShowLoadError(history,withdrawals.error,()=>loadMySocialRewardTasks(options),"Withdrawal history");
  }else{
   socialRewardsState.withdrawals=withdrawals.data||[];
   renderSocialRewardWithdrawalHistory(socialRewardsState.withdrawals);
  }
- if(tasks.error){if(!options.silent||!host.children.length)host.replaceChildren(socialRewardNode("div","home-feed-empty","Your tasks could not be loaded."));if(options.silent)memberToast("Couldn't refresh");}
+ if(tasks.error){socialRewardShowLoadError(host,tasks.error,()=>loadMySocialRewardTasks(options),"My Tasks");}
  else{const taskFragment=document.createDocumentFragment();
  (notificationResult.data||[]).forEach(note=>{const notice=socialRewardNode("article","social-reward-card");notice.append(socialRewardNode("strong","",note.notification_type==="unfollow_warning"?"Social Rewards warning":"Under review"),socialRewardNode("p","",note.message),socialRewardNode("small","",new Date(note.created_at).toLocaleString()));taskFragment.append(notice);});
- if(!(tasks.data||[]).length)taskFragment.append(socialRewardNode("div","home-feed-empty","You have not submitted any tasks yet."));else (tasks.data||[]).forEach(t=>{const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",socialRewardStatusLabel(t.status)),socialRewardNode("p","",t.member_social_handle+" · "+socialRewardMoney(t.reward_ngn)));if(t.proof_note)card.append(socialRewardNode("p","",t.proof_note));if(t.rejection_reason)card.append(socialRewardNode("p","social-reward-proof-rejection","Rejection reason: "+t.rejection_reason));if(t.review_note)card.append(socialRewardNode("small","",t.review_note));if(t.status==="rejected"&&(tasks.data||[]).filter(row=>row.campaign_id===t.campaign_id&&row.status==="rejected").length===1){const retry=socialRewardNode("button","social-reward-button secondary","Resubmit with a new screenshot");retry.type="button";retry.addEventListener("click",async()=>{retry.disabled=true;try{let campaign=socialRewardsState.campaigns.find(row=>row.id===t.campaign_id);if(!campaign){const result=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,max_completions,approved_completions,status,funding_status").eq("id",t.campaign_id).maybeSingle());if(result.error)throw result.error;campaign=result.data;}if(!campaign||campaign.status!=="active"||campaign.funding_status!=="funded"){memberToast("This campaign is no longer accepting resubmissions.");return;}const reserved=await communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id",{count:"exact",head:true}).eq("campaign_id",t.campaign_id).in("status",["pending_review","approved"]));if(reserved.error)throw reserved.error;if(Number(reserved.count||0)>=Number(campaign.max_completions||0)){memberToast("This campaign has no remaining task slots.");return;}socialRewardOpenTask(campaign);}catch(error){memberToast("Resubmission could not be opened: "+String(error?.message||error));}finally{retry.disabled=false;}});card.append(retry);}taskFragment.append(card);});if((tasks.data||[]).length===100)taskFragment.append(socialRewardNode("p","social-reward-muted","Showing up to your latest 100 task submissions."));host.replaceChildren(taskFragment);}
- if(ledger.error){if(!options.silent||!ledgerHost.children.length)ledgerHost.replaceChildren(socialRewardNode("div","home-feed-empty","Reward history could not be loaded."));if(options.silent)memberToast("Couldn't refresh");return;}
+ if(!(tasks.data||[]).length)taskFragment.append(socialRewardNode("div","home-feed-empty","You have not submitted any tasks yet."));else (tasks.data||[]).forEach(t=>{const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",socialRewardStatusLabel(t.status)),socialRewardNode("p","",t.member_social_handle+" · "+socialRewardMoney(t.reward_ngn)));if(t.proof_note)card.append(socialRewardNode("p","",t.proof_note));if(t.rejection_reason)card.append(socialRewardNode("p","social-reward-proof-rejection","Rejection reason: "+t.rejection_reason));if(t.review_note)card.append(socialRewardNode("small","",t.review_note));if(t.status==="rejected"&&(tasks.data||[]).filter(row=>row.campaign_id===t.campaign_id&&row.status==="rejected").length===1){const retry=socialRewardNode("button","social-reward-button secondary","Resubmit with a new screenshot");retry.type="button";retry.addEventListener("click",async()=>{retry.disabled=true;try{let campaign=socialRewardsState.campaigns.find(row=>row.id===t.campaign_id);if(!campaign){const result=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,max_completions,approved_completions,status,funding_status").eq("id",t.campaign_id).maybeSingle());if(result.error)throw result.error;campaign=result.data;}if(!campaign||campaign.status!=="active"||campaign.funding_status!=="funded"){memberToast("This campaign is no longer accepting resubmissions.");return;}const reserved=await communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id",{count:"exact",head:true}).eq("campaign_id",t.campaign_id).in("status",["pending_review","approved"]));if(reserved.error)throw reserved.error;if(Number(reserved.count||0)>=Number(campaign.max_completions||0)){memberToast("This campaign has no remaining task slots.");return;}socialRewardOpenTask(campaign);}catch(error){memberToast("Resubmission could not be opened: "+String(error?.message||error));}finally{retry.disabled=false;}});card.append(retry);}taskFragment.append(card);});if((tasks.data||[]).length===100)taskFragment.append(socialRewardNode("p","social-reward-muted","Showing up to your latest 100 task submissions."));if(notificationResult.error)taskFragment.prepend(socialRewardLoadErrorNode(notificationResult.error,()=>loadMySocialRewardTasks(options),"Social Rewards notifications"));
+  host.replaceChildren(taskFragment);}
+ if(ledger.error){socialRewardShowLoadError(ledgerHost,ledger.error,()=>loadMySocialRewardTasks(options),"Reward history");return;}
  const rows=ledger.data||[];
- const [balanceResult,allocationResult,offsetResult,notificationResult]=await Promise.all([
+ const [balanceResult,allocationResult,offsetResult]=await Promise.all([
   communitySafeQuery(supabaseClient.rpc("social_reward_my_balance")),
   communitySafeQuery(supabaseClient.from("social_reward_withdrawal_allocations").select("id,source_type,allocated_amount_ngn,allocation_status,created_at,withdrawal_id,manual_payout_id").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100)),
-  communitySafeQuery(supabaseClient.from("social_reward_debt_offsets").select("id,amount_ngn,created_at").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100)),
-  communitySafeQuery(supabaseClient.from("social_reward_member_notifications").select("id,notification_type,message,created_at,read_at").eq("member_id",socialRewardsState.userId).is("read_at",null).order("created_at",{ascending:false}).limit(20))
+  communitySafeQuery(supabaseClient.from("social_reward_debt_offsets").select("id,amount_ngn,created_at").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100))
  ]);
- if(balanceResult.error){memberToast("Your reward balance could not be verified. Withdrawal is temporarily unavailable.");return;}
+ if(balanceResult.error){socialRewardShowLoadError(ledgerHost,balanceResult.error,()=>loadMySocialRewardTasks(options),"Reward balance");return;}
+  if(allocationResult.error||offsetResult.error){socialRewardShowLoadError(ledgerHost,allocationResult.error||offsetResult.error,()=>loadMySocialRewardTasks(options),"Reward allocations and debt offsets");return;}
  const creditedRows=rows.filter(r=>["available","paid"].includes(String(r.entry_status||"").toLowerCase()));
  const available=Number(balanceResult.data?.available_ngn||0);
  const paid=(allocationResult.data||[]).filter(a=>a.allocation_status==="paid").reduce((sum,a)=>sum+Number(a.allocated_amount_ngn||0),0);
