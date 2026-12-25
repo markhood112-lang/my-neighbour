@@ -6504,7 +6504,7 @@ async function communityAgencyUpdateModerate(item,status){
 }
 async function communitySafeQuery(query){
  let timer=null;
- try{return await Promise.race([Promise.resolve(query),new Promise(resolve=>{timer=setTimeout(()=>resolve({data:null,error:new Error("This request timed out after 12 seconds. Please retry.")}),12000);})]);}
+ try{return await Promise.race([Promise.resolve(query),new Promise(resolve=>{timer=setTimeout(()=>{const error=new Error("This request timed out after 12 seconds. Please retry.");if(typeof showMemberStartupError==="function")showMemberStartupError("Some MY Neighbour data did not respond. Check your connection and tap Retry.");resolve({data:null,error});},12000);})]);}
  catch(error){return {data:null,error};}
  finally{if(timer!==null)clearTimeout(timer);}
 }
@@ -9696,8 +9696,17 @@ async function saveSocialRewardBankAccount(event){
 
 async function loadSocialRewards(options={}){
  const campaignOptions={...options,silent:options.silent??(currentMemberPage==="home")};
- await Promise.all([loadSocialRewardCampaigns(campaignOptions),loadMySocialRewardCampaigns(options),loadMySocialRewardTasks(options),loadSocialRewardAdvertiserWallet(options)]);
- if(socialRewardsState.admin&&!options.silent)await loadSocialRewardsAdmin();
+ const results=await Promise.allSettled([
+  loadSocialRewardCampaigns(campaignOptions),
+  loadMySocialRewardCampaigns(options),
+  loadMySocialRewardTasks(options),
+  loadSocialRewardAdvertiserWallet(options)
+ ]);
+ results.forEach((result,index)=>{if(result.status==="rejected")console.warn("Social Rewards section "+(index+1)+" could not load:",result.reason);});
+ if(socialRewardsState.admin&&!options.silent){
+  try{await loadSocialRewardsAdmin();}
+  catch(error){console.error("Social Rewards Admin review data could not load:",error);showMemberStartupError("Some Admin review data could not be loaded. Check your connection and tap Retry.");}
+ }
 }
 function initSocialRewards(userId,profile){
  socialRewardsState={userId,role:String(profile?.role||"member").toLowerCase(),campaigns:[],campaignsLoaded:false,campaignsLoading:false,myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:["owner","admin"].includes(String(profile?.role||"member").toLowerCase())};
@@ -9744,8 +9753,8 @@ function initSocialRewards(userId,profile){
    loadSocialRewardsAdmin();
   });
  }
- loadSocialRewardBankAccount();
- loadSocialRewards();
+ loadSocialRewardBankAccount().catch(error=>{console.warn("Social Rewards bank details could not load:",error);showMemberStartupError("Payment details could not be loaded. Check your connection and tap Retry.");});
+ loadSocialRewards().catch(error=>{console.error("Social Rewards data could not load:",error);showMemberStartupError("Some Social Rewards data could not be loaded. Check your connection and tap Retry.");});
 }
 
 
