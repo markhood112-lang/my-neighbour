@@ -6504,9 +6504,14 @@ async function communityAgencyUpdateModerate(item,status){
 }
 async function communitySafeQuery(query){
  let timer=null;
- try{return await Promise.race([Promise.resolve(query),new Promise(resolve=>{timer=setTimeout(()=>{const error=new Error("This request timed out after 12 seconds. Please retry.");if(typeof showMemberStartupError==="function")showMemberStartupError("Some MY Neighbour data did not respond. Check your connection and tap Retry.");resolve({data:null,error});},12000);})]);}
- catch(error){return {data:null,error};}
- finally{if(timer!==null)clearTimeout(timer);}
+ try{
+  const result=await Promise.race([Promise.resolve(query),new Promise(resolve=>{timer=setTimeout(()=>{const error=new Error("This request timed out after 12 seconds. Please retry.");resolve({data:null,error});},12000);})]);
+  if(result?.error&&typeof showMemberStartupError==="function")showMemberStartupError("Some MY Neighbour data could not be loaded. Check your connection and tap Retry.");
+  return result;
+ }catch(error){
+  if(typeof showMemberStartupError==="function")showMemberStartupError("Some MY Neighbour data could not be loaded. Check your connection and tap Retry.");
+  return {data:null,error};
+ }finally{if(timer!==null)clearTimeout(timer);}
 }
 async function loadCommunityAgencyUpdates(options={}){
   const list=document.getElementById("communityAgencyUpdatesList");if(!list||!communityFeatureState.userId)return;
