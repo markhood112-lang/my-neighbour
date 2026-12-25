@@ -2788,6 +2788,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
     <h4>Manual member reward payouts</h4>
     <p class="social-reward-payout-note">Transfer the displayed amount to the member's saved bank account first. Then record the transfer reference here. This action records a payment; it does not send money.</p>
     <div id="socialRewardAdminPayouts" class="social-reward-list"><div class="home-feed-empty">Loading member payouts...</div></div>
+    <h4>Manual payout history</h4><div id="socialRewardAdminManualPayoutHistory" class="social-reward-list"><div class="home-feed-empty">Loading manual payout history...</div></div>
     <h4>Social Rewards activity history</h4>
     <p class="social-reward-payout-note">Recent campaign, advertiser funding, member task and payout changes. This record is read-only for members and staff. Filters apply to all events loaded so far. Load older activity to include earlier events; CSV export includes only the currently loaded events that match your filters.</p>
     <div class="social-reward-actions" style="align-items:end;flex-wrap:wrap">
@@ -9525,7 +9526,20 @@ async function loadSocialRewardsAdmin(){
   }
  }
  await loadSocialRewardUnfollowReportsAdmin();
+ await loadSocialRewardManualPayoutHistoryAdmin();
  await loadSocialRewardWithdrawalsAdmin();
+}
+async function loadSocialRewardManualPayoutHistoryAdmin(){
+ const host=document.getElementById("socialRewardAdminManualPayoutHistory");if(!host||!socialRewardsState.admin)return;
+ const result=await communitySafeQuery(supabaseClient.from("social_reward_manual_payouts").select("id,member_id,admin_id,amount_ngn,bank_name,account_name,account_number,payout_reference,bank_reference_note,created_at").order("created_at",{ascending:false}).limit(100));
+ if(result.error){host.replaceChildren(socialRewardNode("div","home-feed-empty","Manual payout history could not be loaded."));return;}
+ if(!(result.data||[]).length){host.replaceChildren(socialRewardNode("div","home-feed-empty","No manual payouts have been recorded yet."));return;}
+ const ids=result.data.map(row=>row.id);
+ const allocations=await communitySafeQuery(supabaseClient.from("social_reward_withdrawal_allocations").select("manual_payout_id,allocated_amount_ngn,reward_entry_id").in("manual_payout_id",ids));
+ const allocationTotals=new Map();(allocations.data||[]).forEach(row=>allocationTotals.set(row.manual_payout_id,(allocationTotals.get(row.manual_payout_id)||0)+Number(row.allocated_amount_ngn||0)));
+ const fragment=document.createDocumentFragment();
+ result.data.forEach(row=>{const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",socialRewardMoney(row.amount_ngn)+" · "+row.account_name),socialRewardNode("p","","Member: "+row.member_id+" · Admin: "+row.admin_id),socialRewardNode("p","","Bank: "+row.bank_name+" · "+row.account_number),socialRewardNode("p","","Transfer reference: "+row.payout_reference),socialRewardNode("p","","FIFO allocations: "+socialRewardMoney(allocationTotals.get(row.id)||0)),socialRewardNode("small","",new Date(row.created_at).toLocaleString()));if(row.bank_reference_note)card.append(socialRewardNode("small","",row.bank_reference_note));fragment.append(card);});
+ host.replaceChildren(fragment);
 }
 async function loadSocialRewardUnfollowReportsAdmin(){
  const host=document.getElementById("socialRewardAdminUnfollowReports");if(!host||!socialRewardsState.admin)return;
