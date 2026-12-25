@@ -8143,6 +8143,34 @@ function socialRewardNode(tag,cls,text){
 }
 function socialRewardMoney(value){return "₦"+Number(value||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});}
 function socialRewardMessage(id,message){const el=document.getElementById(id);if(el)el.textContent=message;}
+function socialRewardErrorInfo(error){
+ const code=String(error?.code||error?.status||((error?.name&&error.name!=="Error")?"JS "+error.name:"UNKNOWN"));
+ const message=String(error?.message||error||"Unknown error");
+ const extra=[error?.details,error?.hint].filter(Boolean).join(" · ");
+ return {code,message:extra?message+" · "+extra:message};
+}
+function socialRewardLoadErrorNode(error,retry,label){
+ const info=socialRewardErrorInfo(error),box=socialRewardNode("div","home-feed-empty");
+ box.append(socialRewardNode("strong","",label+" could not load"));
+ box.append(socialRewardNode("small","social-reward-muted","Error code: "+info.code));
+ box.append(socialRewardNode("p","social-reward-small",info.message));
+ const button=socialRewardNode("button","social-reward-button secondary","Retry");button.type="button";
+ button.addEventListener("click",()=>{button.disabled=true;Promise.resolve(retry()).finally(()=>{button.disabled=false;});});
+ box.append(button);return box;
+}
+function socialRewardShowLoadError(host,error,retry,label){
+ if(host)host.replaceChildren(socialRewardLoadErrorNode(error,retry,label));
+}
+function socialRewardShowInlineError(host,error,retry,label){
+ if(!host)return;
+ const info=socialRewardErrorInfo(error);host.textContent=label+" failed · "+info.code+": "+info.message;
+ const old=document.getElementById("socialRewardRetry_"+label.replace(/[^a-z0-9]/gi,""));
+ if(old)old.remove();
+ const button=socialRewardNode("button","social-reward-button secondary","Retry");button.type="button";
+ button.id="socialRewardRetry_"+label.replace(/[^a-z0-9]/gi,"");
+ button.addEventListener("click",()=>{button.disabled=true;Promise.resolve(retry()).finally(()=>{button.disabled=false;});});
+ host.insertAdjacentElement("afterend",button);
+}
 let socialRewardSubpageOverflowBefore=null;
 function socialRewardSetTab(tab){
  const destination=({campaigns:"available-campaigns","my-campaigns":"my-campaigns","my-tasks":"my-tasks",advertise:"advertise"})[tab]||"social-rewards";
@@ -8319,23 +8347,34 @@ async function loadSocialRewardCampaigns(options={}){
  if(homeHost&&currentMemberPage==="home"&&!socialRewardsState.campaignsLoaded)renderHomeTasksImmediately();
  socialRewardsState.campaignsLoading=true;
  let timeoutId=null;
- const fetchCampaigns=(async()=>{const campaigns=[];let offset=0;const pageSize=500;while(true){const result=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,advertiser_id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("status","active").eq("funding_status","funded").order("created_at",{ascending:false}).range(offset,offset+pageSize-1));if(result.error)throw result.error;const page=result.data||[];campaigns.push(...page);if(page.length<pageSize)break;offset+=pageSize;}return campaigns;})();
- const timeout=new Promise((_,reject)=>{timeoutId=window.setTimeout(()=>reject(new Error("Campaign refresh timed out after 8 seconds.")),8000);});
- let campaigns;
- try{campaigns=await Promise.race([fetchCampaigns,timeout]);}
- catch(error){
-  if(requestId===homeCampaignLoadSequence){socialRewardsState.campaignsLoading=false;
-   if(homeHost&&readHomeTasksCache()===null&&currentMemberPage==="home"){const host=document.getElementById("homeSocialRewardCampaignList");if(host){const state=socialRewardNode("div","home-task-empty","Tasks could not be loaded.");const retry=socialRewardNode("button","home-task-retry","Tap to retry");retry.type="button";retry.addEventListener("click",()=>loadSocialRewardCampaigns({silent:true}));state.append(retry);host.replaceChildren(state);host.dataset.renderSignature="error";}}
-   if(rewardsHost&&!options.silent)rewardsHost.replaceChildren(socialRewardNode("div","home-feed-empty","Campaigns could not be loaded. Please refresh."));
+ try{
+  const fetchCampaigns=async()=>{
+   const campaigns=[];let offset=0;const pageSize=500;
+   while(true){
+    const result=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,advertiser_id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("status","active").eq("funding_status","funded").order("created_at",{ascending:false}).range(offset,offset+pageSize-1));
+    if(result.error)throw result.error;
+    const page=result.data||[];campaigns.push(...page);if(page.length<pageSize)break;offset+=pageSize;
+   }
+   return campaigns;
+  };
+  const campaigns=await Promise.race([fetchCampaigns(),new Promise((_,reject)=>{timeoutId=window.setTimeout(()=>reject(new Error("Campaign query exceeded the 8-second section limit.")),8000);})]);
+  if(requestId!==homeCampaignLoadSequence)return;
+  socialRewardsState.campaigns=campaigns;socialRewardsState.campaignsLoaded=true;saveHomeTasksCache(campaigns);
+  if(rewardsHost){const fragment=document.createDocumentFragment();if(!campaigns.length)fragment.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));else campaigns.forEach(c=>fragment.append(socialRewardCampaignCard(c,"available")));rewardsHost.replaceChildren(fragment);}
+  if(homeHost)renderHomeAvailableCampaigns(campaigns);
+  if(window.__myNeighbourHomeCampaignTargetId)focusAvailableCampaignFromHome();
+ }catch(error){
+  console.error("Available campaigns loader failed:",error);
+  if(requestId===homeCampaignLoadSequence){
+   const retry=()=>loadSocialRewardCampaigns(options);
+   if(rewardsHost)socialRewardShowLoadError(rewardsHost,error,retry,"Available campaigns");
+   if(homeHost&&readHomeTasksCache()===null&&currentMemberPage==="home")socialRewardShowLoadError(homeHost,error,retry,"Homepage campaigns");
    if(window.__myNeighbourHomeCampaignTargetId){window.__myNeighbourHomeCampaignTargetId=null;memberToast("That task is no longer available.");}
-   if(!options.silent)console.error("Loading available social reward campaigns failed:",error);
-  }return;
- }finally{if(timeoutId)window.clearTimeout(timeoutId);}
- if(requestId!==homeCampaignLoadSequence)return;
- socialRewardsState.campaigns=campaigns;socialRewardsState.campaignsLoaded=true;socialRewardsState.campaignsLoading=false;saveHomeTasksCache(campaigns);
- if(rewardsHost){const fragment=document.createDocumentFragment();if(!campaigns.length)fragment.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));else campaigns.forEach(c=>fragment.append(socialRewardCampaignCard(c,"available")));rewardsHost.replaceChildren(fragment);}
- if(homeHost)renderHomeAvailableCampaigns(campaigns);
- if(window.__myNeighbourHomeCampaignTargetId)focusAvailableCampaignFromHome();
+  }
+ }finally{
+  if(timeoutId)window.clearTimeout(timeoutId);
+  if(requestId===homeCampaignLoadSequence)socialRewardsState.campaignsLoading=false;
+ }
 }
 async function socialRewardSubmitUnfollowReport(submissionId){
  const reason=await memberPrompt("Explain why you believe the member has unfollowed (at least 5 characters).","");
