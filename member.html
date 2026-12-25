@@ -4366,6 +4366,15 @@ function initUniversalListings(){
 }
 
 let coinAdminRole=null;
+let memberAccountRole="member";
+function syncProfileAdminPanelAccess(role){
+ const normalized=String(role||"member").trim().toLowerCase();
+ const allowed=normalized==="owner"||normalized==="admin";
+ const button=document.getElementById("profileAdminPanelMenu");
+ if(button)button.hidden=!allowed;
+ if(allowed)coinAdminRole=normalized;
+ return allowed;
+}
 async function initCoinAdmin(role){
   coinAdminRole=role;
   if(role!=="owner"&&role!=="admin")return;
@@ -9934,6 +9943,7 @@ function showPage(page, options = {}){
   if (!MEMBER_PAGES.includes(page)) page = "home";
   if(page==="refer-earn")window.__myNeighbourInvitationPageOpenAt=performance.now();
   if(page!=="community"&&typeof communityCloseSubpage==="function"&&communitySubpageOverlay)communityCloseSubpage({history:false});
+  if(page==="profile")syncProfileAdminPanelAccess(memberAccountRole);
   if (page === "coin-admin" && coinAdminRole !== "owner" && coinAdminRole !== "admin") page = "home";
   if (page !== currentMemberPage) {
     if (options.history !== false) {
@@ -11141,9 +11151,17 @@ restorePrivateConversationSnapshot();
       ? "Your current account status is "+statusLabel+". If you believe this is incorrect, contact MY Neighbour support."
       : "Your account status is unavailable because your member profile could not be loaded. This does not mean your account is pending.";
 
-  const memberRole=String(profile&&profile.role||"member").toLowerCase();
-  const adminPanelMenu=document.getElementById("profileAdminPanelMenu");
-  if(adminPanelMenu)adminPanelMenu.hidden=!["owner","admin"].includes(memberRole);
+  let memberRole=String(profile&&profile.role||"").trim().toLowerCase();
+  if(!memberRole){
+   try{
+    const roleResult=await communitySafeQuery(supabaseClient.from("member_profiles").select("role").eq("user_id",user.id).maybeSingle());
+    if(!roleResult.error&&roleResult.data&&roleResult.data.role)memberRole=String(roleResult.data.role).trim().toLowerCase();
+    else if(roleResult.error)console.warn("Separate member role lookup failed:",roleResult.error);
+   }catch(roleError){console.warn("Separate member role lookup failed:",roleError);}
+  }
+  if(!memberRole)memberRole="member";
+  memberAccountRole=memberRole;
+  syncProfileAdminPanelAccess(memberRole);
   startMemberFeature("Coin administration",()=>initCoinAdmin(memberRole));
   startMemberFeature("Device security",()=>initDeviceSecurityAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member"));
   startMemberFeature("Marketplace",()=>initMarketplace(profile&&profile.role?String(profile.role).toLowerCase():"member",profileLoadStatus));
@@ -12393,6 +12411,8 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
 </style>
 <style id="member-bank-profile-navigation-styles">
 #page-profile .profile-bank-details-menu{display:flex;align-items:center;gap:12px;width:calc(100% - 28px);min-height:54px;margin:14px auto 18px;padding:0 15px;background:#111;color:#fff;border:1px solid #383838;border-radius:12px;text-align:left;font-size:14px;font-weight:750}
+#page-profile #profileAdminPanelMenu[hidden]{display:none!important}
+#page-profile #profileAdminPanelMenu:not([hidden]){display:flex!important}
 #page-profile .profile-bank-details-menu-icon{font-size:19px}
 #page-profile .profile-bank-details-menu-arrow{margin-left:auto;color:#ff343b;font-size:25px;line-height:1}
 #page-profile.bank-details-open>:not(#profileBankDetailsPage){display:none!important}
