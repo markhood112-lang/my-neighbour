@@ -9707,7 +9707,7 @@ async function loadSocialRewards(options={}){
   loadMySocialRewardTasks(options),
   loadSocialRewardAdvertiserWallet(options)
  ]);
- results.forEach((result,index)=>{if(result.status==="rejected")console.warn("Social Rewards section "+(index+1)+" could not load:",result.reason);});
+ results.forEach((result,index)=>{if(result.status==="rejected"){console.warn("Social Rewards section "+(index+1)+" could not load:",result.reason);showMemberStartupError("Some Social Rewards data could not be loaded. Check your connection and tap Retry.");}});
  if(socialRewardsState.admin&&!options.silent){
   try{await loadSocialRewardsAdmin();}
   catch(error){console.error("Social Rewards Admin review data could not load:",error);showMemberStartupError("Some Admin review data could not be loaded. Check your connection and tap Retry.");}
