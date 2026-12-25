@@ -26,7 +26,7 @@ Deno.serve(async (req: Request) => {
   const webp=String.fromCharCode(...bytes.slice(0,4))==="RIFF"&&String.fromCharCode(...bytes.slice(8,12))==="WEBP";
   if(!jpeg&&!png&&!webp) return response({error:"Evidence must be a real JPEG, PNG or WebP image."},400);
   const digest=await crypto.subtle.digest("SHA-256",bytes),hash=Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,"0")).join("");
-  const extension=jpeg?"jpg":png?"png":"webp",path=\`\${authData.user.id}/\${submission.id}/\${crypto.randomUUID()}.\${extension}\`;
+  const extension=jpeg?"jpg":png?"png":"webp",path=authData.user.id+"/"+submission.id+"/"+crypto.randomUUID()+"."+extension;
   const {error:uploadError}=await service.storage.from("social-reward-unfollow-evidence").upload(path,bytes,{contentType:jpeg?"image/jpeg":png?"image/png":"image/webp",upsert:false});
   if(uploadError) return response({error:"The evidence screenshot could not be stored securely."},500);
   const {data:report,error:reportError}=await caller.rpc("submit_social_reward_unfollow_report",{p_submission_id:submission.id,p_reason:reason,p_evidence_path:path,p_evidence_sha256:hash});
