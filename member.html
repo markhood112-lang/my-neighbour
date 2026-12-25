@@ -8542,6 +8542,15 @@ function updateSocialRewardCampaignFundingGate(){
  }
 }
 async function loadSocialRewardAdvertiserWallet(options={}){
+ const balanceNode=document.getElementById("socialRewardAdvertiserWalletBalance"),historyNode=document.getElementById("socialRewardWalletDepositHistory"),transactionNode=document.getElementById("socialRewardWalletTransactionHistory");
+ try{await loadSocialRewardAdvertiserWalletInternal(options);}
+ catch(error){console.error("Advertiser wallet loader failed:",error);if(balanceNode)socialRewardShowInlineError(balanceNode,error,()=>loadSocialRewardAdvertiserWallet(options),"Advertiser wallet");if(historyNode)socialRewardShowLoadError(historyNode,error,()=>loadSocialRewardAdvertiserWallet(options),"Advertiser deposits");if(transactionNode)socialRewardShowLoadError(transactionNode,error,()=>loadSocialRewardAdvertiserWallet(options),"Advertiser transactions");}
+ finally{
+  if(historyNode&&historyNode.textContent.includes("Loading"))socialRewardShowLoadError(historyNode,new Error("Advertiser deposit history did not finish rendering."),()=>loadSocialRewardAdvertiserWallet(options),"Advertiser deposits");
+  if(transactionNode&&transactionNode.textContent.includes("Loading"))socialRewardShowLoadError(transactionNode,new Error("Advertiser wallet history did not finish rendering."),()=>loadSocialRewardAdvertiserWallet(options),"Advertiser transactions");
+ }
+}
+async function loadSocialRewardAdvertiserWalletInternal(options={}){
  const balanceNode=document.getElementById("socialRewardAdvertiserWalletBalance");
  const homeBalanceNode=document.getElementById("homeRechargeBalance");
  const historyNode=document.getElementById("socialRewardWalletDepositHistory");
@@ -8552,8 +8561,8 @@ async function loadSocialRewardAdvertiserWallet(options={}){
   communitySafeQuery(supabaseClient.from("social_reward_wallet_deposits").select("id,amount_ngn,status,payment_reference,review_note,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(10)),
   communitySafeQuery(supabaseClient.from("social_reward_wallet_ledger").select("id,transaction_type,amount_ngn,balance_after_ngn,deposit_id,campaign_id,created_at,social_reward_wallet_deposits(payment_reference),social_reward_campaigns(campaign_title)").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(50))
  ]);
- if(options.silent&&(wallet.error||deposits.error||transactions.error)){memberToast("Couldn't refresh");return;}
- if(wallet.error){if(!options.silent){if(balanceNode)balanceNode.textContent="Unavailable";if(homeBalanceNode)homeBalanceNode.textContent="₦0.00";socialRewardWalletAvailableBalance=0;}else memberToast("Refresh failed");}else{socialRewardWalletAvailableBalance=Number(wallet.data?.balance_ngn||0);if(balanceNode)balanceNode.textContent=socialRewardMoney(socialRewardWalletAvailableBalance);if(homeBalanceNode)homeBalanceNode.textContent=socialRewardMoney(socialRewardWalletAvailableBalance);}
+
+ if(wallet.error){if(balanceNode){balanceNode.textContent="Unavailable";socialRewardShowInlineError(balanceNode,wallet.error,()=>loadSocialRewardAdvertiserWallet(options),"Advertiser wallet");}if(homeBalanceNode)homeBalanceNode.textContent="₦0.00";socialRewardWalletAvailableBalance=0;}else{socialRewardWalletAvailableBalance=Number(wallet.data?.balance_ngn||0);if(balanceNode)balanceNode.textContent=socialRewardMoney(socialRewardWalletAvailableBalance);if(homeBalanceNode)homeBalanceNode.textContent=socialRewardMoney(socialRewardWalletAvailableBalance);}
  updateSocialRewardCampaignFundingGate();
  if(historyNode&&!deposits.error){
   historyNode.replaceChildren();
@@ -8566,6 +8575,8 @@ async function loadSocialRewardAdvertiserWallet(options={}){
    historyNode.append(item);
   });
  }
+ if(historyNode&&deposits.error)socialRewardShowLoadError(historyNode,deposits.error,()=>loadSocialRewardAdvertiserWallet(options),"Advertiser deposits");
+ if(transactionNode&&transactions.error)socialRewardShowLoadError(transactionNode,transactions.error,()=>loadSocialRewardAdvertiserWallet(options),"Advertiser transactions");
  if(transactionNode&&!transactions.error){
   transactionNode.replaceChildren();
   if(transactions.error)transactionNode.append(socialRewardNode("p","social-reward-small","Wallet transactions could not be loaded."));
@@ -9716,9 +9727,16 @@ async function loadSocialRewardUnfollowReportsAdmin(){
 }
 async function loadSocialRewardBankAccount(){
  const message=document.getElementById("socialRewardBankAccountMessage");
+ try{await loadSocialRewardBankAccountInternal();}
+ catch(error){console.error("Advertiser payment details loader failed:",error);socialRewardShowInlineError(message,error,()=>loadSocialRewardBankAccount(),"Official advertiser payment details");}
+ finally{if(message&&message.textContent==="Loading official payment details...")socialRewardShowInlineError(message,new Error("The advertiser payment details loader finished without a response."),()=>loadSocialRewardBankAccount(),"Official advertiser payment details");}
+}
+async function loadSocialRewardBankAccountInternal(){
+ const message=document.getElementById("socialRewardBankAccountMessage");
  const details=document.getElementById("socialRewardAdvertiserBankDetails");
  const {data,error}=await communitySafeQuery(supabaseClient.from("social_reward_bank_account").select("bank_name,account_name,account_number,payment_instructions,is_active").eq("singleton",true).maybeSingle());
- if(error||!data){if(message)message.textContent="Official advertiser payment details have not been configured yet. Please check again later.";return;}
+ if(error){socialRewardShowInlineError(message,error,()=>loadSocialRewardBankAccount(),"Official advertiser payment details");return;}
+  if(!data){if(message)message.textContent="Official advertiser payment details have not been configured yet. Please check again later.";return;}
  if(socialRewardsState.admin){
   document.getElementById("socialRewardAdminBankName").value=data.bank_name||"";
   document.getElementById("socialRewardAdminAccountName").value=data.account_name||"";
