@@ -2777,6 +2777,8 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
     <h4>Historical campaign funding references</h4><div id="socialRewardAdminFunding" class="social-reward-list"></div>
     <h4>Member tasks awaiting review</h4><div id="socialRewardAdminSubmissions" class="social-reward-list"></div>
     <h4>Unfollow reports awaiting Admin review</h4><div id="socialRewardAdminUnfollowReports" class="social-reward-list"><div class="home-feed-empty">Loading unfollow reports...</div></div>
+    <h4>Social Rewards member bans</h4><div id="socialRewardAdminBans" class="social-reward-list"><div class="home-feed-empty">Loading member bans...</div></div>
+    <h4>Advertisers flagged by repeated dismissed reports</h4><div id="socialRewardAdminAdvertiserFlags" class="social-reward-list"><div class="home-feed-empty">Loading advertiser flags...</div></div>
     <h4>Member withdrawal requests</h4>
     <p class="social-reward-payout-note">Approve only after the bank transfer is completed and enter its transfer reference. Rejection returns the full amount to the member's available wallet.</p>
     <div id="socialRewardAdminWithdrawalQueue" class="social-reward-list"><div class="home-feed-empty">Loading withdrawal requests...</div></div>
@@ -9527,7 +9529,28 @@ async function loadSocialRewardsAdmin(){
  }
  await loadSocialRewardUnfollowReportsAdmin();
  await loadSocialRewardManualPayoutHistoryAdmin();
+ await loadSocialRewardBanAndFlagAdmin();
  await loadSocialRewardWithdrawalsAdmin();
+}
+async function loadSocialRewardBanAndFlagAdmin(){
+ const banHost=document.getElementById("socialRewardAdminBans"),flagHost=document.getElementById("socialRewardAdminAdvertiserFlags");
+ if(!socialRewardsState.admin)return;
+ const [bans,flags]=await Promise.all([
+  communitySafeQuery(supabaseClient.from("social_reward_member_bans").select("member_id,warning_count,banned_at").is("lifted_at",null).order("banned_at",{ascending:false})),
+  communitySafeQuery(supabaseClient.from("social_reward_advertiser_report_flags").select("advertiser_id,dismissed_report_count,flagged_at").gte("dismissed_report_count",3).order("flagged_at",{ascending:false}))
+ ]);
+ if(banHost){
+  banHost.replaceChildren();
+  if(bans.error)banHost.append(socialRewardNode("div","home-feed-empty","Member bans could not be loaded."));
+  else if(!(bans.data||[]).length)banHost.append(socialRewardNode("div","home-feed-empty","No active Social Rewards bans."));
+  else (bans.data||[]).forEach(row=>{const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","","Member: "+row.member_id),socialRewardNode("p","","Confirmed warnings: "+row.warning_count+" · Banned: "+new Date(row.banned_at).toLocaleString()));const lift=socialRewardNode("button","social-reward-button secondary","Lift ban");lift.type="button";lift.addEventListener("click",async()=>{const reason=await memberPrompt("Enter the reason for lifting this Social Rewards ban (at least 5 characters).","");if(reason===null)return;if(reason.trim().length<5){memberToast("Enter a reason of at least five characters.");return;}lift.disabled=true;try{const result=await communitySafeQuery(supabaseClient.rpc("admin_lift_social_reward_ban",{p_member_id:row.member_id,p_reason:reason.trim()}));if(result.error)throw result.error;memberToast("Social Rewards ban lifted.");await loadSocialRewardBanAndFlagAdmin();}catch(error){memberToast("Ban could not be lifted: "+String(error?.message||error));lift.disabled=false;}});card.append(lift);banHost.append(card);});
+ }
+ if(flagHost){
+  flagHost.replaceChildren();
+  if(flags.error)flagHost.append(socialRewardNode("div","home-feed-empty","Advertiser flags could not be loaded."));
+  else if(!(flags.data||[]).length)flagHost.append(socialRewardNode("div","home-feed-empty","No advertisers have reached the three-dismissed-report flag threshold."));
+  else (flags.data||[]).forEach(row=>{const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","","Advertiser: "+row.advertiser_id),socialRewardNode("p","","Dismissed reports: "+row.dismissed_report_count+" · Flagged: "+new Date(row.flagged_at).toLocaleString()),socialRewardNode("small","social-reward-muted","Flag for Admin attention only. This does not automatically disable the advertiser."));flagHost.append(card);});
+ }
 }
 async function loadSocialRewardManualPayoutHistoryAdmin(){
  const host=document.getElementById("socialRewardAdminManualPayoutHistory");if(!host||!socialRewardsState.admin)return;
@@ -9563,7 +9586,7 @@ async function loadSocialRewardUnfollowReportsAdmin(){
   const images=socialRewardNode("div","");images.style.display="grid";images.style.gridTemplateColumns="repeat(2,minmax(0,1fr))";images.style.gap="10px";
   [{label:"Original task proof",url:original.data?.signedUrl},{label:"Advertiser evidence",url:evidence.data?.signedUrl}].forEach(item=>{
    const wrap=socialRewardNode("div","");wrap.append(socialRewardNode("small","",item.label));
-   if(item.url){const img=document.createElement("img");img.src=item.url;img.alt=item.label;img.style.width="100%";img.style.maxHeight="260px";img.style.objectFit="contain";img.style.borderRadius="10px";wrap.append(img);}
+   if(item.url){const link=document.createElement("a");link.href=item.url;link.target="_blank";link.rel="noopener";const img=document.createElement("img");img.src=item.url;img.alt=item.label;img.style.width="100%";img.style.maxHeight="260px";img.style.objectFit="contain";img.style.borderRadius="10px";link.append(img);wrap.append(link);}
    else wrap.append(socialRewardNode("p","social-reward-muted","Image unavailable."));
    images.append(wrap);
   });
