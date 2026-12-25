@@ -6502,7 +6502,12 @@ async function communityAgencyUpdateModerate(item,status){
   try{const result=await supabaseClient.from("community_public_agency_updates").update({status,reviewed_by:communityFeatureState.userId,reviewed_at:new Date().toISOString(),review_note:note,published_at:status==="published"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",item.id).eq("status","pending").select("id");if(result.error||!result.data||!result.data.length)throw result.error||new Error("No record was updated.");try{await loadCommunityAgencyUpdates();}catch(refreshError){console.warn("Refreshing agency announcements after moderation failed:",refreshError);memberToast("The announcement decision was saved, but the list could not be refreshed.");}}
   catch(error){console.warn("Community agency announcement moderation failed:",error);communityMessage("communityAgencyUpdateMessage","Could not moderate this announcement. Refresh and try again.");}
 }
-async function communitySafeQuery(query){try{return await query;}catch(error){return {data:null,error};}}
+async function communitySafeQuery(query){
+ let timer=null;
+ try{return await Promise.race([Promise.resolve(query),new Promise(resolve=>{timer=setTimeout(()=>resolve({data:null,error:new Error("This request timed out after 12 seconds. Please retry.")}),12000);})]);}
+ catch(error){return {data:null,error};}
+ finally{if(timer!==null)clearTimeout(timer);}
+}
 async function loadCommunityAgencyUpdates(options={}){
   const list=document.getElementById("communityAgencyUpdatesList");if(!list||!communityFeatureState.userId)return;
   const isAdmin=communityIsAdmin();const isOwner=communityFeatureState.role==="owner";
@@ -10899,45 +10904,68 @@ document.getElementById("globalSearch").addEventListener("input",event=>{
   universalSearchDebounceTimer=setTimeout(()=>{universalSearchDebounceTimer=null;runUniversalSearch(query);},250);
 });
 let memberSessionUserId=null;
+function revealMemberPage(){
+ document.documentElement.classList.remove("member-page-restoring","member-auth-checking");
+ document.getElementById("memberPageFirstPaintRestore")?.remove();
+}
+function showMemberStartupError(message){
+ let host=document.getElementById("memberStartupStatus");
+ if(!host){
+  host=document.createElement("div");host.id="memberStartupStatus";host.setAttribute("role","alert");
+  Object.assign(host.style,{position:"fixed",top:"max(8px, env(safe-area-inset-top))",left:"10px",right:"10px",zIndex:"5000",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"10px",padding:"11px 13px",border:"1px solid #8d3439",borderRadius:"10px",background:"#241315",color:"#fff",fontSize:"12px",boxShadow:"0 4px 18px rgba(0,0,0,.4)"});
+  (document.querySelector(".layout")||document.body).prepend(host);
+ }
+ host.replaceChildren();
+ const label=document.createElement("span");label.textContent=message||"Some account data could not be loaded.";
+ const retry=document.createElement("button");retry.type="button";retry.textContent="Retry";retry.style.cssText="flex:0 0 auto;border:0;border-radius:7px;background:#d71920;color:#fff;padding:8px 12px;font-weight:700";
+ retry.addEventListener("click",()=>window.location.reload());host.append(label,retry);
+}
+function memberTimed(promise,label,timeoutMs=12000){
+ let timer=null;
+ return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" timed out after "+Math.round(timeoutMs/1000)+" seconds.")),timeoutMs);})]).finally(()=>{if(timer!==null)clearTimeout(timer);});
+}
 window.addEventListener("pagehide",()=>{document.documentElement.classList.add("member-auth-checking");});
 window.addEventListener("pageshow",event=>{
  if(!event.persisted)return;
  document.documentElement.classList.add("member-auth-checking");
  (async()=>{
-  const {data,error}=await supabaseClient.auth.getSession();
-  if(error||!data.session){window.location.replace("index.html#signin");return;}
-  if(!memberSessionUserId||data.session.user.id!==memberSessionUserId){window.location.replace("member.html");return;}
-  document.documentElement.classList.remove("member-auth-checking");
- })().catch(()=>window.location.replace("index.html#signin"));
+  try{
+   const {data,error}=await memberTimed(supabaseClient.auth.getSession(),"Sign-in check");
+   if(error)throw error;
+   if(!data.session){window.location.replace("index.html#signin");return;}
+   if(!memberSessionUserId||data.session.user.id!==memberSessionUserId){window.location.replace("member.html");return;}
+   document.documentElement.classList.remove("member-auth-checking");
+  }catch(error){
+   console.error("Member session restore failed:",error);
+   revealMemberPage();showMemberStartupError("Your sign-in check could not finish. Retry to reconnect.");
+  }
+ })();
 });
 // Restore the saved section immediately, before the account request finishes.
 restoreMemberPageFromUrl();
 // Rebuild a selected private conversation synchronously before the browser paints.
 restorePrivateConversationSnapshot();
 (async function loadMember(){
-  const {data,error}=await supabaseClient.auth.getSession();
-  if(error||!data.session){window.location.replace("index.html#signin");return}
+ try{
+  const {data,error}=await memberTimed(supabaseClient.auth.getSession(),"Sign-in check");
+  if(error)throw error;
+  if(!data?.session){window.location.replace("index.html#signin");return;}
   const user=data.session.user;
   memberSessionUserId=user.id;
-  registerCurrentDevice(supabaseClient);
-  initPrivateChat(user.id);
-  initMemberNotifications(user.id);
+  revealMemberPage();
+  try{Promise.resolve(registerCurrentDevice(supabaseClient)).catch(error=>console.warn("Device registration delayed:",error));}catch(error){console.warn("Device registration delayed:",error);}
+  try{Promise.resolve(initPrivateChat(user.id)).catch(error=>console.warn("Private chat initialisation delayed:",error));}catch(error){console.warn("Private chat initialisation delayed:",error);}
+  try{Promise.resolve(initMemberNotifications(user.id)).catch(error=>console.warn("Notifications initialisation delayed:",error));}catch(error){console.warn("Notifications initialisation delayed:",error);}
   const meta=user.user_metadata||{};
-  // Start the visible feed while the profile request is still in flight.
-  // Feed author details are fetched independently; own-profile fields are
-  // filled in as soon as the profile request completes.
-  initHomeFeed(user.id,null,meta);
-  // Reveal the already-restored page now; profile and section data continue loading independently.
-  document.documentElement.classList.remove("member-page-restoring");
-  document.getElementById("memberPageFirstPaintRestore")?.remove();
+  try{Promise.resolve(initHomeFeed(user.id,null,meta)).catch(error=>console.warn("Home feed initialisation delayed:",error));}catch(error){console.warn("Home feed initialisation delayed:",error);}
   let profile=null;
   let profileLoadStatus="not completed";
   try {
-    const result=await supabaseClient
+    const result=await communitySafeQuery(supabaseClient
       .from("member_profiles")
       .select("membership_number,full_name,username,date_of_birth,sex,neighbourhood,phone_e164,membership_status,role,is_profile_locked,show_phone,hide_online_status,hide_last_seen,avatar_path,cover_path,avatar_changed_at,cover_changed_at")
       .eq("user_id",user.id)
-      .maybeSingle();
+      .maybeSingle());
     if(result.error) profileLoadStatus="error";
     else {profile=result.data;profileLoadStatus=profile?"loaded":"no profile row";}
   } catch (_) {
@@ -11276,6 +11304,13 @@ restorePrivateConversationSnapshot();
     savePrivacySetting("hide_last_seen",!showLastSeenSetting.checked,showLastSeenSetting,previousValue);
   });
 
+ }catch(error){
+  console.error("Member page startup failed:",error);
+  revealMemberPage();
+  showMemberStartupError("MY Neighbour could not finish loading your account data. Check your connection and tap Retry.");
+ }finally{
+  revealMemberPage();
+ }
 })();
 
 // Keep Backspace working as text editing inside fields, but never let it
