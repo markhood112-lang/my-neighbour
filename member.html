@@ -8773,7 +8773,7 @@ async function loadSocialRewardMemberBankAccount(){
  const noBank=document.getElementById("socialRewardWithdrawalNoBank");
  const withdrawalForm=document.getElementById("socialRewardWithdrawalRequestFormWrap");
  if(error){
-  socialRewardMessage("socialRewardMemberBankStatus","Bank details could not be loaded. Please try again.");
+  socialRewardShowInlineError(document.getElementById("socialRewardMemberBankStatus"),error,()=>loadSocialRewardMemberBankAccount(),"Member bank details");
   saveButton.disabled=true;
   if(noBank){noBank.hidden=false;noBank.querySelector("p").textContent="Bank details could not be checked. Please try again before requesting a withdrawal.";noBank.querySelector("button").hidden=true;}
   if(withdrawalForm)withdrawalForm.hidden=true;
