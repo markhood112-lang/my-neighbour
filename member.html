@@ -8360,7 +8360,7 @@ async function loadMySocialRewardCampaigns(options={}){
  const {data,error}=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,platform_fee_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100));
  if(error){if(!options.silent||!host.children.length)host.replaceChildren(socialRewardNode("div","home-feed-empty","Your advertised tasks could not be loaded."));if(options.silent)memberToast("Couldn't refresh");return;}
  if(!data?.length){socialRewardsState.myCampaigns=[];const empty=socialRewardNode("div","home-feed-empty","You have not advertised any task yet.");const advertise=socialRewardNode("button","social-reward-button","Advertise Now");advertise.type="button";advertise.addEventListener("click",()=>showPage("advertise"));empty.append(advertise);host.replaceChildren(empty);return;}
- const [fundingResult,submissionResult]=await Promise.all([
+ const [fundingResult,submissionResult,reportsResult]=await Promise.all([
   communitySafeQuery(supabaseClient.from("social_reward_funding_records").select("campaign_id,status,review_note,created_at").in("campaign_id",data.map(c=>c.id)).order("created_at",{ascending:false})),
   communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,status,reviewed_at,member_social_handle,reward_ngn").in("campaign_id",data.map(c=>c.id))),
   communitySafeQuery(supabaseClient.from("social_reward_unfollow_reports").select("id,submission_id,status").eq("advertiser_id",socialRewardsState.userId))
