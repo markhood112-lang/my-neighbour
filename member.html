@@ -2032,7 +2032,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
 
     <button class="nav-btn" data-page="social-rewards"><span class="nav-emoji">₦</span>Social Rewards</button>
     <button class="nav-btn" data-page="chat"><span class="nav-emoji">▤</span>Chat</button>
-    <button class="nav-btn" data-page="coin-admin" id="coinAdminNav" hidden><span class="nav-emoji">🪙</span>Coin Administration</button>
+    <button class="nav-btn" data-page="coin-admin" id="coinAdminNav" hidden><span class="nav-emoji">🛡️</span>Admin Panel</button>
     <button class="nav-btn" data-page="notifications"><span class="nav-emoji">♧</span>Notifications <span id="notificationNavUnreadBadge" hidden></span></button>
     <button class="nav-btn" id="sidebarProfileButton" data-page="profile"><span class="nav-emoji avatar sidebar-profile-avatar" id="sidebarProfileAvatar" aria-hidden="true"><span id="sidebarProfileAvatarInitials">M</span><img id="sidebarProfileAvatarImage" alt="" hidden></span><span class="sidebar-profile-label">My Profile</span></button>
     <details class="sidebar-category-drawer"><summary><span class="nav-emoji">▦</span>Browse categories</summary><div class="sidebar-category-list">
@@ -2511,7 +2511,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
   </div>
 </section>
 <section class="page-panel" id="page-coin-admin">
-      <div class="section-head"><div><h2>Coin Administration</h2><p>Restricted to the Owner and authorized Administrators.</p></div></div>
+      <div class="section-head"><div><h2>Admin Panel</h2><p>Restricted to the Owner and authorized Administrators.</p></div></div>
   <section class="coin-admin-panel" id="coinAdminPanel" hidden>
     <div class="coin-buy-head"><div><strong>Coin Administration</strong><p>Owner controls and administrator payment verification.</p></div><button type="button" id="refreshCoinAdmin">Refresh</button></div>
     <div id="coinOwnerControls" hidden>
@@ -2550,6 +2550,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
   </div></div></div>
   <button type="button" id="profileAdvertisedTasksMenu" class="profile-bank-details-menu"><span class="profile-bank-details-menu-icon" aria-hidden="true">📢</span><span>My Advertised Tasks</span><span class="profile-bank-details-menu-arrow" aria-hidden="true">›</span></button>
   <button type="button" id="profileBankDetailsMenu" class="profile-bank-details-menu"><span class="profile-bank-details-menu-icon" aria-hidden="true">🏦</span><span>Bank Details</span><span class="profile-bank-details-menu-arrow" aria-hidden="true">›</span></button>
+   <button type="button" id="profileAdminPanelMenu" class="profile-bank-details-menu" hidden><span class="profile-bank-details-menu-icon" aria-hidden="true">🛡️</span><span>Admin Panel</span><span class="profile-bank-details-menu-arrow" aria-hidden="true">›</span></button>
   <section class="profile-own-posts" id="profileOwnPostsSection" aria-label="My posts">
     <h3 class="profile-own-posts-title">My Posts</h3>
     <div id="profileOwnPostsList" class="profile-own-posts-list"><div class="home-feed-empty">Loading your posts...</div></div>
@@ -4370,7 +4371,7 @@ async function initCoinAdmin(role){
   if(role!=="owner"&&role!=="admin")return;
   const panel=document.getElementById("coinAdminPanel");panel.hidden=false;
   document.getElementById("coinAdminNav").hidden=false;
-  document.getElementById("coinAdminMobileNav").hidden=false;
+  const mobileAdminNav=document.getElementById("coinAdminMobileNav");if(mobileAdminNav)mobileAdminNav.hidden=false;
   if(role==="owner")document.getElementById("coinOwnerControls").hidden=false;
   document.getElementById("refreshCoinAdmin").addEventListener("click",loadCoinAdminData);
   if(role==="owner"){
@@ -10301,6 +10302,11 @@ function prepareIndependentRewardsPages(){
  if(advertisedTasksMenuButton)advertisedTasksMenuButton.addEventListener("click",()=>{showPage("my-campaigns");loadMySocialRewardCampaigns();});
  if(advertisedTasksBackButton)advertisedTasksBackButton.addEventListener("click",()=>showPage("profile"));
  const bankMenuButton=document.getElementById("profileBankDetailsMenu");
+ const adminPanelMenuButton=document.getElementById("profileAdminPanelMenu");
+ if(adminPanelMenuButton)adminPanelMenuButton.addEventListener("click",()=>{
+  if(coinAdminRole!=="owner"&&coinAdminRole!=="admin"){memberToast("Admin access is restricted.");return;}
+  showPage("coin-admin");
+ });
  const bankDetailsBackButton=document.getElementById("profileBankDetailsBack");
  function openProfileBankDetails(){
   if(currentMemberPage!=="profile")showPage("profile");
@@ -11135,7 +11141,10 @@ restorePrivateConversationSnapshot();
       ? "Your current account status is "+statusLabel+". If you believe this is incorrect, contact MY Neighbour support."
       : "Your account status is unavailable because your member profile could not be loaded. This does not mean your account is pending.";
 
-  startMemberFeature("Coin administration",()=>initCoinAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member"));
+  const memberRole=String(profile&&profile.role||"member").toLowerCase();
+  const adminPanelMenu=document.getElementById("profileAdminPanelMenu");
+  if(adminPanelMenu)adminPanelMenu.hidden=!["owner","admin"].includes(memberRole);
+  startMemberFeature("Coin administration",()=>initCoinAdmin(memberRole));
   startMemberFeature("Device security",()=>initDeviceSecurityAdmin(profile&&profile.role?String(profile.role).toLowerCase():"member"));
   startMemberFeature("Marketplace",()=>initMarketplace(profile&&profile.role?String(profile.role).toLowerCase():"member",profileLoadStatus));
   // Start public chat restoration in the background. Do not hold the page
