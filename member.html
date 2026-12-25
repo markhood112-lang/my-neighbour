@@ -2776,6 +2776,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
     <h4>Advertiser wallet deposits awaiting confirmation</h4><div id="socialRewardAdminWalletDeposits" class="social-reward-list"></div>
     <h4>Historical campaign funding references</h4><div id="socialRewardAdminFunding" class="social-reward-list"></div>
     <h4>Member tasks awaiting review</h4><div id="socialRewardAdminSubmissions" class="social-reward-list"></div>
+    <h4>Unfollow reports awaiting Admin review</h4><div id="socialRewardAdminUnfollowReports" class="social-reward-list"><div class="home-feed-empty">Loading unfollow reports...</div></div>
     <h4>Member withdrawal requests</h4>
     <p class="social-reward-payout-note">Approve only after the bank transfer is completed and enter its transfer reference. Rejection returns the full amount to the member's available wallet.</p>
     <div id="socialRewardAdminWithdrawalQueue" class="social-reward-list"><div class="home-feed-empty">Loading withdrawal requests...</div></div>
@@ -8322,6 +8323,24 @@ async function loadSocialRewardCampaigns(options={}){
  if(homeHost)renderHomeAvailableCampaigns(campaigns);
  if(window.__myNeighbourHomeCampaignTargetId)focusAvailableCampaignFromHome();
 }
+async function socialRewardSubmitUnfollowReport(submissionId){
+ const reason=await memberPrompt("Explain why you believe the member has unfollowed (at least 5 characters).","");
+ if(reason===null)return;if(reason.trim().length<5){memberToast("Enter a report reason of at least five characters.");return;}
+ const picker=document.createElement("input");picker.type="file";picker.accept="image/jpeg,image/png,image/webp";picker.hidden=true;document.body.append(picker);
+ picker.addEventListener("change",async()=>{
+  try{
+   const file=picker.files?.[0];if(!file)return;
+   if(file.size>5*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type)){memberToast("Choose a JPEG, PNG or WebP screenshot no larger than 5MB.");return;}
+   const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();if(sessionError||!sessionData?.session?.access_token)throw new Error("Your session could not be verified.");
+   const form=new FormData();form.append("submission_id",submissionId);form.append("reason",reason.trim());form.append("evidence",file);
+   const response=await fetch(supabaseClient.supabaseUrl+"/functions/v1/submit-social-reward-unfollow-report",{method:"POST",headers:{Authorization:"Bearer "+sessionData.session.access_token,apikey:supabaseClient.supabaseKey||""},body:form});
+   const result=await response.json();if(!response.ok)throw new Error(result.error||"The report could not be submitted.");
+   memberToast("Unfollow report submitted. It is under Admin review; no penalty has been applied yet.");await loadMySocialRewardCampaigns();
+  }catch(error){memberToast("Unfollow report failed: "+String(error?.message||error));}
+  finally{picker.remove();}
+ },{once:true});
+ picker.addEventListener("cancel",()=>picker.remove(),{once:true});picker.click();
+}
 async function loadMySocialRewardCampaigns(options={}){
  const host=document.getElementById("mySocialRewardCampaignList");if(!host)return;
  const {data,error}=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,platform_fee_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100));
@@ -8329,12 +8348,14 @@ async function loadMySocialRewardCampaigns(options={}){
  if(!data?.length){socialRewardsState.myCampaigns=[];const empty=socialRewardNode("div","home-feed-empty","You have not advertised any task yet.");const advertise=socialRewardNode("button","social-reward-button","Advertise Now");advertise.type="button";advertise.addEventListener("click",()=>showPage("advertise"));empty.append(advertise);host.replaceChildren(empty);return;}
  const [fundingResult,submissionResult]=await Promise.all([
   communitySafeQuery(supabaseClient.from("social_reward_funding_records").select("campaign_id,status,review_note,created_at").in("campaign_id",data.map(c=>c.id)).order("created_at",{ascending:false})),
-  communitySafeQuery(supabaseClient.from("social_reward_submissions").select("campaign_id,status").in("campaign_id",data.map(c=>c.id)))
+  communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,status,reviewed_at,member_social_handle,reward_ngn").in("campaign_id",data.map(c=>c.id))),
+  communitySafeQuery(supabaseClient.from("social_reward_unfollow_reports").select("id,submission_id,status").eq("advertiser_id",socialRewardsState.userId))
  ]);
- if(fundingResult.error||submissionResult.error){if(options.silent){memberToast("Couldn't refresh");return;}host.replaceChildren(socialRewardNode("div","home-feed-empty","Your advertised task details could not be loaded."));return;}
- const fundingByCampaign=new Map(),submissionCounts=new Map();
+ if(fundingResult.error||submissionResult.error||reportsResult.error){if(options.silent){memberToast("Couldn't refresh");return;}host.replaceChildren(socialRewardNode("div","home-feed-empty","Your advertised task details could not be loaded."));return;}
+ const fundingByCampaign=new Map(),submissionCounts=new Map(),submissionsByCampaign=new Map(),reportsBySubmission=new Map();
  (fundingResult.data||[]).forEach(record=>{if(!fundingByCampaign.has(record.campaign_id))fundingByCampaign.set(record.campaign_id,record);});
- (submissionResult.data||[]).forEach(record=>submissionCounts.set(record.campaign_id,(submissionCounts.get(record.campaign_id)||0)+1));
+ (submissionResult.data||[]).forEach(record=>{submissionCounts.set(record.campaign_id,(submissionCounts.get(record.campaign_id)||0)+1);const list=submissionsByCampaign.get(record.campaign_id)||[];list.push(record);submissionsByCampaign.set(record.campaign_id,list);});
+ (reportsResult.data||[]).forEach(record=>reportsBySubmission.set(record.submission_id,record));
  const fragment=document.createDocumentFragment();
  data.forEach(c=>{
   c.funding_record=fundingByCampaign.get(c.id)||null;
@@ -8349,6 +8370,13 @@ async function loadMySocialRewardCampaigns(options={}){
   card.append(socialRewardNode("p","",String(submissionCounts.get(c.id)||0)+" people joined/submitted"));
   const created=c.created_at?new Intl.DateTimeFormat("en-NG",{dateStyle:"medium"}).format(new Date(c.created_at)):"Date unavailable";
   card.append(socialRewardNode("p","social-reward-small","Created: "+created));
+  (submissionsByCampaign.get(c.id)||[]).filter(row=>row.status==="approved"&&row.reviewed_at&&Date.now()-new Date(row.reviewed_at).getTime()<=7*24*60*60*1000).forEach(row=>{
+   const report=reportsBySubmission.get(row.id),reportRow=socialRewardNode("div","social-reward-card compact");
+   reportRow.append(socialRewardNode("small","",row.member_social_handle+" · "+socialRewardMoney(row.reward_ngn)));
+   if(report?.status==="open")reportRow.append(socialRewardNode("span","social-reward-status-pill","Under Admin review"));
+   else{const reportButton=socialRewardNode("button","social-reward-button secondary","Report unfollow");reportButton.type="button";reportButton.addEventListener("click",()=>socialRewardSubmitUnfollowReport(row.id));reportRow.append(reportButton);}
+   card.append(reportRow);
+  });
   const funding=c.funding_record;
   if(funding)card.append(socialRewardNode("p","social-reward-small","Funding: "+socialRewardStatusLabel(funding.status)));
   fragment.append(card);
@@ -9454,13 +9482,15 @@ async function loadSocialRewardsAdmin(){
     else card.append(socialRewardNode("p","","Member has not saved a payout bank account yet."));
     const pay=socialRewardNode("button","social-reward-button","Record manual transfer");pay.type="button";pay.disabled=!bank;
     pay.addEventListener("click",async()=>{
-     const reference=await memberPrompt("Enter the bank transfer reference after you have sent exactly "+socialRewardMoney(amount)+" to "+bank.account_name+". This does not send money.","");
-     if(reference===null||!reference.trim())return;
-     const cleanReference=reference.trim();
-     if(!await memberConfirm("Confirm that you have already transferred exactly "+socialRewardMoney(amount)+" to "+bank.account_name+" ("+bank.bank_name+" "+bank.account_number+"). Only the reward entries shown in this payout will be marked paid."))return;
+     const enteredAmount=await memberPrompt("Enter the amount already transferred to "+bank.account_name+" (maximum reward pool shown: "+socialRewardMoney(amount)+"). Partial payouts are allowed.","");
+     if(enteredAmount===null)return;const payoutAmount=Number(String(enteredAmount).replace(/[₦,\s]/g,""));
+     if(!Number.isFinite(payoutAmount)||payoutAmount<=0||payoutAmount>amount){memberToast("Enter a valid positive amount no greater than the displayed reward pool.");return;}
+     const reference=await memberPrompt("Enter the bank transfer reference for "+socialRewardMoney(payoutAmount)+". This does not send money.","");
+     if(reference===null||!reference.trim())return;const cleanReference=reference.trim();
+     if(!await memberConfirm("Confirm that you have already transferred "+socialRewardMoney(payoutAmount)+" to "+bank.account_name+" ("+bank.bank_name+" "+bank.account_number+"). The database will allocate this amount FIFO."))return;
      pay.disabled=true;pay.textContent="Recording...";
      try{
-      const result=await supabaseClient.rpc("admin_record_social_reward_payout",{p_entry_ids:entryIds,p_payout_reference:cleanReference});
+      const result=await supabaseClient.rpc("admin_record_social_reward_payout",{p_member_id:memberId,p_amount_ngn:payoutAmount,p_payout_reference:cleanReference,p_bank_reference_note:null});
       if(result.error){
        pay.disabled=false;pay.textContent="Record manual transfer";
        const payoutError=String(result.error.message||"");
@@ -9468,9 +9498,9 @@ async function loadSocialRewardsAdmin(){
        else memberToast("Payout was not recorded. No reward entries were changed: "+payoutError);
        return;
       }
-      const payout=result.data||{},paidCount=Number(payout.paid_count||0),paidTotal=Number(payout.paid_total_ngn||0);
-      if(paidCount!==entryIds.length){pay.disabled=false;pay.textContent="Record manual transfer";memberToast("The database returned an unexpected payout count. Refresh the payout queue and reconcile the bank transfer before trying again.");await loadSocialRewardsAdmin();return;}
-      memberToast("Manual payout recorded: "+socialRewardMoney(paidTotal)+" across "+paidCount+" reward entries.");
+      const payout=result.data||{},paidTotal=Number(payout.paid_ngn||0),allocationCount=Number(payout.allocation_count||0);
+      if(paidTotal!==payoutAmount){pay.disabled=false;pay.textContent="Record manual transfer";memberToast("The database returned an unexpected allocated amount. Reconcile the bank transfer before retrying.");await loadSocialRewardsAdmin();return;}
+      memberToast("Manual payout recorded: "+socialRewardMoney(paidTotal)+" across "+allocationCount+" FIFO allocations.");
       await loadSocialRewardsAdmin();await loadMySocialRewardTasks();
      }catch(error){
       pay.disabled=false;pay.textContent="Record manual transfer";
@@ -9481,7 +9511,50 @@ async function loadSocialRewardsAdmin(){
    });
   }
  }
+ await loadSocialRewardUnfollowReportsAdmin();
  await loadSocialRewardWithdrawalsAdmin();
+}
+async function loadSocialRewardUnfollowReportsAdmin(){
+ const host=document.getElementById("socialRewardAdminUnfollowReports");if(!host||!socialRewardsState.admin)return;
+ const result=await communitySafeQuery(supabaseClient.from("social_reward_unfollow_reports").select("id,submission_id,campaign_id,advertiser_id,earner_id,reason,evidence_path,created_at").eq("status","open").order("created_at",{ascending:true}).limit(100));
+ if(result.error){host.replaceChildren(socialRewardNode("div","home-feed-empty","Unfollow reports could not be loaded."));return;}
+ if(!(result.data||[]).length){host.replaceChildren(socialRewardNode("div","home-feed-empty","No unfollow reports are awaiting review."));return;}
+ const fragment=document.createDocumentFragment();
+ for(const report of result.data){
+  const [submission,campaign,evidence]=await Promise.all([
+   communitySafeQuery(supabaseClient.from("social_reward_submissions").select("member_social_handle,proof_image_path,reward_ngn").eq("id",report.submission_id).maybeSingle()),
+   communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("campaign_title,platform,account_handle").eq("id",report.campaign_id).maybeSingle()),
+   supabaseClient.storage.from("social-reward-unfollow-evidence").createSignedUrl(report.evidence_path,300)
+  ]);
+  const originalPath=submission.data?.proof_image_path;
+  const original=originalPath?await supabaseClient.storage.from("social-reward-proofs").createSignedUrl(originalPath,300):{data:null,error:null};
+  const card=socialRewardNode("article","social-reward-card");
+  card.append(socialRewardNode("strong","","Unfollow report · "+(campaign.data?.campaign_title||"Campaign")));
+  card.append(socialRewardNode("p","","Platform: "+(campaign.data?.platform||"")+" · Target: "+(campaign.data?.account_handle||"")+" · Earner: "+(submission.data?.member_social_handle||"")));
+  card.append(socialRewardNode("p","","Advertiser: "+report.advertiser_id+" · Earner ID: "+report.earner_id));
+  card.append(socialRewardNode("p","","Reason: "+report.reason));
+  const images=socialRewardNode("div","");images.style.display="grid";images.style.gridTemplateColumns="repeat(2,minmax(0,1fr))";images.style.gap="10px";
+  [{label:"Original task proof",url:original.data?.signedUrl},{label:"Advertiser evidence",url:evidence.data?.signedUrl}].forEach(item=>{
+   const wrap=socialRewardNode("div","");wrap.append(socialRewardNode("small","",item.label));
+   if(item.url){const img=document.createElement("img");img.src=item.url;img.alt=item.label;img.style.width="100%";img.style.maxHeight="260px";img.style.objectFit="contain";img.style.borderRadius="10px";wrap.append(img);}
+   else wrap.append(socialRewardNode("p","social-reward-muted","Image unavailable."));
+   images.append(wrap);
+  });
+  card.append(images);const actions=socialRewardNode("div","social-reward-actions");
+  [["confirm","Confirm Unfollow"],["dismiss","Dismiss Report"]].forEach(([decision,label])=>{
+   const button=socialRewardNode("button","social-reward-button",label);button.type="button";
+   button.addEventListener("click",async()=>{
+    const note=await memberPrompt("Enter the reason for this Admin decision (at least 5 characters).","");if(note===null)return;
+    if(note.trim().length<5){memberToast("A review reason of at least five characters is required.");return;}button.disabled=true;
+    try{const reviewed=await communitySafeQuery(supabaseClient.rpc("admin_review_social_reward_unfollow_report",{p_report_id:report.id,p_decision:decision,p_admin_note:note.trim()}));if(reviewed.error)throw reviewed.error;
+     memberToast(decision==="confirm"?"Unfollow confirmed. Reward reversal and warning have been recorded.":"Report dismissed. No earner penalty was applied.");
+     await loadSocialRewardUnfollowReportsAdmin();await loadMySocialRewardTasks();
+    }catch(error){memberToast("Report review failed: "+String(error?.message||error));button.disabled=false;}
+   });actions.append(button);
+  });
+  card.append(actions);fragment.append(card);
+ }
+ host.replaceChildren(fragment);
 }
 async function loadSocialRewardBankAccount(){
  const message=document.getElementById("socialRewardBankAccountMessage");
