@@ -8156,7 +8156,7 @@ function socialRewardLoadErrorNode(error,retry,label){
  box.append(socialRewardNode("small","social-reward-muted","Error code: "+info.code));
  box.append(socialRewardNode("p","social-reward-small",info.message));
  const button=socialRewardNode("button","social-reward-button secondary","Retry");button.type="button";
- button.addEventListener("click",()=>{button.disabled=true;Promise.resolve(retry()).finally(()=>{button.disabled=false;});});
+ button.addEventListener("click",()=>{button.disabled=true;Promise.resolve().then(retry).catch(error=>console.error("Section retry failed:",error)).finally(()=>{button.disabled=false;});});
  box.append(button);return box;
 }
 function socialRewardShowLoadError(host,error,retry,label){
@@ -8169,7 +8169,7 @@ function socialRewardShowInlineError(host,error,retry,label){
  if(old)old.remove();
  const button=socialRewardNode("button","social-reward-button secondary","Retry");button.type="button";
  button.id="socialRewardRetry_"+label.replace(/[^a-z0-9]/gi,"");
- button.addEventListener("click",()=>{button.disabled=true;Promise.resolve(retry()).finally(()=>{button.disabled=false;});});
+ button.addEventListener("click",()=>{button.disabled=true;Promise.resolve().then(retry).catch(error=>console.error("Section retry failed:",error)).finally(()=>{button.disabled=false;});});
  host.insertAdjacentElement("afterend",button);
 }
 let socialRewardSubpageOverflowBefore=null;
