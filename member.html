@@ -8962,7 +8962,7 @@ async function loadSocialRewardsAdmin(){
    ...walletDeposits.data.map(row=>["advertiser_wallet_deposit",row.id,"","","",row.amount_ngn,row.status,row.reviewed_at||row.created_at]),
    ...walletLedgerRows.data.map(row=>["advertiser_wallet_"+row.transaction_type,row.id,row.campaign_id||"","","",row.amount_ngn,row.transaction_type,row.created_at]),
    ...ledgerRows.data.map(row=>["member_reward",row.id,row.campaign_id,"","",row.amount_ngn,row.entry_status,row.entry_status==="paid"?(row.paid_at||row.created_at):row.created_at]),
-   ...platformEarnings.data.map(row=>[row.entry_type||"campaign_earning",row.id,row.campaign_id||"", "", "",row.amount_ngn,row.withdrawal_request_id||"","earned",row.created_at]),
+   ...platformEarnings.data.map(row=>[row.entry_type||"campaign_earning",row.id,row.campaign_id||"","","",row.amount_ngn,"earned",row.created_at]),
    ...allSubmissions.data.map(row=>["member_task",row.id,row.campaign_id,"","",row.reward_ngn,row.status,row.reviewed_at||row.created_at]),
    ...allRefunds.data.map(row=>["campaign_refund",row.id,row.campaign_id,"","",row.refund_amount_ngn,row.status,row.paid_at||row.created_at])
   ];
