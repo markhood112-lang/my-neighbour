@@ -8341,40 +8341,83 @@ function renderHomeAvailableCampaigns(sourceCampaigns){
 }
 let homeCampaignLoadSequence=0;
 async function loadSocialRewardCampaigns(options={}){
- const rewardsHost=document.getElementById("socialRewardCampaignList"),homeHost=document.getElementById("homeSocialRewardCampaignList");
- if(!rewardsHost&&!homeHost)return;
+ const rewardsHost=document.getElementById("socialRewardCampaignList");
+ const homeHost=document.getElementById("homeSocialRewardCampaignList");
+ const pageHost=document.getElementById("memberAvailableCampaignsContent");
  const requestId=++homeCampaignLoadSequence;
+ let phase="resolve-hosts",timeoutId=null;
+ const retry=()=>loadSocialRewardCampaigns(options);
+ const log=(stage,details={})=>console.log("[available-campaigns]",stage,{requestId,page:currentMemberPage,phase,...details});
+ const isLoading=()=>Boolean(rewardsHost&&/Loading campaigns\.\.\./i.test(rewardsHost.textContent));
+ log("start",{hasCampaignList:!!rewardsHost,hasPageHost:!!pageHost,hasHomeHost:!!homeHost});
+ if(!rewardsHost&&!homeHost){
+  const error=new Error("Campaign list element #socialRewardCampaignList and homepage list #homeSocialRewardCampaignList are both missing.");
+  console.error("[available-campaigns] host lookup failed",error);
+  if(pageHost) socialRewardShowLoadError(pageHost,error,retry,"Available campaigns");
+  return;
+ }
  if(!options.silent&&rewardsHost)rewardsHost.replaceChildren(socialRewardNode("div","home-feed-empty","Loading campaigns..."));
  if(homeHost&&currentMemberPage==="home"&&!socialRewardsState.campaignsLoaded)renderHomeTasksImmediately();
  socialRewardsState.campaignsLoading=true;
- let timeoutId=null;
  try{
+  phase="query";
   const fetchCampaigns=async()=>{
    const campaigns=[];let offset=0;const pageSize=500;
    while(true){
+    log("query-start",{table:"social_reward_campaigns",offset,limit:pageSize});
     const result=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,advertiser_id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("status","active").eq("funding_status","funded").order("created_at",{ascending:false}).range(offset,offset+pageSize-1));
-    if(result.error)throw result.error;
-    const page=result.data||[];campaigns.push(...page);if(page.length<pageSize)break;offset+=pageSize;
+    if(result.error){log("query-error",{code:result.error.code||result.error.status||"UNKNOWN",message:result.error.message||String(result.error)});throw result.error;}
+    const page=result.data||[];
+    log("query-success",{rows:page.length});
+    campaigns.push(...page);
+    if(page.length<pageSize)break;
+    offset+=pageSize;
    }
    return campaigns;
   };
   const campaigns=await Promise.race([fetchCampaigns(),new Promise((_,reject)=>{timeoutId=window.setTimeout(()=>reject(new Error("Campaign query exceeded the 8-second section limit.")),8000);})]);
-  if(requestId!==homeCampaignLoadSequence)return;
-  socialRewardsState.campaigns=campaigns;socialRewardsState.campaignsLoaded=true;saveHomeTasksCache(campaigns);
-  if(rewardsHost){const fragment=document.createDocumentFragment();if(!campaigns.length)fragment.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));else campaigns.forEach(c=>fragment.append(socialRewardCampaignCard(c,"available")));rewardsHost.replaceChildren(fragment);}
+  if(requestId!==homeCampaignLoadSequence){log("stale-result-discarded");return;}
+  phase="render";
+  socialRewardsState.campaigns=campaigns;
+  socialRewardsState.campaignsLoaded=true;
+  saveHomeTasksCache(campaigns);
+  log("render-start",{rows:campaigns.length,targetId:rewardsHost?.id||null,targetConnected:!!rewardsHost?.isConnected});
+  if(rewardsHost){
+   const fragment=document.createDocumentFragment();
+   if(!campaigns.length)fragment.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));
+   else campaigns.forEach(c=>fragment.append(socialRewardCampaignCard(c,"available")));
+   rewardsHost.replaceChildren(fragment);
+  }
   if(homeHost)renderHomeAvailableCampaigns(campaigns);
   if(window.__myNeighbourHomeCampaignTargetId)focusAvailableCampaignFromHome();
+  log("render-complete",{rows:campaigns.length,renderedCards:rewardsHost?.querySelectorAll(".social-reward-card").length||0,spinnerRemains:isLoading()});
  }catch(error){
-  console.error("Available campaigns loader failed:",error);
+  phase="catch";
+  console.error("[available-campaigns] loader failed", {requestId,phase,error});
   if(requestId===homeCampaignLoadSequence){
-   const retry=()=>loadSocialRewardCampaigns(options);
-   if(rewardsHost)socialRewardShowLoadError(rewardsHost,error,retry,"Available campaigns");
-   if(homeHost&&readHomeTasksCache()===null&&currentMemberPage==="home")socialRewardShowLoadError(homeHost,error,retry,"Homepage campaigns");
+   try{
+    if(rewardsHost)socialRewardShowLoadError(rewardsHost,error,retry,"Available campaigns");
+    if(homeHost&&readHomeTasksCache()===null&&currentMemberPage==="home")socialRewardShowLoadError(homeHost,error,retry,"Homepage campaigns");
+    if(pageHost&&!rewardsHost) socialRewardShowLoadError(pageHost,error,retry,"Available campaigns");
+   }catch(renderError){
+    console.error("[available-campaigns] catch error UI failed",renderError);
+    if(rewardsHost)rewardsHost.textContent="Available campaigns failed: "+String(error?.message||error);
+    else if(pageHost)pageHost.textContent="Available campaigns failed: "+String(error?.message||error);
+   }
    if(window.__myNeighbourHomeCampaignTargetId){window.__myNeighbourHomeCampaignTargetId=null;memberToast("That task is no longer available.");}
   }
  }finally{
   if(timeoutId)window.clearTimeout(timeoutId);
-  if(requestId===homeCampaignLoadSequence)socialRewardsState.campaignsLoading=false;
+  if(requestId===homeCampaignLoadSequence){
+   socialRewardsState.campaignsLoading=false;
+   if(isLoading()){
+    const error=new Error("Loader reached finally without replacing the Loading campaigns placeholder. Last phase: "+phase+".");
+    console.error("[available-campaigns] spinner guard activated",error);
+    try{socialRewardShowLoadError(rewardsHost,error,retry,"Available campaigns");}
+    catch(renderError){console.error("[available-campaigns] finally error UI failed",renderError);rewardsHost.textContent="Available campaigns failed: "+error.message;}
+   }
+  }
+  log("finally",{phase,spinnerRemains:isLoading(),loadingFlag:socialRewardsState.campaignsLoading});
  }
 }
 async function socialRewardSubmitUnfollowReport(submissionId){
@@ -9941,7 +9984,7 @@ function showPage(page, options = {}){
     else if (!window.location.hash.toLowerCase().startsWith("#post-")) window.history.replaceState({ memberPage: page }, "", nextHash);
   }
   if(page==="home"&&typeof renderHomeTasksImmediately==="function")renderHomeTasksImmediately();
-  if(page==="available-campaigns")scheduleMemberPageTask(page,()=>socialRewardsState.userId?loadSocialRewardCampaigns():null);
+  if(page==="social-rewards"||page==="available-campaigns")scheduleMemberPageTask(page,()=>socialRewardsState.userId?loadSocialRewardCampaigns({silent:page==="social-rewards"}):null);
   if(page==="my-tasks"||page==="my-earnings")scheduleMemberPageTask(page,()=>socialRewardsState.userId?loadMySocialRewardTasks():null);
   if(page==="advertise")scheduleMemberPageTask(page,()=>socialRewardsState.userId?Promise.all([loadSocialRewardBankAccount(),loadSocialRewardAdvertiserWallet()]):null);
   if(page==="my-campaigns")scheduleMemberPageTask(page,()=>socialRewardsState.userId?loadMySocialRewardCampaigns():null);
