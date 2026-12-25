@@ -8377,6 +8377,7 @@ async function loadMySocialRewardCampaigns(options={}){
    const report=reportsBySubmission.get(row.id),reportRow=socialRewardNode("div","social-reward-card compact");
    reportRow.append(socialRewardNode("small","",row.member_social_handle+" · "+socialRewardMoney(row.reward_ngn)));
    if(report?.status==="open")reportRow.append(socialRewardNode("span","social-reward-status-pill","Under Admin review"));
+   else if(report?.status==="confirmed")reportRow.append(socialRewardNode("span","social-reward-status-pill","Unfollow confirmed"));
    else{const reportButton=socialRewardNode("button","social-reward-button secondary","Report unfollow");reportButton.type="button";reportButton.addEventListener("click",()=>socialRewardSubmitUnfollowReport(row.id));reportRow.append(reportButton);}
    card.append(reportRow);
   });
@@ -8417,7 +8418,7 @@ async function loadMySocialRewardTasks(options={}){
  }
  if(tasks.error){if(!options.silent||!host.children.length)host.replaceChildren(socialRewardNode("div","home-feed-empty","Your tasks could not be loaded."));if(options.silent)memberToast("Couldn't refresh");}
  else{const taskFragment=document.createDocumentFragment();
- (notificationResult.data||[]).forEach(note=>{const notice=socialRewardNode("article","social-reward-card");notice.append(socialRewardNode("strong","","Under review"),socialRewardNode("p","",note.message),socialRewardNode("small","",new Date(note.created_at).toLocaleString()));taskFragment.append(notice);});
+ (notificationResult.data||[]).forEach(note=>{const notice=socialRewardNode("article","social-reward-card");notice.append(socialRewardNode("strong","",note.notification_type==="unfollow_warning"?"Social Rewards warning":"Under review"),socialRewardNode("p","",note.message),socialRewardNode("small","",new Date(note.created_at).toLocaleString()));taskFragment.append(notice);});
  if(!(tasks.data||[]).length)taskFragment.append(socialRewardNode("div","home-feed-empty","You have not submitted any tasks yet."));else (tasks.data||[]).forEach(t=>{const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",socialRewardStatusLabel(t.status)),socialRewardNode("p","",t.member_social_handle+" · "+socialRewardMoney(t.reward_ngn)));if(t.proof_note)card.append(socialRewardNode("p","",t.proof_note));if(t.rejection_reason)card.append(socialRewardNode("p","social-reward-proof-rejection","Rejection reason: "+t.rejection_reason));if(t.review_note)card.append(socialRewardNode("small","",t.review_note));if(t.status==="rejected"&&(tasks.data||[]).filter(row=>row.campaign_id===t.campaign_id&&row.status==="rejected").length===1){const retry=socialRewardNode("button","social-reward-button secondary","Resubmit with a new screenshot");retry.type="button";retry.addEventListener("click",async()=>{retry.disabled=true;try{let campaign=socialRewardsState.campaigns.find(row=>row.id===t.campaign_id);if(!campaign){const result=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,max_completions,approved_completions,status,funding_status").eq("id",t.campaign_id).maybeSingle());if(result.error)throw result.error;campaign=result.data;}if(!campaign||campaign.status!=="active"||campaign.funding_status!=="funded"){memberToast("This campaign is no longer accepting resubmissions.");return;}const reserved=await communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id",{count:"exact",head:true}).eq("campaign_id",t.campaign_id).in("status",["pending_review","approved"]));if(reserved.error)throw reserved.error;if(Number(reserved.count||0)>=Number(campaign.max_completions||0)){memberToast("This campaign has no remaining task slots.");return;}socialRewardOpenTask(campaign);}catch(error){memberToast("Resubmission could not be opened: "+String(error?.message||error));}finally{retry.disabled=false;}});card.append(retry);}taskFragment.append(card);});if((tasks.data||[]).length===100)taskFragment.append(socialRewardNode("p","social-reward-muted","Showing up to your latest 100 task submissions."));host.replaceChildren(taskFragment);}
  if(ledger.error){if(!options.silent||!ledgerHost.children.length)ledgerHost.replaceChildren(socialRewardNode("div","home-feed-empty","Reward history could not be loaded."));if(options.silent)memberToast("Couldn't refresh");return;}
  const rows=ledger.data||[];
@@ -8431,7 +8432,7 @@ async function loadMySocialRewardTasks(options={}){
  const creditedRows=rows.filter(r=>["available","paid"].includes(String(r.entry_status||"").toLowerCase()));
  const available=Number(balanceResult.data?.available_ngn||0);
  const paid=(allocationResult.data||[]).filter(a=>a.allocation_status==="paid").reduce((sum,a)=>sum+Number(a.allocated_amount_ngn||0),0);
- const outstandingDebt=Number(balanceResult.data?.outstanding_debt_ngn||0);
+ const outstandingDebt=Number(balanceResult.data?.outstanding_debt_ngn||0);socialRewardMemberOutstandingDebt=outstandingDebt;
  const totalEarned=creditedRows.reduce((sum,r)=>sum+Number(r.amount_ngn||0),0);
  const todayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const todayEarned=creditedRows.filter(r=>r.created_at&&new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(r.created_at))===todayKey).reduce((sum,r)=>sum+Number(r.amount_ngn||0),0);
@@ -8758,6 +8759,7 @@ function renderSocialRewardWithdrawalHistory(rows){
   host.append(card);
  });
 }
+let socialRewardMemberOutstandingDebt=0;
 function updateSocialRewardWithdrawalControls(available=0){
  const button=document.getElementById("submitSocialRewardWithdrawal");if(!button)return;
  const input=document.getElementById("socialRewardWithdrawalAmount"),amount=Number(input?.value||0);
@@ -8767,6 +8769,7 @@ function updateSocialRewardWithdrawalControls(available=0){
  let message="";
  if(today?.status==="rejected")message="Withdrawal rejected: "+today.rejection_reason+". Contact admin if you need help. You can withdraw again tomorrow from 10am.";
  else if(today)message="You have already withdrawn today. Try again tomorrow from 10am.";
+ else if(socialRewardMemberOutstandingDebt>0)message="Withdrawals are blocked while you have outstanding reward debt of "+socialRewardMoney(socialRewardMemberOutstandingDebt)+". New approved rewards will offset this debt first.";
  else if(!inside)message="Withdrawal is open daily from 10am to 6pm.";
  else if(!document.getElementById("socialRewardMemberBankName")?.value)message="Save your bank details before requesting a withdrawal.";
  else if(socialRewardsState.withdrawals===null)message="Withdrawal information could not be loaded. Please refresh.";
@@ -8774,7 +8777,7 @@ function updateSocialRewardWithdrawalControls(available=0){
  else if(input?.value&&!Number.isInteger(amount))message="Enter a whole-naira amount only.";
  else if(input?.value&&amount>available)message="You cannot withdraw more than your available wallet balance.";
  socialRewardMessage("socialRewardWithdrawalStatus",message);
- button.disabled=!!today||!inside||!valid||socialRewardsState.withdrawals===null||!document.getElementById("socialRewardMemberBankName")?.value;
+ button.disabled=!!today||socialRewardMemberOutstandingDebt>0||!inside||!valid||socialRewardsState.withdrawals===null||!document.getElementById("socialRewardMemberBankName")?.value;
  const fee=Number.isInteger(amount)&&amount>0?Math.round(amount*.10):0;
  document.getElementById("socialRewardWithdrawalGross").textContent=socialRewardWholeMoney(amount);
  document.getElementById("socialRewardWithdrawalFee").textContent=socialRewardWholeMoney(fee);
