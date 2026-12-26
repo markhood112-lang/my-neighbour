@@ -9242,14 +9242,13 @@ async function loadSocialRewardsAdmin(){
  [allCampaigns,allFunding,ledgerRows,allSubmissions,allRefunds,walletLedgerRows,walletDeposits,platformEarnings].forEach(result=>{if(!Array.isArray(result.data))result.data=[];});
  const campaignAllTimeRows={campaigns:[...allCampaigns.data],funding:[...allFunding.data],ledger:[...ledgerRows.data],refunds:[...allRefunds.data],walletLedger:[...walletLedgerRows.data]};
  const campaignFinanceErrors=[["social_reward_campaigns",allCampaigns],["social_reward_funding_records",allFunding],["social_reward_wallet_ledger",walletLedgerRows],["social_reward_refund_records",allRefunds],["social_reward_ledger",ledgerRows]].filter(([,result])=>result.error);
- const campaignOwnerDebtById=new Map(),campaignPaidById=new Map();
+ const campaignOwnerDebtById=new Map();
  let campaignOwnerDebtTotal=null,campaignPaidTotal=null;
  if(!campaignFinanceErrors.length){
   const sumCampaign=(rows,amountField)=>rows.reduce((map,row)=>{map.set(row.campaign_id,(map.get(row.campaign_id)||0)+Number(row[amountField]||0));return map;},new Map());
   const confirmedCampaignFunding=sumCampaign(campaignAllTimeRows.funding.filter(row=>["confirmed","partially_refunded","refunded"].includes(row.status)),"amount_ngn");
   const campaignWalletDebits=sumCampaign(campaignAllTimeRows.walletLedger.filter(row=>row.transaction_type==="campaign_debit"),"amount_ngn");
   const paidCampaignRefunds=sumCampaign(campaignAllTimeRows.refunds.filter(row=>row.status==="paid"),"refund_amount_ngn");
-  const paidCampaignRewards=sumCampaign(campaignAllTimeRows.ledger.filter(row=>row.entry_status==="paid"),"amount_ngn");
   campaignOwnerDebtTotal=0;
   campaignAllTimeRows.campaigns.forEach(campaign=>{
    const confirmed=confirmedCampaignFunding.get(campaign.id)||0,walletDebited=campaignWalletDebits.get(campaign.id)||0,refunded=paidCampaignRefunds.get(campaign.id)||0;
@@ -9258,15 +9257,14 @@ async function loadSocialRewardsAdmin(){
    campaignOwnerDebtById.set(campaign.id,ownerDebt);campaignOwnerDebtTotal+=ownerDebt;
   });
   campaignPaidTotal=campaignAllTimeRows.ledger.filter(row=>row.entry_status==="paid").reduce((sum,row)=>sum+Number(row.amount_ngn||0),0);
-  paidCampaignRewards.forEach((value,key)=>campaignPaidById.set(key,value));
  }
  const campaignSummaryHost=document.querySelector("#unifiedAdminTabCampaigns #unifiedAdminCampaignsContent .admin-summary-strip");
  if(campaignSummaryHost){
   campaignSummaryHost.replaceChildren();
   const addCampaignSummary=(label,value,errorText="")=>{const card=socialRewardNode("article","admin-summary-card");card.append(socialRewardNode("span","",label),socialRewardNode("strong","",value));if(errorText)card.append(socialRewardNode("small","admin-summary-error",errorText));campaignSummaryHost.append(card);};
-  const managedRows=managedCampaigns.data||[];
-  addCampaignSummary("Active campaigns",managedCampaigns.error?"Unavailable":String(managedRows.filter(row=>row.status==="active").length),managedCampaigns.error?"social_reward_campaigns.status query failed: "+(managedCampaigns.error.message||String(managedCampaigns.error)):"");
-  addCampaignSummary("Completed",managedCampaigns.error?"Unavailable":String(managedRows.filter(row=>row.status==="completed").length),managedCampaigns.error?"social_reward_campaigns.status query failed: "+(managedCampaigns.error.message||String(managedCampaigns.error)):"");
+  const campaignRowsForCounts=campaignAllTimeRows.campaigns;
+  addCampaignSummary("Active campaigns",allCampaigns.error?"Unavailable":String(campaignRowsForCounts.filter(row=>row.status==="active").length),allCampaigns.error?"social_reward_campaigns.status query failed: "+(allCampaigns.error.message||String(allCampaigns.error)):"");
+  addCampaignSummary("Completed",allCampaigns.error?"Unavailable":String(campaignRowsForCounts.filter(row=>row.status==="completed").length),allCampaigns.error?"social_reward_campaigns.status query failed: "+(allCampaigns.error.message||String(allCampaigns.error)):"");
   const financeErrorText=campaignFinanceErrors.map(([table,result])=>table+" query failed: "+(result.error.message||String(result.error))).join("; ");
   addCampaignSummary("Total money owed by owners",campaignOwnerDebtTotal===null?"Unavailable":socialRewardMoney(campaignOwnerDebtTotal),financeErrorText);
   const paidError=ledgerRows.error?"social_reward_ledger.entry_status / amount_ngn query failed: "+(ledgerRows.error.message||String(ledgerRows.error)):"";
