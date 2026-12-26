@@ -9141,6 +9141,7 @@ async function loadSocialRewardWithdrawalsAdmin(){
   card.append(socialRewardNode("p","","New: "+row.new_bank_name+" · "+row.new_account_name+" · "+row.new_account_number));
   card.append(socialRewardNode("p","","Reason: "+row.reason));historyHost.append(card);
  });
+ if(document.getElementById("unifiedAdminPanel")&&!document.getElementById("unifiedAdminPanel").hidden)await loadUnifiedAdminCounts();
 }
 async function loadSocialRewardsAdmin(){
  if(!socialRewardsState.admin)return;
