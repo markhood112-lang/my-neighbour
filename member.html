@@ -10081,13 +10081,12 @@ async function loadSocialRewards(options={}){
  return {ok:failed.length===0,failed:failed.length};
 }
 async function retrySocialRewardsForCurrentPage(){
+ const result=await loadSocialRewards({silent:false});
+ if(!result.ok)throw new Error("One or more Social Rewards sections still failed to load.");
  if(currentMemberPage==="coin-admin"){
   const tab=document.querySelector("#unifiedAdminTabs [data-admin-tab].active")?.dataset.adminTab||"tasks";
   await loadUnifiedAdminTab(tab);
-  return;
  }
- const result=await loadSocialRewards({silent:false});
- if(!result.ok)throw new Error("One or more Social Rewards sections still failed to load.");
 }
 function initSocialRewards(userId,profile){
  socialRewardsState={userId,role:String(profile?.role||"member").toLowerCase(),campaigns:[],campaignsLoaded:false,campaignsLoading:false,myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:["owner","admin"].includes(String(profile?.role||"member").toLowerCase())};
