@@ -8530,6 +8530,7 @@ function renderHomeAvailableCampaigns(sourceCampaigns){
 }
 let homeCampaignLoadSequence=0;
 async function loadSocialRewardCampaigns(options={}){
+ const loadStartedAt=performance.now();
  const rewardsHost=document.getElementById("socialRewardCampaignList");
  const homeHost=document.getElementById("homeSocialRewardCampaignList");
  const pageHost=document.getElementById("memberAvailableCampaignsContent");
@@ -8544,6 +8545,25 @@ async function loadSocialRewardCampaigns(options={}){
   console.error("[available-campaigns] host lookup failed",error);
   if(pageHost) socialRewardShowLoadError(pageHost,error,retry,"Available campaigns");
   return;
+ }
+ const hasMemoryCache=socialRewardsState.campaignsLoaded&&Array.isArray(socialRewardsState.campaigns);
+ if(hasMemoryCache){
+  const cachePaintStartedAt=performance.now();
+  if(rewardsHost){
+   const cachedFragment=document.createDocumentFragment();
+   if(!socialRewardsState.campaigns.length)cachedFragment.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));
+   else socialRewardsState.campaigns.forEach(c=>cachedFragment.append(socialRewardCampaignCard(c,"available")));
+   rewardsHost.replaceChildren(cachedFragment);
+  }
+  if(homeHost)renderHomeAvailableCampaigns(socialRewardsState.campaigns);
+  const cacheRenderMs=Number((performance.now()-cachePaintStartedAt).toFixed(2));
+  const cacheAgeMs=Math.max(0,Date.now()-Number(socialRewardsState.campaignsLoadedAt||0));
+  log("cache-rendered",{rows:socialRewardsState.campaigns.length,cacheRenderMs,cacheAgeMs});
+  if(!options.force&&cacheAgeMs<60000){
+   log("load-timing",{kind:"memory-cache-hit",durationMs:Number((performance.now()-loadStartedAt).toFixed(2))});
+   return;
+  }
+  options={...options,silent:true};
  }
  if(!options.silent&&rewardsHost)rewardsHost.replaceChildren(socialRewardNode("div","home-feed-empty","Loading campaigns..."));
  if(homeHost&&currentMemberPage==="home"&&!socialRewardsState.campaignsLoaded)renderHomeTasksImmediately();
@@ -8608,6 +8628,7 @@ async function loadSocialRewardCampaigns(options={}){
    }
   }
   log("finally",{phase,spinnerRemains:isLoading(),loadingFlag:socialRewardsState.campaignsLoading});
+  log("load-timing",{kind:hasMemoryCache?"background-refresh":"first-load",durationMs:Number((performance.now()-loadStartedAt).toFixed(2))});
  }
 }
 async function socialRewardSubmitUnfollowReport(submissionId){
@@ -8952,7 +8973,7 @@ async function socialRewardSubmitCampaign(event){
  document.getElementById("socialRewardCampaignForm").reset();
  socialRewardMessage("socialRewardCampaignFormStatus","Campaign published. "+socialRewardMoney(budget)+" was deducted from your wallet. Remaining balance: "+socialRewardMoney(data?.wallet_balance_ngn)+".");
  socialRewardSetTab("my-campaigns");
- await Promise.all([loadSocialRewardAdvertiserWallet(),loadMySocialRewardCampaigns(),loadSocialRewardCampaigns(),loadHomeFeed({silent:true})]);
+ await Promise.all([loadSocialRewardAdvertiserWallet(),loadMySocialRewardCampaigns(),loadSocialRewardCampaigns({silent:true,force:true}),loadHomeFeed({silent:true})]);
 }
 async function socialRewardPrepareProofImage(file){
  if(!file)throw new Error("Choose a screenshot showing Following on the target account.");
@@ -9001,7 +9022,7 @@ async function socialRewardSubmitTask(event){
   let notice="Task submitted with screenshot proof for Admin review.";
   if(submissionResult.duplicate_proof)notice+=" The screenshot matches another submission and has been flagged for manual review.";
   if(submissionResult.username_reused)notice+=" This social username has been used by another member and has been flagged for manual review.";
-  memberToast(notice);socialRewardSetTab("my-tasks");await loadMySocialRewardTasks();
+  memberToast(notice);socialRewardSetTab("my-tasks");await Promise.all([loadMySocialRewardTasks(),loadSocialRewardCampaigns({silent:true,force:true})]);
  }catch(error){
   if(proofPath)await supabaseClient.storage.from("social-reward-proofs").remove([proofPath]).catch(()=>{});
   console.warn("Social reward task submission failed:",error);
@@ -9218,8 +9239,8 @@ async function loadSocialRewardWithdrawalsAdmin(){
 let unifiedAdminTaskCampaignFilter=null;
 async function loadSocialRewardsAdmin(){
  if(!socialRewardsState.admin)return;
- await loadSocialRewardWalletAdmin();
- const [campaigns,funding,submissions,managedCampaigns,refunds]=await Promise.all([
+ const [walletAdmin,campaigns,funding,submissions,managedCampaigns,refunds]=await Promise.all([
+  loadSocialRewardWalletAdmin(),
   communitySafeAdminQuery("social_reward_campaigns (pending review)",supabaseClient.from("social_reward_campaigns").select("*").eq("status","pending_review").order("created_at",{ascending:true}).limit(100)),
   communitySafeQuery(supabaseClient.from("social_reward_funding_records").select("*,social_reward_campaigns(campaign_title,campaign_budget_ngn,status)").eq("status","submitted").order("created_at",{ascending:true}).limit(100)),
   communitySafeAdminQuery("social_reward_submissions",supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,member_social_handle,proof_note,proof_url,proof_image_path,proof_image_sha256,proof_submitted_at,duplicate_proof,username_reused,reward_ngn,status,created_at").eq("status","pending_review").order("created_at",{ascending:true}).limit(100)),
