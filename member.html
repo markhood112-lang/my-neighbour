@@ -10134,7 +10134,7 @@ function initSocialRewards(userId,profile){
   });
  }
  loadSocialRewardBankAccount().catch(error=>{console.warn("Social Rewards bank details could not load:",error);showMemberStartupError("Payment details could not be loaded. Check your connection and tap Retry.");});
- loadSocialRewards().then(result=>{if(!result.ok)showMemberStartupError("Some Social Rewards data could not be loaded. Check your connection and tap Retry.",retrySocialRewardsForCurrentPage);}).catch(error=>{console.error("Social Rewards data could not load:",error);showMemberStartupError("Some Social Rewards data could not be loaded. Check your connection and tap Retry.",retrySocialRewardsForCurrentPage);});
+ loadSocialRewards().catch(error=>{console.error("Social Rewards data could not load:",error);showMemberStartupError("Some Social Rewards data could not be loaded. Check your connection and tap Retry.",retrySocialRewardsForCurrentPage);});
 }
 
 
