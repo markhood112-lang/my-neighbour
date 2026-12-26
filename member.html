@@ -5208,11 +5208,19 @@ function renderMemberNotifications(){
   host.append(card);
  });
 }
+function hydrateMemberNotificationCache(){
+ const saved=readMemberPageCache("notifications",memberNotificationUserId);if(!saved)return false;
+ memberNotificationRows=Array.isArray(saved.data.rows)?saved.data.rows:[];
+ memberPublicChatSuspension=saved.data.suspension||null;
+ updateMemberNotificationBadge(Number(saved.data.unreadCount||0));renderMemberNotifications();
+ const status=document.getElementById("memberNotificationStatus");if(status)status.textContent=memberNotificationRows.length?memberNotificationRows.length+" notifications shown.":"You are all caught up.";
+ return true;
+}
 async function loadMemberNotifications(options={}){
  if(!memberNotificationUserId)return;
  const silent=!!options.silent;
  const status=document.getElementById("memberNotificationStatus");
- if(status&&!silent)status.textContent="Loading notifications...";
+ if(status&&!silent&&!hydrateMemberNotificationCache())status.textContent="Loading notifications...";
  let listResult,countResult;try{[listResult,countResult]=await Promise.all([
   supabaseClient.rpc("get_my_notifications_inbox",{p_limit:50}),
   supabaseClient.rpc("get_my_notification_unread_count_inbox")
@@ -5223,8 +5231,10 @@ async function loadMemberNotifications(options={}){
   return;
  }
  const nextNotificationRows=Array.isArray(listResult.data)?listResult.data:[];
+ writeMemberPageCache("notifications",memberNotificationUserId,{rows:nextNotificationRows,unreadCount:Number(countResult.data||0),suspension:null});
   let nextSuspension=memberPublicChatSuspension;
   if(nextNotificationRows.some(row=>row.notification_type==="suspension")){const suspensionResult=await communitySafeQuery(supabaseClient.rpc("public_chat_get_my_suspension"));if(suspensionResult.error){if(silent)memberToast("Could not refresh");else if(status)status.textContent="Notifications could not be loaded. Please refresh and try again.";return;}nextSuspension=Array.isArray(suspensionResult.data)?suspensionResult.data[0]||null:null;}else{nextSuspension=null;}
+  writeMemberPageCache("notifications",memberNotificationUserId,{rows:nextNotificationRows,unreadCount:Number(countResult.data||0),suspension:nextSuspension});
   memberNotificationRows=nextNotificationRows;
   memberPublicChatSuspension=nextSuspension;
  updateMemberNotificationBadge(countResult.data||0);
@@ -8839,7 +8849,15 @@ function updateSocialRewardCampaignFundingGate(){
   else hint.textContent="Your confirmed wallet balance covers this campaign. You can now submit it for immediate publication.";
  }
 }
+function hydrateSocialRewardWalletCache(){
+ const saved=readMemberPageCache("wallet",socialRewardsState.userId);if(!saved)return false;
+ const amount=Number(saved.data.balanceNgn||0);socialRewardWalletAvailableBalance=amount;
+ const balance=document.getElementById("socialRewardAdvertiserWalletBalance"),home=document.getElementById("homeRechargeBalance");
+ if(balance)balance.textContent=socialRewardMoney(amount);if(home)home.textContent=socialRewardMoney(amount);
+ updateSocialRewardCampaignFundingGate();return true;
+}
 async function loadSocialRewardAdvertiserWallet(options={}){
+ if(options.silent)hydrateSocialRewardWalletCache();
  const balanceNode=document.getElementById("socialRewardAdvertiserWalletBalance"),historyNode=document.getElementById("socialRewardWalletDepositHistory"),transactionNode=document.getElementById("socialRewardWalletTransactionHistory");
  try{await loadSocialRewardAdvertiserWalletInternal(options);}
  catch(error){console.error("Advertiser wallet loader failed:",error);if(balanceNode)socialRewardShowInlineError(balanceNode,error,()=>loadSocialRewardAdvertiserWallet(options),"Advertiser wallet");if(historyNode)socialRewardShowLoadError(historyNode,error,()=>loadSocialRewardAdvertiserWallet(options),"Advertiser deposits");if(transactionNode)socialRewardShowLoadError(transactionNode,error,()=>loadSocialRewardAdvertiserWallet(options),"Advertiser transactions");}
@@ -8860,6 +8878,7 @@ async function loadSocialRewardAdvertiserWalletInternal(options={}){
   communitySafeQuery(supabaseClient.from("social_reward_wallet_ledger").select("id,transaction_type,amount_ngn,balance_after_ngn,deposit_id,campaign_id,created_at,social_reward_wallet_deposits(payment_reference),social_reward_campaigns(campaign_title)").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(50))
  ]);
 
+ if(!wallet.error){writeMemberPageCache("wallet",socialRewardsState.userId,{balanceNgn:Number(wallet.data?.balance_ngn||0)});}
  if(wallet.error){if(balanceNode){balanceNode.textContent="Unavailable";socialRewardShowInlineError(balanceNode,wallet.error,()=>loadSocialRewardAdvertiserWallet(options),"Advertiser wallet");}if(homeBalanceNode)homeBalanceNode.textContent="₦0.00";socialRewardWalletAvailableBalance=0;}else{socialRewardWalletAvailableBalance=Number(wallet.data?.balance_ngn||0);if(balanceNode)balanceNode.textContent=socialRewardMoney(socialRewardWalletAvailableBalance);if(homeBalanceNode)homeBalanceNode.textContent=socialRewardMoney(socialRewardWalletAvailableBalance);}
  updateSocialRewardCampaignFundingGate();
  if(historyNode&&!deposits.error){
@@ -10178,6 +10197,7 @@ function initSocialRewards(userId,profile){
  if(hasSavedCampaigns)renderSocialRewardCampaignMemoryCache();
  else renderCampaignListSkeletons();
  scheduleSocialRewardPrefetch();
+ scheduleMemberDataPrefetch();
  if(!window.socialRewardWithdrawalClock){
   window.socialRewardWithdrawalClock=window.setInterval(()=>{
    const balance=Number((document.getElementById("socialRewardWithdrawalAvailable")?.textContent||"").replace(/[^0-9]/g,""));
@@ -10402,6 +10422,34 @@ function memberPagePullShow(mode,distance=0){
   memberPagePullIndicator.style.opacity=mode==="hidden"?"0":"1";
   memberPagePullIndicator.style.transform=mode==="hidden"?"translate(-50%,-48px)":"translate(-50%,"+Math.min(mode==="refreshing"?8:distance*.2,22)+"px)";
 }
+// Structured, user-scoped page caches. Store data only; render through each page's existing DOM builders.
+const MEMBER_PAGE_CACHE_PREFIX="myNeighbour:page-cache:v1:";
+function memberPageCacheKey(page,userId){
+ const uid=String(userId||"");return MEMBER_PAGE_CACHE_PREFIX+encodeURIComponent(uid)+":"+page;
+}
+function readMemberPageCache(page,userId){
+ try{const saved=JSON.parse(localStorage.getItem(memberPageCacheKey(page,userId))||"null");if(!saved||saved.version!==1||String(saved.userId)!==String(userId)||!saved.data)return null;return saved;}catch(_){return null;}
+}
+function writeMemberPageCache(page,userId,data){
+ if(!userId||data===undefined)return;
+ try{localStorage.setItem(memberPageCacheKey(page,userId),JSON.stringify({version:1,userId:String(userId),savedAt:Date.now(),data}));}catch(error){console.warn("Could not save "+page+" cache:",error);}
+}
+function invalidateMemberPageCache(...pages){
+ const userId=homeFeedUserId||socialRewardsState.userId||memberNotificationUserId;if(!userId)return;
+ pages.forEach(page=>{try{localStorage.removeItem(memberPageCacheKey(page,userId));}catch(_){}});
+}
+function scheduleMemberDataPrefetch(){
+ if(!socialRewardsState.userId)return;
+ const uid=socialRewardsState.userId;
+ const schedule=(delay,task)=>window.setTimeout(()=>{if(String(socialRewardsState.userId)!==String(uid))return;try{Promise.resolve(task()).catch(error=>console.warn("Background prefetch failed:",error));}catch(error){console.warn("Background prefetch failed:",error);}},delay);
+ // Home is painted synchronously; campaigns/tasks follow, then wallet, notifications and profile.
+ schedule(250,()=>loadSocialRewardCampaigns({silent:true,prefetch:true}));
+ schedule(1100,()=>loadMySocialRewardTasks({silent:true,prefetch:true}));
+ schedule(1900,()=>loadSocialRewardAdvertiserWallet({silent:true,prefetch:true}));
+ schedule(2700,()=>loadMemberNotifications({silent:true,prefetch:true}));
+ schedule(3500,()=>refreshOwnProfileDetails({silent:true,prefetch:true}));
+ // Community and admin are intentionally opened on demand; history/report loaders stay deferred.
+}
 const HOME_MEMBER_FIRST_NAME_CACHE_KEY="myNeighbour:member-first-name:last";
 function homeGreetingPeriod(){
   const hour=new Date().getHours();
@@ -10420,12 +10468,24 @@ function updateHomeGreeting(fullName,options={}){
   }
   return display;
 }
-async function refreshOwnProfileDetails(){
+function hydrateOwnProfileCache(){
+ const saved=readMemberPageCache("profile",homeFeedUserId);if(!saved)return false;
+ const profile=saved.data;if(!profile)return false;homeFeedOwnProfile=profile;
+ const setText=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+ setText("profileName",profile.full_name||"MY Neighbour Member");setText("profileUsername",profile.username?"@"+profile.username:"MY Neighbour member");
+ setText("profilePhone",profile.phone_e164||"Not added");setText("profileArea",profile.neighbourhood||"Neighbourhood not added");
+ setText("profileMembershipNumber",profile.membership_number||"Not assigned yet");
+ setText("profileMembershipStatus",profile.membership_status||"Status unavailable");
+ updateHomeGreeting(profile.full_name||"",{save:false});return true;
+}
+async function refreshOwnProfileDetails(options={}){
+ if(options.silent)hydrateOwnProfileCache();
   if(!homeFeedUserId)throw new Error("Profile user is unavailable");
   const {data:profile,error}=await communitySafeQuery(supabaseClient.from("member_profiles")
     .select("membership_number,full_name,username,date_of_birth,sex,neighbourhood,phone_e164,membership_status,is_profile_locked,show_phone,hide_online_status,hide_last_seen,avatar_path,cover_path")
     .eq("user_id",homeFeedUserId).maybeSingle());
   if(error||!profile)throw error||new Error("Profile could not be loaded");
+  writeMemberPageCache("profile",homeFeedUserId,profile);
   homeFeedOwnProfile=profile;
   const name=profile.full_name||"MY Neighbour Member";
   const area=profile.neighbourhood||"Neighbourhood not added";
