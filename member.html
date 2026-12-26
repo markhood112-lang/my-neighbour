@@ -8532,7 +8532,13 @@ let homeCampaignLoadSequence=0;
 // Share one campaign-list request across page-entry, navigation and refresh callers.
 // The loader paints the in-memory list before deciding whether a background refresh is due.
 function loadSocialRewardCampaigns(options={}){
- if(socialRewardsState.campaignsPromise)return socialRewardsState.campaignsPromise;
+ if(socialRewardsState.campaignsPromise){
+  if(!options.force)return socialRewardsState.campaignsPromise;
+  const previous=socialRewardsState.campaignsPromise;
+  const refresh=previous.catch(()=>{}).then(()=>loadSocialRewardCampaignsInternal(options));
+  socialRewardsState.campaignsPromise=refresh;
+  return refresh.finally(()=>{if(socialRewardsState.campaignsPromise===refresh)socialRewardsState.campaignsPromise=null;});
+ }
  const request=loadSocialRewardCampaignsInternal(options);
  socialRewardsState.campaignsPromise=request;
  return request.finally(()=>{
