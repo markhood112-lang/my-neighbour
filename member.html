@@ -8528,6 +8528,15 @@ function renderHomeAvailableCampaigns(sourceCampaigns){
  host.replaceChildren(fragment);host.dataset.renderSignature=signature;
  const count=document.getElementById("homeCampaignSearchCount");if(count)count.textContent=query?matches.length+" matching campaigns":campaigns.length+" active campaigns";
 }
+function renderSocialRewardCampaignMemoryCache(){
+ if(!socialRewardsState.campaignsLoaded||!Array.isArray(socialRewardsState.campaigns))return false;
+ const host=document.getElementById("socialRewardCampaignList");if(!host)return false;
+ const fragment=document.createDocumentFragment();
+ if(!socialRewardsState.campaigns.length)fragment.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));
+ else socialRewardsState.campaigns.forEach(c=>fragment.append(socialRewardCampaignCard(c,"available")));
+ host.replaceChildren(fragment);
+ return true;
+}
 let homeCampaignLoadSequence=0;
 // Share one campaign-list request across page-entry, navigation and refresh callers.
 // The loader paints the in-memory list before deciding whether a background refresh is due.
@@ -10299,7 +10308,10 @@ function showPage(page, options = {}){
     renderHomeTasksImmediately();
     scheduleMemberPageTask("home",()=>socialRewardsState.userId&&!socialRewardsState.campaignsLoading?loadSocialRewardCampaigns({silent:true}):null);
   }
-  if(page==="social-rewards"||page==="available-campaigns")scheduleMemberPageTask(page,()=>socialRewardsState.userId?loadSocialRewardCampaigns({silent:page==="social-rewards"}):null);
+  if(page==="social-rewards"||page==="available-campaigns"){
+    if(socialRewardsState.campaignsLoaded)renderSocialRewardCampaignMemoryCache();
+    scheduleMemberPageTask(page,()=>socialRewardsState.userId?loadSocialRewardCampaigns({silent:page==="social-rewards"}):null);
+  }
   if(page==="coin-admin")scheduleMemberPageTask(page,()=>loadUnifiedAdminTab(document.querySelector("#unifiedAdminTabs [data-admin-tab].active")?.dataset.adminTab||"tasks"));
   if(page==="my-tasks"||page==="my-earnings")scheduleMemberPageTask(page,()=>socialRewardsState.userId?loadMySocialRewardTasks():null);
   if(page==="advertise")scheduleMemberPageTask(page,()=>socialRewardsState.userId?Promise.all([loadSocialRewardBankAccount(),loadSocialRewardAdvertiserWallet()]):null);
