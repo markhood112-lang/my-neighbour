@@ -10173,9 +10173,10 @@ async function retrySocialRewardsForCurrentPage(){
 }
 function initSocialRewards(userId,profile){
  socialRewardsState={userId,role:String(profile?.role||"member").toLowerCase(),campaigns:[],campaignsLoaded:false,campaignsLoadedAt:0,campaignsLoading:false,campaignsPromise:null,myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:["owner","admin"].includes(String(profile?.role||"member").toLowerCase())};
- hydrateCampaignListCache(userId);
+ const hasSavedCampaigns=hydrateCampaignListCache(userId);
  renderHomeTasksImmediately();
- if(socialRewardsState.campaignsLoaded)renderSocialRewardCampaignMemoryCache();
+ if(hasSavedCampaigns)renderSocialRewardCampaignMemoryCache();
+ else renderCampaignListSkeletons();
  scheduleSocialRewardPrefetch();
  if(!window.socialRewardWithdrawalClock){
   window.socialRewardWithdrawalClock=window.setInterval(()=>{
