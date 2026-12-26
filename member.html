@@ -8323,7 +8323,7 @@ function initCommunityFeatures(userId,profile){
 }
 
 
-let socialRewardsState={userId:null,role:"member",campaigns:[],campaignsLoaded:false,campaignsLoading:false,myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:false,selectedCampaign:null};
+let socialRewardsState={userId:null,role:"member",campaigns:[],campaignsLoaded:false,campaignsLoadedAt:0,campaignsLoading:false,campaignsPromise:null,myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:false,selectedCampaign:null};
 function socialRewardNode(tag,cls,text){
  const el=document.createElement(tag);
  if(cls)el.className=cls;
@@ -8454,7 +8454,7 @@ async function socialRewardSubmitFunding(campaign){
   return;
  }
  memberToast("Payment reference submitted. The campaign will remain inactive until an administrator confirms the payment.");
- await loadSocialRewards();
+ await loadSocialRewards({silent:true,force:true});
 }
 function openHomeCampaignTaskCard(card){
  const campaignId=String(card?.dataset?.campaignId||"");
@@ -8529,7 +8529,17 @@ function renderHomeAvailableCampaigns(sourceCampaigns){
  const count=document.getElementById("homeCampaignSearchCount");if(count)count.textContent=query?matches.length+" matching campaigns":campaigns.length+" active campaigns";
 }
 let homeCampaignLoadSequence=0;
-async function loadSocialRewardCampaigns(options={}){
+// Share one campaign-list request across page-entry, navigation and refresh callers.
+// The loader paints the in-memory list before deciding whether a background refresh is due.
+function loadSocialRewardCampaigns(options={}){
+ if(socialRewardsState.campaignsPromise)return socialRewardsState.campaignsPromise;
+ const request=loadSocialRewardCampaignsInternal(options);
+ socialRewardsState.campaignsPromise=request;
+ return request.finally(()=>{
+  if(socialRewardsState.campaignsPromise===request)socialRewardsState.campaignsPromise=null;
+ });
+}
+async function loadSocialRewardCampaignsInternal(options={}){
  const loadStartedAt=performance.now();
  const rewardsHost=document.getElementById("socialRewardCampaignList");
  const homeHost=document.getElementById("homeSocialRewardCampaignList");
@@ -10129,7 +10139,7 @@ async function retrySocialRewardsForCurrentPage(){
  }
 }
 function initSocialRewards(userId,profile){
- socialRewardsState={userId,role:String(profile?.role||"member").toLowerCase(),campaigns:[],campaignsLoaded:false,campaignsLoadedAt:0,campaignsLoading:false,myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:["owner","admin"].includes(String(profile?.role||"member").toLowerCase())};
+ socialRewardsState={userId,role:String(profile?.role||"member").toLowerCase(),campaigns:[],campaignsLoaded:false,campaignsLoadedAt:0,campaignsLoading:false,campaignsPromise:null,myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:["owner","admin"].includes(String(profile?.role||"member").toLowerCase())};
  renderHomeTasksImmediately();
  if(!window.socialRewardWithdrawalClock){
   window.socialRewardWithdrawalClock=window.setInterval(()=>{
