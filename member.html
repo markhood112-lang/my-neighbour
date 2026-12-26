@@ -2539,7 +2539,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
    #page-coin-admin .unified-admin-tab[hidden]{display:none!important}
    #page-coin-admin .social-rewards-admin{display:block;margin:0 0 12px;padding:14px;border:1px solid #333;border-radius:14px;background:#111;color:#fff}
    #page-coin-admin .social-rewards-admin .social-rewards-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-   #page-coin-admin .social-rewards-admin h4{margin:16px 0 8px;color:#fff}
+   #page-coin-admin .unified-admin-tab h4{margin:16px 0 8px;color:#fff}
    #page-coin-admin .social-reward-payout-note{color:#aaa;font-size:12px;line-height:1.5}
    #page-coin-admin .social-reward-card,#page-coin-admin .social-reward-bank-settings{margin:10px 0;padding:13px;border:1px solid #333;border-radius:11px;background:#171717;color:#fff}
    #page-coin-admin .admin-user-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;padding:12px;border-bottom:1px solid #333}
@@ -4416,21 +4416,36 @@ async function loadUnifiedAdminCounts(){
   const count=Number(result.count||0);badge.textContent=String(count);badge.hidden=count===0;
  }));
 }
+async function loadUnifiedAdminRows(table,columns){
+ const rows=[];let offset=0;
+ while(true){
+  const page=await communitySafeAdminQuery(table,supabaseClient.from(table).select(columns).order("created_at",{ascending:true}).range(offset,offset+999));
+  if(page.error)return {data:null,error:page.error};
+  const batch=page.data||[];rows.push(...batch);if(batch.length<1000)break;offset+=batch.length;
+ }
+ return {data:rows,error:null};
+}
 async function loadUnifiedAdminUsers(){
  const host=document.getElementById("unifiedAdminUsersContent");if(!host)return;
  host.replaceChildren(socialRewardNode("div","home-feed-empty","Loading member accounts..."));
- const [profiles,ledger,debts,offsets]=await Promise.all([
-  communitySafeAdminQuery("member_profiles",supabaseClient.from("member_profiles").select("user_id,full_name,username,role,membership_status,created_at").order("created_at",{ascending:false}).limit(1000)),
-  communitySafeAdminQuery("social_reward_ledger",supabaseClient.from("social_reward_ledger").select("member_id,amount_ngn,entry_status").in("entry_status",["available","paid"]).limit(10000)),
-  communitySafeAdminQuery("social_reward_member_debts",supabaseClient.from("social_reward_member_debts").select("member_id,debt_amount_ngn").limit(10000)),
-  communitySafeAdminQuery("social_reward_debt_offsets",supabaseClient.from("social_reward_debt_offsets").select("member_id,amount_ngn").limit(10000))
+ const [profiles,ledger,debts,offsets,allocations,adjustments]=await Promise.all([
+  loadUnifiedAdminRows("member_profiles","user_id,full_name,username,role,membership_status,created_at"),
+  loadUnifiedAdminRows("social_reward_ledger","member_id,amount_ngn"),
+  loadUnifiedAdminRows("social_reward_member_debts","member_id,debt_amount_ngn"),
+  loadUnifiedAdminRows("social_reward_debt_offsets","member_id,amount_ngn"),
+  loadUnifiedAdminRows("social_reward_withdrawal_allocations","member_id,allocated_amount_ngn,allocation_status"),
+  loadUnifiedAdminRows("social_reward_adjustment_entries","member_id,amount_ngn,adjustment_type")
  ]);
- const failed=[profiles,ledger,debts,offsets].find(x=>x.error);
+ const failed=[profiles,ledger,debts,offsets,allocations,adjustments].find(x=>x.error);
  if(failed){host.replaceChildren(socialRewardNode("div","home-feed-empty","Member account data could not be loaded. Check the browser console for the exact Supabase error."));return;}
- const earnings=new Map(),balances=new Map(),debtTotals=new Map(),offsetTotals=new Map();
- (ledger.data||[]).forEach(row=>{const id=row.member_id,amount=Number(row.amount_ngn||0);earnings.set(id,(earnings.get(id)||0)+amount);if(row.entry_status==="available")balances.set(id,(balances.get(id)||0)+amount);});
+ const earnings=new Map(),balances=new Map(),debtTotals=new Map(),offsetTotals=new Map(),allocatedTotals=new Map(),reversalTotals=new Map();
+ (ledger.data||[]).forEach(row=>{const id=row.member_id;earnings.set(id,(earnings.get(id)||0)+Number(row.amount_ngn||0));balances.set(id,(balances.get(id)||0)+Number(row.amount_ngn||0));});
+ (allocations.data||[]).filter(row=>["reserved","paid","reversed"].includes(row.allocation_status)).forEach(row=>allocatedTotals.set(row.member_id,(allocatedTotals.get(row.member_id)||0)+Number(row.allocated_amount_ngn||0)));
+ (adjustments.data||[]).filter(row=>["earner_reversal","referral_reversal"].includes(row.adjustment_type)).forEach(row=>reversalTotals.set(row.member_id,(reversalTotals.get(row.member_id)||0)+Number(row.amount_ngn||0)));
  (debts.data||[]).forEach(row=>debtTotals.set(row.member_id,(debtTotals.get(row.member_id)||0)+Number(row.debt_amount_ngn||0)));
  (offsets.data||[]).forEach(row=>offsetTotals.set(row.member_id,(offsetTotals.get(row.member_id)||0)+Number(row.amount_ngn||0)));
+ balances.forEach((amount,id)=>balances.set(id,Math.max(0,amount-(allocatedTotals.get(id)||0)-(offsetTotals.get(id)||0)-(reversalTotals.get(id)||0))));
+ earnings.forEach((amount,id)=>earnings.set(id,Math.max(0,amount-(reversalTotals.get(id)||0))));
  const fragment=document.createDocumentFragment(),rows=profiles.data||[];
  if(!rows.length)fragment.append(socialRewardNode("div","home-feed-empty","No member profiles were found."));
  rows.forEach(profile=>{
