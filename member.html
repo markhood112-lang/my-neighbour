@@ -8530,11 +8530,13 @@ function renderHomeAvailableCampaigns(sourceCampaigns){
 }
 function renderSocialRewardCampaignMemoryCache(){
  if(!socialRewardsState.campaignsLoaded||!Array.isArray(socialRewardsState.campaigns))return false;
+ const startedAt=performance.now();
  const host=document.getElementById("socialRewardCampaignList");if(!host)return false;
  const fragment=document.createDocumentFragment();
  if(!socialRewardsState.campaigns.length)fragment.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));
  else socialRewardsState.campaigns.forEach(c=>fragment.append(socialRewardCampaignCard(c,"available")));
  host.replaceChildren(fragment);
+ console.log("[available-campaigns] revisit-paint",{rows:socialRewardsState.campaigns.length,durationMs:Number((performance.now()-startedAt).toFixed(2))});
  return true;
 }
 let homeCampaignLoadSequence=0;
