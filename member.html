@@ -2544,7 +2544,27 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
    #page-coin-admin .social-reward-card,#page-coin-admin .social-reward-bank-settings{margin:10px 0;padding:13px;border:1px solid #333;border-radius:11px;background:#171717;color:#fff}
    #page-coin-admin .admin-user-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;padding:12px;border-bottom:1px solid #333}
    #page-coin-admin .admin-user-row small{grid-column:1/-1;color:#aaa}
-  </style>
+  
+    #page-coin-admin .admin-summary-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0 16px}
+    #page-coin-admin .admin-summary-card{min-width:0;padding:13px;border:1px solid #383838;border-radius:12px;background:#171717}
+    #page-coin-admin .admin-summary-card span{display:block;color:#aaa;font-size:11px;line-height:1.35}
+    #page-coin-admin .admin-summary-card strong{display:block;margin-top:5px;color:#fff;font-size:24px}
+    #page-coin-admin .admin-action-section,#page-coin-admin .admin-main-section{margin:14px 0}
+    #page-coin-admin .admin-action-section>h3{margin:0 0 9px;font-size:15px;color:#fff}
+    #page-coin-admin .admin-action-content,#page-coin-admin .admin-main-section{display:grid;gap:10px;min-width:0}
+    #page-coin-admin .admin-more-details{margin:18px 0;padding:12px;border:1px solid #333;border-radius:12px;background:#101010}
+    #page-coin-admin .admin-more-details>summary{cursor:pointer;color:#ddd;font-size:13px;font-weight:800;list-style:none}
+    #page-coin-admin .admin-section-group{min-width:0}
+    #page-coin-admin .admin-user-search{display:block;width:100%;height:43px;margin:0 0 12px;padding:0 12px;border:1px solid #444;border-radius:10px;background:#090909;color:#fff}
+    #page-coin-admin .admin-user-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;margin:0 0 8px;padding:13px;border:1px solid #333;border-radius:11px;background:#171717}
+    #page-coin-admin .social-reward-card{min-width:0;overflow-wrap:anywhere}
+    #page-coin-admin .social-reward-proof-thumbnail{display:block;width:100%;max-width:100%;height:auto;max-height:380px;object-fit:contain;border-radius:10px;background:#080808}
+    #page-coin-admin .social-reward-proof-review-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+    #page-coin-admin .social-reward-actions{display:flex;flex-wrap:wrap;gap:9px}
+    #page-coin-admin .social-reward-actions button{min-height:46px;flex:1 1 130px;font-size:13px;font-weight:800}
+    @media(min-width:700px){#page-coin-admin .admin-summary-strip{grid-template-columns:repeat(4,minmax(0,1fr))}#page-coin-admin .social-reward-proof-review-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:560px){#page-coin-admin .unified-admin-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;gap:6px}#page-coin-admin .unified-admin-tabs button{min-width:0;padding:9px 5px;font-size:11px;white-space:normal}#page-coin-admin .social-rewards-admin{padding:10px}}
+</style>
   <section class="coin-admin-panel" id="coinAdminPanel" hidden>
     <div class="coin-buy-head"><div><strong>Coin Administration</strong><p>Owner controls and administrator payment verification.</p></div><button type="button" id="refreshCoinAdmin">Refresh</button></div>
     <div id="coinOwnerControls" hidden>
@@ -4472,14 +4492,23 @@ async function loadUnifiedAdminTab(tab="tasks"){
 function prepareUnifiedAdminPanel(){
  const root=document.getElementById("unifiedAdminPanel");if(!root||root.dataset.ready==="true")return;root.dataset.ready="true";
  const review=document.getElementById("socialRewardsAdminPanel"),headHost=document.getElementById("unifiedAdminHeader");
+ const targets={tasks:document.getElementById("unifiedAdminTasksContent"),withdrawals:document.getElementById("unifiedAdminWithdrawalsContent"),deposits:document.getElementById("unifiedAdminDepositsContent"),campaigns:document.getElementById("unifiedAdminCampaignsContent"),users:document.getElementById("unifiedAdminUsersContent"),coins:document.getElementById("unifiedAdminCoinsContent"),security:document.getElementById("unifiedAdminSecurityContent")};
+ Object.entries(targets).forEach(([key,host])=>{if(!host)return;const summary=document.createElement("section");summary.className="admin-summary-strip";const action=document.createElement("section");action.className="admin-action-section";action.innerHTML='<h3>Needs your action</h3><div class="admin-action-content"></div>';const main=document.createElement("section");main.className="admin-main-section";const details=document.createElement("details");details.className="admin-more-details";const label=document.createElement("summary");label.textContent="More details";details.append(label);host.append(summary,action,main,details);host._adminSections={summary,action:action.querySelector(".admin-action-content"),main,details};});
  if(review&&headHost){
-  const reviewHead=review.querySelector(".social-rewards-panel-head");headHost.append(review);review.hidden=false;
-  const targets={tasks:document.getElementById("unifiedAdminTasksContent"),withdrawals:document.getElementById("unifiedAdminWithdrawalsContent"),deposits:document.getElementById("unifiedAdminDepositsContent"),campaigns:document.getElementById("unifiedAdminCampaignsContent"),security:document.getElementById("unifiedAdminSecurityContent")};
-  const children=[...review.children].filter(node=>node!==reviewHead);let group=[];
-  const flush=()=>{if(!group.length)return;const heading=(group[0].tagName==="H4"?group[0].textContent:group[0].querySelector?.(":scope > h4")?.textContent||"").trim().toLowerCase();let target="campaigns";if(/wallet deposit account|wallet deposits|funding references/.test(heading))target="deposits";else if(/member bans|warning history|advertisers flagged|activity history/.test(heading))target="security";else if(/member tasks|unfollow reports/.test(heading))target="tasks";else if(/withdrawal requests|locked member bank|bank detail change|manual member reward|manual payout history/.test(heading))target="withdrawals";targets[target]?.append(...group);group=[];};
-  children.forEach(node=>{const starts=node.tagName==="H4"||(node.tagName==="SECTION"&&node.querySelector(":scope > h4"));if(starts)flush();group.push(node);});flush();
+  const reviewHead=review.querySelector(".social-rewards-panel-head");headHost.append(review);review.hidden=false;const children=[...review.children].filter(node=>node!==reviewHead);let group=[];
+  const flush=()=>{if(!group.length)return;const heading=(group[0].tagName==="H4"?group[0].textContent:group[0].querySelector?.(":scope > h4")?.textContent||"").trim().toLowerCase();let target="campaigns",detail=false,action=false;
+   if(/wallet deposit account|wallet deposits|funding references/.test(heading)){target="deposits";action=/wallet deposits|funding references/.test(heading);}
+   else if(/member bans|warning history|advertisers flagged|activity history/.test(heading)){target="security";detail=true;}
+   else if(/member tasks|unfollow reports/.test(heading)){target="tasks";action=true;}
+   else if(/withdrawal requests|manual member reward payouts/.test(heading)){target="withdrawals";action=true;}
+   else if(/locked member bank|bank detail change|manual payout history/.test(heading)){target="withdrawals";detail=true;}
+   else if(/financial overview|campaign-by-campaign|monthly and yearly|cancellations and advertiser refunds|legacy campaigns|historical campaign/.test(heading)){target="campaigns";detail=true;}
+   const sections=targets[target]?._adminSections;if(sections){const wrap=document.createElement("section");wrap.className="admin-section-group";group.forEach(node=>wrap.append(node));if(action)sections.action.append(wrap);else if(detail)sections.details.append(wrap);else sections.main.append(wrap);}group=[];};
+  children.forEach(node=>{const begins=node.tagName==="H4"||(node.tagName==="SECTION"&&node.querySelector(":scope > h4"));if(begins)flush();group.push(node);});flush();reviewHead?.remove();review.remove();
  }
- const coin=document.getElementById("coinAdminPanel"),security=document.getElementById("deviceSecurityAdminPanel");if(coin)document.getElementById("unifiedAdminCoinsContent").append(coin);if(security)document.getElementById("unifiedAdminSecurityContent").append(security);
+ const coin=document.getElementById("coinAdminPanel"),security=document.getElementById("deviceSecurityAdminPanel");if(coin)targets.coins?._adminSections.main.append(coin);if(security)targets.security?._adminSections.action.append(security);
+ Object.entries(targets).forEach(([key,host])=>{const sections=host?._adminSections;if(!sections)return;const badgeId={tasks:"adminTasksCount",withdrawals:"adminWithdrawalsCount",deposits:"adminDepositsCount"}[key],badge=badgeId?document.getElementById(badgeId):null;const card=document.createElement("article");card.className="admin-summary-card";card.innerHTML='<span>'+({tasks:"Pending task reviews",withdrawals:"Pending withdrawals",deposits:"Pending deposits",campaigns:"Campaign controls",users:"Member accounts",coins:"Coin management",security:"Security reviews"}[key])+'</span><strong>'+(badge?Number(badge.textContent||0):"—")+'</strong>';sections.summary.append(card);if(!sections.action.children.length){const note=document.createElement("p");note.className="admin-empty-note";note.textContent="Nothing needs your action right now.";sections.action.append(note);}if(!sections.main.children.length){const note=document.createElement("p");note.className="admin-empty-note";note.textContent="No items to show.";sections.main.append(note);}});
+ const usersHost=targets.users;if(usersHost){const search=document.createElement("input");search.type="search";search.className="admin-user-search";search.placeholder="Search username or name";search.setAttribute("aria-label","Search members");usersHost.prepend(search);search.addEventListener("input",()=>usersHost.querySelectorAll(".admin-user-row").forEach(row=>{row.hidden=!row.textContent.toLowerCase().includes(search.value.trim().toLowerCase());}));}
  document.querySelectorAll("#unifiedAdminTabs [data-admin-tab]").forEach(button=>button.addEventListener("click",()=>loadUnifiedAdminTab(button.dataset.adminTab)));root.hidden=false;
 }
 async function initCoinAdmin(role){
