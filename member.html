@@ -8670,9 +8670,21 @@ async function socialRewardSubmitWalletDeposit(event){
  status.textContent="Deposit submitted. Your wallet will be credited after Admin confirms the transfer.";
  await loadSocialRewardAdvertiserWallet();
 }
+async function communitySafeAdminQuery(table,query){
+ const result=await communitySafeQuery(query);
+ if(result?.error){
+  const error=result.error;
+  console.error("[MY Neighbour Admin Supabase query failed]",{
+   table,
+   code:error.code||"NO_CODE",
+   message:error.message||String(error)
+  });
+ }
+ return result;
+}
 async function loadSocialRewardWalletAdmin(){
  const host=document.getElementById("socialRewardAdminWalletDeposits");if(!host)return;
- const {data,error}=await communitySafeQuery(supabaseClient.from("social_reward_wallet_deposits").select("id,advertiser_id,amount_ngn,payment_reference,transfer_note,created_at").eq("status","submitted").order("created_at",{ascending:true}).limit(100));
+ const {data,error}=await communitySafeAdminQuery("social_reward_wallet_deposits",supabaseClient.from("social_reward_wallet_deposits").select("id,advertiser_id,amount_ngn,payment_reference,transfer_note,created_at").eq("status","submitted").order("created_at",{ascending:true}).limit(100));
  host.replaceChildren();
  if(error){host.append(socialRewardNode("div","home-feed-empty","Wallet deposits could not be loaded."));return;}
  if(!(data||[]).length){host.append(socialRewardNode("div","home-feed-empty","No wallet deposits awaiting confirmation."));return;}
@@ -8946,7 +8958,7 @@ async function loadSocialRewardWithdrawalsAdmin(){
  const queue=document.getElementById("socialRewardAdminWithdrawalQueue"),banksHost=document.getElementById("socialRewardAdminMemberBanks"),historyHost=document.getElementById("socialRewardAdminBankChangeHistory");
  if(!queue||!banksHost||!historyHost)return;
  const [requests,banks,changes]=await Promise.all([
-  communitySafeQuery(supabaseClient.from("social_reward_withdrawal_requests").select("*").order("created_at",{ascending:false}).limit(150)),
+  communitySafeAdminQuery("social_reward_withdrawal_requests",supabaseClient.from("social_reward_withdrawal_requests").select("*").order("created_at",{ascending:false}).limit(150)),
   communitySafeQuery(supabaseClient.from("social_reward_member_bank_accounts").select("user_id,bank_name,account_name,account_number,updated_at").order("updated_at",{ascending:false}).limit(300)),
   communitySafeQuery(supabaseClient.from("social_reward_member_bank_account_changes").select("*").order("changed_at",{ascending:false}).limit(100))
  ]);
@@ -9025,10 +9037,10 @@ async function loadSocialRewardsAdmin(){
  if(!socialRewardsState.admin)return;
  await loadSocialRewardWalletAdmin();
  const [campaigns,funding,submissions,managedCampaigns,refunds]=await Promise.all([
-  communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("*").eq("status","pending_review").order("created_at",{ascending:true}).limit(100)),
+  communitySafeAdminQuery("social_reward_campaigns (pending review)",supabaseClient.from("social_reward_campaigns").select("*").eq("status","pending_review").order("created_at",{ascending:true}).limit(100)),
   communitySafeQuery(supabaseClient.from("social_reward_funding_records").select("*,social_reward_campaigns(campaign_title,campaign_budget_ngn,status)").eq("status","submitted").order("created_at",{ascending:true}).limit(100)),
-  communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,member_social_handle,proof_note,proof_url,proof_image_path,proof_image_sha256,proof_submitted_at,duplicate_proof,username_reused,reward_ngn,status,created_at").eq("status","pending_review").order("created_at",{ascending:true}).limit(100)),
-  communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,campaign_title,platform,account_handle,status,funding_status,approved_completions,max_completions").in("status",["approved","active","paused","completed","cancelled"]).order("updated_at",{ascending:false}).limit(200)),
+  communitySafeAdminQuery("social_reward_submissions",supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,member_social_handle,proof_note,proof_url,proof_image_path,proof_image_sha256,proof_submitted_at,duplicate_proof,username_reused,reward_ngn,status,created_at").eq("status","pending_review").order("created_at",{ascending:true}).limit(100)),
+  communitySafeAdminQuery("social_reward_campaigns (managed campaigns)",supabaseClient.from("social_reward_campaigns").select("id,campaign_title,platform,account_handle,status,funding_status,approved_completions,max_completions").in("status",["approved","active","paused","completed","cancelled"]).order("updated_at",{ascending:false}).limit(200)),
   communitySafeQuery(supabaseClient.from("social_reward_refund_records").select("*").order("created_at",{ascending:false}).limit(100))
  ]);
  const cHost=document.getElementById("socialRewardAdminCampaigns"),managedHost=document.getElementById("socialRewardAdminCampaignControls"),refundHost=document.getElementById("socialRewardAdminRefunds"),fHost=document.getElementById("socialRewardAdminFunding"),sHost=document.getElementById("socialRewardAdminSubmissions"),pHost=document.getElementById("socialRewardAdminPayouts"),aHost=document.getElementById("socialRewardAdminAudit"),financeHost=document.getElementById("socialRewardAdminFinancialSummary"),reconcileHost=document.getElementById("socialRewardAdminCampaignReconciliation"),attentionHost=document.getElementById("socialRewardAdminAttention");
@@ -9676,9 +9688,9 @@ async function loadSocialRewardBanAndFlagAdmin(){
  const banHost=document.getElementById("socialRewardAdminBans"),flagHost=document.getElementById("socialRewardAdminAdvertiserFlags"),warningHost=document.getElementById("socialRewardAdminWarningHistory");
  if(!socialRewardsState.admin)return;
  const [bans,flags,warnings,cycleEvents]=await Promise.all([
-  communitySafeQuery(supabaseClient.from("social_reward_member_bans").select("member_id,warning_count,banned_at").is("lifted_at",null).order("banned_at",{ascending:false})),
-  communitySafeQuery(supabaseClient.from("social_reward_advertiser_report_flags").select("advertiser_id,dismissed_report_count,flagged_at").gte("dismissed_report_count",3).order("flagged_at",{ascending:false})),
-  communitySafeQuery(supabaseClient.from("social_reward_member_warnings").select("id,member_id,report_id,warning_number,cycle_number,created_at").order("created_at",{ascending:false}).limit(500)),
+  communitySafeAdminQuery("social_reward_member_bans",supabaseClient.from("social_reward_member_bans").select("member_id,warning_count,banned_at").is("lifted_at",null).order("banned_at",{ascending:false})),
+  communitySafeAdminQuery("social_reward_advertiser_report_flags",supabaseClient.from("social_reward_advertiser_report_flags").select("advertiser_id,dismissed_report_count,flagged_at").gte("dismissed_report_count",3).order("flagged_at",{ascending:false})),
+  communitySafeAdminQuery("social_reward_member_warnings",supabaseClient.from("social_reward_member_warnings").select("id,member_id,report_id,warning_number,cycle_number,created_at").order("created_at",{ascending:false}).limit(500)),
   communitySafeQuery(supabaseClient.from("social_reward_warning_cycle_events").select("id,member_id,cycle_number,event_type,warning_count,reason,actor_id,created_at").order("created_at",{ascending:false}).limit(500))
  ]);
  if(banHost){
@@ -9726,7 +9738,7 @@ async function loadSocialRewardBanAndFlagAdmin(){
 }
 async function loadSocialRewardManualPayoutHistoryAdmin(){
  const host=document.getElementById("socialRewardAdminManualPayoutHistory");if(!host||!socialRewardsState.admin)return;
- const result=await communitySafeQuery(supabaseClient.from("social_reward_manual_payouts").select("id,member_id,admin_id,amount_ngn,bank_name,account_name,account_number,payout_reference,bank_reference_note,created_at").order("created_at",{ascending:false}).limit(100));
+ const result=await communitySafeAdminQuery("social_reward_manual_payouts",supabaseClient.from("social_reward_manual_payouts").select("id,member_id,admin_id,amount_ngn,bank_name,account_name,account_number,payout_reference,bank_reference_note,created_at").order("created_at",{ascending:false}).limit(100));
  if(result.error){host.replaceChildren(socialRewardNode("div","home-feed-empty","Manual payout history could not be loaded."));return;}
  if(!(result.data||[]).length){host.replaceChildren(socialRewardNode("div","home-feed-empty","No manual payouts have been recorded yet."));return;}
  const ids=result.data.map(row=>row.id);
