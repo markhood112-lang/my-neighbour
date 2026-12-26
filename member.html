@@ -9606,7 +9606,7 @@ async function loadSocialRewardsAdmin(){
     const promptText=action==="pause"?"Pause this campaign now? New tasks and approvals will be blocked until it is resumed.":"Resume this campaign? It must still have confirmed funding and remaining participant places.";
     if(!await memberConfirm(promptText))return;
     button.disabled=true;button.textContent=action==="pause"?"Pausing...":"Resuming...";
-    try{const result=await communitySafeQuery(supabaseClient.rpc("admin_set_social_reward_campaign_status",{p_campaign_id:c.id,p_action:action}));if(result.error)throw result.error;await loadSocialRewardsAdmin();}
+    try{const result=await communitySafeQuery(supabaseClient.rpc("admin_set_social_reward_campaign_status",{p_campaign_id:c.id,p_action:action}));if(result.error)throw result.error;await Promise.all([loadSocialRewardsAdmin(),loadSocialRewardCampaigns({silent:true,force:true})]);}
     catch(error){console.warn("Social reward campaign status update failed:",error);memberToast("Campaign status was not changed: "+String(error?.message||error));}
     finally{button.disabled=false;button.textContent=action==="pause"?"Pause":"Resume";}
    });
