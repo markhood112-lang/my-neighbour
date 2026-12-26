@@ -10291,29 +10291,12 @@ async function memberPageRunPullRefresh(){
   }catch(_){memberToast("Couldn't refresh");}
   finally{memberPagePullRefreshing=false;memberPagePullState=null;memberPagePullShow("hidden");}
 }
-document.addEventListener("touchstart",event=>{
-  const panel=memberPagePullTarget();
-  const scroller=panel?memberPagePullScroller(event.target,panel):null;
-  if(memberPagePullRefreshing||!event.touches||event.touches.length!==1||!panel||!memberPagePullAtTop(event.target,scroller)||event.target.closest?.("input,textarea,select,button,a,[contenteditable=true]")){memberPagePullState=null;return;}
-  memberPagePullState={y:event.touches[0].clientY,distance:0,page:currentMemberPage,scroller};
-},{passive:true});
-document.addEventListener("touchmove",event=>{
-  if(!memberPagePullState||memberPagePullRefreshing||!event.touches||event.touches.length!==1)return;
-  if(memberPagePullState.page!==currentMemberPage||!memberPagePullAtTop(null,memberPagePullState.scroller)){memberPagePullState=null;memberPagePullShow("hidden");return;}
-  const distance=event.touches[0].clientY-memberPagePullState.y;
-  if(distance<=0){memberPagePullState.distance=0;memberPagePullShow("hidden");return;}
-  memberPagePullState.distance=Math.min(distance,110);
-  if(distance>8){event.preventDefault();memberPagePullShow("pulling",memberPagePullState.distance);}
-},{passive:false});
-function memberPagePullEnd(){
-  if(!memberPagePullState)return;
-  const shouldRefresh=memberPagePullState.distance>=60&&memberPagePullState.page===currentMemberPage&&memberPagePullAtTop(null,memberPagePullState.scroller);
+// Pull-to-refresh is intentionally disabled for member app pages.
+// The browser's native vertical gesture must always scroll the active page content.
+function disableMemberPagePullRefresh(){
   memberPagePullState=null;
-  if(shouldRefresh)memberPageRunPullRefresh();else memberPagePullShow("hidden");
+  memberPagePullShow("hidden");
 }
-document.addEventListener("touchend",memberPagePullEnd,{passive:true});
-document.addEventListener("touchcancel",()=>{memberPagePullState=null;memberPagePullShow("hidden");},{passive:true});
-
 function restoreMemberPageFromUrl(event, options = {}){
   let page;
   if (event) {
@@ -12543,7 +12526,7 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
 </style>
 
 <style id="whatsapp-fixed-member-shell">
-/* Phone layout: the app shell stays still; only the page area between its bars scrolls. */
+/* Phone layout: the app shell stays still; the middle page area is the only member-page scroller. */
 @media(max-width:560px){
  html,body{
   width:100%;
@@ -12551,6 +12534,7 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
   min-height:100%;
   overflow:hidden!important;
   overscroll-behavior:none;
+  touch-action:pan-y;
  }
  body{
   position:fixed;
@@ -12587,12 +12571,14 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
   overflow-x:hidden!important;
   overflow-y:auto!important;
   overscroll-behavior-y:contain!important;
+  touch-action:pan-y!important;
   -webkit-overflow-scrolling:touch!important;
   scrollbar-width:none;
   background:#080808!important;
  }
  .layout::-webkit-scrollbar{display:none}
- .content{width:100%;min-width:0;height:auto;min-height:0;overflow:visible}
+ .content{width:100%;min-width:0;height:auto;min-height:0;overflow:visible;touch-action:pan-y!important}
+ .layout .page-panel,.layout .page-panel.active{touch-action:pan-y!important}
  .page-panel,.page-panel.active{
   width:100%;
   min-width:0;
@@ -12600,7 +12586,8 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
   min-height:0!important;
   max-height:none!important;
   overflow:visible!important;
-  overscroll-behavior:auto!important;
+  overscroll-behavior-y:contain!important;
+  touch-action:pan-y!important;
  }
  .mobile-nav.home-main-nav{
   position:fixed!important;
