@@ -2566,6 +2566,26 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
     @media(max-width:560px){#page-coin-admin .unified-admin-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;gap:6px}#page-coin-admin .unified-admin-tabs button{min-width:0;padding:9px 5px;font-size:11px;white-space:normal}#page-coin-admin .social-rewards-admin{padding:10px}}
     #page-coin-admin .social-rewards-admin:empty{display:none!important}
     #page-coin-admin #unifiedAdminHeader>.social-rewards-admin{display:none!important}
+
+    #page-coin-admin .admin-summary-error{display:block;margin-top:6px;color:#ff7777;font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+    #page-coin-admin .admin-campaign-card{display:grid;gap:9px;padding:14px;border:1px solid #343434;border-radius:13px;background:#151515;min-width:0}
+    #page-coin-admin .admin-campaign-title{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+    #page-coin-admin .admin-campaign-owner,#page-coin-admin .admin-campaign-price,#page-coin-admin .admin-campaign-debt{margin:0;color:#ddd;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+    #page-coin-admin .admin-campaign-debt-owing,#page-coin-admin .admin-campaign-debt-unavailable{color:#ff565e;font-weight:800}
+    #page-coin-admin .admin-campaign-progress{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+    #page-coin-admin .admin-campaign-progress-track{height:9px;overflow:hidden;border-radius:20px;background:#343434}
+    #page-coin-admin .admin-campaign-progress-track span{display:block;height:100%;border-radius:20px;background:#e21d25}
+    #page-coin-admin .admin-campaign-progress small{color:#ddd;font-size:11px;font-weight:800;white-space:nowrap}
+    #page-coin-admin .admin-campaign-status{justify-self:start;padding:5px 9px;border-radius:20px;background:#292929;color:#eee;font-size:10px;font-weight:800}
+    #page-coin-admin .admin-campaign-status-active{background:#143a25;color:#8be2ad}
+    #page-coin-admin .admin-campaign-status-paused{background:#453617;color:#ffd47a}
+    #page-coin-admin .admin-campaign-status-completed{background:#1d3548;color:#9bd4ff}
+    #page-coin-admin .admin-campaign-actions{display:flex;flex-wrap:wrap;gap:8px}
+    #page-coin-admin .admin-campaign-actions button{flex:1 1 120px;min-height:43px}
+    #page-coin-admin .admin-campaign-advanced{padding-top:7px;border-top:1px solid #333}
+    #page-coin-admin .admin-campaign-advanced summary{color:#aaa;font-size:11px;cursor:pointer}
+    #page-coin-admin .admin-task-campaign-filter{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:11px;border:1px solid #713039;border-radius:10px;background:#211215;color:#fff;font-size:12px}
+    #page-coin-admin .admin-task-campaign-filter button{min-height:36px;flex:0 0 auto}
 </style>
   <section class="coin-admin-panel" id="coinAdminPanel" hidden>
     <div class="coin-buy-head"><div><strong>Coin Administration</strong><p>Owner controls and administrator payment verification.</p></div><button type="button" id="refreshCoinAdmin">Refresh</button></div>
@@ -9179,6 +9199,7 @@ async function loadSocialRewardWithdrawalsAdmin(){
  });
  if(document.getElementById("unifiedAdminPanel")&&!document.getElementById("unifiedAdminPanel").hidden)await loadUnifiedAdminCounts();
 }
+let unifiedAdminTaskCampaignFilter=null;
 async function loadSocialRewardsAdmin(){
  if(!socialRewardsState.admin)return;
  await loadSocialRewardWalletAdmin();
@@ -9666,10 +9687,18 @@ async function loadSocialRewardsAdmin(){
   });
   actions.append(confirm,reject);card.append(actions);fHost.append(card);
  });
+ if(unifiedAdminTaskCampaignFilter){
+  const banner=socialRewardNode("div","admin-task-campaign-filter","Showing pending tasks for: "+unifiedAdminTaskCampaignFilter.title);
+  const clear=socialRewardNode("button","social-reward-button secondary","Clear filter");clear.type="button";clear.addEventListener("click",async()=>{unifiedAdminTaskCampaignFilter=null;await loadSocialRewardsAdmin();});
+  banner.append(clear);sHost.append(banner);
+ }
  if(submissions.error)sHost.append(socialRewardNode("div","home-feed-empty","Task submissions could not be loaded."));
  else if(!(submissions.data||[]).length)sHost.append(socialRewardNode("div","home-feed-empty","No member tasks awaiting review."));
  else{
-  const submissionRows=submissions.data||[],campaignIds=[...new Set(submissionRows.map(row=>row.campaign_id))],memberIds=[...new Set(submissionRows.map(row=>row.member_id))];
+  const allSubmissionRows=submissions.data||[],submissionRows=unifiedAdminTaskCampaignFilter?allSubmissionRows.filter(row=>row.campaign_id===unifiedAdminTaskCampaignFilter.id):allSubmissionRows;
+  if(!submissionRows.length)sHost.append(socialRewardNode("div","home-feed-empty","No pending task submissions for "+(unifiedAdminTaskCampaignFilter?.title||"this filter")+"."));
+  else{
+  const campaignIds=[...new Set(submissionRows.map(row=>row.campaign_id))],memberIds=[...new Set(submissionRows.map(row=>row.member_id))];
   const [targetRows,earnerRows]=await Promise.all([
    communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_handle,account_url,campaign_title,advertiser_id").in("id",campaignIds)),
    communitySafeQuery(supabaseClient.rpc("get_public_member_names",{p_user_ids:memberIds}))
@@ -9715,6 +9744,7 @@ async function loadSocialRewardsAdmin(){
     finally{b.disabled=false;b.textContent=label;}
    });actions.append(b);});
    card.append(actions);sHost.append(card);
+  }
   }
  }
  const auditCards=[];
