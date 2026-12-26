@@ -2512,6 +2512,39 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
 </section>
 <section class="page-panel" id="page-coin-admin">
       <div class="section-head"><div><h2>Admin Panel</h2><p>Restricted to the Owner and authorized Administrators.</p></div></div>
+  <div id="unifiedAdminPanel" hidden>
+    <div id="unifiedAdminHeader"></div>
+    <nav class="unified-admin-tabs" id="unifiedAdminTabs" aria-label="Admin sections">
+      <button type="button" data-admin-tab="tasks" class="active">Tasks <span id="adminTasksCount" class="admin-count" hidden>0</span></button>
+      <button type="button" data-admin-tab="withdrawals">Withdrawals <span id="adminWithdrawalsCount" class="admin-count" hidden>0</span></button>
+      <button type="button" data-admin-tab="deposits">Deposits <span id="adminDepositsCount" class="admin-count" hidden>0</span></button>
+      <button type="button" data-admin-tab="campaigns">Campaigns</button>
+      <button type="button" data-admin-tab="users">Users</button>
+      <button type="button" data-admin-tab="coins">Coins</button>
+      <button type="button" data-admin-tab="security">Security</button>
+    </nav>
+    <section class="unified-admin-tab active" id="unifiedAdminTabTasks"><div id="unifiedAdminTasksContent"></div></section>
+    <section class="unified-admin-tab" id="unifiedAdminTabWithdrawals" hidden><div id="unifiedAdminWithdrawalsContent"></div></section>
+    <section class="unified-admin-tab" id="unifiedAdminTabDeposits" hidden><div id="unifiedAdminDepositsContent"></div></section>
+    <section class="unified-admin-tab" id="unifiedAdminTabCampaigns" hidden><div id="unifiedAdminCampaignsContent"></div></section>
+    <section class="unified-admin-tab" id="unifiedAdminTabUsers" hidden><div id="unifiedAdminUsersContent"><p class="chat-muted">Open Users to load member accounts.</p></div></section>
+    <section class="unified-admin-tab" id="unifiedAdminTabCoins" hidden><div id="unifiedAdminCoinsContent"></div></section>
+    <section class="unified-admin-tab" id="unifiedAdminTabSecurity" hidden><div id="unifiedAdminSecurityContent"></div></section>
+  </div>
+  <style>
+   #page-coin-admin .unified-admin-tabs{display:flex;gap:7px;overflow-x:auto;padding:8px 2px;margin:12px 0;scrollbar-width:thin}
+   #page-coin-admin .unified-admin-tabs button{flex:0 0 auto;min-height:40px;padding:9px 13px;border:1px solid #333;border-radius:10px;background:#111;color:#ddd;font-weight:700}
+   #page-coin-admin .unified-admin-tabs button.active{border-color:#f33;background:#2a0909;color:#fff}
+   #page-coin-admin .admin-count{display:inline-grid;place-items:center;min-width:19px;height:19px;margin-left:5px;padding:0 5px;border-radius:20px;background:#e11;color:#fff;font-size:10px}
+   #page-coin-admin .unified-admin-tab[hidden]{display:none!important}
+   #page-coin-admin .social-rewards-admin{display:block;margin:0 0 12px;padding:14px;border:1px solid #333;border-radius:14px;background:#111;color:#fff}
+   #page-coin-admin .social-rewards-admin .social-rewards-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+   #page-coin-admin .social-rewards-admin h4{margin:16px 0 8px;color:#fff}
+   #page-coin-admin .social-reward-payout-note{color:#aaa;font-size:12px;line-height:1.5}
+   #page-coin-admin .social-reward-card,#page-coin-admin .social-reward-bank-settings{margin:10px 0;padding:13px;border:1px solid #333;border-radius:11px;background:#171717;color:#fff}
+   #page-coin-admin .admin-user-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;padding:12px;border-bottom:1px solid #333}
+   #page-coin-admin .admin-user-row small{grid-column:1/-1;color:#aaa}
+  </style>
   <section class="coin-admin-panel" id="coinAdminPanel" hidden>
     <div class="coin-buy-head"><div><strong>Coin Administration</strong><p>Owner controls and administrator payment verification.</p></div><button type="button" id="refreshCoinAdmin">Refresh</button></div>
     <div id="coinOwnerControls" hidden>
@@ -4375,10 +4408,64 @@ function syncProfileAdminPanelAccess(role){
  if(allowed)coinAdminRole=normalized;
  return allowed;
 }
+async function loadUnifiedAdminCounts(){
+ const specs=[["adminTasksCount","social_reward_submissions",q=>q.eq("status","pending_review")],["adminWithdrawalsCount","social_reward_withdrawal_requests",q=>q.in("status",["pending","pending_review","submitted"])],["adminDepositsCount","social_reward_wallet_deposits",q=>q.eq("status","submitted")]];
+ await Promise.all(specs.map(async([id,table,filter])=>{
+  const result=await communitySafeAdminQuery(table+" pending count",filter(supabaseClient.from(table).select("id",{count:"exact",head:true})));
+  const badge=document.getElementById(id);if(!badge)return;if(result.error){badge.hidden=true;return;}
+  const count=Number(result.count||0);badge.textContent=String(count);badge.hidden=count===0;
+ }));
+}
+async function loadUnifiedAdminUsers(){
+ const host=document.getElementById("unifiedAdminUsersContent");if(!host)return;
+ host.replaceChildren(socialRewardNode("div","home-feed-empty","Loading member accounts..."));
+ const [profiles,ledger,debts,offsets]=await Promise.all([
+  communitySafeAdminQuery("member_profiles",supabaseClient.from("member_profiles").select("user_id,full_name,username,role,membership_status,created_at").order("created_at",{ascending:false}).limit(1000)),
+  communitySafeAdminQuery("social_reward_ledger",supabaseClient.from("social_reward_ledger").select("member_id,amount_ngn,entry_status").in("entry_status",["available","paid"]).limit(10000)),
+  communitySafeAdminQuery("social_reward_member_debts",supabaseClient.from("social_reward_member_debts").select("member_id,debt_amount_ngn").limit(10000)),
+  communitySafeAdminQuery("social_reward_debt_offsets",supabaseClient.from("social_reward_debt_offsets").select("member_id,amount_ngn").limit(10000))
+ ]);
+ const failed=[profiles,ledger,debts,offsets].find(x=>x.error);
+ if(failed){host.replaceChildren(socialRewardNode("div","home-feed-empty","Member account data could not be loaded. Check the browser console for the exact Supabase error."));return;}
+ const earnings=new Map(),balances=new Map(),debtTotals=new Map(),offsetTotals=new Map();
+ (ledger.data||[]).forEach(row=>{const id=row.member_id,amount=Number(row.amount_ngn||0);earnings.set(id,(earnings.get(id)||0)+amount);if(row.entry_status==="available")balances.set(id,(balances.get(id)||0)+amount);});
+ (debts.data||[]).forEach(row=>debtTotals.set(row.member_id,(debtTotals.get(row.member_id)||0)+Number(row.debt_amount_ngn||0)));
+ (offsets.data||[]).forEach(row=>offsetTotals.set(row.member_id,(offsetTotals.get(row.member_id)||0)+Number(row.amount_ngn||0)));
+ const fragment=document.createDocumentFragment(),rows=profiles.data||[];
+ if(!rows.length)fragment.append(socialRewardNode("div","home-feed-empty","No member profiles were found."));
+ rows.forEach(profile=>{const row=socialRewardNode("article","admin-user-row");row.append(socialRewardNode("strong","",(profile.full_name||"Member")+" · @"+(profile.username||"not set")),socialRewardNode("span","",String(profile.role||"member").toUpperCase()),socialRewardNode("small","","Status: "+String(profile.membership_status||"unknown")+" · Balance: "+socialRewardMoney(balances.get(profile.user_id)||0)+" · Earnings: "+socialRewardMoney(earnings.get(profile.user_id)||0)+" · Debt: "+socialRewardMoney(Math.max(0,(debtTotals.get(profile.user_id)||0)-(offsetTotals.get(profile.user_id)||0))));fragment.append(row);});
+ host.replaceChildren(fragment);
+}
+async function loadUnifiedAdminTab(tab="tasks"){
+ if(coinAdminRole!=="owner"&&coinAdminRole!=="admin")return;
+ const valid=["tasks","withdrawals","deposits","campaigns","users","coins","security"];if(!valid.includes(tab))tab="tasks";
+ document.querySelectorAll("#unifiedAdminTabs [data-admin-tab]").forEach(button=>button.classList.toggle("active",button.dataset.adminTab===tab));
+ valid.forEach(name=>{const panel=document.getElementById("unifiedAdminTab"+name.charAt(0).toUpperCase()+name.slice(1));if(panel)panel.hidden=name!==tab;});
+ await loadUnifiedAdminCounts();
+ if(["tasks","withdrawals","deposits","campaigns"].includes(tab))await loadSocialRewardsAdmin();
+ else if(tab==="users")await loadUnifiedAdminUsers();
+ else if(tab==="coins")await loadCoinAdminData({silent:true});
+ else if(tab==="security")await Promise.all([loadDeviceSecurityIncidents({silent:true}),loadSocialRewardBanAndFlagAdmin()]);
+}
+function prepareUnifiedAdminPanel(){
+ const root=document.getElementById("unifiedAdminPanel");if(!root||root.dataset.ready==="true")return;root.dataset.ready="true";
+ const review=document.getElementById("socialRewardsAdminPanel"),headHost=document.getElementById("unifiedAdminHeader");
+ if(review&&headHost){
+  const reviewHead=review.querySelector(".social-rewards-panel-head");headHost.append(review);review.hidden=false;
+  const targets={tasks:document.getElementById("unifiedAdminTasksContent"),withdrawals:document.getElementById("unifiedAdminWithdrawalsContent"),deposits:document.getElementById("unifiedAdminDepositsContent"),campaigns:document.getElementById("unifiedAdminCampaignsContent")};
+  const children=[...review.children].filter(node=>node!==reviewHead);let group=[];
+  const flush=()=>{if(!group.length)return;const heading=(group[0].tagName==="H4"?group[0].textContent:group[0].querySelector?.(":scope > h4")?.textContent||"").trim().toLowerCase();let target="campaigns";if(/wallet deposit account|wallet deposits|funding references/.test(heading))target="deposits";else if(/member tasks|unfollow reports|member bans|warning history|advertisers flagged/.test(heading))target="tasks";else if(/withdrawal requests|locked member bank|bank detail change|manual member reward|manual payout history/.test(heading))target="withdrawals";targets[target]?.append(...group);group=[];};
+  children.forEach(node=>{const starts=node.tagName==="H4"||(node.tagName==="SECTION"&&node.querySelector(":scope > h4"));if(starts)flush();group.push(node);});flush();
+ }
+ const coin=document.getElementById("coinAdminPanel"),security=document.getElementById("deviceSecurityAdminPanel");if(coin)document.getElementById("unifiedAdminCoinsContent").append(coin);if(security)document.getElementById("unifiedAdminSecurityContent").append(security);
+ document.querySelectorAll("#unifiedAdminTabs [data-admin-tab]").forEach(button=>button.addEventListener("click",()=>loadUnifiedAdminTab(button.dataset.adminTab)));root.hidden=false;
+}
 async function initCoinAdmin(role){
   coinAdminRole=role;
   if(role!=="owner"&&role!=="admin")return;
   const panel=document.getElementById("coinAdminPanel");panel.hidden=false;
+  const unified=document.getElementById("unifiedAdminPanel");if(unified)unified.hidden=false;
+  prepareUnifiedAdminPanel();
   document.getElementById("coinAdminNav").hidden=false;
   const mobileAdminNav=document.getElementById("coinAdminMobileNav");if(mobileAdminNav)mobileAdminNav.hidden=false;
   if(role==="owner")document.getElementById("coinOwnerControls").hidden=false;
@@ -9849,10 +9936,6 @@ async function loadSocialRewards(options={}){
   loadSocialRewardAdvertiserWallet(options)
  ]);
  results.forEach((result,index)=>{if(result.status==="rejected"){console.warn("Social Rewards section "+(index+1)+" could not load:",result.reason);showMemberStartupError("Some Social Rewards data could not be loaded. Check your connection and tap Retry.");}});
- if(socialRewardsState.admin&&!options.silent){
-  try{await loadSocialRewardsAdmin();}
-  catch(error){console.error("Social Rewards Admin review data could not load:",error);showMemberStartupError("Some Admin review data could not be loaded. Check your connection and tap Retry.");}
- }
 }
 function initSocialRewards(userId,profile){
  socialRewardsState={userId,role:String(profile?.role||"member").toLowerCase(),campaigns:[],campaignsLoaded:false,campaignsLoading:false,myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:["owner","admin"].includes(String(profile?.role||"member").toLowerCase())};
@@ -10007,6 +10090,7 @@ function showPage(page, options = {}){
   }
   if(page==="home"&&typeof renderHomeTasksImmediately==="function")renderHomeTasksImmediately();
   if(page==="social-rewards"||page==="available-campaigns")scheduleMemberPageTask(page,()=>socialRewardsState.userId?loadSocialRewardCampaigns({silent:page==="social-rewards"}):null);
+  if(page==="coin-admin")scheduleMemberPageTask(page,()=>loadUnifiedAdminTab(document.querySelector("#unifiedAdminTabs [data-admin-tab].active")?.dataset.adminTab||"tasks"));
   if(page==="my-tasks"||page==="my-earnings")scheduleMemberPageTask(page,()=>socialRewardsState.userId?loadMySocialRewardTasks():null);
   if(page==="advertise")scheduleMemberPageTask(page,()=>socialRewardsState.userId?Promise.all([loadSocialRewardBankAccount(),loadSocialRewardAdvertiserWallet()]):null);
   if(page==="my-campaigns")scheduleMemberPageTask(page,()=>socialRewardsState.userId?loadMySocialRewardCampaigns():null);
@@ -10163,7 +10247,7 @@ async function memberPageRunPullRefresh(){
     else if(page==="profile")await refreshOwnProfileDetails();
     else if(page==="inbox")await loadPrivateChatOverview({silent:true});
     else if(page==="social-rewards")await loadSocialRewards({silent:true});
-    else if(page==="coin-admin")await Promise.all([loadCoinAdminData({silent:true}),...(document.getElementById("deviceSecurityAdminPanel")&&!document.getElementById("deviceSecurityAdminPanel").hidden?[loadDeviceSecurityIncidents({silent:true})]:[])]);
+    else if(page==="coin-admin")await loadUnifiedAdminTab(document.querySelector("#unifiedAdminTabs [data-admin-tab].active")?.dataset.adminTab||"tasks");
     else if(page==="community"&&communityFeatureState.tab==="weather")await loadCommunityWeather({silent:true});
     else if(page==="community"&&communityFeatureState.tab==="groups")await Promise.all([loadCommunityGroups({silent:true}),...(communityFeatureState.selectedGroup?[loadCommunityGroupPosts({silent:true})]:[]),...(document.getElementById("communityDiscussionReports")&&!document.getElementById("communityDiscussionReports").hidden?[loadCommunityGroupReportQueue({silent:true})]:[])]);
     else if(page==="community"&&communityFeatureState.tab==="events")await loadCommunityEvents({silent:true});
@@ -10352,6 +10436,7 @@ function prepareIndependentRewardsPages(){
  const referrals=document.getElementById("communityInvitesPanel");
  if(referrals){referrals.removeAttribute("data-community-panel");referrals.hidden=false;referrals.classList.add("active");document.getElementById("memberReferEarnContent").append(referrals);}
  document.querySelectorAll("[data-member-home-back]").forEach(button=>button.addEventListener("click",()=>showPage("home")));
+  prepareUnifiedAdminPanel();
 }
 prepareIndependentRewardsPages();
 function bindHomeDashboardButton(id,handler){
