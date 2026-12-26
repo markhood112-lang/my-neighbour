@@ -10071,7 +10071,23 @@ async function loadSocialRewards(options={}){
   loadMySocialRewardTasks(options),
   loadSocialRewardAdvertiserWallet(options)
  ]);
- results.forEach((result,index)=>{if(result.status==="rejected"){console.warn("Social Rewards section "+(index+1)+" could not load:",result.reason);showMemberStartupError("Some Social Rewards data could not be loaded. Check your connection and tap Retry.");}});
+ const failed=results.map((result,index)=>({result,index})).filter(item=>item.result.status==="rejected");
+ failed.forEach(({result,index})=>console.error("[MY Neighbour Social Rewards load failed]",{
+  section:["available campaigns","my campaigns","my tasks","advertiser wallet"][index]||("section "+(index+1)),
+  code:result.reason?.code||"NO_CODE",
+  message:result.reason?.message||String(result.reason)
+ }));
+ if(failed.length)showMemberStartupError("Some Social Rewards data could not be loaded. Check your connection and tap Retry.",retrySocialRewardsForCurrentPage);
+ return {ok:failed.length===0,failed:failed.length};
+}
+async function retrySocialRewardsForCurrentPage(){
+ if(currentMemberPage==="coin-admin"){
+  const tab=document.querySelector("#unifiedAdminTabs [data-admin-tab].active")?.dataset.adminTab||"tasks";
+  await loadUnifiedAdminTab(tab);
+  return;
+ }
+ const result=await loadSocialRewards({silent:false});
+ if(!result.ok)throw new Error("One or more Social Rewards sections still failed to load.");
 }
 function initSocialRewards(userId,profile){
  socialRewardsState={userId,role:String(profile?.role||"member").toLowerCase(),campaigns:[],campaignsLoaded:false,campaignsLoading:false,myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:["owner","admin"].includes(String(profile?.role||"member").toLowerCase())};
@@ -10119,7 +10135,7 @@ function initSocialRewards(userId,profile){
   });
  }
  loadSocialRewardBankAccount().catch(error=>{console.warn("Social Rewards bank details could not load:",error);showMemberStartupError("Payment details could not be loaded. Check your connection and tap Retry.");});
- loadSocialRewards().catch(error=>{console.error("Social Rewards data could not load:",error);showMemberStartupError("Some Social Rewards data could not be loaded. Check your connection and tap Retry.");});
+ loadSocialRewards().then(result=>{if(!result.ok)showMemberStartupError("Some Social Rewards data could not be loaded. Check your connection and tap Retry.",retrySocialRewardsForCurrentPage);}).catch(error=>{console.error("Social Rewards data could not load:",error);showMemberStartupError("Some Social Rewards data could not be loaded. Check your connection and tap Retry.",retrySocialRewardsForCurrentPage);});
 }
 
 
@@ -11277,7 +11293,7 @@ function revealMemberPage(){
  document.documentElement.classList.remove("member-page-restoring","member-auth-checking");
  document.getElementById("memberPageFirstPaintRestore")?.remove();
 }
-function showMemberStartupError(message){
+function showMemberStartupError(message,retryAction=null){
  let host=document.getElementById("memberStartupStatus");
  if(!host){
   host=document.createElement("div");host.id="memberStartupStatus";host.setAttribute("role","alert");
@@ -11287,7 +11303,19 @@ function showMemberStartupError(message){
  host.replaceChildren();
  const label=document.createElement("span");label.textContent=message||"Some account data could not be loaded.";
  const retry=document.createElement("button");retry.type="button";retry.textContent="Retry";retry.style.cssText="flex:0 0 auto;border:0;border-radius:7px;background:#d71920;color:#fff;padding:8px 12px;font-weight:700";
- retry.addEventListener("click",()=>window.location.reload());host.append(label,retry);
+ retry.addEventListener("click",async()=>{
+  if(typeof retryAction!=="function"){window.location.reload();return;}
+  retry.disabled=true;retry.textContent="Retrying...";
+  try{
+   await retryAction();
+   host.remove();
+  }catch(error){
+   console.error("[MY Neighbour startup retry failed]",{code:error?.code||"NO_CODE",message:error?.message||String(error)});
+   retry.disabled=false;retry.textContent="Retry";
+   showMemberStartupError(message,retryAction);
+  }
+ });
+ host.append(label,retry);
 }
 function memberTimed(promise,label,timeoutMs=12000){
  let timer=null;
