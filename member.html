@@ -2564,7 +2564,8 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
     #page-coin-admin .social-reward-actions button{min-height:46px;flex:1 1 130px;font-size:13px;font-weight:800}
     @media(min-width:700px){#page-coin-admin .admin-summary-strip{grid-template-columns:repeat(4,minmax(0,1fr))}#page-coin-admin .social-reward-proof-review-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:560px){#page-coin-admin .unified-admin-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;gap:6px}#page-coin-admin .unified-admin-tabs button{min-width:0;padding:9px 5px;font-size:11px;white-space:normal}#page-coin-admin .social-rewards-admin{padding:10px}}
-    #page-coin-admin .social-rewards-admin:empty{display:none!important}\n</style>
+    #page-coin-admin .social-rewards-admin:empty{display:none!important}
+</style>
   <section class="coin-admin-panel" id="coinAdminPanel" hidden>
     <div class="coin-buy-head"><div><strong>Coin Administration</strong><p>Owner controls and administrator payment verification.</p></div><button type="button" id="refreshCoinAdmin">Refresh</button></div>
     <div id="coinOwnerControls" hidden>
@@ -4484,6 +4485,7 @@ async function loadUnifiedAdminTab(tab="tasks"){
  document.querySelectorAll("#unifiedAdminTabs [data-admin-tab]").forEach(button=>button.classList.toggle("active",button.dataset.adminTab===tab));
  valid.forEach(name=>{const panel=document.getElementById("unifiedAdminTab"+name.charAt(0).toUpperCase()+name.slice(1));if(panel)panel.hidden=name!==tab;});
  await loadUnifiedAdminCounts();
+ document.querySelectorAll("#unifiedAdminPanel .admin-summary-card").forEach(card=>{const id={tasks:"adminTasksCount",withdrawals:"adminWithdrawalsCount",deposits:"adminDepositsCount"}[card.dataset.summaryKey];if(id){const badge=document.getElementById(id),value=card.querySelector("strong");if(badge&&value)value.textContent=badge.textContent;}});
  if(["tasks","withdrawals","deposits","campaigns"].includes(tab))await loadSocialRewardsAdmin();
  else if(tab==="users"){await loadUnifiedAdminUsers();const count=document.querySelector("#unifiedAdminTabUsers .admin-summary-card strong");if(count)count.textContent=String(document.querySelectorAll("#unifiedAdminUsersContent .admin-user-row").length);}
  else if(tab==="coins")await loadCoinAdminData({silent:true});
@@ -4512,7 +4514,7 @@ function prepareUnifiedAdminPanel(){
  const coin=document.getElementById("coinAdminPanel"),security=document.getElementById("deviceSecurityAdminPanel");if(coin)targets.coins?._adminSections.main.append(coin);if(security)targets.security?._adminSections.action.append(security);
  Object.entries(targets).forEach(([key,host])=>{const sections=host?._adminSections;if(!sections)return;const badgeId={tasks:"adminTasksCount",withdrawals:"adminWithdrawalsCount",deposits:"adminDepositsCount"}[key],badge=badgeId?document.getElementById(badgeId):null;const card=document.createElement("article");card.className="admin-summary-card";card.dataset.summaryKey=key;card.innerHTML='<span>'+({tasks:"Pending task reviews",withdrawals:"Pending withdrawals",deposits:"Pending deposits",campaigns:"Campaign controls",users:"Member accounts",coins:"Coin management",security:"Security reviews"}[key])+'</span><strong>'+(badge?Number(badge.textContent||0):"—")+'</strong>';sections.summary.append(card);if(!sections.action.children.length){const note=document.createElement("p");note.className="admin-empty-note";note.textContent="Nothing needs your action right now.";sections.action.append(note);}if(!sections.main.children.length){const note=document.createElement("p");note.className="admin-empty-note";note.textContent="No items to show.";sections.main.append(note);}});
  const usersHost=document.getElementById("unifiedAdminUsersContent"),usersTab=document.getElementById("unifiedAdminTabUsers");
- if(usersHost&&usersTab){const search=document.createElement("input");search.type="search";search.className="admin-user-search";search.placeholder="Search username or name";search.setAttribute("aria-label","Search members");usersTab.insertBefore(search,usersHost);search.addEventListener("input",()=>usersHost.querySelectorAll(".admin-user-row").forEach(row=>{row.hidden=!row.textContent.toLowerCase().includes(search.value.trim().toLowerCase());}));}
+ if(usersHost&&usersTab){const summary=document.createElement("section");summary.className="admin-summary-strip";const card=document.createElement("article");card.className="admin-summary-card";card.innerHTML='<span>Member accounts</span><strong>—</strong>';summary.append(card);usersTab.insertBefore(summary,usersHost);const search=document.createElement("input");search.type="search";search.className="admin-user-search";search.placeholder="Search username or name";search.setAttribute("aria-label","Search members");usersTab.insertBefore(search,usersHost);search.addEventListener("input",()=>usersHost.querySelectorAll(".admin-user-row").forEach(row=>{row.hidden=!row.textContent.toLowerCase().includes(search.value.trim().toLowerCase());}));}
  document.querySelectorAll("#unifiedAdminTabs [data-admin-tab]").forEach(button=>button.addEventListener("click",()=>loadUnifiedAdminTab(button.dataset.adminTab)));root.hidden=false;
 }
 async function initCoinAdmin(role){
