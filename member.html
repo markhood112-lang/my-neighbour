@@ -10079,7 +10079,7 @@ async function loadSocialRewards(options={}){
  }));
  const criticalFailures=failed.filter(({index})=>index===0&&["social-rewards","available-campaigns"].includes(currentMemberPage));
  if(criticalFailures.length){
-  const diagnostics=criticalFailures.map(({result,index})=>({section:["available campaigns","my campaigns","my tasks","advertiser wallet"][index]||("section "+(index+1)),code:result.reason?.code||"NO_CODE",message:result.reason?.message||String(result.reason)}));
+  const diagnostics=failed.map(({result,index})=>({section:["available campaigns","my campaigns","my tasks","advertiser wallet"][index]||("section "+(index+1)),code:result.reason?.code||"NO_CODE",message:result.reason?.message||String(result.reason)}));
   showMemberStartupError("Available campaigns could not be loaded. Check your connection and tap Retry.",retrySocialRewardsForCurrentPage,diagnostics);
  }
  return {ok:failed.length===0,failed:failed.length};
@@ -11315,7 +11315,8 @@ function showMemberStartupError(message,retryAction=null,diagnostics=[]){
   }catch(error){
    console.error("[MY Neighbour startup retry failed]",{code:error?.code||"NO_CODE",message:error?.message||String(error)});
    retry.disabled=false;retry.textContent="Retry";
-   showMemberStartupError(message,retryAction);
+   const retryDiagnostic={section:"Retry",code:error?.code||"NO_CODE",message:error?.message||String(error)};
+   showMemberStartupError(message,retryAction,[...(Array.isArray(diagnostics)?diagnostics:[]),retryDiagnostic]);
   }
  });
 
