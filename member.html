@@ -4467,7 +4467,7 @@ async function loadUnifiedAdminTab(tab="tasks"){
  if(["tasks","withdrawals","deposits","campaigns"].includes(tab))await loadSocialRewardsAdmin();
  else if(tab==="users")await loadUnifiedAdminUsers();
  else if(tab==="coins")await loadCoinAdminData({silent:true});
- else if(tab==="security")await Promise.all([loadDeviceSecurityIncidents({silent:true}),loadSocialRewardBanAndFlagAdmin()]);
+ else if(tab==="security")await loadDeviceSecurityIncidents({silent:true});
 }
 function prepareUnifiedAdminPanel(){
  const root=document.getElementById("unifiedAdminPanel");if(!root||root.dataset.ready==="true")return;root.dataset.ready="true";
