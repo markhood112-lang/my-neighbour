@@ -4433,7 +4433,14 @@ async function loadUnifiedAdminUsers(){
  (offsets.data||[]).forEach(row=>offsetTotals.set(row.member_id,(offsetTotals.get(row.member_id)||0)+Number(row.amount_ngn||0)));
  const fragment=document.createDocumentFragment(),rows=profiles.data||[];
  if(!rows.length)fragment.append(socialRewardNode("div","home-feed-empty","No member profiles were found."));
- rows.forEach(profile=>{const row=socialRewardNode("article","admin-user-row");row.append(socialRewardNode("strong","",(profile.full_name||"Member")+" · @"+(profile.username||"not set")),socialRewardNode("span","",String(profile.role||"member").toUpperCase()),socialRewardNode("small","","Status: "+String(profile.membership_status||"unknown")+" · Balance: "+socialRewardMoney(balances.get(profile.user_id)||0)+" · Earnings: "+socialRewardMoney(earnings.get(profile.user_id)||0)+" · Debt: "+socialRewardMoney(Math.max(0,(debtTotals.get(profile.user_id)||0)-(offsetTotals.get(profile.user_id)||0))));fragment.append(row);});
+ rows.forEach(profile=>{
+  const row=socialRewardNode("article","admin-user-row");
+  const balance=socialRewardMoney(balances.get(profile.user_id)||0);
+  const earned=socialRewardMoney(earnings.get(profile.user_id)||0);
+  const debt=socialRewardMoney(Math.max(0,(debtTotals.get(profile.user_id)||0)-(offsetTotals.get(profile.user_id)||0)));
+  row.append(socialRewardNode("strong","",(profile.full_name||"Member")+" · @"+(profile.username||"not set")),socialRewardNode("span","",String(profile.role||"member").toUpperCase()),socialRewardNode("small","","Status: "+String(profile.membership_status||"unknown")+" · Balance: "+balance+" · Earnings: "+earned+" · Debt: "+debt));
+  fragment.append(row);
+ });
  host.replaceChildren(fragment);
 }
 async function loadUnifiedAdminTab(tab="tasks"){
