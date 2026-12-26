@@ -4485,7 +4485,7 @@ async function loadUnifiedAdminTab(tab="tasks"){
  valid.forEach(name=>{const panel=document.getElementById("unifiedAdminTab"+name.charAt(0).toUpperCase()+name.slice(1));if(panel)panel.hidden=name!==tab;});
  await loadUnifiedAdminCounts();
  if(["tasks","withdrawals","deposits","campaigns"].includes(tab))await loadSocialRewardsAdmin();
- else if(tab==="users")await loadUnifiedAdminUsers();
+ else if(tab==="users"){await loadUnifiedAdminUsers();const count=document.querySelector("#unifiedAdminTabUsers .admin-summary-card strong");if(count)count.textContent=String(document.querySelectorAll("#unifiedAdminUsersContent .admin-user-row").length);}
  else if(tab==="coins")await loadCoinAdminData({silent:true});
  else if(tab==="security")await Promise.all([loadDeviceSecurityIncidents({silent:true}),loadSocialRewardBanAndFlagAdmin()]);
 }
