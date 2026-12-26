@@ -8507,7 +8507,8 @@ function focusAvailableCampaignFromHome(){
  card.scrollIntoView({behavior:"smooth",block:"center"});
  window.setTimeout(()=>card.classList.remove("home-campaign-highlight"),2100);
 }
-const HOME_TASKS_CACHE_KEY="myNeighbour:home-tasks:last";
+const HOME_TASKS_CACHE_KEY_PREFIX="myNeighbour:home-tasks:last:";
+function homeTasksCacheKey(userId=socialRewardsState.userId){return HOME_TASKS_CACHE_KEY_PREFIX+String(userId||"anonymous");}
 const CAMPAIGN_LIST_CACHE_KEY_PREFIX="myNeighbour:campaign-list:v1:";
 function campaignListCacheKey(userId=socialRewardsState.userId){return CAMPAIGN_LIST_CACHE_KEY_PREFIX+String(userId||"anonymous");}
 function readCampaignListCache(userId=socialRewardsState.userId){
@@ -8532,8 +8533,8 @@ function renderCampaignListSkeletons(){
  const fragment=document.createDocumentFragment();for(let i=0;i<3;i++){const card=socialRewardNode("div","home-task-skeleton");card.setAttribute("aria-hidden","true");card.innerHTML='<span></span><span></span><span></span>';fragment.append(card);}
  host.replaceChildren(fragment);host.dataset.renderSignature="campaign-skeleton";
 }
-function readHomeTasksCache(){try{const saved=JSON.parse(localStorage.getItem(HOME_TASKS_CACHE_KEY)||"null");if(!saved||!Array.isArray(saved.campaigns))return null;return saved.campaigns.map(item=>({id:String(item.campaignId||""),campaign_title:String(item.title||"Social media task"),platform:String(item.platform||""),created_at:item.date||null,reward_per_member_ngn:Number(item.rewardAmount||0),instructions:"Complete the advertised follow task."})).filter(item=>item.id);}catch(_){return null;}}
-function saveHomeTasksCache(campaigns){const saved={version:2,savedAt:Date.now(),campaigns:(campaigns||[]).slice(0,3).map(c=>({campaignId:String(c.id||""),title:String(c.campaign_title||"Social media task"),platform:String(c.platform||""),date:c.created_at||null,rewardAmount:Number(c.reward_per_member_ngn||0)})).filter(item=>item.campaignId)};try{localStorage.setItem(HOME_TASKS_CACHE_KEY,JSON.stringify(saved));}catch(error){console.warn("Could not save homepage tasks cache:",error);}}
+function readHomeTasksCache(){if(!socialRewardsState.userId)return null;try{const saved=JSON.parse(localStorage.getItem(homeTasksCacheKey())||"null");if(saved&&String(saved.userId)!==String(socialRewardsState.userId))return null;if(!saved||!Array.isArray(saved.campaigns))return null;return saved.campaigns.map(item=>({id:String(item.campaignId||""),campaign_title:String(item.title||"Social media task"),platform:String(item.platform||""),created_at:item.date||null,reward_per_member_ngn:Number(item.rewardAmount||0),instructions:"Complete the advertised follow task."})).filter(item=>item.id);}catch(_){return null;}}
+function saveHomeTasksCache(campaigns){if(!socialRewardsState.userId)return;const saved={version:3,userId:String(socialRewardsState.userId),savedAt:Date.now(),campaigns:(campaigns||[]).slice(0,3).map(c=>({campaignId:String(c.id||""),title:String(c.campaign_title||"Social media task"),platform:String(c.platform||""),date:c.created_at||null,rewardAmount:Number(c.reward_per_member_ngn||0)})).filter(item=>item.campaignId)};try{localStorage.setItem(homeTasksCacheKey(),JSON.stringify(saved));}catch(error){console.warn("Could not save homepage tasks cache:",error);}}
 function renderHomeTaskSkeletons(){const host=document.getElementById("homeSocialRewardCampaignList");if(!host)return;const fragment=document.createDocumentFragment();for(let i=0;i<3;i++){const card=socialRewardNode("div","home-task-skeleton");card.setAttribute("aria-hidden","true");card.innerHTML='<span></span><span></span><span></span>';fragment.append(card);}host.replaceChildren(fragment);host.dataset.renderSignature="skeleton";}
 function renderHomeTasksImmediately(){if(socialRewardsState.campaignsLoaded){renderHomeAvailableCampaigns(socialRewardsState.campaigns);return;}const cached=readHomeTasksCache();if(cached!==null){renderHomeAvailableCampaigns(cached);return;}renderHomeTaskSkeletons();}
 function renderHomeAvailableCampaigns(sourceCampaigns){
