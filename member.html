@@ -10077,7 +10077,11 @@ async function loadSocialRewards(options={}){
   code:result.reason?.code||"NO_CODE",
   message:result.reason?.message||String(result.reason)
  }));
- if(failed.length)showMemberStartupError("Some Social Rewards data could not be loaded. Check your connection and tap Retry.",retrySocialRewardsForCurrentPage);
+ const criticalFailures=failed.filter(({index})=>index===0&&["social-rewards","available-campaigns"].includes(currentMemberPage));
+ if(criticalFailures.length){
+  const diagnostics=criticalFailures.map(({result,index})=>({section:["available campaigns","my campaigns","my tasks","advertiser wallet"][index]||("section "+(index+1)),code:result.reason?.code||"NO_CODE",message:result.reason?.message||String(result.reason)}));
+  showMemberStartupError("Available campaigns could not be loaded. Check your connection and tap Retry.",retrySocialRewardsForCurrentPage,diagnostics);
+ }
  return {ok:failed.length===0,failed:failed.length};
 }
 async function retrySocialRewardsForCurrentPage(){
@@ -10133,8 +10137,8 @@ function initSocialRewards(userId,profile){
    loadSocialRewardsAdmin();
   });
  }
- loadSocialRewardBankAccount().catch(error=>{console.warn("Social Rewards bank details could not load:",error);showMemberStartupError("Payment details could not be loaded. Check your connection and tap Retry.");});
- loadSocialRewards().catch(error=>{console.error("Social Rewards data could not load:",error);showMemberStartupError("Some Social Rewards data could not be loaded. Check your connection and tap Retry.",retrySocialRewardsForCurrentPage);});
+ loadSocialRewardBankAccount().catch(error=>{console.warn("Social Rewards bank details could not load:",error);});
+ loadSocialRewards().catch(error=>{console.error("Social Rewards data could not load:",error);const diagnostic={section:"Social Rewards primary loader",code:error?.code||"NO_CODE",message:error?.message||String(error)};showMemberStartupError("Some Social Rewards data could not be loaded. Check your connection and tap Retry.",retrySocialRewardsForCurrentPage,[diagnostic]);});
 }
 
 
@@ -11292,7 +11296,7 @@ function revealMemberPage(){
  document.documentElement.classList.remove("member-page-restoring","member-auth-checking");
  document.getElementById("memberPageFirstPaintRestore")?.remove();
 }
-function showMemberStartupError(message,retryAction=null){
+function showMemberStartupError(message,retryAction=null,diagnostics=[]){
  let host=document.getElementById("memberStartupStatus");
  if(!host){
   host=document.createElement("div");host.id="memberStartupStatus";host.setAttribute("role","alert");
@@ -11314,7 +11318,12 @@ function showMemberStartupError(message,retryAction=null){
    showMemberStartupError(message,retryAction);
   }
  });
- host.append(label,retry);
+
+ if(Array.isArray(diagnostics)&&diagnostics.length&&["owner","admin"].includes(String(memberAccountRole||socialRewardsState.role||"").toLowerCase())){
+  const detail=document.createElement("div");detail.style.cssText="flex:1 0 100%;width:100%;max-height:180px;overflow:auto;margin-top:6px;padding:8px;border:1px solid #704044;border-radius:7px;background:#160b0d;color:#ffdfe1;font:11px/1.45 monospace;white-space:pre-wrap;overflow-wrap:anywhere";
+  detail.textContent=diagnostics.map(item=>"Section: "+item.section+"\nSupabase code: "+(item.code||"NO_CODE")+"\nError: "+(item.message||"Unknown error")).join("\n\n");
+  host.style.flexWrap="wrap";host.append(label,retry,detail);
+ }else host.append(label,retry);
 }
 function memberTimed(promise,label,timeoutMs=12000){
  let timer=null;
@@ -11323,8 +11332,8 @@ function memberTimed(promise,label,timeoutMs=12000){
 function startMemberFeature(label,callback){
  try{
   const result=callback();
-  if(result&&typeof result.then==="function")result.catch(error=>{console.warn(label+" initialisation failed:",error);showMemberStartupError(label+" could not load. Check your connection and tap Retry.");});
- }catch(error){console.warn(label+" initialisation failed:",error);showMemberStartupError(label+" could not load. Check your connection and tap Retry.");}
+  if(result&&typeof result.then==="function")result.catch(error=>{console.warn(label+" initialisation failed:",error);const diagnostic={section:label+" initialisation",code:error?.code||"NO_CODE",message:error?.message||String(error)};showMemberStartupError(label+" could not load. Check your connection and tap Retry.",label==="Social Rewards"?retrySocialRewardsForCurrentPage:null,[diagnostic]);});
+ }catch(error){console.warn(label+" initialisation failed:",error);const diagnostic={section:label+" initialisation",code:error?.code||"NO_CODE",message:error?.message||String(error)};showMemberStartupError(label+" could not load. Check your connection and tap Retry.",label==="Social Rewards"?retrySocialRewardsForCurrentPage:null,[diagnostic]);}
 }
 window.addEventListener("pagehide",()=>{document.documentElement.classList.add("member-auth-checking");});
 window.addEventListener("pageshow",event=>{
