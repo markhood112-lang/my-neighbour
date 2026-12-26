@@ -8946,6 +8946,7 @@ async function socialRewardSubmitWalletDeposit(event){
  button.disabled=false;button.textContent="Submit deposit for confirmation";
  if(error){status.textContent="Deposit could not be submitted: "+error.message+" Check your deposit history before trying again.";return;}
  document.getElementById("socialRewardWalletDepositForm").reset();
+ invalidateMemberPageCache("wallet");
  status.textContent="Deposit submitted. Your wallet will be credited after Admin confirms the transfer.";
  await loadSocialRewardAdvertiserWallet();
 }
@@ -10317,7 +10318,8 @@ function showPage(page, options = {}){
   if (!MEMBER_PAGES.includes(page)) page = "home";
   if(page==="refer-earn")window.__myNeighbourInvitationPageOpenAt=performance.now();
   if(page!=="community"&&typeof communityCloseSubpage==="function"&&communitySubpageOverlay)communityCloseSubpage({history:false});
-  if(page==="profile")syncProfileAdminPanelAccess(memberAccountRole);
+  if(page==="profile"){syncProfileAdminPanelAccess(memberAccountRole);if(typeof hydrateOwnProfileCache==="function")hydrateOwnProfileCache();}
+  if(["advertise","recharge","withdraw","my-earnings"].includes(page)&&typeof hydrateSocialRewardWalletCache==="function")hydrateSocialRewardWalletCache();
   if (page === "coin-admin" && coinAdminRole !== "owner" && coinAdminRole !== "admin") page = "home";
   if (page !== currentMemberPage) {
     if (options.history !== false) {
@@ -10367,6 +10369,7 @@ function showPage(page, options = {}){
     if (options.history !== false) window.history.pushState({ memberPage: page }, "", nextHash);
     else if (!window.location.hash.toLowerCase().startsWith("#post-")) window.history.replaceState({ memberPage: page }, "", nextHash);
   }
+  if(page==="notifications"&&typeof hydrateMemberNotificationCache==="function")hydrateMemberNotificationCache();
   if(page==="home"&&typeof renderHomeTasksImmediately==="function"){
     renderHomeTasksImmediately();
     scheduleSocialRewardPrefetch();
