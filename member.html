@@ -2794,7 +2794,8 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
       <label>Instructions for members<textarea id="socialRewardInstructions" required minlength="10" maxlength="2000" rows="3" placeholder="Explain the campaign and how members should complete the task."></textarea></label>
       <div class="social-reward-form-grid">
         <input id="socialRewardPerMember" type="hidden" value="15">
-        <label>Price per follow (₦)<input type="text" value="30.00" readonly></label>
+        <label>Campaigner pays per follow (₦)<input type="text" value="30.00" readonly></label>
+        <p class="social-reward-form-hint">₦30 per follow: earner gets ₦15, platform fee ₦15.</p>
         <label>Total campaign payment (₦)<input id="socialRewardBudget" type="number" min="30" step="30" readonly required></label>
         <label>Maximum approved follows<input id="socialRewardMaxCompletions" type="number" min="1" max="100000" step="1" required></label>
       </div>
