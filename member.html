@@ -8555,7 +8555,7 @@ function renderHomeAvailableCampaigns(sourceCampaigns){
 function renderSocialRewardCampaignMemoryCache(){
  if(!socialRewardsState.campaignsLoaded||!Array.isArray(socialRewardsState.campaigns))return false;
  const startedAt=performance.now();const host=document.getElementById("socialRewardCampaignList");if(!host)return false;
- const signature=JSON.stringify(socialRewardsState.campaigns.map(c=>[String(c.id||""),Number(c.reward_per_member_ngn||0),Number(c.approved_completions||0),String(c.status||"")]));
+ const signature=JSON.stringify(socialRewardsState.campaigns.map(c=>[String(c.id||""),String(c.campaign_title||""),String(c.platform||""),String(c.account_handle||""),String(c.account_url||""),String(c.instructions||""),Number(c.reward_per_member_ngn||0),Number(c.max_completions||0),Number(c.approved_completions||0),String(c.status||"")]));
  if(host.dataset.renderSignature===signature)return true;
  const fragment=document.createDocumentFragment();
  if(!socialRewardsState.campaigns.length)fragment.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));
