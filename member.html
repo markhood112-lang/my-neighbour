@@ -5246,6 +5246,7 @@ async function openMemberNotification(item){
  if(!item.read_at){
   const {error}=await communitySafeQuery(supabaseClient.rpc("mark_my_notification_read",{p_notification_id:item.notification_id}));
   if(error){const status=document.getElementById("memberNotificationStatus");if(status)status.textContent="Could not mark this notification as read.";return;}
+  item.read_at=new Date().toISOString();invalidateMemberPageCache("notifications");renderMemberNotifications();
  }
  const path=item.link_path;
  if(path&&safeMemberNotificationPath(path)){window.location.assign(path);return;}
@@ -8849,11 +8850,25 @@ function updateSocialRewardCampaignFundingGate(){
   else hint.textContent="Your confirmed wallet balance covers this campaign. You can now submit it for immediate publication.";
  }
 }
+async function prefetchMemberWalletSummary(){
+ const uid=socialRewardsState.userId;if(!uid)return;
+ const [earner,advertiser]=await Promise.all([
+  communitySafeQuery(supabaseClient.rpc("social_reward_my_balance")),
+  communitySafeQuery(supabaseClient.from("social_reward_advertiser_wallets").select("balance_ngn").eq("user_id",uid).maybeSingle())
+ ]);
+ if(earner.error||advertiser.error)throw earner.error||advertiser.error;
+ const data={availableNgn:Number(earner.data?.available_ngn||0),debtNgn:Number(earner.data?.outstanding_debt_ngn||0),advertiserBalanceNgn:Number(advertiser.data?.balance_ngn||0)};
+ writeMemberPageCache("wallet",uid,data);
+ const earned=document.getElementById("socialRewardsBalance"),withdraw=document.getElementById("socialRewardWithdrawalAvailable"),home=document.getElementById("homeRechargeBalance"),advertiserNode=document.getElementById("socialRewardAdvertiserWalletBalance");
+ if(earned)earned.textContent=socialRewardMoney(data.availableNgn);if(withdraw)withdraw.textContent=socialRewardWholeMoney(data.availableNgn);if(home)home.textContent=socialRewardMoney(data.advertiserBalanceNgn);if(advertiserNode)advertiserNode.textContent=socialRewardMoney(data.advertiserBalanceNgn);
+ socialRewardMemberOutstandingDebt=data.debtNgn;socialRewardWalletAvailableBalance=data.advertiserBalanceNgn;updateSocialRewardWithdrawalControls(data.availableNgn);updateSocialRewardCampaignFundingGate();
+}
 function hydrateSocialRewardWalletCache(){
  const saved=readMemberPageCache("wallet",socialRewardsState.userId);if(!saved)return false;
- const amount=Number(saved.data.balanceNgn||0);socialRewardWalletAvailableBalance=amount;
+ const amount=Number(saved.data.advertiserBalanceNgn??saved.data.balanceNgn??0);socialRewardWalletAvailableBalance=amount;
  const balance=document.getElementById("socialRewardAdvertiserWalletBalance"),home=document.getElementById("homeRechargeBalance");
  if(balance)balance.textContent=socialRewardMoney(amount);if(home)home.textContent=socialRewardMoney(amount);
+ const earned=document.getElementById("socialRewardsBalance"),withdraw=document.getElementById("socialRewardWithdrawalAvailable");if(earned&&saved.data.availableNgn!==undefined)earned.textContent=socialRewardMoney(saved.data.availableNgn);if(withdraw&&saved.data.availableNgn!==undefined)withdraw.textContent=socialRewardWholeMoney(saved.data.availableNgn);if(saved.data.debtNgn!==undefined)socialRewardMemberOutstandingDebt=Number(saved.data.debtNgn);
  updateSocialRewardCampaignFundingGate();return true;
 }
 async function loadSocialRewardAdvertiserWallet(options={}){
@@ -8878,7 +8893,7 @@ async function loadSocialRewardAdvertiserWalletInternal(options={}){
   communitySafeQuery(supabaseClient.from("social_reward_wallet_ledger").select("id,transaction_type,amount_ngn,balance_after_ngn,deposit_id,campaign_id,created_at,social_reward_wallet_deposits(payment_reference),social_reward_campaigns(campaign_title)").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(50))
  ]);
 
- if(!wallet.error){writeMemberPageCache("wallet",socialRewardsState.userId,{balanceNgn:Number(wallet.data?.balance_ngn||0)});}
+ if(!wallet.error){writeMemberPageCache("wallet",socialRewardsState.userId,{advertiserBalanceNgn:Number(wallet.data?.balance_ngn||0)});}
  if(wallet.error){if(balanceNode){balanceNode.textContent="Unavailable";socialRewardShowInlineError(balanceNode,wallet.error,()=>loadSocialRewardAdvertiserWallet(options),"Advertiser wallet");}if(homeBalanceNode)homeBalanceNode.textContent="₦0.00";socialRewardWalletAvailableBalance=0;}else{socialRewardWalletAvailableBalance=Number(wallet.data?.balance_ngn||0);if(balanceNode)balanceNode.textContent=socialRewardMoney(socialRewardWalletAvailableBalance);if(homeBalanceNode)homeBalanceNode.textContent=socialRewardMoney(socialRewardWalletAvailableBalance);}
  updateSocialRewardCampaignFundingGate();
  if(historyNode&&!deposits.error){
@@ -9084,6 +9099,7 @@ async function socialRewardSubmitTask(event){
   let notice="Task submitted with screenshot proof for Admin review.";
   if(submissionResult.duplicate_proof)notice+=" The screenshot matches another submission and has been flagged for manual review.";
   if(submissionResult.username_reused)notice+=" This social username has been used by another member and has been flagged for manual review.";
+  invalidateMemberPageCache("tasks","wallet","campaigns");
   memberToast(notice);socialRewardSetTab("my-tasks");await Promise.all([loadMySocialRewardTasks(),loadSocialRewardCampaigns({silent:true,force:true})]);
  }catch(error){
   if(proofPath)await supabaseClient.storage.from("social-reward-proofs").remove([proofPath]).catch(()=>{});
@@ -9196,8 +9212,12 @@ function updateSocialRewardWithdrawalControls(available=0){
 async function submitSocialRewardWithdrawal(event){
  event.preventDefault();
  const input=document.getElementById("socialRewardWithdrawalAmount"),button=document.getElementById("submitSocialRewardWithdrawal");
- const available=Number((document.getElementById("socialRewardWithdrawalAvailable").textContent||"").replace(/[^0-9]/g,""));
- updateSocialRewardWithdrawalControls(available);
+ let available=Number((document.getElementById("socialRewardWithdrawalAvailable").textContent||"").replace(/[^0-9]/g,""));
+ // A cached/displayed balance is never authorization to withdraw: recheck the live ledger first.
+ const freshBalance=await communitySafeQuery(supabaseClient.rpc("social_reward_my_balance"));
+ if(freshBalance.error){socialRewardMessage("socialRewardWithdrawalStatus","Your current balance could not be verified. Please try again.");return;}
+ available=Number(freshBalance.data?.available_ngn||0);socialRewardMemberOutstandingDebt=Number(freshBalance.data?.outstanding_debt_ngn||0);
+ document.getElementById("socialRewardWithdrawalAvailable").textContent=socialRewardWholeMoney(available);updateSocialRewardWithdrawalControls(available);
  if(button.disabled)return;
  const amount=Number(input.value);
  if(!Number.isInteger(amount)||amount<1000){socialRewardMessage("socialRewardWithdrawalStatus","Enter at least ₦1,000 in whole naira.");return;}
@@ -9209,6 +9229,7 @@ async function submitSocialRewardWithdrawal(event){
  try{
   const result=await supabaseClient.rpc("request_social_reward_withdrawal",{p_amount_ngn:amount});
   if(result.error)throw result.error;
+  invalidateMemberPageCache("wallet","tasks");
   socialRewardMessage("socialRewardWithdrawalStatus","Your withdrawal request has been submitted. Status: Pending.");
   input.value="";
   await loadMySocialRewardTasks();
@@ -10444,10 +10465,9 @@ function scheduleMemberDataPrefetch(){
  const schedule=(delay,task)=>window.setTimeout(()=>{if(String(socialRewardsState.userId)!==String(uid))return;try{Promise.resolve(task()).catch(error=>console.warn("Background prefetch failed:",error));}catch(error){console.warn("Background prefetch failed:",error);}},delay);
  // Home is painted synchronously; campaigns/tasks follow, then wallet, notifications and profile.
  schedule(250,()=>loadSocialRewardCampaigns({silent:true,prefetch:true}));
- schedule(1100,()=>loadMySocialRewardTasks({silent:true,prefetch:true}));
- schedule(1900,()=>loadSocialRewardAdvertiserWallet({silent:true,prefetch:true}));
- schedule(2700,()=>loadMemberNotifications({silent:true,prefetch:true}));
- schedule(3500,()=>refreshOwnProfileDetails({silent:true,prefetch:true}));
+ schedule(1100,()=>prefetchMemberWalletSummary());
+ schedule(1900,()=>loadMemberNotifications({silent:true,prefetch:true}));
+ schedule(2700,()=>refreshOwnProfileDetails({silent:true,prefetch:true}));
  // Community and admin are intentionally opened on demand; history/report loaders stay deferred.
 }
 const HOME_MEMBER_FIRST_NAME_CACHE_KEY="myNeighbour:member-first-name:last";
