@@ -4413,7 +4413,7 @@ async function loadUnifiedAdminCounts(){
  await Promise.all(specs.map(async([id,table,filter])=>{
   const result=await communitySafeAdminQuery(table+" pending count",filter(supabaseClient.from(table).select("id",{count:"exact",head:true})));
   const badge=document.getElementById(id);if(!badge)return;if(result.error){badge.hidden=true;return;}
-  const count=Number(result.count||0);badge.textContent=String(count);badge.hidden=count===0;
+  const count=Number(result.count||0);badge.textContent=String(count);badge.hidden=false;
  }));
 }
 async function loadUnifiedAdminRows(table,columns){
