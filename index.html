@@ -492,7 +492,9 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
         if (error) throw error;
 
         if (data.session) {
-            await registerCurrentDevice(supabaseClient);
+            if (typeof registerCurrentDevice === "function") {
+                await registerCurrentDevice(supabaseClient);
+            }
             window.location.replace("member.html");
             return;
         }
@@ -533,7 +535,9 @@ document.getElementById("signinForm").addEventListener("submit",async function(e
 
         if (error) throw error;
 
-        await registerCurrentDevice(supabaseClient);
+        if (typeof registerCurrentDevice === "function") {
+            await registerCurrentDevice(supabaseClient);
+        }
         window.location.replace("member.html");
         return;
 
