@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080808"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="MY Neighbour">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+<title>Install MY Neighbour</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080808;color:#fff;font-family:Arial,Helvetica,sans-serif;display:grid;place-items:center;padding:22px}
+main{width:min(100%,430px);text-align:center;padding:30px 22px 26px;background:#121212;border:1px solid #333;border-radius:22px;box-shadow:0 20px 60px #0008}
+.logo{width:92px;height:92px;object-fit:cover;border-radius:23px;margin:0 auto 17px;display:block}h1{font-size:27px;margin:0 0 8px;letter-spacing:-.7px}p{font-size:14px;line-height:1.55;color:#bbb;margin:0 0 22px}
+#installButton{width:100%;min-height:54px;border:0;border-radius:12px;background:#d71920;color:#fff;font-size:16px;font-weight:800}
+#status{min-height:20px;margin:13px 0 0;font-size:12px;color:#ffb8bc}.instructions{display:none;text-align:left;margin-top:20px;padding:16px;background:#1b1b1b;border:1px solid #393939;border-radius:14px}.instructions.show{display:block}
+.instructions h2{font-size:15px;margin:0 0 12px}.step{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid #333;font-size:13px;color:#eee}
+.step-icon{width:40px;height:40px;display:grid;place-items:center;flex:0 0 40px;border-radius:11px;background:#302023;font-size:23px}.step strong{display:block}.step small{display:block;color:#aaa;font-size:11px;margin-top:3px}
+.note{display:none;margin-top:14px;padding:12px;border-radius:10px;background:#2b2115;border:1px solid #66502d;color:#ffdfad;font-size:12px;line-height:1.5;text-align:left}.note.show{display:block}
+.open-link{display:inline-block;margin-top:18px;color:#ff737a;text-decoration:none;font-size:13px;font-weight:700}
+</style></head><body><main>
+<img class="logo" src="/icons/icon-192.png" alt="MY Neighbour app icon"><h1>MY Neighbour</h1>
+<p>Your neighbourhood community, rewards and connections — right from your phone.</p>
+<button id="installButton" type="button">Install App</button><p id="status" role="status" aria-live="polite"></p>
+<div id="browserNote" class="note"></div>
+<section id="iosSteps" class="instructions" aria-label="Add MY Neighbour to your iPhone home screen"><h2>Add to your iPhone Home Screen</h2>
+<div class="step"><span class="step-icon" aria-hidden="true">□↑</span><span><strong>1. Tap Share</strong><small>Use the Share button in Safari.</small></span></div>
+<div class="step"><span class="step-icon" aria-hidden="true">＋▣</span><span><strong>2. Add to Home Screen</strong><small>Scroll the share menu if needed.</small></span></div>
+<div class="step"><span class="step-icon" aria-hidden="true">✓</span><span><strong>3. Tap Add</strong><small>The app icon will appear on your home screen.</small></span></div></section>
+<section id="androidSteps" class="instructions" aria-label="Install on Android"><h2>Install from Chrome</h2>
+<div class="step"><span class="step-icon">⋮</span><span><strong>1. Open Chrome menu</strong><small>Tap the three dots in Chrome.</small></span></div>
+<div class="step"><span class="step-icon">＋</span><span><strong>2. Choose Install app</strong><small>Or choose Add to Home screen.</small></span></div>
+<div class="step"><span class="step-icon">✓</span><span><strong>3. Confirm Install</strong><small>Open MY Neighbour from your home screen.</small></span></div></section>
+<a class="open-link" href="/member.html#page-home">Open MY Neighbour</a></main>
+<script>
+(function(){
+const button=document.getElementById("installButton"),status=document.getElementById("status"),note=document.getElementById("browserNote"),iosSteps=document.getElementById("iosSteps"),androidSteps=document.getElementById("androidSteps");
+const ua=navigator.userAgent||"",ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),android=/Android/i.test(ua);
+const inApp=/WhatsApp|FBAN|FBAV|Instagram|Line\/|Twitter|TikTok|Snapchat|LinkedInApp/i.test(ua);
+const standalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;let deferredPrompt=null;
+function openApp(){location.href="/member.html#page-home"}function showNote(t){note.textContent=t;note.classList.add("show")}
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js",{scope:"/"}).catch(()=>{}),{once:true});
+if(standalone){button.textContent="Open App";status.textContent="MY Neighbour is already installed.";button.addEventListener("click",openApp)}
+else if(inApp){button.textContent="Open App";showNote(ios?"This page is open inside another app. Open its menu or Share option and choose Open in Safari. Then visit this install link in Safari.":"This page is open inside another app. Open its menu and choose Open in Chrome. Then visit this install link in Chrome.");button.addEventListener("click",openApp)}
+else if(ios){const safari=/Safari/i.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);if(safari){iosSteps.classList.add("show");button.textContent="Show Install Steps";button.addEventListener("click",()=>{iosSteps.classList.add("show");status.textContent="Follow the three steps above."})}else{button.textContent="Open App";showNote("For iPhone installation, open this link in Safari, then tap Share > Add to Home Screen > Add.");button.addEventListener("click",openApp)}}
+else if(android){button.addEventListener("click",async()=>{if(deferredPrompt){deferredPrompt.prompt();const choice=await deferredPrompt.userChoice;status.textContent=choice.outcome==="accepted"?"Installation started.":"You can install later from Chrome's menu.";deferredPrompt=null;button.textContent="Open App";button.onclick=openApp}else{androidSteps.classList.add("show");status.textContent="If Chrome offers Install app in its menu, choose it.";button.textContent="Open App";button.onclick=openApp}})}
+else{button.textContent="Open App";status.textContent="Installation is not available in this browser.";button.addEventListener("click",openApp)}
+window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();deferredPrompt=event;if(!standalone&&!inApp&&!ios){button.textContent="Install App";button.onclick=null}});
+window.addEventListener("appinstalled",()=>{deferredPrompt=null;button.textContent="Open App";status.textContent="MY Neighbour is installed.";button.onclick=openApp});
+})();
+</script></body></html>
