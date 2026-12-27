@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080808">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<title>Install MY Neighbour</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#080808;color:#f5f5f5;font-family:Arial,Helvetica,sans-serif;display:grid;place-items:center;padding:22px}
+main{width:100%;max-width:440px;padding:26px 20px;border:1px solid #333;border-radius:18px;background:#141414;text-align:center}
+.logo{font-size:24px;font-weight:800;letter-spacing:-.5px}.logo span{color:#ff343b}
+p{color:#bdbdc3;font-size:14px;line-height:1.6}
+button{width:100%;min-height:52px;margin:16px 0 8px;padding:12px;border:0;border-radius:11px;background:#d71920;color:#fff;font-size:15px;font-weight:800;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #ff777c;outline-offset:3px}
+#status{min-height:22px;margin:8px 0;color:#ffb4b8;font-size:12px}
+.instructions{margin-top:14px;padding:14px;border:1px solid #454545;border-radius:12px;background:#0d0d0d;text-align:left}
+.instructions[hidden]{display:none}
+.instructions h2{margin:0 0 8px;font-size:14px;color:#fff}
+.instructions p{margin:0;font-size:13px}
+.back{display:inline-block;margin-top:16px;color:#ff777c;font-size:13px;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">MY <span>Neighbour</span></div>
+  <h1>Install MY Neighbour</h1>
+  <p>Add MY Neighbour to your home screen for quick access to your neighbourhood community and rewards.</p>
+  <button id="installButton" type="button">Install MY Neighbour</button>
+  <p id="status" role="status" aria-live="polite"></p>
+  <section id="manualInstructions" class="instructions" hidden aria-live="polite">
+    <h2 id="instructionsTitle">Add MY Neighbour to your home screen</h2>
+    <p id="instructionsText"></p>
+  </section>
+  <a class="back" href="/member.html#page-home">Back to MY Neighbour</a>
+</main>
+<script>
+(function(){
+  const button=document.getElementById("installButton");
+  const status=document.getElementById("status");
+  const instructions=document.getElementById("manualInstructions");
+  const instructionsTitle=document.getElementById("instructionsTitle");
+  const instructionsText=document.getElementById("instructionsText");
+  const ua=navigator.userAgent||"";
+  const samsung=/SamsungBrowser/i.test(ua);
+  const ios=/iPad|iPhone|iPod/i.test(ua);
+  const standalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+  let deferredPrompt=null;
+
+  function showManualSteps(){
+    instructions.hidden=false;
+    if(samsung){
+      instructionsTitle.textContent="Install with Samsung Internet";
+      instructionsText.textContent="Open the browser Menu (☰ or ⋮), choose Add page to, then choose Home screen.";
+    }else if(ios){
+      instructionsTitle.textContent="Install with Safari";
+      instructionsText.textContent="Tap Share, choose Add to Home Screen, then tap Add.";
+    }else{
+      instructionsTitle.textContent="Add to your home screen";
+      instructionsText.textContent="Open your browser menu and choose Install app or Add to Home screen.";
+    }
+  }
+
+  if(standalone){
+    button.textContent="MY Neighbour is Installed";
+    button.disabled=true;
+    status.textContent="You can open MY Neighbour from your home screen.";
+  }
+
+  window.addEventListener("beforeinstallprompt",event=>{
+    event.preventDefault();
+    deferredPrompt=event;
+  });
+
+  button.addEventListener("click",async()=>{
+    if(standalone)return;
+    if(deferredPrompt){
+      const promptEvent=deferredPrompt;
+      deferredPrompt=null;
+      await promptEvent.prompt();
+      const choice=await promptEvent.userChoice;
+      status.textContent=choice&&choice.outcome==="accepted"?"MY Neighbour installation was accepted.":"Installation was cancelled. You can try again from this page.";
+      return;
+    }
+    showManualSteps();
+    status.textContent=samsung?"The Samsung Internet install prompt is not available. Follow the steps shown below.":"Your browser did not provide an install prompt. Follow the steps shown below.";
+  });
+
+  window.addEventListener("appinstalled",()=>{
+    deferredPrompt=null;
+    button.textContent="MY Neighbour is Installed";
+    button.disabled=true;
+    instructions.hidden=true;
+    status.textContent="MY Neighbour has been added to your home screen.";
+  });
+})();
+</script>
+</body>
+</html>

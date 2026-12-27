@@ -1,0 +1,19 @@
+{
+  "name": "MY Neighbour",
+  "short_name": "MY Neighbour",
+  "description": "Your neighbourhood community, rewards and connections.",
+  "start_url": "/member.html#page-home",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080808",
+  "theme_color": "#080808",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

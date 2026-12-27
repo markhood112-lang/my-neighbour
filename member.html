@@ -2625,6 +2625,7 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
   </div></div></div>
   <button type="button" id="profileAdvertisedTasksMenu" class="profile-bank-details-menu"><span class="profile-bank-details-menu-icon" aria-hidden="true">📢</span><span>My Advertised Tasks</span><span class="profile-bank-details-menu-arrow" aria-hidden="true">›</span></button>
   <button type="button" id="profileBankDetailsMenu" class="profile-bank-details-menu"><span class="profile-bank-details-menu-icon" aria-hidden="true">🏦</span><span>Bank Details</span><span class="profile-bank-details-menu-arrow" aria-hidden="true">›</span></button>
+  <a id="profileInstallMenu" class="profile-bank-details-menu" href="/install/"><span class="profile-bank-details-menu-icon" aria-hidden="true">⬇</span><span>Install MY Neighbour</span><span class="profile-bank-details-menu-arrow" aria-hidden="true">›</span></a>
    <button type="button" id="profileAdminPanelMenu" class="profile-bank-details-menu" hidden><span class="profile-bank-details-menu-icon" aria-hidden="true">🛡️</span><span>Admin Panel</span><span class="profile-bank-details-menu-arrow" aria-hidden="true">›</span></button>
   <section class="profile-own-posts" id="profileOwnPostsSection" aria-label="My posts">
     <h3 class="profile-own-posts-title">My Posts</h3>
@@ -12844,6 +12845,7 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
 </style>
 <style id="member-bank-profile-navigation-styles">
 #page-profile .profile-bank-details-menu{display:flex;align-items:center;gap:12px;width:calc(100% - 28px);min-height:54px;margin:14px auto 18px;padding:0 15px;background:#111;color:#fff;border:1px solid #383838;border-radius:12px;text-align:left;font-size:14px;font-weight:750}
+#page-profile a.profile-bank-details-menu{text-decoration:none}
 #page-profile #profileAdminPanelMenu[hidden]{display:none!important}
 #page-profile #profileAdminPanelMenu:not([hidden]){display:flex!important}
 #page-profile .profile-bank-details-menu-icon{font-size:19px}
