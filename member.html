@@ -4,11 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#080808">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="MY Neighbour">
 
 <title>MY Neighbour | Community</title>
 <script>
@@ -2016,14 +2011,6 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
 .social-reward-proof-muted{font-size:11px;color:#aaa}
 @media(max-width:560px){.social-reward-proof-review-grid{grid-template-columns:1fr}}
 </style>
-<style id="my-neighbour-pwa-install-styles">
-.mn-install-banner{display:flex;align-items:center;gap:10px;margin:8px 0 12px;padding:10px 12px;background:linear-gradient(110deg,#211114,#151515);border:1px solid #593037;border-radius:12px;color:#fff}
-.mn-install-banner[hidden]{display:none!important}.mn-install-banner-icon{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:#d71920;color:#fff;font-weight:900;font-size:21px}
-.mn-install-banner-copy{display:grid;gap:3px;flex:1;min-width:0}.mn-install-banner-copy strong{font-size:12px}.mn-install-banner-copy span{font-size:10px;color:#bbb;line-height:1.35}
-.mn-install-banner button{border:0;border-radius:8px;background:#d71920;color:#fff;padding:8px 11px;font-size:11px;font-weight:800;white-space:nowrap}
-.mn-install-banner #dismissMyNeighbourInstallBanner{padding:4px 7px;background:transparent;color:#aaa;font-size:19px}
-@media(max-width:560px){.mn-install-banner{margin:5px 0 8px;padding:8px}.mn-install-banner-icon{width:32px;height:32px;flex-basis:32px}}
-</style>
 </head>
 <body>
 <header class="topbar">
@@ -2075,12 +2062,6 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
   <main class="content">
 <section class="page-panel active" id="page-home">
 <section class="home-greeting"><h1><span id="homeGreetingPeriod">Good morning</span>, <strong id="homeGreetingName"></strong> 👋</h1><p>What would you like to do today?</p></section>
-<aside class="mn-install-banner" id="myNeighbourInstallBanner" aria-label="Install MY Neighbour">
- <div class="mn-install-banner-icon" aria-hidden="true">N</div>
- <div class="mn-install-banner-copy"><strong>Install MY Neighbour</strong><span>Get quick access from your phone home screen.</span></div>
- <button type="button" id="myNeighbourInstallBannerButton">Install</button>
- <button type="button" id="dismissMyNeighbourInstallBanner" aria-label="Dismiss install banner">×</button>
-</aside>
 <script>
 (function(){
  try{
@@ -2643,7 +2624,6 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
     <button type="button" class="profile-tab" id="profileSettingsTab">Profile Settings</button>
   </div></div></div>
   <button type="button" id="profileAdvertisedTasksMenu" class="profile-bank-details-menu"><span class="profile-bank-details-menu-icon" aria-hidden="true">📢</span><span>My Advertised Tasks</span><span class="profile-bank-details-menu-arrow" aria-hidden="true">›</span></button>
-  <a href="/install/" id="profileInstallAppButton" class="profile-bank-details-menu" style="text-decoration:none"><span class="profile-bank-details-menu-icon" aria-hidden="true">⬇️</span><span>Install MY Neighbour App</span><span class="profile-bank-details-menu-arrow" aria-hidden="true">›</span></a>
   <button type="button" id="profileBankDetailsMenu" class="profile-bank-details-menu"><span class="profile-bank-details-menu-icon" aria-hidden="true">🏦</span><span>Bank Details</span><span class="profile-bank-details-menu-arrow" aria-hidden="true">›</span></button>
    <button type="button" id="profileAdminPanelMenu" class="profile-bank-details-menu" hidden><span class="profile-bank-details-menu-icon" aria-hidden="true">🛡️</span><span>Admin Panel</span><span class="profile-bank-details-menu-arrow" aria-hidden="true">›</span></button>
   <section class="profile-own-posts" id="profileOwnPostsSection" aria-label="My posts">
@@ -9525,19 +9505,7 @@ async function loadSocialRewardsAdmin(){
    const metricRows=metrics.map(([label,value])=>"<tr><th>"+escapeHtml(label)+"</th><td>"+socialRewardMoney(value)+"</td></tr>").join("");
    const printWindow=window.open("","_blank");
    if(!printWindow){memberToast("Please allow pop-ups to print the financial statement.");return;}
-   printWindow.document.write("<!doctype html><html><head><title>MY Neighbour Social Rewards Financial Statement</title><meta charset='utf-8'><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1,h2{margin-bottom:8px}p{color:#555}.meta{margin-bottom:22px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#f1f1f1}.note{font-size:12px;color:#555}@media print{body{margin:12mm}button{display:none}}</style></head><body><h1>MY Neighbour</h1><h2>Social Rewards Financial Statement</h2><p class='meta'>Reporting period: "+escapeHtml(reportFrom||"All available dates")+" to "+escapeHtml(reportTo||"Latest available")+"<br>Generated: "+escapeHtml(new Date().toLocaleString())+"</p><h2>Financial summary</h2><table><tbody>"+metricRows+"</tbody></table><h2>Campaign reconciliation</h2><table><thead><tr><th>Campaign</th><th>Platform</th><th>Budget</th><th>Planned reward pool</th><th>Remaining reward reserve</th><th>Slots remaining</th><th>Gross confirmed legacy funding</th><th>Wallet campaign debit</th><th>Refunds paid</th><th>Net recorded campaign funding</th><th>Unconfirmed claims</th><th>Rewards paid</th><th>Rewards outstanding</th><th>Tasks pending review</th><th>Commission allocated</th><th>Commission earned (wallet campaigns)</th></tr></thead><tbody>"+campaignRows+"</tbody></table><p class='note'>This statement is generated from MY Neighbour database records. It is not a bank statement, does not independently verify bank transfers or cash balances, and pending task claims are not approved payout liabilities. Manual payout records indicate entries marked paid in the application; they do not independently prove bank settlement.</p><button onclick='window.print()'>Print</button> <script id="my-neighbour-pwa-runtime">
-(function(){
- try{
-  if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("/service-worker.js",{scope:"/"}).catch(function(e){console.warn("PWA service worker registration failed",e);});},{once:true});
-  var banner=document.getElementById("myNeighbourInstallBanner"),dismiss=document.getElementById("dismissMyNeighbourInstallBanner");
-  var install=document.getElementById("myNeighbourInstallBannerButton");
-  if(install)install.addEventListener("click",function(){location.href="/install/";});
-  if(dismiss)dismiss.addEventListener("click",function(){if(banner)banner.hidden=true;try{localStorage.setItem("myNeighbour:install-banner-dismissed","1");}catch(_){}});
-  if(banner){try{banner.hidden=localStorage.getItem("myNeighbour:install-banner-dismissed")==="1";}catch(_){banner.hidden=false;}}
- }catch(e){console.warn("MY Neighbour PWA setup",e);}
-})();
-</script>
-</body></html>");
+   printWindow.document.write("<!doctype html><html><head><title>MY Neighbour Social Rewards Financial Statement</title><meta charset='utf-8'><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1,h2{margin-bottom:8px}p{color:#555}.meta{margin-bottom:22px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#f1f1f1}.note{font-size:12px;color:#555}@media print{body{margin:12mm}button{display:none}}</style></head><body><h1>MY Neighbour</h1><h2>Social Rewards Financial Statement</h2><p class='meta'>Reporting period: "+escapeHtml(reportFrom||"All available dates")+" to "+escapeHtml(reportTo||"Latest available")+"<br>Generated: "+escapeHtml(new Date().toLocaleString())+"</p><h2>Financial summary</h2><table><tbody>"+metricRows+"</tbody></table><h2>Campaign reconciliation</h2><table><thead><tr><th>Campaign</th><th>Platform</th><th>Budget</th><th>Planned reward pool</th><th>Remaining reward reserve</th><th>Slots remaining</th><th>Gross confirmed legacy funding</th><th>Wallet campaign debit</th><th>Refunds paid</th><th>Net recorded campaign funding</th><th>Unconfirmed claims</th><th>Rewards paid</th><th>Rewards outstanding</th><th>Tasks pending review</th><th>Commission allocated</th><th>Commission earned (wallet campaigns)</th></tr></thead><tbody>"+campaignRows+"</tbody></table><p class='note'>This statement is generated from MY Neighbour database records. It is not a bank statement, does not independently verify bank transfers or cash balances, and pending task claims are not approved payout liabilities. Manual payout records indicate entries marked paid in the application; they do not independently prove bank settlement.</p><button onclick='window.print()'>Print</button> </body></html>");
    printWindow.document.close();printWindow.focus();
    setTimeout(()=>printWindow.print(),300);
   };
