@@ -68,8 +68,6 @@ jobs:
           test "$(jq -r '.jdkPath' "$HOME/.bubblewrap/config.json")" = "$JAVA_HOME"
           test "$(jq -r '.androidSdkPath' "$HOME/.bubblewrap/config.json")" = "$BUBBLEWRAP_ANDROID_SDK_PATH"
           npm list --global @bubblewrap/cli --depth=0
-          sudo apt-get update
-          sudo apt-get install --yes expect
 
       - name: Prepare signing credentials and Android paths
         id: signing
@@ -100,105 +98,91 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=MY Neighbour, OU=Mobile, O=MY Neighbour, L=Unknown, ST=Unknown, C=NG"
 
-      - name: Generate the Bubblewrap TWA project
+      - name: Write TWA manifest and generate Android project non-interactively
         shell: bash
         run: |
           set -euo pipefail
           exec > >(tee -a "$RUNNER_TEMP/build-full.log") 2>&1
           export TWA_MANIFEST_URL="https://my-neighbour.pages.dev/manifest.webmanifest"
-          # Capture the complete wizard output and propagate Bubblewrap's real exit code.
-          expect <<'EXPECT_SCRIPT'
-          set timeout 900
-          log_user 1
-          log_file -noappend $env(INIT_LOG)
-          spawn bubblewrap init --manifest=$env(TWA_MANIFEST_URL) --directory=$env(TWA_DIR)
-          expect {
-            -re {(?i).*install.*(jdk|java|android sdk).*\?} {
-              puts stderr "ERROR: Bubblewrap unexpectedly requested JDK/Android SDK installation despite preconfigured paths."
-              exit 125
-            }
-            -re {(?i)\?\s*.*password.*:} {
-              send "$env(KEYSTORE_PASSWORD)\r"
-              exp_continue
-            }
-            -re {(?i)\?\s*.*key store location:} {
-              send "$env(KEYSTORE_PATH)\r"
-              exp_continue
-            }
-            -re {(?i)\?\s*.*key name:} {
-              send "$env(KEY_ALIAS)\r"
-              exp_continue
-            }
-            -re {\?} {
-              send "\r"
-              exp_continue
-            }
-            eof {}
-            timeout {
-              puts stderr "Bubblewrap init timed out. Full wizard output: $env(INIT_LOG)"
-              close
-              wait
-              exit 124
-            }
-          }
-          set child_result [wait]
-          set child_status [lindex $child_result 3]
-          log_file
-          exit $child_status
-          EXPECT_SCRIPT
+          export TWA_ICON_URL="https://my-neighbour.pages.dev/icons/icon-512.png"
+          mkdir -p "$TWA_DIR"
 
-      - name: Apply exact TWA settings and verify generated files
-        shell: bash
-        run: |
-          set -euo pipefail
-          exec > >(tee -a "$RUNNER_TEMP/build-full.log") 2>&1
-          echo "Bubblewrap init output:"
-          cat "$INIT_LOG"
-          echo "Checking TWA manifest..."
-          test -s "$TWA_DIR/twa-manifest.json" || {
-            echo "ERROR: Bubblewrap init did not create $TWA_DIR/twa-manifest.json"
-            exit 1
-          }
+          echo "Checking live PWA manifest URL: $TWA_MANIFEST_URL"
+          curl -fsSI "$TWA_MANIFEST_URL"
+          curl -fsSL "$TWA_MANIFEST_URL" -o "$RUNNER_TEMP/live-manifest.webmanifest"
+          jq empty "$RUNNER_TEMP/live-manifest.webmanifest"
+          echo "Checking live 512px PNG icon URL: $TWA_ICON_URL"
+          curl -fsSI "$TWA_ICON_URL"
+          curl -fsSL "$TWA_ICON_URL" -o "$RUNNER_TEMP/live-icon-512.png"
+          file "$RUNNER_TEMP/live-icon-512.png"
+          test "$(od -An -tx1 -N8 "$RUNNER_TEMP/live-icon-512.png" | tr -d ' \n')" = "89504e470d0a1a0a"
+
+          jq -n \
+            --arg name "MY Neighbour" \
+            --arg launcherName "MY Neighbour" \
+            --arg packageId "com.myneighbour.app" \
+            --arg host "my-neighbour.pages.dev" \
+            --arg startUrl "/member" \
+            --arg display "standalone" \
+            --arg themeColor "#080808" \
+            --arg backgroundColor "#080808" \
+            --arg iconUrl "$TWA_ICON_URL" \
+            --arg maskableIconUrl "$TWA_ICON_URL" \
+            --arg signingPath "$KEYSTORE_PATH" \
+            --arg signingAlias "$KEY_ALIAS" \
+            '{
+              packageId:$packageId,
+              host:$host,
+              name:$name,
+              launcherName:$launcherName,
+              display:$display,
+              themeColor:$themeColor,
+              backgroundColor:$backgroundColor,
+              startUrl:$startUrl,
+              iconUrl:$iconUrl,
+              maskableIconUrl:$maskableIconUrl,
+              signingKey:{path:$signingPath,alias:$signingAlias},
+              appVersionName:"1.0.0",
+              appVersionCode:1
+            }' > "$TWA_DIR/twa-manifest.json"
+
           jq empty "$TWA_DIR/twa-manifest.json"
-          jq '
-            .name = "MY Neighbour" |
-            .launcherName = "MY Neighbour" |
-            .packageId = "com.myneighbour.app" |
-            .host = "my-neighbour.pages.dev" |
-            .startUrl = "/member" |
-            .display = "standalone" |
-            .themeColor = "#080808" |
-            .themeColorDark = "#080808" |
-            .backgroundColor = "#080808" |
-            .navigationColor = "#080808" |
-            .iconUrl = "https://my-neighbour.pages.dev/icons/icon-512.png" |
-            .maskableIconUrl = "https://my-neighbour.pages.dev/icons/icon-512.png" |
-            .enableNotifications = false |
-            .signingKey = {
-              "path": env.KEYSTORE_PATH,
-              "alias": env.KEY_ALIAS
-            }
-          ' "$TWA_DIR/twa-manifest.json" > "$TWA_DIR/twa-manifest.json.tmp"
-          mv "$TWA_DIR/twa-manifest.json.tmp" "$TWA_DIR/twa-manifest.json"
-          jq empty "$TWA_DIR/twa-manifest.json"
-          echo "Validated twa-manifest.json:"
+          echo "Manually written twa-manifest.json:"
           cat "$TWA_DIR/twa-manifest.json"
 
-          echo "Android project files found:"
-          find "$TWA_DIR" -type f \( -name build.gradle -o -name build.gradle.kts -o -name gradlew \) -print | sort
+          cd "$TWA_DIR"
+          if ! bubblewrap update --skipVersionUpgrade; then
+            echo "ERROR: bubblewrap update --skipVersionUpgrade failed."
+            echo "Exact live manifest URL fetched: $TWA_MANIFEST_URL"
+            echo "Exact live icon URL configured/fetched: $TWA_ICON_URL"
+            echo "Manifest response headers:"
+            curl -sS -I "$TWA_MANIFEST_URL" || true
+            echo "Icon response headers:"
+            curl -sS -I "$TWA_ICON_URL" || true
+            echo "Manifest body validation:"
+            jq empty "$RUNNER_TEMP/live-manifest.webmanifest" || true
+            echo "Icon file details:"
+            file "$RUNNER_TEMP/live-icon-512.png" || true
+            exit 1
+          fi
+
+          echo "Generated Android project files:"
+          find "$TWA_DIR" -type f \( -name gradlew -o -name build.gradle -o -name build.gradle.kts \) -print | sort
           GRADLE_WRAPPER="$(find "$TWA_DIR" -type f -name gradlew -print -quit)"
           BUILD_FILE="$(find "$TWA_DIR" -type f \( -name build.gradle -o -name build.gradle.kts \) -print -quit)"
           if [[ -z "$GRADLE_WRAPPER" || -z "$BUILD_FILE" ]]; then
-            echo "ERROR: Bubblewrap init did not produce both gradlew and build.gradle."
-            echo "Exact Bubblewrap init output follows:"
-            cat "$INIT_LOG"
+            echo "ERROR: Bubblewrap update did not produce both gradlew and build.gradle."
+            echo "twa-manifest.json:"
+            cat "$TWA_DIR/twa-manifest.json"
             exit 1
           fi
           chmod +x "$GRADLE_WRAPPER"
           echo "Gradle wrapper: $GRADLE_WRAPPER"
           echo "Gradle build file: $BUILD_FILE"
+          echo "Final twa-manifest.json:"
+          cat "$TWA_DIR/twa-manifest.json"
 
-      - name: Build signed release APK directly from initialized project
+      - name: Build signed release APK
         shell: bash
         run: |
           set -euo pipefail
@@ -206,12 +190,16 @@ jobs:
           cd "$TWA_DIR"
           BUBBLEWRAP_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" \
           BUBBLEWRAP_KEY_PASSWORD="$KEYSTORE_PASSWORD" \
-            bubblewrap build --directory="$TWA_DIR" --manifest="$TWA_DIR/twa-manifest.json" \
+            bubblewrap build --skipPwaValidation \
               --signingKeyPath="$KEYSTORE_PATH" \
               --signingKeyAlias="$KEY_ALIAS"
-          test -s "$TWA_DIR/app-release-signed.apk"
+          APK_PATH="$(find "$TWA_DIR" -type f -name '*signed*.apk' -print -quit)"
+          if [[ -z "$APK_PATH" ]]; then
+            APK_PATH="$(find "$TWA_DIR" -type f -name '*.apk' -print -quit)"
+          fi
+          test -n "$APK_PATH" && test -s "$APK_PATH"
           mkdir -p "$GITHUB_WORKSPACE/build-output"
-          cp "$TWA_DIR/app-release-signed.apk" "$GITHUB_WORKSPACE/build-output/my-neighbour.apk"
+          cp "$APK_PATH" "$GITHUB_WORKSPACE/build-output/my-neighbour.apk"
 
       - name: Verify APK signature and print certificate fingerprint
         id: verify
