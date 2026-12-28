@@ -194,6 +194,6 @@ jobs:
       - name: Report build details
         run: |
           echo "APK: build-output/my-neighbour.apk"
-          echo "APK size: \${{ steps.verify.outputs.apk_size }} bytes"
-          echo "SHA-256 fingerprint: \${{ steps.verify.outputs.sha256 }}"
+          echo "APK size: ${{ steps.verify.outputs.apk_size }} bytes"
+          echo "SHA-256 fingerprint: ${{ steps.verify.outputs.sha256 }}"
           echo "Download the APK and signing backup from this workflow run's Artifacts section."
