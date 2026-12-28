@@ -38,19 +38,28 @@ jobs:
           packages: platform-tools
 
       - name: Install Android build components
+        shell: bash
         run: |
+          set -euo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/build-full.log") 2>&1
           yes | sdkmanager --licenses >/dev/null
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Install Bubblewrap CLI
-        run: npm install --global @bubblewrap/cli
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/build-full.log") 2>&1
+          npm install --global @bubblewrap/cli
+          bubblewrap --version
 
       - name: Prepare signing credentials and Android paths
         id: signing
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$HOME/.bubblewrap" "$RUNNER_TEMP/my-neighbour-twa"
+          exec > >(tee -a "$RUNNER_TEMP/build-full.log") 2>&1
+          mkdir -p "$HOME/.bubblewrap" "$RUNNER_TEMP/my-neighbour-twa" "$RUNNER_TEMP/my-neighbour-diagnostics"
           KEYSTORE_PASSWORD="$(openssl rand -hex 32)"
           KEY_ALIAS="myneighbour"
           echo "::add-mask::$KEYSTORE_PASSWORD"
@@ -59,50 +68,11 @@ jobs:
             echo "KEY_ALIAS=$KEY_ALIAS"
             echo "KEYSTORE_PATH=$RUNNER_TEMP/my-neighbour-release.keystore"
             echo "TWA_DIR=$RUNNER_TEMP/my-neighbour-twa"
+            echo "INIT_LOG=$RUNNER_TEMP/my-neighbour-diagnostics/bubblewrap-init.log"
           } >> "$GITHUB_ENV"
           printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > "$HOME/.bubblewrap/config.json"
-
-      - name: Generate the Bubblewrap TWA project
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y expect
-          export TWA_MANIFEST_URL="https://my-neighbour.pages.dev/manifest.webmanifest"
-          # Bubblewrap's init command is an interactive wizard. Accept its
-          # manifest-derived defaults; exact app identity and launch URL are
-          # applied explicitly to twa-manifest.json immediately afterwards.
-          expect <<'EXPECT_SCRIPT'
-          set timeout 900
-          log_user 1
-          spawn bubblewrap init --manifest=$env(TWA_MANIFEST_URL) --directory=$env(TWA_DIR)
-          expect {
-            -re {(?i)(password|passphrase)} {
-              send "$env(KEYSTORE_PASSWORD)\r"
-              exp_continue
-            }
-            -re {(?i)(key alias|alias)} {
-              send "$env(KEY_ALIAS)\r"
-              exp_continue
-            }
-            -re {(?i)\?} {
-              send "\r"
-              exp_continue
-            }
-            eof {}
-            timeout {
-              puts stderr "Bubblewrap init timed out while waiting for its interactive wizard."
-              exit 124
-            }
-          }
-          EXPECT_SCRIPT
-
-      - name: Create release signing key and apply exact TWA settings
-        shell: bash
-        run: |
-          set -euo pipefail
           keytool -genkeypair -v \
-            -keystore "$KEYSTORE_PATH" \
+            -keystore "$RUNNER_TEMP/my-neighbour-release.keystore" \
             -storetype JKS \
             -storepass "$KEYSTORE_PASSWORD" \
             -keypass "$KEYSTORE_PASSWORD" \
@@ -110,7 +80,62 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=MY Neighbour, OU=Mobile, O=MY Neighbour, L=Unknown, ST=Unknown, C=NG"
 
-          test -f "$TWA_DIR/twa-manifest.json"
+      - name: Generate the Bubblewrap TWA project
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/build-full.log") 2>&1
+          export TWA_MANIFEST_URL="https://my-neighbour.pages.dev/manifest.webmanifest"
+          # Capture the complete wizard output and propagate Bubblewrap's real exit code.
+          expect <<'EXPECT_SCRIPT'
+          set timeout 900
+          log_user 1
+          log_file -noappend $env(INIT_LOG)
+          spawn bubblewrap init --manifest=$env(TWA_MANIFEST_URL) --directory=$env(TWA_DIR)
+          expect {
+            -re {(?i)\?\s*.*password.*:} {
+              send "$env(KEYSTORE_PASSWORD)\r"
+              exp_continue
+            }
+            -re {(?i)\?\s*.*key store location:} {
+              send "$env(KEYSTORE_PATH)\r"
+              exp_continue
+            }
+            -re {(?i)\?\s*.*key name:} {
+              send "$env(KEY_ALIAS)\r"
+              exp_continue
+            }
+            -re {\?} {
+              send "\r"
+              exp_continue
+            }
+            eof {}
+            timeout {
+              puts stderr "Bubblewrap init timed out. Full wizard output: $env(INIT_LOG)"
+              close
+              wait
+              exit 124
+            }
+          }
+          set child_result [wait]
+          set child_status [lindex $child_result 3]
+          log_file
+          exit $child_status
+          EXPECT_SCRIPT
+
+      - name: Apply exact TWA settings and verify generated files
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/build-full.log") 2>&1
+          echo "Bubblewrap init output:"
+          cat "$INIT_LOG"
+          echo "Checking TWA manifest..."
+          test -s "$TWA_DIR/twa-manifest.json" || {
+            echo "ERROR: Bubblewrap init did not create $TWA_DIR/twa-manifest.json"
+            exit 1
+          }
+          jq empty "$TWA_DIR/twa-manifest.json"
           jq '
             .name = "MY Neighbour" |
             .launcherName = "MY Neighbour" |
@@ -131,13 +156,29 @@ jobs:
             }
           ' "$TWA_DIR/twa-manifest.json" > "$TWA_DIR/twa-manifest.json.tmp"
           mv "$TWA_DIR/twa-manifest.json.tmp" "$TWA_DIR/twa-manifest.json"
+          jq empty "$TWA_DIR/twa-manifest.json"
+          echo "Validated twa-manifest.json:"
+          cat "$TWA_DIR/twa-manifest.json"
 
-      - name: Generate Android project from the TWA manifest
-        run: bubblewrap update --directory="$TWA_DIR" --manifest="$TWA_DIR/twa-manifest.json"
+          echo "Android project files found:"
+          find "$TWA_DIR" -type f \( -name build.gradle -o -name build.gradle.kts -o -name gradlew \) -print | sort
+          GRADLE_WRAPPER="$(find "$TWA_DIR" -type f -name gradlew -print -quit)"
+          BUILD_FILE="$(find "$TWA_DIR" -type f \( -name build.gradle -o -name build.gradle.kts \) -print -quit)"
+          if [[ -z "$GRADLE_WRAPPER" || -z "$BUILD_FILE" ]]; then
+            echo "ERROR: Bubblewrap init did not produce both gradlew and build.gradle."
+            echo "Exact Bubblewrap init output follows:"
+            cat "$INIT_LOG"
+            exit 1
+          fi
+          chmod +x "$GRADLE_WRAPPER"
+          echo "Gradle wrapper: $GRADLE_WRAPPER"
+          echo "Gradle build file: $BUILD_FILE"
 
-      - name: Build signed release APK
+      - name: Build signed release APK directly from initialized project
+        shell: bash
         run: |
           set -euo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/build-full.log") 2>&1
           cd "$TWA_DIR"
           BUBBLEWRAP_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" \
           BUBBLEWRAP_KEY_PASSWORD="$KEYSTORE_PASSWORD" \
@@ -153,6 +194,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/build-full.log") 2>&1
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           "$APKSIGNER" verify --verbose build-output/my-neighbour.apk
           AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
@@ -169,6 +211,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/build-full.log") 2>&1
           mkdir -p signing-backup
           cp "$KEYSTORE_PATH" signing-backup/my-neighbour-release.keystore
           cat > signing-backup/KEYSTORE-BACKUP.txt <<EOF
@@ -202,7 +245,38 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+      - name: Package Bubblewrap diagnostics (always)
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/bubblewrap-diagnostics"
+          if [[ -f "$RUNNER_TEMP/build-full.log" ]]; then
+            cp "$RUNNER_TEMP/build-full.log" bubblewrap-diagnostics/build-full.log
+          fi
+          if [[ -f "$RUNNER_TEMP/my-neighbour-diagnostics/bubblewrap-init.log" ]]; then
+            cp "$RUNNER_TEMP/my-neighbour-diagnostics/bubblewrap-init.log" bubblewrap-diagnostics/bubblewrap-init.log
+          fi
+          if [[ -d "$RUNNER_TEMP/my-neighbour-twa" ]]; then
+            tar -czf bubblewrap-diagnostics/generated-twa-project.tar.gz \
+              --exclude='*.keystore' --exclude='*.jks' --exclude='*.p12' \
+              --exclude='KEYSTORE-BACKUP.txt' \
+              -C "$RUNNER_TEMP" my-neighbour-twa
+          fi
+          find bubblewrap-diagnostics -maxdepth 1 -type f -printf '%f %s bytes\n' || true
+
+      - name: Upload Bubblewrap diagnostics artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-neighbour-bubblewrap-diagnostics
+          path: bubblewrap-diagnostics/
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Report build details
+        if: success()
+        shell: bash
         run: |
           echo "APK: build-output/my-neighbour.apk"
           echo "APK size: ${{ steps.verify.outputs.apk_size }} bytes"
