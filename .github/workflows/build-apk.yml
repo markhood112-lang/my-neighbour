@@ -21,6 +21,24 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android build components
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/build-full.log") 2>&1
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
       - name: Prepare signing credentials and Android paths
         id: signing
         shell: bash
@@ -200,28 +218,28 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      - name: Package Bubblewrap diagnostics (always)
+      - name: Package Android build diagnostics (always)
         if: always()
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/android-build-diagnostics"
           if [[ -f "$RUNNER_TEMP/build-full.log" ]]; then
-            cp "$RUNNER_TEMP/build-full.log" bubblewrap-diagnostics/build-full.log
+            cp "$RUNNER_TEMP/build-full.log" android-build-diagnostics/build-full.log
           fi
           if [[ -d "$RUNNER_TEMP/android-browser-helper/demos/twa-basic" ]]; then
-            tar -czf bubblewrap-diagnostics/android-browser-helper-twa-project.tar.gz \
+            tar -czf android-build-diagnostics/android-browser-helper-twa-project.tar.gz \
               --exclude='build' --exclude='.gradle' --exclude='*.keystore' --exclude='*.jks' --exclude='*.p12' \
               -C "$RUNNER_TEMP/android-browser-helper" demos/twa-basic
           fi
-          find bubblewrap-diagnostics -maxdepth 1 -type f -printf '%f %s bytes\n' || true
+          find android-build-diagnostics -maxdepth 1 -type f -printf '%f %s bytes\n' || true
 
-      - name: Upload Bubblewrap diagnostics artifact
+      - name: Upload Android build diagnostics artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: my-neighbour-android-build-diagnostics
-          path: bubblewrap-diagnostics/
+          path: android-build-diagnostics/
           if-no-files-found: warn
           retention-days: 30
 
