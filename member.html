@@ -13676,5 +13676,17 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
  }
 }
 </style>
+<script>
+(function(){
+  const isStandalone = window.matchMedia &&
+    window.matchMedia("(display-mode: standalone)").matches;
+  const isTwa = String(document.referrer || "").startsWith("android-app://");
+  if (!isStandalone && !isTwa) return;
+  ["homeInstallButton", "homeInstallFallback", "profileInstallMenu"].forEach(function(id){
+    const element = document.getElementById(id);
+    if (element) element.style.setProperty("display", "none", "important");
+  });
+})();
+</script>
 </body>
 </html>
