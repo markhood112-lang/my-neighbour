@@ -128,7 +128,7 @@ jobs:
           mv "$TWA_DIR/twa-manifest.json.tmp" "$TWA_DIR/twa-manifest.json"
 
       - name: Generate Android project from the TWA manifest
-        run: bubblewrap update --manifest="$TWA_DIR"
+        run: bubblewrap update --directory="$TWA_DIR" --manifest="$TWA_DIR/twa-manifest.json"
 
       - name: Build signed release APK
         run: |
@@ -136,7 +136,7 @@ jobs:
           cd "$TWA_DIR"
           BUBBLEWRAP_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" \
           BUBBLEWRAP_KEY_PASSWORD="$KEYSTORE_PASSWORD" \
-            bubblewrap build --manifest="$TWA_DIR" \
+            bubblewrap build --directory="$TWA_DIR" --manifest="$TWA_DIR/twa-manifest.json" \
               --signingKeyPath="$KEYSTORE_PATH" \
               --signingKeyAlias="$KEY_ALIAS"
           test -s "$TWA_DIR/app-release-signed.apk"
