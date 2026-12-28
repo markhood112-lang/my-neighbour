@@ -148,6 +148,10 @@ jobs:
           set -euo pipefail
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           "$APKSIGNER" verify --verbose build-output/my-neighbour.apk
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          "$AAPT" dump badging build-output/my-neighbour.apk | grep -F "package: name='com.myneighbour.app'"
+          test "$(jq -r '.packageId' "$TWA_DIR/twa-manifest.json")" = "com.myneighbour.app"
+          test "$(jq -r '.startUrl' "$TWA_DIR/twa-manifest.json")" = "/member"
           FINGERPRINT="$(keytool -list -v -keystore "$KEYSTORE_PATH" -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null | awk -F': ' '/SHA256:/{print $2; exit}')"
           test -n "$FINGERPRINT"
           echo "SHA-256 certificate fingerprint: $FINGERPRINT"
