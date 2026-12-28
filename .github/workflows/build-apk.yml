@@ -162,24 +162,6 @@ jobs:
           echo "sha256=$FINGERPRINT" >> "$GITHUB_OUTPUT"
           echo "apk_size=$(stat -c%s build-output/my-neighbour.apk)" >> "$GITHUB_OUTPUT"
 
-      - name: Verify APK signature and print certificate fingerprint
-        id: verify
-        shell: bash
-        run: |
-          set -euo pipefail
-          exec > >(tee -a "$RUNNER_TEMP/build-full.log") 2>&1
-          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          "$APKSIGNER" verify --verbose build-output/my-neighbour.apk
-          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
-          "$AAPT" dump badging build-output/my-neighbour.apk | grep -F "package: name='com.myneighbour.app'"
-          test "$(jq -r '.packageId' "$TWA_DIR/twa-manifest.json")" = "com.myneighbour.app"
-          test "$(jq -r '.startUrl' "$TWA_DIR/twa-manifest.json")" = "/member"
-          FINGERPRINT="$(keytool -list -v -keystore "$KEYSTORE_PATH" -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null | awk -F': ' '/SHA256:/{print $2; exit}')"
-          test -n "$FINGERPRINT"
-          echo "SHA-256 certificate fingerprint: $FINGERPRINT"
-          echo "sha256=$FINGERPRINT" >> "$GITHUB_OUTPUT"
-          echo "apk_size=$(stat -c%s build-output/my-neighbour.apk)" >> "$GITHUB_OUTPUT"
-
       - name: Prepare private signing-key backup
         shell: bash
         run: |
@@ -223,7 +205,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$GITHUB_WORKSPACE/bubblewrap-diagnostics"
+          mkdir -p "$GITHUB_WORKSPACE/android-build-diagnostics"
           if [[ -f "$RUNNER_TEMP/build-full.log" ]]; then
             cp "$RUNNER_TEMP/build-full.log" bubblewrap-diagnostics/build-full.log
           fi
