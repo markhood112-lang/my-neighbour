@@ -46,3 +46,8 @@ self.addEventListener("notificationclick", (event) => {
     return self.clients.openWindow(target.href);
   })());
 });
+
+// Network-only pass-through: do not cache pages, API responses, or member data.
+self.addEventListener("fetch", (event) => {
+  event.respondWith(fetch(event.request));
+});
