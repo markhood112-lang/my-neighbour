@@ -1,44 +1,24 @@
 {
   "name": "MY Neighbour",
   "short_name": "MY Neighbour",
-  "description": "Your neighbourhood community, rewards and connections.",
-  "start_url": "/member",
-  "scope": "/",
+  "description": "MY Neighbour – Everything Around You. A community marketplace for Sapele and surrounding communities.",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "theme_color": "#080808",
   "background_color": "#080808",
+  "theme_color": "#080808",
   "icons": [
     {
-      "src": "/icons/icon-192.png",
+      "src": "icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     }
-  ],
-  "id": "/member",
-  "lang": "en",
-  "dir": "ltr",
-  "orientation": "portrait",
-  "categories": [
-    "social",
-    "lifestyle"
   ]
 }
