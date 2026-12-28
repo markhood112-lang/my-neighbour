@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.myneighbour.app",
+      "sha256_cert_fingerprints": [
+        "C6:1A:99:46:F6:F2:2C:80:62:3B:1E:B0:A2:3F:76:E9:DF:D8:03:7F:CA:95:77:B4:65:22:5F:E1:72:E8:0E:50"
+      ]
+    }
+  }
+]
