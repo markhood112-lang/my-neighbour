@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#080808">
 <meta name="description" content="Your neighbourhood community, rewards and connections.">
-<link rel="manifest" href="/manifest.json">
+<link rel="manifest" href="manifest.json">\n<link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>MY Neighbour | Welcome</title>
 
 <style>
@@ -173,10 +173,10 @@ button:active{transform:translateY(1px)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="device-security.js"></script>
 <script>
-// Register the root PWA worker without changing authentication or dashboard handlers.
+// Register the GitHub Pages subpath service worker without changing app handlers.
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((error) => {
+    navigator.serviceWorker.register("sw.js").catch((error) => {
       console.warn("MY Neighbour service worker registration failed:", error);
     });
   });
