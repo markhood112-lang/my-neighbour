@@ -53,7 +53,9 @@ jobs:
           set -euo pipefail
           exec > >(tee -a "$RUNNER_TEMP/build-full.log") 2>&1
           npm install --global @bubblewrap/cli
-          bubblewrap --version
+          # Do not invoke the CLI here: its first-run version command opens
+          # an interactive JDK setup wizard before the noninteractive config exists.
+          npm list --global @bubblewrap/cli --depth=0
 
       - name: Prepare signing credentials and Android paths
         id: signing
