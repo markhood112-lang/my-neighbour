@@ -42,7 +42,9 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee -a "$RUNNER_TEMP/build-full.log") 2>&1
-          yes | sdkmanager --licenses >/dev/null
+          # setup-android@v3 already accepts the Android SDK licences.
+          # Do not pipe yes into sdkmanager: sdkmanager closes stdin early and
+          # pipefail turns yes's expected SIGPIPE into a false workflow failure.
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Install Bubblewrap CLI
