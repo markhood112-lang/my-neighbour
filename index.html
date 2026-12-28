@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#080808">
+<meta name="theme-color" content="#080808">\n<meta name="description" content="Your neighbourhood community, rewards and connections.">\n<link rel="manifest" href="/manifest.json">
 <title>MY Neighbour | Welcome</title>
 
 <style>
@@ -169,7 +169,17 @@ button:active{transform:translateY(1px)}
 
 <!-- Supabase library -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="device-security.js"></script>
+<script src="device-security.js"></script>\n<script>
+// Register the root PWA worker without changing authentication or dashboard handlers.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((error) => {
+      console.warn("MY Neighbour service worker registration failed:", error);
+    });
+  });
+}
+</script>
+
 </head>
 
 <body>
