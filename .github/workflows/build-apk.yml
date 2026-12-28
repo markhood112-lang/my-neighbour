@@ -55,9 +55,6 @@ jobs:
             echo "KEYSTORE_PATH=$RUNNER_TEMP/my-neighbour-release.keystore"
             echo "TWA_DIR=$RUNNER_TEMP/android-browser-helper/demos/twa-basic"
           } >> "$GITHUB_ENV"
-          test -s "$HOME/.bubblewrap/config.json"
-          echo "Using prevalidated Bubblewrap config:"
-          cat "$HOME/.bubblewrap/config.json"
           keytool -genkeypair -v \
             -keystore "$RUNNER_TEMP/my-neighbour-release.keystore" \
             -storetype JKS \
