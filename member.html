@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#080808">
+<link rel="manifest" href="/manifest.webmanifest">
 
 <title>MY Neighbour | Community</title>
 <script>
@@ -1484,7 +1485,10 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
 #page-home .home-greeting{margin:5px 3px 17px}
 #page-home .home-greeting h1{font-size:24px;line-height:1.2;color:#fff;font-weight:800}
 #page-home .home-greeting p{font-size:13px;color:#aaa;line-height:1.5}
-#page-home .home-install-card{position:relative;z-index:0;display:flex;align-items:center;gap:12px;width:100%;min-height:68px;margin:0 0 15px;padding:12px 14px;border:1px solid #7d252b;border-radius:14px;background:linear-gradient(110deg,#211012,#141414);color:#fff;text-decoration:none;box-sizing:border-box;cursor:pointer}
+#page-home .home-install-card{position:relative;z-index:0;display:flex;align-items:center;gap:12px;width:100%;min-height:68px;margin:0 0 15px;padding:12px 14px;border:1px solid #7d252b;border-radius:14px;background:linear-gradient(110deg,#211012,#141414);color:#fff;text-decoration:none;box-sizing:border-box;cursor:pointer}#page-home .home-install-card{appearance:none;width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer;border:1px solid #343434;background:#111}
+.home-install-fallback{margin:8px 2px 12px;padding:10px 12px;border:1px solid #454545;border-radius:10px;background:#111;color:#c9c9c9;font-size:12px;line-height:1.5}
+.home-install-fallback[hidden]{display:none}
+
 #page-home .home-install-icon{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border-radius:12px;background:#351316;color:#ff555b;font-size:22px}
 #page-home .home-install-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:4px}
 #page-home .home-install-copy strong{font-size:13px;font-weight:800;color:#fff}
@@ -2083,7 +2087,33 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
  }catch(_){}
 })();
 </script>
-<a class="home-install-card" id="homeInstallButton" href="/install/" aria-label="Install MY Neighbour on your device"><span class="home-install-icon" aria-hidden="true">⬇</span><span class="home-install-copy"><strong>Install MY Neighbour</strong><small>Add the app to your phone home screen for quick access.</small></span><span class="home-install-arrow" aria-hidden="true">›</span></a>
+<button class="home-install-card" id="homeInstallButton" type="button" aria-label="Install MY Neighbour on your device"><span class="home-install-icon" aria-hidden="true">⬇</span><span class="home-install-copy"><strong>Install MY Neighbour</strong><small>Add the app to your home screen for quick access.</small></span><span class="home-install-arrow" aria-hidden="true">›</span></button><p id="homeInstallFallback" class="home-install-fallback" hidden>Tap your browser Menu, choose Install app or Add page to, then Home screen.</p>
+<script>
+(function(){
+ let deferredInstallPrompt=null;
+ const fallback=document.getElementById("homeInstallFallback");
+ const installButton=document.getElementById("homeInstallButton");
+ window.addEventListener("beforeinstallprompt",event=>{
+  event.preventDefault();
+  deferredInstallPrompt=event;
+ });
+ window.addEventListener("appinstalled",()=>{
+  deferredInstallPrompt=null;
+  if(fallback)fallback.hidden=true;
+ });
+ if(installButton)installButton.addEventListener("click",()=>{
+  if(deferredInstallPrompt){
+   const promptEvent=deferredInstallPrompt;
+   deferredInstallPrompt=null;
+   if(fallback)fallback.hidden=true;
+   promptEvent.prompt();
+   promptEvent.userChoice.catch(error=>console.warn("Install prompt result unavailable",error));
+   return;
+  }
+  if(fallback)fallback.hidden=false;
+ });
+})();
+</script>
 <section class="home-wallet-card"><div class="home-wallet-head"><span>▣ &nbsp; Earnings Balance</span><button type="button" class="home-wallet-visibility" id="homeWalletVisibilityButton" aria-label="Hide wallet balances" aria-pressed="false" title="Hide or show wallet balances">◉</button></div><strong class="home-wallet-amount" id="socialRewardsBalance">₦0.00</strong><p class="home-wallet-available">Available for withdrawal</p><p class="home-recharge-balance">Recharge Balance: <strong id="homeRechargeBalance">₦0.00</strong> <span>for promotion</span></p><div class="home-wallet-actions"><button type="button" id="homeRechargeButton" class="home-wallet-button primary">＋ Recharge</button><button type="button" id="homeWithdrawButton" class="home-wallet-button secondary">↓ Withdraw</button></div></section>
 
 <button type="button" class="home-referral-banner" id="homeReferEarnButton"><span class="home-featured-tag">✦ FEATURED</span><span class="home-referral-title">Earn up to <strong>₦700 per friend</strong></span><span class="home-referral-copy">Earn ₦1 every time your friend completes an approved task, up to ₦700 per friend.</span><span class="home-referral-cta">Invite Now →</span><span class="home-referral-gift">🎁</span></button>
