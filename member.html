@@ -1552,7 +1552,17 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
 </style>
 <link rel="stylesheet" href="nextdoor-community.css?v=socialrewards1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="device-security.js"></script>
+<script src="device-security.js"></script>\n<script>
+// Register the root PWA worker without changing authentication or dashboard handlers.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((error) => {
+      console.warn("MY Neighbour service worker registration failed:", error);
+    });
+  });
+}
+</script>
+
 <style id="socialRewardsProfessionalLayout">
 #page-social-rewards{--sr-red:#d71920;--sr-ink:#171717;--sr-muted:#707070;--sr-line:#e8e8e8;--sr-surface:#fff;max-width:1180px;margin:0 auto;padding:clamp(14px,2.4vw,28px);color:var(--sr-ink)}
 #page-social-rewards [hidden]{display:none!important}
