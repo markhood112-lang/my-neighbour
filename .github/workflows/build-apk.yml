@@ -53,9 +53,23 @@ jobs:
           set -euo pipefail
           exec > >(tee -a "$RUNNER_TEMP/build-full.log") 2>&1
           npm install --global @bubblewrap/cli
-          # Do not invoke the CLI here: its first-run version command opens
-          # an interactive JDK setup wizard before the noninteractive config exists.
+          # Configure Bubblewrap before invoking any Bubblewrap command.
+          mkdir -p "$HOME/.bubblewrap"
+          BUBBLEWRAP_JDK_PATH="${JAVA_HOME:?JAVA_HOME was not set by setup-java}"
+          BUBBLEWRAP_ANDROID_SDK_PATH="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          test -n "$BUBBLEWRAP_ANDROID_SDK_PATH"
+          jq -n \
+            --arg jdkPath "$BUBBLEWRAP_JDK_PATH" \
+            --arg androidSdkPath "$BUBBLEWRAP_ANDROID_SDK_PATH" \
+            '{jdkPath:$jdkPath,androidSdkPath:$androidSdkPath}' \
+            > "$HOME/.bubblewrap/config.json"
+          echo "Bubblewrap config.json:"
+          cat "$HOME/.bubblewrap/config.json"
+          test "$(jq -r '.jdkPath' "$HOME/.bubblewrap/config.json")" = "$JAVA_HOME"
+          test "$(jq -r '.androidSdkPath' "$HOME/.bubblewrap/config.json")" = "$BUBBLEWRAP_ANDROID_SDK_PATH"
           npm list --global @bubblewrap/cli --depth=0
+          sudo apt-get update
+          sudo apt-get install --yes expect
 
       - name: Prepare signing credentials and Android paths
         id: signing
@@ -74,7 +88,9 @@ jobs:
             echo "TWA_DIR=$RUNNER_TEMP/my-neighbour-twa"
             echo "INIT_LOG=$RUNNER_TEMP/my-neighbour-diagnostics/bubblewrap-init.log"
           } >> "$GITHUB_ENV"
-          printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > "$HOME/.bubblewrap/config.json"
+          test -s "$HOME/.bubblewrap/config.json"
+          echo "Using prevalidated Bubblewrap config:"
+          cat "$HOME/.bubblewrap/config.json"
           keytool -genkeypair -v \
             -keystore "$RUNNER_TEMP/my-neighbour-release.keystore" \
             -storetype JKS \
@@ -97,6 +113,10 @@ jobs:
           log_file -noappend $env(INIT_LOG)
           spawn bubblewrap init --manifest=$env(TWA_MANIFEST_URL) --directory=$env(TWA_DIR)
           expect {
+            -re {(?i).*install.*(jdk|java|android sdk).*\?} {
+              puts stderr "ERROR: Bubblewrap unexpectedly requested JDK/Android SDK installation despite preconfigured paths."
+              exit 125
+            }
             -re {(?i)\?\s*.*password.*:} {
               send "$env(KEYSTORE_PASSWORD)\r"
               exp_continue
