@@ -1,0 +1,23 @@
+name: Fix icons
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y imagemagick
+      - run: |
+          convert icons/IMG-20261228-WA2523.jpg -resize 512x512! icons/icon-512.png
+          convert icons/IMG-20261228-WA2523.jpg -resize 192x192! icons/icon-192.png
+          file icons/icon-512.png icons/icon-192.png
+          identify icons/icon-512.png icons/icon-192.png
+          rm -f icons/IMG-20261228-WA1359.jpg icons/IMG-20261228-WA2523.jpg 1797104578672.png
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add icons/icon-512.png icons/icon-192.png
+          git add -A icons/IMG-20261228-WA1359.jpg icons/IMG-20261228-WA2523.jpg 1797104578672.png || true
+          git commit -m "Fix PWA icons from logo JPG"
+          git push
