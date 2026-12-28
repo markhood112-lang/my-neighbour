@@ -1,0 +1,199 @@
+name: Build MY Neighbour Android APK
+
+on:
+  push:
+    paths:
+      - ".github/workflows/build-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: my-neighbour-android-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build components
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install Bubblewrap CLI
+        run: npm install --global @bubblewrap/cli
+
+      - name: Prepare signing credentials and Android paths
+        id: signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.bubblewrap" "$RUNNER_TEMP/my-neighbour-twa"
+          KEYSTORE_PASSWORD="$(openssl rand -hex 32)"
+          KEY_ALIAS="myneighbour"
+          echo "::add-mask::$KEYSTORE_PASSWORD"
+          {
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "KEY_ALIAS=$KEY_ALIAS"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/my-neighbour-release.keystore"
+            echo "TWA_DIR=$RUNNER_TEMP/my-neighbour-twa"
+          } >> "$GITHUB_ENV"
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > "$HOME/.bubblewrap/config.json"
+
+      - name: Generate the Bubblewrap TWA project
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y expect
+          export TWA_MANIFEST_URL="https://my-neighbour.pages.dev/manifest.webmanifest"
+          # Bubblewrap's init command is an interactive wizard. Accept its
+          # manifest-derived defaults; exact app identity and launch URL are
+          # applied explicitly to twa-manifest.json immediately afterwards.
+          expect <<'EXPECT_SCRIPT'
+          set timeout 900
+          log_user 1
+          spawn bubblewrap init --manifest=$env(TWA_MANIFEST_URL) --directory=$env(TWA_DIR)
+          expect {
+            -re {(?i)(password|passphrase)} {
+              send "$env(KEYSTORE_PASSWORD)\r"
+              exp_continue
+            }
+            -re {(?i)(key alias|alias)} {
+              send "$env(KEY_ALIAS)\r"
+              exp_continue
+            }
+            -re {(?i)\?} {
+              send "\r"
+              exp_continue
+            }
+            eof {}
+            timeout {
+              puts stderr "Bubblewrap init timed out while waiting for its interactive wizard."
+              exit 124
+            }
+          }
+          EXPECT_SCRIPT
+
+      - name: Create release signing key and apply exact TWA settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -v \
+            -keystore "$KEYSTORE_PATH" \
+            -storetype JKS \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -keypass "$KEYSTORE_PASSWORD" \
+            -alias "$KEY_ALIAS" \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=MY Neighbour, OU=Mobile, O=MY Neighbour, L=Unknown, ST=Unknown, C=NG"
+
+          test -f "$TWA_DIR/twa-manifest.json"
+          jq '
+            .name = "MY Neighbour" |
+            .launcherName = "MY Neighbour" |
+            .packageId = "com.myneighbour.app" |
+            .host = "my-neighbour.pages.dev" |
+            .startUrl = "/member" |
+            .display = "standalone" |
+            .themeColor = "#080808" |
+            .themeColorDark = "#080808" |
+            .backgroundColor = "#080808" |
+            .navigationColor = "#080808" |
+            .iconUrl = "https://my-neighbour.pages.dev/icons/icon-512.png" |
+            .maskableIconUrl = "https://my-neighbour.pages.dev/icons/icon-512.png" |
+            .enableNotifications = false |
+            .signingKey = {
+              "path": env.KEYSTORE_PATH,
+              "alias": env.KEY_ALIAS
+            }
+          ' "$TWA_DIR/twa-manifest.json" > "$TWA_DIR/twa-manifest.json.tmp"
+          mv "$TWA_DIR/twa-manifest.json.tmp" "$TWA_DIR/twa-manifest.json"
+
+      - name: Generate Android project from the TWA manifest
+        run: bubblewrap update --manifest="$TWA_DIR"
+
+      - name: Build signed release APK
+        run: |
+          set -euo pipefail
+          cd "$TWA_DIR"
+          BUBBLEWRAP_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" \
+          BUBBLEWRAP_KEY_PASSWORD="$KEYSTORE_PASSWORD" \
+            bubblewrap build --manifest="$TWA_DIR" \
+              --signingKeyPath="$KEYSTORE_PATH" \
+              --signingKeyAlias="$KEY_ALIAS"
+          test -s "$TWA_DIR/app-release-signed.apk"
+          mkdir -p "$GITHUB_WORKSPACE/build-output"
+          cp "$TWA_DIR/app-release-signed.apk" "$GITHUB_WORKSPACE/build-output/my-neighbour.apk"
+
+      - name: Verify APK signature and print certificate fingerprint
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          "$APKSIGNER" verify --verbose build-output/my-neighbour.apk
+          FINGERPRINT="$(keytool -list -v -keystore "$KEYSTORE_PATH" -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null | awk -F': ' '/SHA256:/{print $2; exit}')"
+          test -n "$FINGERPRINT"
+          echo "SHA-256 certificate fingerprint: $FINGERPRINT"
+          echo "sha256=$FINGERPRINT" >> "$GITHUB_OUTPUT"
+          echo "apk_size=$(stat -c%s build-output/my-neighbour.apk)" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare private signing-key backup
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p signing-backup
+          cp "$KEYSTORE_PATH" signing-backup/my-neighbour-release.keystore
+          cat > signing-backup/KEYSTORE-BACKUP.txt <<EOF
+          MY Neighbour Android signing backup
+
+          Package: com.myneighbour.app
+          Key alias: $KEY_ALIAS
+          Keystore file: my-neighbour-release.keystore
+          Keystore password: $KEYSTORE_PASSWORD
+          Key password: $KEYSTORE_PASSWORD
+
+          Keep this backup private and store it in at least two secure locations.
+          Never commit the keystore or this password file to the repository.
+          Future app updates must be signed with this exact keystore and alias.
+          EOF
+          chmod 600 signing-backup/*
+
+      - name: Upload signed APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-neighbour-signed-apk
+          path: build-output/my-neighbour.apk
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload signing keystore backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-neighbour-signing-backup
+          path: signing-backup/
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Report build details
+        run: |
+          echo "APK: build-output/my-neighbour.apk"
+          echo "APK size: \${{ steps.verify.outputs.apk_size }} bytes"
+          echo "SHA-256 fingerprint: \${{ steps.verify.outputs.sha256 }}"
+          echo "Download the APK and signing backup from this workflow run's Artifacts section."
