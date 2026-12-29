@@ -2085,6 +2085,7 @@ if ("serviceWorker" in navigator) {
   <main class="content">
 <section class="page-panel active" id="page-home">
 <section class="home-greeting"><h1><span id="homeGreetingPeriod">Good morning</span>, <strong id="homeGreetingName"></strong> 👋</h1><p>What would you like to do today?</p></section>
+<a class="home-install-card" id="downloadAndroidAppHome" href="https://github.com/markhood112-lang/my-neighbour/releases/download/v1.0/MY.Neighbour.apk" aria-label="Download MY Neighbour Android app"><span class="home-install-icon" aria-hidden="true">⬇</span><span class="home-install-copy"><strong>Download Android App</strong><small>Get the MY Neighbour app for Android.</small></span><span class="home-install-arrow" aria-hidden="true">›</span></a>
 <script>
 (function(){
  try{
@@ -13682,7 +13683,7 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
     window.matchMedia("(display-mode: standalone)").matches;
   const isTwa = String(document.referrer || "").startsWith("android-app://");
   if (!isStandalone && !isTwa) return;
-  ["homeInstallButton", "homeInstallFallback", "profileInstallMenu"].forEach(function(id){
+  ["homeInstallButton", "homeInstallFallback", "profileInstallMenu", "downloadAndroidAppHome"].forEach(function(id){
     const element = document.getElementById(id);
     if (element) element.style.setProperty("display", "none", "important");
   });
