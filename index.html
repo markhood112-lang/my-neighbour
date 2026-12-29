@@ -173,12 +173,12 @@ button:active{transform:translateY(1px)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="device-security.js"></script>
 <script>
-// Register the GitHub Pages subpath service worker without changing app handlers.
+// Register the worker from this app's own base path (GitHub Pages and root-hosted deployments).
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js").catch((error) => {
-      console.warn("MY Neighbour service worker registration failed:", error);
-    });
+  const appBase = new URL("./", document.baseURI);
+  const workerUrl = new URL("sw.js", appBase);
+  navigator.serviceWorker.register(workerUrl.href, { scope: appBase.pathname }).catch((error) => {
+    console.warn("MY Neighbour service worker registration failed:", error);
   });
 }
 </script>
