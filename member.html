@@ -5,7 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#080808">
 <meta name="description" content="Your neighbourhood community, rewards and connections.">
-<link rel="manifest" href="/manifest.json">
+<link rel="manifest" href="./manifest.json">\n<script>
+// Capture the browser's install event as early as possible so the homepage button can
+// invoke the native prompt directly from the user's tap.
+window.deferredPrompt = null;
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  window.deferredPrompt = event;
+  const fallback = document.getElementById("homeInstallFallback");
+  if (fallback) fallback.hidden = true;
+});
+window.addEventListener("appinstalled", () => {
+  window.deferredPrompt = null;
+  const fallback = document.getElementById("homeInstallFallback");
+  if (fallback) fallback.hidden = true;
+});
+</script>
 
 <title>MY Neighbour | Community</title>
 <script>
@@ -1555,12 +1570,12 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="device-security.js"></script>
 <script>
-// Register the root PWA worker without changing authentication or dashboard handlers.
+// Register the worker from this app's own base path (GitHub Pages and root-hosted deployments).
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((error) => {
-      console.warn("MY Neighbour service worker registration failed:", error);
-    });
+  const appBase = new URL("./", document.baseURI);
+  const workerUrl = new URL("sw.js", appBase);
+  navigator.serviceWorker.register(workerUrl.href, { scope: appBase.pathname }).catch((error) => {
+    console.warn("MY Neighbour service worker registration failed:", error);
   });
 }
 </script>
@@ -2103,27 +2118,24 @@ if ("serviceWorker" in navigator) {
 <button class="home-install-card" id="homeInstallButton" type="button" aria-label="Install MY Neighbour on your device"><span class="home-install-icon" aria-hidden="true">⬇</span><span class="home-install-copy"><strong>Install MY Neighbour</strong><small>Add the app to your home screen for quick access.</small></span><span class="home-install-arrow" aria-hidden="true">›</span></button><p id="homeInstallFallback" class="home-install-fallback" hidden>Tap your browser Menu, choose Install app or Add page to, then Home screen.</p>
 <script>
 (function(){
- let deferredInstallPrompt=null;
  const fallback=document.getElementById("homeInstallFallback");
  const installButton=document.getElementById("homeInstallButton");
- window.addEventListener("beforeinstallprompt",event=>{
-  event.preventDefault();
-  deferredInstallPrompt=event;
- });
- window.addEventListener("appinstalled",()=>{
-  deferredInstallPrompt=null;
-  if(fallback)fallback.hidden=true;
- });
  if(installButton)installButton.addEventListener("click",()=>{
-  if(deferredInstallPrompt){
-   const promptEvent=deferredInstallPrompt;
-   deferredInstallPrompt=null;
-   if(fallback)fallback.hidden=true;
-   promptEvent.prompt();
-   promptEvent.userChoice.catch(error=>console.warn("Install prompt result unavailable",error));
+  const promptEvent=window.deferredPrompt;
+  if(!promptEvent){
+   if(fallback){
+    fallback.textContent="The native install prompt is not available yet. Open this page in a supported browser and make sure the app is not already installed.";
+    fallback.hidden=false;
+   }
    return;
   }
-  if(fallback)fallback.hidden=false;
+  // prompt() is called synchronously inside the tap handler, as required by Chromium.
+  window.deferredPrompt=null;
+  if(fallback)fallback.hidden=true;
+  promptEvent.prompt();
+  promptEvent.userChoice.then(choice=>{
+   if(choice.outcome==="accepted" && fallback)fallback.hidden=true;
+  }).catch(error=>console.warn("Install prompt result unavailable",error));
  });
 })();
 </script>
@@ -5143,7 +5155,7 @@ async function enableMemberPush(){
   if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))throw new Error("This browser does not support push notifications.");
   const permission=await Notification.requestPermission();
   if(permission!=="granted")throw new Error("Notification permission was not granted. Check your browser or phone settings.");
-  const registration=await navigator.serviceWorker.register("/my-neighbour/sw.js",{scope:"/my-neighbour/"});
+  const registration=await navigator.serviceWorker.register(new URL("sw.js",new URL("./",document.baseURI)).href,{scope:new URL("./",document.baseURI).pathname});
   let subscription=await registration.pushManager.getSubscription();
   if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:memberPushKeyBytes(MEMBER_PUSH_VAPID_PUBLIC_KEY)});
   const details=subscription.toJSON();
@@ -5168,7 +5180,7 @@ async function disableMemberPush(){
  try{
   const {error}=await supabaseClient.rpc("disable_my_push_notifications");
   if(error)throw error;
-  const registration=await navigator.serviceWorker.getRegistration("/my-neighbour/");
+  const registration=await navigator.serviceWorker.getRegistration(new URL("./",document.baseURI).pathname);
   const subscription=registration?await registration.pushManager.getSubscription():null;
   if(subscription)await subscription.unsubscribe();
   if(!memberNotificationPreferences)memberNotificationPreferences={};
