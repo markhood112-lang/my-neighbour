@@ -1,4 +1,4 @@
-self.addEventListener("push", (event) => {
+self.addEventListener("activate", (event) => {\n  event.waitUntil(self.clients.claim());\n});\n\nself.addEventListener("push", (event) => {
   let payload = {};
   try {
     payload = event.data ? event.data.json() : {};
