@@ -5270,7 +5270,7 @@ function updateMemberNotificationBadge(count){
  if(button)button.setAttribute("aria-label",unread?"Notifications, "+unread+" unread":"Notifications");
 }
 function memberNotificationIcon(type){
- return ({like:"♥",comment:"💬",reply:"↩",follow:"＋",announcement:"📢",marketplace:"🛍",job:"💼",chat:"✉",account:"✓",system:"ℹ",suspension:"⚠",appeal_decision:"⚖",appeal_submitted:"⚖",room_request:"▣",community:"🏘",safety:"⚠",proof_approved:"🎉",proof_rejected:"❌",withdrawal_paid:"💸",withdrawal_rejected:"⚠",referral_bonus:"🎁",advertiser_new_proof:"📩"})[type]||"🔔";
+ return ({like:"♥",comment:"💬",reply:"↩",follow:"＋",announcement:"📢",marketplace:"🛍",job:"💼",chat:"✉",account:"✓",system:"ℹ",suspension:"⚠",appeal_decision:"⚖",appeal_submitted:"⚖",room_request:"▣",community:"🏘",safety:"⚠",proof_approved:"🎉",proof_rejected:"❌",withdrawal_paid:"💸",withdrawal_rejected:"⚠",referral_bonus:"🎁",advertiser_new_proof:"📩",campaign_available:"📣"})[type]||"🔔";
 }
 function formatMemberNotificationTime(value){
  if(!value)return "";
@@ -5387,6 +5387,7 @@ async function openMemberNotification(item){
  if(item.notification_type==="withdrawal_paid"||item.notification_type==="withdrawal_rejected"){showPage("my-earnings");await loadMemberNotifications({silent:true});return;}
  if(item.notification_type==="referral_bonus"){showPage("refer-earn");await loadMemberNotifications({silent:true});return;}
  if(item.notification_type==="advertiser_new_proof"){showPage("my-campaigns");await loadMemberNotifications({silent:true});return;}
+ if(item.notification_type==="campaign_available"){showPage("available-campaigns");await loadMemberNotifications({silent:true});return;}
  const path=item.link_path;
  if(path&&safeMemberNotificationPath(path)){window.location.assign(path);return;}
  if(meta.post_id||["post_like","post_comment","comment_reply"].includes(event)){
