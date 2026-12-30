@@ -118,6 +118,8 @@
    if(state.refreshTimer)clearInterval(state.refreshTimer);
    if(state.rotateTimer)clearInterval(state.rotateTimer);
    if(state.countdownTimer)clearInterval(state.countdownTimer);
+   if(state.fadeTimer)clearTimeout(state.fadeTimer);
+   state.refreshTimer=null;state.rotateTimer=null;state.countdownTimer=null;state.fadeTimer=null;
    state.uid=userId;state.data=readCache()||emptyData();state.index=0;state.loading=false;
   }
   bind();renderAll();
