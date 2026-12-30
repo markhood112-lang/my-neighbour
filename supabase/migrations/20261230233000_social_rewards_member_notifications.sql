@@ -9,7 +9,7 @@ alter table private.member_notifications drop constraint if exists member_notifi
 alter table private.member_notifications add constraint member_notifications_notification_type_check
  check (notification_type = any (array[
  'like','comment','reply','follow','announcement','marketplace','job','chat','account','system','community','safety',
- 'proof_approved','proof_rejected','withdrawal_paid','withdrawal_rejected','referral_bonus','advertiser_new_proof'
+ 'proof_approved','proof_rejected','withdrawal_paid','withdrawal_rejected','referral_bonus','advertiser_new_proof','campaign_available'
  ]::text[]));
 
 create or replace function private.social_rewards_emit_member_notification(
@@ -125,3 +125,38 @@ create trigger social_rewards_notify_referral_bonus after insert on public.socia
 drop trigger if exists social_rewards_notify_advertiser_new_proof on public.social_reward_submissions;
 create trigger social_rewards_notify_advertiser_new_proof after insert on public.social_reward_submissions
  for each row execute function private.social_rewards_notify_advertiser_new_proof();
+
+ 
+-- Fan out campaign publication notifications only to active members. Current active
+-- membership count was checked before enabling this event; dedupe is per campaign/user.
+create or replace function private.social_rewards_notify_campaign_available()
+returns trigger language plpgsql security definer set search_path='pg_catalog','public'
+as $$
+declare v_member record;v_campaign_name text;v_body text;
+begin
+ if new.status<>'active' or new.funding_status<>'funded'
+    or (old.status='active' and old.funding_status='funded') then return new; end if;
+ v_campaign_name:=coalesce(nullif(btrim(new.campaign_title),''),new.platform||' campaign');
+ v_body:='A new campaign is available: '||v_campaign_name||'. Earn ₦'||to_char(new.reward_per_member_ngn,'FM999,999,990.00')||' by completing it.';
+ for v_member in
+  select mp.user_id from public.member_profiles mp
+  where mp.membership_status='active' and mp.user_id is distinct from new.advertiser_id
+ loop
+  begin
+   perform private.social_rewards_emit_member_notification(v_member.user_id,'campaign_available',
+    'New campaign available',v_body,
+    jsonb_build_object('source','social_rewards','campaign_id',new.id,'destination','available-campaigns'),
+    'social-campaign:'||new.id::text||':'||v_member.user_id::text);
+  exception when others then
+   raise warning 'Social Rewards campaign notification failed for campaign %, member %: %',new.id,v_member.user_id,sqlerrm;
+  end;
+ end loop;
+ return new;
+exception when others then
+ raise warning 'Social Rewards campaign notification fan-out failed for campaign %: %',new.id,sqlerrm;
+ return new;
+end;
+$$;
+drop trigger if exists social_rewards_notify_campaign_available on public.social_reward_campaigns;
+create trigger social_rewards_notify_campaign_available after update of status,funding_status on public.social_reward_campaigns
+ for each row execute function private.social_rewards_notify_campaign_available();
