@@ -213,6 +213,20 @@ if ("serviceWorker" in navigator) {
             </div>
 
             <div class="field">
+                <label for="signupSecurityQuestion">Security Question</label>
+                <select id="signupSecurityQuestion" required>
+                    <option value="">Choose a security question</option>
+                    <option value="mother_first_name">What is your mother's first name?</option>
+                    <option value="first_school">What was the name of your first school?</option>
+                    <option value="town_of_birth">What town were you born in?</option>
+                    <option value="favourite_food">What is your favourite food?</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="signupSecurityAnswer">Security Answer</label>
+                <input type="text" id="signupSecurityAnswer" minlength="2" maxlength="100" autocomplete="off" required>
+            </div>
+            <div class="field">
                 <label for="signupPassword">Password</label>
                 <div class="password-box">
                     <input type="password" id="signupPassword" minlength="8" placeholder="Create a password" autocomplete="new-password" required>
@@ -269,27 +283,39 @@ if ("serviceWorker" in navigator) {
         </div>
     </div>
 
-    <!-- PASSWORD RESET -->
     <div id="resetPanel" class="hidden">
         <h2>Reset Password</h2>
-        <p class="subtitle">Enter your new password below.</p>
-
+        <p class="subtitle">Verify your security answer to create a new password.</p>
         <form id="resetForm">
-            <div class="field">
-                <label for="newPassword">New Password</label>
-                <div class="password-box">
-                    <input type="password" id="newPassword" minlength="8" autocomplete="new-password" required>
-                    <button type="button" class="eye-btn" onclick="togglePassword('newPassword',this)">👁</button>
-                </div>
+            <div class="field"><label for="resetPhone">Phone Number</label><input type="tel" id="resetPhone" placeholder="08012345678" autocomplete="tel" required></div>
+            <button type="button" class="submit-btn" id="findSecurityQuestionButton">Find Security Question</button>
+            <div id="resetQuestionArea" class="hidden">
+                <div class="field"><label>Your Security Question</label><input type="text" id="resetQuestionText" readonly></div>
+                <div class="field"><label for="resetSecurityAnswer">Security Answer</label><input type="text" id="resetSecurityAnswer" minlength="2" maxlength="100" autocomplete="off" required></div>
+                <div class="field"><label for="newPassword">New Password</label><div class="password-box"><input type="password" id="newPassword" minlength="8" autocomplete="new-password" required><button type="button" class="eye-btn" onclick="togglePassword('newPassword',this)">👁</button></div></div>
+                <div class="field"><label for="newPasswordConfirm">Confirm New Password</label><input type="password" id="newPasswordConfirm" minlength="8" autocomplete="new-password" required></div>
+                <button type="submit" class="submit-btn" id="resetButton">Update Password</button>
             </div>
-
-            <div class="field">
-                <label for="newPasswordConfirm">Confirm New Password</label>
-                <input type="password" id="newPasswordConfirm" minlength="8" autocomplete="new-password" required>
-            </div>
-
             <div id="resetStatus" class="status-message" role="status"></div>
-            <button type="submit" class="submit-btn" id="resetButton">Update Password</button>
+        </form>
+        <div class="switch-auth"><button type="button" onclick="showSignin()">Back to Sign In</button></div>
+    </div>
+    <div id="security-setupPanel" class="hidden">
+        <h2>Secure Your Account</h2>
+        <p class="subtitle">Choose a security question and answer before entering MY Neighbour.</p>
+        <form id="securitySetupForm">
+            <div class="field"><label for="securitySetupQuestion">Security Question</label>
+                <select id="securitySetupQuestion" required>
+                    <option value="">Choose a security question</option>
+                    <option value="mother_first_name">What is your mother's first name?</option>
+                    <option value="first_school">What was the name of your first school?</option>
+                    <option value="town_of_birth">What town were you born in?</option>
+                    <option value="favourite_food">What is your favourite food?</option>
+                </select>
+            </div>
+            <div class="field"><label for="securitySetupAnswer">Security Answer</label><input type="text" id="securitySetupAnswer" minlength="2" maxlength="100" autocomplete="off" required></div>
+            <div id="securitySetupStatus" class="status-message" role="status"></div>
+            <button type="submit" class="submit-btn" id="securitySetupButton">Save and Continue</button>
         </form>
     </div>
 
@@ -312,7 +338,7 @@ const SITE_URL = "https://my-neighbour.pages.dev";
 
 // PANEL SWITCHING
 function hidePanels() {
-    ["signupPanel","signinPanel","resetPanel"].forEach(id => {
+    ["signupPanel","signinPanel","resetPanel","security-setupPanel"].forEach(id => {
         document.getElementById(id).classList.add("hidden");
     });
 }
@@ -324,7 +350,7 @@ function currentAuthPanel() {
 }
 
 function showAuthPanel(panel, options = {}) {
-    const validPanels = ["signup", "signin", "reset"];
+    const validPanels = ["signup", "signin", "reset", "security-setup"];
     if (!validPanels.includes(panel)) panel = "signup";
 
     hidePanels();
@@ -333,7 +359,8 @@ function showAuthPanel(panel, options = {}) {
     const headerLabels = {
         signup: "Sign In",
         signin: "Create Account",
-        reset: "Password Reset"
+        reset: "Password Reset",
+        "security-setup": "Secure Your Account"
     };
     document.getElementById("headerAction").textContent = headerLabels[panel];
 
@@ -352,7 +379,7 @@ function showReset(options) { showAuthPanel("reset", options); }
 
 function restoreAuthPanelFromUrl() {
     const panel = window.location.hash.replace(/^#/, "").toLowerCase();
-    showAuthPanel(["signup", "signin", "reset"].includes(panel) ? panel : "signup", { history: false });
+    showAuthPanel(["signup", "signin", "reset", "security-setup"].includes(panel) ? panel : "signup", { history: false });
 }
 
 window.addEventListener("popstate", restoreAuthPanelFromUrl);
@@ -469,6 +496,8 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
     const invitationCode = linkedInvitationCode;
     const password = signupPassword.value;
     const confirm = confirmPassword.value;
+    const securityQuestion = document.getElementById("signupSecurityQuestion").value;
+    const securityAnswer = document.getElementById("signupSecurityAnswer").value.trim().toLowerCase();
 
     if (!fullName) {
         showStatus("signupStatus","Please enter your full name.");
@@ -485,6 +514,10 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
         return;
     }
 
+    if (!securityQuestion || securityAnswer.length < 2 || securityAnswer.length > 100) {
+        showStatus("signupStatus","Choose a security question and enter an answer of 2 to 100 characters.");
+        return;
+    }
     if (password.length < 8) {
         showStatus("signupStatus","Password must contain at least 8 characters.");
         return;
@@ -513,6 +546,10 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
         if (error) throw error;
 
         if (data.session) {
+            const securitySave = await supabaseClient.functions.invoke("mn-account-security", {
+                body: { action: "save", question_key: securityQuestion, answer: securityAnswer }
+            });
+            if (securitySave.error) throw new Error("Account created, but security setup did not finish. Sign in to complete it before entering the dashboard.");
             if (typeof registerCurrentDevice === "function") {
                 await registerCurrentDevice(supabaseClient);
             }
@@ -556,6 +593,13 @@ document.getElementById("signinForm").addEventListener("submit",async function(e
 
         if (error) throw error;
 
+        const securityStatus = await supabaseClient.functions.invoke("mn-account-security", { body: { action: "status" } });
+        if (securityStatus.error) throw new Error("Could not verify your account security. Please try again.");
+        if (securityStatus.data?.hasSecurityQuestion !== true) {
+            showAuthPanel("security-setup");
+            showStatus("securitySetupStatus","Set your security question to continue.",true);
+            return;
+        }
         if (typeof registerCurrentDevice === "function") {
             await registerCurrentDevice(supabaseClient);
         }
@@ -569,91 +613,49 @@ document.getElementById("signinForm").addEventListener("submit",async function(e
     }
 });
 
-// FORGOT PASSWORD
-document.getElementById("forgotPassword").addEventListener("click",async function(event){
-    event.preventDefault();
-
-    const identifier = document.getElementById("signinIdentifier").value.trim();
-    const email = identifier.includes("@") ? identifier.toLowerCase() : "";
-
-    if (!email) {
-        showStatus("signinStatus","Enter your account email address to request a password reset.");
-        document.getElementById("signinIdentifier").focus();
-        return;
-    }
-
-    showStatus("signinStatus","Sending password reset email...",true);
-
-    try {
-        const {error} = await supabaseClient.auth.resetPasswordForEmail(email,{
-            redirectTo: SITE_URL
-        });
-
-        if (error) throw error;
-
-        showStatus("signinStatus","If an account exists for this email, a password reset link has been sent. Check your inbox.",true);
-
-    } catch(error) {
-        showStatus("signinStatus",error.message || "Could not send password reset email.");
-    }
+// FORGOT PASSWORD — security-question recovery
+document.getElementById("forgotPassword").addEventListener("click",function(event){
+ event.preventDefault();document.getElementById("resetForm").reset();
+ document.getElementById("resetQuestionArea").classList.add("hidden");
+ document.getElementById("resetStatus").textContent="";showReset();
 });
-
-// HANDLE PASSWORD RECOVERY LINK
-supabaseClient.auth.onAuthStateChange((event) => {
-    if (event === "PASSWORD_RECOVERY") {
-        showReset();
-        showStatus("resetStatus","Enter your new password.");
-    }
+const securityQuestionLabels={mother_first_name:"What is your mother's first name?",first_school:"What was the name of your first school?",town_of_birth:"What town were you born in?",favourite_food:"What is your favourite food?"};
+document.getElementById("findSecurityQuestionButton").addEventListener("click",async function(){
+ const button=this;button.disabled=true;button.textContent="Checking...";
+ document.getElementById("resetQuestionArea").classList.add("hidden");
+ try{
+  const {data,error}=await supabaseClient.functions.invoke("mn-account-security",{body:{action:"question",phone:document.getElementById("resetPhone").value.trim()}});
+  if(error)throw error;const label=securityQuestionLabels[data?.question_key];if(!label)throw new Error("No security question is available.");
+  document.getElementById("resetQuestionText").value=label;document.getElementById("resetQuestionArea").classList.remove("hidden");
+  showStatus("resetStatus","Answer the question to continue.",true);
+ }catch(error){showStatus("resetStatus",error.message||"Could not retrieve the security question.");}
+ finally{button.disabled=false;button.textContent="Find Security Question";}
 });
-
-// SAVE NEW PASSWORD
 document.getElementById("resetForm").addEventListener("submit",async function(event){
-    event.preventDefault();
-
-    const password = document.getElementById("newPassword").value;
-    const confirm = document.getElementById("newPasswordConfirm").value;
-
-    if (password.length < 8) {
-        showStatus("resetStatus","Password must contain at least 8 characters.");
-        return;
-    }
-
-    if (password !== confirm) {
-        showStatus("resetStatus","The passwords do not match.");
-        return;
-    }
-
-    setLoading("resetButton",true,"Update Password");
-
-    try {
-        const {error} = await supabaseClient.auth.updateUser({
-            password: password
-        });
-
-        if (error) throw error;
-
-        showStatus("resetStatus","Your password has been updated successfully. You can now sign in.",true);
-        document.getElementById("resetForm").reset();
-
-        await supabaseClient.auth.signOut();
-
-        setTimeout(showSignin,2000);
-
-    } catch(error) {
-        showStatus("resetStatus",error.message || "Password update failed. Please try again.");
-    } finally {
-        setLoading("resetButton",false,"Update Password");
-    }
+ event.preventDefault();if(document.getElementById("resetQuestionArea").classList.contains("hidden"))return;
+ const password=document.getElementById("newPassword").value,confirm=document.getElementById("newPasswordConfirm").value;
+ if(password.length<8){showStatus("resetStatus","Your new password must contain at least 8 characters.");return;}
+ if(password!==confirm){showStatus("resetStatus","The passwords do not match.");return;}
+ setLoading("resetButton",true,"Update Password");
+ try{
+  const {data,error}=await supabaseClient.functions.invoke("mn-account-security",{body:{action:"reset",phone:document.getElementById("resetPhone").value.trim(),answer:document.getElementById("resetSecurityAnswer").value.trim().toLowerCase(),password}});
+  if(error)throw error;if(data?.success!==true)throw new Error("Password reset could not be completed.");
+  showStatus("resetStatus","Your password has been updated. Sign in with your new password.",true);
+  document.getElementById("resetForm").reset();document.getElementById("resetQuestionArea").classList.add("hidden");setTimeout(showSignin,1800);
+ }catch(error){showStatus("resetStatus",error.message||"Password reset failed. Please try again.");}
+ finally{setLoading("resetButton",false,"Update Password");}
 });
-
-// IF A PASSWORD RECOVERY LINK OPENS THIS PAGE
-(async function checkRecoverySession(){
-    const {data} = await supabaseClient.auth.getSession();
-    if (data.session && window.location.hash.includes("type=recovery")) {
-        showReset();
-    }
-})();
-
+document.getElementById("securitySetupForm").addEventListener("submit",async function(event){
+ event.preventDefault();const question=document.getElementById("securitySetupQuestion").value,answer=document.getElementById("securitySetupAnswer").value.trim().toLowerCase();
+ if(!question||answer.length<2||answer.length>100){showStatus("securitySetupStatus","Choose a question and enter an answer of 2 to 100 characters.");return;}
+ setLoading("securitySetupButton",true,"Save and Continue");
+ try{
+  const {data,error}=await supabaseClient.functions.invoke("mn-account-security",{body:{action:"save",question_key:question,answer}});
+  if(error)throw error;if(data?.success!==true)throw new Error("Could not save your security question.");
+  window.location.replace("member.html");
+ }catch(error){showStatus("securitySetupStatus",error.message||"Could not save your security question.");}
+ finally{setLoading("securitySetupButton",false,"Save and Continue");}
+});
 
 // Keep Backspace working as text editing inside fields, but never let it
 // act as an accidental browser-back shortcut outside editable controls.
