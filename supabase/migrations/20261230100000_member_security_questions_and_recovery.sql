@@ -65,6 +65,12 @@ begin
  select a.failed_attempts,a.locked_until into v_attempts,v_lock
  from private.member_security_recovery_attempts a where a.user_id=v_user_id for update;
  if v_lock is not null and v_lock>now() then return query select v_user_id,false,v_lock,0; return; end if;
+ if v_lock is not null and v_lock<=now() then
+  v_attempts:=0;
+  update private.member_security_recovery_attempts
+   set failed_attempts=0,locked_until=null,updated_at=now()
+   where member_security_recovery_attempts.user_id=v_user_id;
+ end if;
  if extensions.crypt(v_answer,v_hash)=v_hash then
   update private.member_security_recovery_attempts set failed_attempts=0,locked_until=null,updated_at=now() where member_security_recovery_attempts.user_id=v_user_id;
   return query select v_user_id,true,null::timestamptz,5; return;
