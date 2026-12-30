@@ -704,7 +704,11 @@ document.getElementById("forgotLookupForm").addEventListener("submit",async func
     showStatus("forgotLookupStatus","");
     try{
         const result = await invokeAccountSecurity({action:"question",phone},10000);
-        if(result?.error) throw new Error(await securityFunctionErrorMessage(result.error));
+        if(result?.error) {
+            const recoveryError = new Error(await securityFunctionErrorMessage(result.error));
+            recoveryError.status = Number(result.error?.context?.status || result.error?.status || 0);
+            throw recoveryError;
+        }
         const questionKey = result?.data?.question_key;
         const label = SECURITY_QUESTION_LABELS[questionKey];
         if(!label) throw new Error("The account security service returned an unrecognised question. Please contact support.");
