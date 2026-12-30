@@ -6842,7 +6842,7 @@ async function loadCommunityInvitations(options={}){
   const historyRetry=document.getElementById("communityInviteHistoryRetry");
   const messageNode=document.getElementById("communityInviteMessage");
   if(!codeNode||!linkInput||!history||!countNode)return;
-  const timeoutMs=8000;
+  const timeoutMs=5000;
   const timingStart=Number(window.__myNeighbourInvitationPageOpenAt)||performance.now();
   const debugTiming=()=>{try{return localStorage.getItem("myNeighbour:invitation-debug")==="1";}catch(_){return false;}};
   const timing=(step,details={})=>{if(debugTiming())console.info("[MY Neighbour invitation timing]",{step,elapsedMs:Number((performance.now()-timingStart).toFixed(2)),...details});};
@@ -7035,7 +7035,7 @@ async function loadCommunityInvitations(options={}){
     try{
       return await Promise.race([
         Promise.resolve().then(task),
-        new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("This request took more than 8 seconds.")),timeoutMs);})
+        new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("This request took more than 5 seconds.")),timeoutMs);})
       ]);
     }finally{clearTimeout(timer);}
   };
@@ -7068,7 +7068,7 @@ async function loadCommunityInvitations(options={}){
       const rows=referralResult.data||[];
       let rewards=[];
       if(rows.length){
-        const rewardResult=await runWithTimeout(()=>communitySafeQuery(supabaseClient.from("social_reward_ledger").select("referral_id,amount_ngn,entry_status").in("referral_id",rows.map(r=>r.id))));
+        const rewardResult=await runWithTimeout(()=>communitySafeQuery(supabaseClient.from("social_reward_ledger").select("referral_id,amount_ngn,entry_status").in("referral_id",rows.map(r=>r.id)).limit(1000)));
         if(rewardResult.error)throw rewardResult.error;
         rewards=rewardResult.data||[];
       }
@@ -8697,7 +8697,7 @@ async function loadSocialRewardCampaignsInternal(options={}){
    const campaigns=[];let offset=0;const pageSize=500;
    while(true){
     log("query-start",{table:"social_reward_campaigns",offset,limit:pageSize});
-    const result=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,advertiser_id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("status","active").eq("funding_status","funded").order("created_at",{ascending:false}).range(offset,offset+pageSize-1));
+    const result=await memberTimed(communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,advertiser_id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("status","active").eq("funding_status","funded").order("created_at",{ascending:false}).limit(pageSize).range(offset,offset+pageSize-1)),"Available campaigns",5000);
     if(result.error){log("query-error",{code:result.error.code||result.error.status||"UNKNOWN",message:result.error.message||String(result.error)});throw result.error;}
     const page=result.data||[];
     log("query-success",{rows:page.length});
@@ -8707,7 +8707,7 @@ async function loadSocialRewardCampaignsInternal(options={}){
    }
    return campaigns;
   };
-  const campaigns=await Promise.race([fetchCampaigns(),new Promise((_,reject)=>{timeoutId=window.setTimeout(()=>reject(new Error("Campaign query exceeded the 8-second section limit.")),8000);})]);
+  const campaigns=await Promise.race([fetchCampaigns(),new Promise((_,reject)=>{timeoutId=window.setTimeout(()=>reject(new Error("Campaign query exceeded the 5-second section limit.")),5000);})]);
   if(requestId!==homeCampaignLoadSequence){log("stale-result-discarded");return;}
   phase="render";
   socialRewardsState.campaigns=campaigns;
@@ -8842,14 +8842,18 @@ async function loadMySocialRewardTasks(options={}){
 }
 async function loadMySocialRewardTasksInternal(options={}){
  const host=document.getElementById("mySocialRewardTaskList"),ledgerHost=document.getElementById("socialRewardLedgerList");if(!host||!ledgerHost)return;
- const [tasks,ledger,withdrawals,notificationResult]=await Promise.all([
-  communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_social_handle,proof_note,status,reward_ngn,review_note,rejection_reason,proof_image_path,created_at").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100)),
-  loadAllMySocialRewardLedgerRows(),
-  communitySafeQuery(supabaseClient.from("social_reward_withdrawal_requests").select("id,amount_ngn,fee_ngn,transfer_amount_ngn,status,transfer_reference,rejection_reason,created_at,request_date_lagos").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100)),
-  communitySafeQuery(supabaseClient.from("social_reward_member_notifications").select("id,notification_type,message,created_at,read_at").eq("member_id",socialRewardsState.userId).is("read_at",null).order("created_at",{ascending:false}).limit(20))
+ const settled=await Promise.allSettled([
+  memberTimed(communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_social_handle,proof_note,status,reward_ngn,review_note,rejection_reason,proof_image_path,created_at").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100)),"My Tasks",5000),
+  memberTimed(loadAllMySocialRewardLedgerRows(),"Reward history",5000),
+  memberTimed(communitySafeQuery(supabaseClient.from("social_reward_withdrawal_requests").select("id,amount_ngn,fee_ngn,transfer_amount_ngn,status,transfer_reference,rejection_reason,created_at,request_date_lagos").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100)),"Withdrawal history",5000),
+  memberTimed(communitySafeQuery(supabaseClient.from("social_reward_member_notifications").select("id,notification_type,message,created_at,read_at").eq("member_id",socialRewardsState.userId).is("read_at",null).order("created_at",{ascending:false}).limit(20)),"Social Rewards notifications",5000),
+  memberTimed(communitySafeQuery(supabaseClient.rpc("social_reward_my_balance")),"Reward balance",5000),
+  memberTimed(communitySafeQuery(supabaseClient.from("social_reward_withdrawal_allocations").select("id,source_type,allocated_amount_ngn,allocation_status,created_at,withdrawal_id,manual_payout_id").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100)),"Reward allocations",5000),
+  memberTimed(communitySafeQuery(supabaseClient.from("social_reward_debt_offsets").select("id,amount_ngn,created_at").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100)),"Debt offsets",5000)
  ]);
-
- if(!options.silent)await loadSocialRewardMemberBankAccount();
+ const asResult=item=>item.status==="fulfilled"?item.value:{data:null,error:item.reason};
+ const [tasks,ledger,withdrawals,notificationResult,balanceResult,allocationResult,offsetResult]=settled.map(asResult);
+ if(!options.silent)memberTimed(loadSocialRewardMemberBankAccount(),"Bank details",5000).catch(error=>console.warn("Bank details refresh timed out or failed:",error));
  if(withdrawals.error){
   socialRewardsState.withdrawals=null;
   socialRewardMessage("socialRewardWithdrawalStatus","Withdrawal information could not be loaded. Please refresh before requesting money.");
@@ -8865,11 +8869,6 @@ async function loadMySocialRewardTasksInternal(options={}){
   host.replaceChildren(taskFragment);}
  if(ledger.error){socialRewardShowLoadError(ledgerHost,ledger.error,()=>loadMySocialRewardTasks(options),"Reward history");return;}
  const rows=ledger.data||[];
- const [balanceResult,allocationResult,offsetResult]=await Promise.all([
-  communitySafeQuery(supabaseClient.rpc("social_reward_my_balance")),
-  communitySafeQuery(supabaseClient.from("social_reward_withdrawal_allocations").select("id,source_type,allocated_amount_ngn,allocation_status,created_at,withdrawal_id,manual_payout_id").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100)),
-  communitySafeQuery(supabaseClient.from("social_reward_debt_offsets").select("id,amount_ngn,created_at").eq("member_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100))
- ]);
  if(balanceResult.error){socialRewardShowLoadError(ledgerHost,balanceResult.error,()=>loadMySocialRewardTasks(options),"Reward balance");return;}
   if(allocationResult.error||offsetResult.error){socialRewardShowLoadError(ledgerHost,allocationResult.error||offsetResult.error,()=>loadMySocialRewardTasks(options),"Reward allocations and debt offsets");return;}
  const creditedRows=rows.filter(r=>["available","paid"].includes(String(r.entry_status||"").toLowerCase()));
@@ -8958,7 +8957,7 @@ async function loadSocialRewardAdvertiserWalletInternal(options={}){
   communitySafeQuery(supabaseClient.from("social_reward_wallet_ledger").select("id,transaction_type,amount_ngn,balance_after_ngn,deposit_id,campaign_id,created_at,social_reward_wallet_deposits(payment_reference),social_reward_campaigns(campaign_title)").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(50))
  ]);
 
- if(!wallet.error){writeMemberPageCache("wallet",socialRewardsState.userId,{advertiserBalanceNgn:Number(wallet.data?.balance_ngn||0)});}
+ if(!wallet.error){const previous=readMemberPageCache("wallet",socialRewardsState.userId)?.data||{};writeMemberPageCache("wallet",socialRewardsState.userId,{...previous,advertiserBalanceNgn:Number(wallet.data?.balance_ngn||0)});}
  if(wallet.error){if(balanceNode){balanceNode.textContent="Unavailable";socialRewardShowInlineError(balanceNode,wallet.error,()=>loadSocialRewardAdvertiserWallet(options),"Advertiser wallet");}if(homeBalanceNode)homeBalanceNode.textContent="₦0.00";socialRewardWalletAvailableBalance=0;}else{socialRewardWalletAvailableBalance=Number(wallet.data?.balance_ngn||0);if(balanceNode)balanceNode.textContent=socialRewardMoney(socialRewardWalletAvailableBalance);if(homeBalanceNode)homeBalanceNode.textContent=socialRewardMoney(socialRewardWalletAvailableBalance);}
  updateSocialRewardCampaignFundingGate();
  if(historyNode&&!deposits.error){
@@ -10250,12 +10249,18 @@ async function saveSocialRewardBankAccount(event){
 
 async function loadSocialRewards(options={}){
  const campaignOptions={...options,silent:options.silent??(currentMemberPage==="home")};
- const results=await Promise.allSettled([
-  loadSocialRewardCampaigns(campaignOptions),
-  loadMySocialRewardCampaigns(options),
-  loadMySocialRewardTasks(options),
-  loadSocialRewardAdvertiserWallet(options)
- ]);
+ const sectionJobs=[
+  ["available campaigns",()=>loadSocialRewardCampaigns(campaignOptions),document.getElementById("socialRewardCampaignList")],
+  ["my campaigns",()=>loadMySocialRewardCampaigns(options),document.getElementById("mySocialRewardCampaignList")],
+  ["my tasks",()=>loadMySocialRewardTasks(options),document.getElementById("mySocialRewardTaskList")],
+  ["advertiser wallet",()=>loadSocialRewardAdvertiserWallet(options),document.getElementById("socialRewardAdvertiserWalletBalance")]
+ ];
+ const results=await Promise.allSettled(sectionJobs.map(([label,run])=>memberTimed(run(),label,5000)));
+ results.forEach((result,index)=>{
+  if(result.status!=="rejected")return;
+  const [label,run,host]=sectionJobs[index];
+  if(host)socialRewardShowLoadError(host,result.reason,()=>run(),label);
+ });
  const failed=results.map((result,index)=>({result,index})).filter(item=>item.result.status==="rejected");
  failed.forEach(({result,index})=>console.error("[MY Neighbour Social Rewards load failed]",{
   section:["available campaigns","my campaigns","my tasks","advertiser wallet"][index]||("section "+(index+1)),
@@ -11650,15 +11655,7 @@ restorePrivateConversationSnapshot();
       ? "Your current account status is "+statusLabel+". If you believe this is incorrect, contact MY Neighbour support."
       : "Your account status is unavailable because your member profile could not be loaded. This does not mean your account is pending.";
 
-  let memberRole=String(profile&&profile.role||"").trim().toLowerCase();
-  if(!memberRole){
-   try{
-    const roleResult=await communitySafeQuery(supabaseClient.from("member_profiles").select("role").eq("user_id",user.id).maybeSingle());
-    if(!roleResult.error&&roleResult.data&&roleResult.data.role)memberRole=String(roleResult.data.role).trim().toLowerCase();
-    else if(roleResult.error)console.warn("Separate member role lookup failed:",roleResult.error);
-   }catch(roleError){console.warn("Separate member role lookup failed:",roleError);}
-  }
-  if(!memberRole)memberRole="member";
+  let memberRole=String(profile&&profile.role||"member").trim().toLowerCase()||"member";
   memberAccountRole=memberRole;
   syncProfileAdminPanelAccess(memberRole);
   startMemberFeature("Coin administration",()=>initCoinAdmin(memberRole));
