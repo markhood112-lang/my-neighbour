@@ -11572,8 +11572,12 @@ function showMemberStartupError(message,retryAction=null,diagnostics=[]){
  }else host.append(label,retry);
 }
 function memberTimed(promise,label,timeoutMs=12000){
- let timer=null;
- return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" timed out after "+Math.round(timeoutMs/1000)+" seconds.")),timeoutMs);})]).finally(()=>{if(timer!==null)clearTimeout(timer);});
+ let timer=null;const startedAt=performance.now();
+ return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" timed out after "+Math.round(timeoutMs/1000)+" seconds.")),timeoutMs);})]).finally(()=>{
+  if(timer!==null)clearTimeout(timer);
+  const durationMs=Number((performance.now()-startedAt).toFixed(1));
+  if(durationMs>3000)console.warn("[MY Neighbour slow section]",{section:label||"Member request",durationMs,timeoutMs});
+ });
 }
 function startMemberFeature(label,callback){
  const reportFailure=error=>{
