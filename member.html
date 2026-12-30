@@ -4526,7 +4526,7 @@ async function loadUnifiedAdminCounts(){
 async function loadUnifiedAdminRows(table,columns){
  const rows=[];let offset=0;
  while(true){
-  const page=await communitySafeAdminQuery(table,supabaseClient.from(table).select(columns).order("created_at",{ascending:true}).range(offset,offset+999));
+  const page=await communitySafeAdminQuery(table,supabaseClient.from(table).select(columns).order("created_at",{ascending:true}).limit(1000).range(offset,offset+999));
   if(page.error)return {data:null,error:page.error};
   const batch=page.data||[];rows.push(...batch);if(batch.length<1000)break;offset+=batch.length;
  }
@@ -8821,7 +8821,7 @@ async function loadMySocialRewardCampaignsInternal(options={}){
 async function loadAllMySocialRewardLedgerRows(){
  const rows=[],pageSize=1000;let offset=0;const snapshotAt=new Date().toISOString();
  while(true){
-  const page=await communitySafeQuery(supabaseClient.from("social_reward_ledger").select("id,campaign_id,referral_id,amount_ngn,entry_status,created_at,paid_at,payout_reference").eq("member_id",socialRewardsState.userId).lte("created_at",snapshotAt).order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+pageSize-1));
+  const page=await communitySafeQuery(supabaseClient.from("social_reward_ledger").select("id,campaign_id,referral_id,amount_ngn,entry_status,created_at,paid_at,payout_reference").eq("member_id",socialRewardsState.userId).lte("created_at",snapshotAt).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(pageSize).range(offset,offset+pageSize-1));
   if(page.error)return {data:null,error:page.error};
   const batch=page.data||[];rows.push(...batch);
   if(batch.length<pageSize)break;
@@ -9408,7 +9408,7 @@ async function loadSocialRewardsAdmin(){
  const readAllSocialRewardRows=async(table,columns,filterColumn,filterValue)=>{
   const rows=[];let offset=0;
   while(true){
-   let request=supabaseClient.from(table).select(columns).order("created_at",{ascending:true}).order("id",{ascending:true}).range(offset,offset+999);
+   let request=supabaseClient.from(table).select(columns).order("created_at",{ascending:true}).order("id",{ascending:true}).limit(1000).range(offset,offset+999);
    if(filterColumn)request=request.eq(filterColumn,filterValue);
    const page=await communitySafeQuery(request);
    if(page.error)return {data:null,error:page.error};
@@ -9993,7 +9993,7 @@ async function loadSocialRewardsAdmin(){
   if(auditLoading||!auditHasMore)return;
   auditLoading=true;if(loadMoreButton){loadMoreButton.disabled=true;loadMoreButton.textContent="Loading...";}
   try{
-   const page=await communitySafeQuery(supabaseClient.from("social_reward_audit_log").select("id,event_at,actor_id,table_name,record_id,action,details").order("event_at",{ascending:false}).order("id",{ascending:false}).range(auditOffset,auditOffset+99));
+   const page=await communitySafeQuery(supabaseClient.from("social_reward_audit_log").select("id,event_at,actor_id,table_name,record_id,action,details").order("event_at",{ascending:false}).order("id",{ascending:false}).limit(100).range(auditOffset,auditOffset+99));
    if(page.error)throw page.error;
    const events=page.data||[];
    if(events.length)await appendAuditEvents(events);
@@ -10025,7 +10025,7 @@ async function loadSocialRewardsAdmin(){
  await loadAuditPage();
  let availableRows=[],ledgerError=null,ledgerOffset=0;
  while(true){
-  const page=await communitySafeQuery(supabaseClient.from("social_reward_ledger").select("id,member_id,amount_ngn").eq("entry_status","available").order("created_at",{ascending:true}).order("id",{ascending:true}).range(ledgerOffset,ledgerOffset+999));
+  const page=await communitySafeQuery(supabaseClient.from("social_reward_ledger").select("id,member_id,amount_ngn").eq("entry_status","available").order("created_at",{ascending:true}).order("id",{ascending:true}).limit(1000).range(ledgerOffset,ledgerOffset+999));
   if(page.error){ledgerError=page.error;break;}
   availableRows.push(...(page.data||[]));
   if((page.data||[]).length<1000)break;
