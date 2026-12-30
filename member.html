@@ -9221,7 +9221,7 @@ async function socialRewardSubmitCampaign(event){
   form.reset();updateSocialRewardCampaignTotal();
   fail("Campaign published successfully. "+socialRewardMoney(budget)+" was deducted from your wallet. Remaining balance: "+socialRewardMoney(data?.wallet_balance_ngn)+".");
   socialRewardSetTab("my-campaigns");
-  await Promise.all([loadSocialRewardAdvertiserWallet(),loadMySocialRewardCampaigns(),loadSocialRewardCampaigns({silent:true,force:true}),loadHomeFeed({silent:true})]);
+  await Promise.allSettled([loadSocialRewardAdvertiserWallet(),loadMySocialRewardCampaigns(),loadSocialRewardCampaigns({silent:true,force:true}),loadHomeFeed({silent:true})]);
  }catch(error){
   console.error("Social reward campaign publish failed:",error);
   fail("Campaign could not be published. "+String(error?.message||error||"Unknown error"));
