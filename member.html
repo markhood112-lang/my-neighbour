@@ -2900,7 +2900,7 @@ if ("serviceWorker" in navigator) {
       <p class="social-reward-small">A record of every confirmed deposit and campaign payment.</p>
       <div id="socialRewardWalletTransactionHistory" class="social-reward-list"></div>
     </section>
-    <form id="socialRewardCampaignForm" class="social-reward-form">
+    <form id="socialRewardCampaignForm" class="social-reward-form" novalidate>
       <label>Social media platform
         <select id="socialRewardPlatform" required>
           <option value="">Choose platform</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option>
@@ -2912,14 +2912,14 @@ if ("serviceWorker" in navigator) {
       <label>Instructions for members<textarea id="socialRewardInstructions" required minlength="10" maxlength="2000" rows="3" placeholder="Explain the campaign and how members should complete the task."></textarea></label>
       <div class="social-reward-form-grid">
         <input id="socialRewardPerMember" type="hidden" value="15">
-        <label>Campaigner pays per follow (₦)<input type="text" value="30.00" readonly></label>
-        <p class="social-reward-form-hint">₦30 per follow: earner gets ₦15, platform fee ₦15.</p>
-        <label>Total campaign payment (₦)<input id="socialRewardBudget" type="number" min="30" step="30" readonly required></label>
+        <label>Campaigner pays per follow (₦)<input id="socialRewardPerFollowAmount" type="text" value="₦30" readonly></label>
         <label>Maximum approved follows<input id="socialRewardMaxCompletions" type="number" min="1" max="100000" step="1" required></label>
+        <label>Total campaign payment (₦)<input id="socialRewardBudget" type="text" value="₦0" readonly aria-readonly="true"></label>
+        <p class="social-reward-form-hint">The total is calculated automatically. Earner receives 50% and the platform receives 50% of each approved follow.</p>
       </div>
       <p class="social-reward-form-hint" id="socialRewardCampaignFundingHint">Pay into your MY Neighbour advertiser wallet first. Your campaign can only be submitted after Admin confirms your bank transfer. The confirmed wallet balance must cover the full campaign cost.</p>
       <label class="social-reward-confirm"><input id="socialRewardAdvertiserConfirmation" type="checkbox" required> I confirm that I control this account or am authorised to promote it, and that this campaign follows the written permissions and applicable rules for the selected platform.</label>
-      <button type="submit" id="submitSocialRewardCampaign" disabled>Publish campaign</button>
+      <button type="submit" id="submitSocialRewardCampaign">Publish campaign</button>
       <p id="socialRewardCampaignFormStatus" class="social-reward-status" role="status"></p>
     </form>
     </div>
@@ -8961,16 +8961,24 @@ let socialRewardWalletAvailableBalance=0;
 function updateSocialRewardCampaignFundingGate(){
  const max=Number(document.getElementById("socialRewardMaxCompletions")?.value||0);
  const required=Number.isInteger(max)&&max>0&&max<=100000?max*30:0;
- const button=document.getElementById("submitSocialRewardCampaign");
  const hint=document.getElementById("socialRewardCampaignFundingHint");
- const funded=required>0&&socialRewardWalletAvailableBalance>=required;
- if(button)button.disabled=!funded;
+ const button=document.getElementById("submitSocialRewardCampaign");
+ if(button&&!button.dataset.publishing)button.disabled=false;
  if(hint){
-  if(!socialRewardWalletAvailableBalance)hint.textContent="Pay into your MY Neighbour advertiser wallet first. Your campaign can only be submitted after Admin confirms your bank transfer.";
-  else if(!required)hint.textContent="Enter your follow target to check the required payment against your confirmed wallet balance.";
-  else if(!funded)hint.textContent="Your confirmed wallet balance is "+socialRewardMoney(socialRewardWalletAvailableBalance)+". You need "+socialRewardMoney(required)+"; please deposit the difference and wait for Admin confirmation.";
-  else hint.textContent="Your confirmed wallet balance covers this campaign. You can now submit it for immediate publication.";
+  if(!socialRewardsState.userId)hint.textContent="Sign in to publish a campaign.";
+  else if(!socialRewardWalletAvailableBalance)hint.textContent="Your advertiser wallet balance is "+socialRewardMoney(0)+". Enter your follow target and tap Publish to see the exact amount required.";
+  else if(!required)hint.textContent="Enter your follow target to calculate the total payment and check your wallet balance.";
+  else if(socialRewardWalletAvailableBalance<required)hint.textContent="Your confirmed wallet balance is "+socialRewardMoney(socialRewardWalletAvailableBalance)+". This campaign needs "+socialRewardMoney(required)+".";
+  else hint.textContent="Your confirmed wallet balance currently covers this campaign.";
  }
+}
+function updateSocialRewardCampaignTotal(){
+ const max=Number(document.getElementById("socialRewardMaxCompletions")?.value||0);
+ const total=Number.isInteger(max)&&max>0&&max<=100000?max*30:0;
+ const totalInput=document.getElementById("socialRewardBudget");
+ if(totalInput)totalInput.value="₦"+total.toLocaleString("en-NG",{maximumFractionDigits:0});
+ document.getElementById("socialRewardPerMember").value="15";
+ updateSocialRewardCampaignFundingGate();
 }
 async function prefetchMemberWalletSummary(){
  const uid=socialRewardsState.userId;if(!uid)return;
@@ -9134,46 +9142,92 @@ async function loadSocialRewardWalletAdmin(){
 
 async function socialRewardSubmitCampaign(event){
  event.preventDefault();
- const platform=document.getElementById("socialRewardPlatform").value;
- const accountUrl=document.getElementById("socialRewardAccountUrl").value.trim();
- const handle=document.getElementById("socialRewardAccountHandle").value.trim();
- const title=document.getElementById("socialRewardCampaignTitle").value.trim();
- const instructions=document.getElementById("socialRewardInstructions").value.trim();
- const max=Number(document.getElementById("socialRewardMaxCompletions").value);
+ const form=document.getElementById("socialRewardCampaignForm");
+ const button=document.getElementById("submitSocialRewardCampaign");
+ const fail=message=>socialRewardMessage("socialRewardCampaignFormStatus",message);
+ if(button?.dataset.publishing==="true")return;
+ const field=id=>document.getElementById(id);
+ const platform=field("socialRewardPlatform").value;
+ const accountUrl=field("socialRewardAccountUrl").value.trim();
+ const handle=field("socialRewardAccountHandle").value.trim();
+ const title=field("socialRewardCampaignTitle").value.trim();
+ const instructions=field("socialRewardInstructions").value.trim();
+ const max=Number(field("socialRewardMaxCompletions").value);
  const budget=max*30;
- if(!Number.isInteger(max)||max<1||max>100000||socialRewardWalletAvailableBalance<budget){
-  socialRewardMessage("socialRewardCampaignFormStatus","You must first pay into your advertiser wallet and wait for Admin to confirm the transfer. Your confirmed balance must cover the full campaign cost.");
-  await loadSocialRewardAdvertiserWallet();
-  return;
- }
- document.getElementById("socialRewardPerMember").value="15";
- document.getElementById("socialRewardBudget").value=Number.isInteger(max)&&max>0&&max<=100000?String(budget):"";
- const confirmation=document.getElementById("socialRewardAdvertiserConfirmation").checked;
- let url;try{url=new URL(accountUrl);}catch(_){socialRewardMessage("socialRewardCampaignFormStatus","Enter a valid HTTPS social media profile URL.");return;}
+ const confirmation=field("socialRewardAdvertiserConfirmation").checked;
+ if(!platform){fail("Please choose a social media platform.");field("socialRewardPlatform").focus();return;}
+ if(!accountUrl){fail("Please enter the social account profile URL.");field("socialRewardAccountUrl").focus();return;}
+ if(!handle){fail("Please enter the social account username or handle.");field("socialRewardAccountHandle").focus();return;}
+ if(title.length<5){fail("Campaign title is required and must contain at least 5 characters.");field("socialRewardCampaignTitle").focus();return;}
+ if(instructions.length<10){fail("Please enter campaign instructions of at least 10 characters.");field("socialRewardInstructions").focus();return;}
+ if(!Number.isInteger(max)||max<1||max>100000){fail("Choose a maximum of between 1 and 100,000 approved follows.");field("socialRewardMaxCompletions").focus();return;}
+ if(!confirmation){fail("Please tick the authorisation checkbox to confirm you are allowed to promote this account.");field("socialRewardAdvertiserConfirmation").focus();return;}
+ let url;
+ try{url=new URL(accountUrl);}catch(_){fail("Enter a valid HTTPS social media profile URL.");field("socialRewardAccountUrl").focus();return;}
  const allowed={tiktok:["tiktok.com"],instagram:["instagram.com"],facebook:["facebook.com","fb.com"]};
- if(url.protocol!=="https:"||!allowed[platform]?.some(domain=>url.hostname===domain||url.hostname.endsWith("."+domain))){socialRewardMessage("socialRewardCampaignFormStatus","The URL must be an HTTPS profile link for the selected platform.");return;}
- if(!confirmation){socialRewardMessage("socialRewardCampaignFormStatus","Please confirm that you are authorised to promote this account.");return;}
- if(!Number.isInteger(max)||max<1||max>100000){socialRewardMessage("socialRewardCampaignFormStatus","Choose between 1 and 100,000 follows.");return;}
- const button=document.getElementById("submitSocialRewardCampaign");button.disabled=true;button.textContent="Publishing...";
- const requestPayload=JSON.stringify({platform,accountUrl,handle,title,instructions,max,confirmation});
- const requestStorageKey="myNeighbourSocialRewardCampaignRequest";
- let savedRequest=null;
- try{savedRequest=JSON.parse(localStorage.getItem(requestStorageKey)||"null");}catch(_){}
- if(!savedRequest||savedRequest.payload!==requestPayload||!savedRequest.requestId){
-  savedRequest={payload:requestPayload,requestId:crypto.randomUUID()};
-  try{localStorage.setItem(requestStorageKey,JSON.stringify(savedRequest));}catch(_){}
+ if(url.protocol!=="https:"||!allowed[platform]?.some(domain=>url.hostname===domain||url.hostname.endsWith("."+domain))){
+  fail("The URL must be an HTTPS profile link for the selected platform.");field("socialRewardAccountUrl").focus();return;
  }
- let result;
- try{result=await supabaseClient.rpc("create_social_reward_wallet_campaign",{p_platform:platform,p_account_url:accountUrl,p_account_handle:handle,p_campaign_title:title,p_instructions:instructions,p_max_completions:max,p_advertiser_authorised:confirmation,p_request_id:savedRequest.requestId});}
- catch(error){button.disabled=false;button.textContent="Publish campaign";socialRewardMessage("socialRewardCampaignFormStatus","The connection interrupted the request. Your request ID has been saved; retry with the same campaign details and the system will check whether it already published before charging again. "+String(error?.message||""));return;}
- const {data,error}=result;
- button.disabled=false;button.textContent="Publish campaign";
- if(error){socialRewardMessage("socialRewardCampaignFormStatus","Campaign was not published or confirmed: "+error.message+" If you retry with the same details, the system will check the original request before charging again.");return;}
- try{localStorage.removeItem(requestStorageKey);}catch(_){}
- document.getElementById("socialRewardCampaignForm").reset();
- socialRewardMessage("socialRewardCampaignFormStatus","Campaign published. "+socialRewardMoney(budget)+" was deducted from your wallet. Remaining balance: "+socialRewardMoney(data?.wallet_balance_ngn)+".");
- socialRewardSetTab("my-campaigns");
- await Promise.all([loadSocialRewardAdvertiserWallet(),loadMySocialRewardCampaigns(),loadSocialRewardCampaigns({silent:true,force:true}),loadHomeFeed({silent:true})]);
+ if(!socialRewardsState.userId){fail("You are not signed in. Please sign in again before publishing.");return;}
+ if(!button){fail("Publish button is unavailable. Refresh the page and try again.");return;}
+ button.dataset.publishing="true";button.disabled=true;button.textContent="Publishing...";
+ fail("Checking your advertiser wallet…");
+ try{
+  const walletResult=await supabaseClient.from("social_reward_advertiser_wallets").select("balance_ngn").eq("user_id",socialRewardsState.userId).maybeSingle();
+  if(walletResult.error)throw new Error("Your advertiser wallet balance could not be checked: "+walletResult.error.message);
+  const currentBalance=Number(walletResult.data?.balance_ngn||0);
+  if(!Number.isFinite(currentBalance)||currentBalance<0)throw new Error("Your advertiser wallet returned an invalid balance. Please refresh and try again.");
+  socialRewardWalletAvailableBalance=currentBalance;
+  const balanceNode=field("socialRewardAdvertiserWalletBalance");
+  if(balanceNode)balanceNode.textContent=socialRewardMoney(currentBalance);
+  updateSocialRewardCampaignFundingGate();
+  if(currentBalance<budget){
+   fail("Insufficient advertiser wallet balance. Your balance is "+socialRewardMoney(currentBalance)+", but this campaign needs "+socialRewardMoney(budget)+". Please add "+socialRewardMoney(budget-currentBalance)+" and wait for Admin to confirm the deposit.");
+   return;
+  }
+  field("socialRewardPerMember").value="15";
+  field("socialRewardBudget").value="₦"+budget.toLocaleString("en-NG",{maximumFractionDigits:0});
+  const requestPayload=JSON.stringify({platform,accountUrl,handle,title,instructions,max,confirmation});
+  const requestStorageKey="myNeighbourSocialRewardCampaignRequest";
+  let savedRequest=null;
+  try{savedRequest=JSON.parse(localStorage.getItem(requestStorageKey)||"null");}catch(_){}
+  if(!savedRequest||savedRequest.payload!==requestPayload||!savedRequest.requestId){
+   const requestId=window.crypto?.randomUUID?window.crypto.randomUUID():"mn-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+   savedRequest={payload:requestPayload,requestId};
+   try{localStorage.setItem(requestStorageKey,JSON.stringify(savedRequest));}catch(_){}
+  }
+  let result;
+  try{
+   result=await supabaseClient.rpc("create_social_reward_wallet_campaign",{
+    p_platform:platform,p_account_url:accountUrl,p_account_handle:handle,p_campaign_title:title,
+    p_instructions:instructions,p_max_completions:max,p_advertiser_authorised:confirmation,p_request_id:savedRequest.requestId
+   });
+  }catch(error){
+   throw new Error("Network error while publishing. The request ID was retained for a safe retry. "+String(error?.message||error||""));
+  }
+  const {data,error}=result||{};
+  if(error){
+   const raw=String(error.message||"Campaign publication failed.");
+   if(/insufficient|balance|wallet/i.test(raw)){
+    fail("Campaign could not be charged. Your wallet balance is "+socialRewardMoney(socialRewardWalletAvailableBalance)+", and this campaign needs "+socialRewardMoney(budget)+". "+raw);
+   }else if(/permission|not authorized|not authorised|jwt|role/i.test(raw)){
+    fail("You are not authorised to publish this campaign. Please sign in again or contact Admin. "+raw);
+   }else{
+    fail("Campaign was not published: "+raw+" Your request ID is retained for a safe retry.");
+   }
+   return;
+  }
+  try{localStorage.removeItem(requestStorageKey);}catch(_){}
+  form.reset();updateSocialRewardCampaignTotal();
+  fail("Campaign published successfully. "+socialRewardMoney(budget)+" was deducted from your wallet. Remaining balance: "+socialRewardMoney(data?.wallet_balance_ngn)+".");
+  socialRewardSetTab("my-campaigns");
+  await Promise.all([loadSocialRewardAdvertiserWallet(),loadMySocialRewardCampaigns(),loadSocialRewardCampaigns({silent:true,force:true}),loadHomeFeed({silent:true})]);
+ }catch(error){
+  console.error("Social reward campaign publish failed:",error);
+  fail("Campaign could not be published. "+String(error?.message||error||"Unknown error"));
+ }finally{
+  button.dataset.publishing="";button.disabled=false;button.textContent="Publish campaign";
+ }
 }
 async function socialRewardPrepareProofImage(file){
  if(!file)throw new Error("Choose a screenshot showing Following on the target account.");
@@ -10368,11 +10422,8 @@ function initSocialRewards(userId,profile){
  document.getElementById("socialRewardCampaignForm").addEventListener("submit",socialRewardSubmitCampaign);
  document.getElementById("socialRewardWalletDepositForm").addEventListener("submit",socialRewardSubmitWalletDeposit);
  document.getElementById("socialRewardMaxCompletions").addEventListener("input",()=>{
-  const max=Number(document.getElementById("socialRewardMaxCompletions").value);
-  document.getElementById("socialRewardPerMember").value="15";
-  document.getElementById("socialRewardBudget").value=Number.isInteger(max)&&max>0&&max<=100000?String(max*30):"";
   socialRewardMessage("socialRewardCampaignFormStatus","");
-  updateSocialRewardCampaignFundingGate();
+  updateSocialRewardCampaignTotal();
  });
  document.getElementById("socialRewardTaskForm").addEventListener("submit",socialRewardSubmitTask);
  document.getElementById("socialRewardMemberBankForm").addEventListener("submit",saveSocialRewardMemberBankAccount);
