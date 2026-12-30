@@ -108,7 +108,6 @@
  }
  function bind(){
   if(state.bound)return;state.bound=true;
-  byId("weeklyTopEarnersRotator")?.addEventListener("click",()=>{if(typeof showPage==="function")showPage("top-earners");});
   byId("weeklyTopEarnersSeeAll")?.addEventListener("click",()=>{if(typeof showPage==="function")showPage("top-earners");});
  }
  function initWeeklyTopEarners(userId){
