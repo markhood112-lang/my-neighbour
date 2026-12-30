@@ -9,7 +9,7 @@
 #page-home .weekly-top-earners-rotator{
  display:flex;flex:0 0 124px;flex-direction:column;align-items:stretch;justify-content:flex-start;
  width:124px;min-width:0;min-height:112px;padding:8px;
- border:1px solid #8c292f;border-radius:12px;background:#111;color:#fff;text-align:left;
+ border:1px solid #8c292f;border-radius:12px;background:#111;color:#fff;text-align:left;cursor:default;
  box-shadow:0 5px 18px rgba(215,25,32,.12);overflow:hidden;
 }
 #page-home .weekly-top-earners-campaign-tag{
