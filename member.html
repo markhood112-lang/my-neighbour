@@ -11663,7 +11663,15 @@ restorePrivateConversationSnapshot();
       ? "Your current account status is "+statusLabel+". If you believe this is incorrect, contact MY Neighbour support."
       : "Your account status is unavailable because your member profile could not be loaded. This does not mean your account is pending.";
 
-  let memberRole=String(profile&&profile.role||"member").trim().toLowerCase()||"member";
+  let memberRole=String(profile&&profile.role||"").trim().toLowerCase();
+  if(!memberRole&&profileLoadStatus==="error"){
+   try{
+    const roleResult=await memberTimed(communitySafeQuery(supabaseClient.from("member_profiles").select("role").eq("user_id",user.id).maybeSingle()),"Member role fallback",5000);
+    if(!roleResult.error&&roleResult.data?.role)memberRole=String(roleResult.data.role).trim().toLowerCase();
+    else if(roleResult.error)console.warn("Member role fallback failed:",roleResult.error);
+   }catch(roleError){console.warn("Member role fallback failed:",roleError);}
+  }
+  if(!memberRole)memberRole="member";
   memberAccountRole=memberRole;
   syncProfileAdminPanelAccess(memberRole);
   startMemberFeature("Coin administration",()=>initCoinAdmin(memberRole));
