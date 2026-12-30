@@ -368,7 +368,7 @@ const SITE_URL = "https://my-neighbour.pages.dev";
 
 // PANEL SWITCHING
 function hidePanels() {
-    ["signupPanel","signinPanel","resetPanel"].forEach(id => {
+    ["signupPanel","signinPanel","forgotPanel","resetPanel"].forEach(id => {
         document.getElementById(id).classList.add("hidden");
     });
 }
@@ -410,7 +410,7 @@ function showForgot(options) { showAuthPanel("forgot", options); }
 
 function restoreAuthPanelFromUrl() {
     const panel = window.location.hash.replace(/^#/, "").toLowerCase();
-    showAuthPanel(["signup", "signin", "reset"].includes(panel) ? panel : "signup", { history: false });
+    showAuthPanel(["signup", "signin", "forgot", "reset"].includes(panel) ? panel : "signin", { history: false });
 }
 
 window.addEventListener("popstate", restoreAuthPanelFromUrl);
