@@ -54,7 +54,8 @@
  display:flex;flex-direction:column;gap:8px;padding:17px;border:1px solid #8c292f;
  border-radius:15px;background:linear-gradient(125deg,#241012,#111 70%);color:#fff;
 }
-.weekly-top-earners-banner strong{font-size:clamp(16px,4.5vw,20px);line-height:1.35;color:#e6bd55}
+.weekly-top-earners-banner strong{font-size:clamp(16px,4.5vw,20px);line-height:1.35;color:#fff}
+.weekly-top-earners-banner strong>span{color:#e6bd55}
 .weekly-top-earners-banner span{color:#ddd;font-size:11px;font-weight:700}
 .weekly-top-earners-intro{margin:12px 2px;color:#999;font-size:10px}
 .weekly-top-earners-list{display:grid;gap:7px}
