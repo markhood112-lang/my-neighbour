@@ -11704,7 +11704,6 @@ function initOptionalMemberSecurityQuestion(user){
  invokeMemberSecurity({action:"status"},4000).then(async result=>{
   if(result?.error){
    card.hidden=true;
-   console.warn("Optional security-question status check failed:",await memberSecurityErrorMessage(result.error));
    return;
   }
   if(result?.data?.hasSecurityQuestion===true){
@@ -11718,7 +11717,6 @@ function initOptionalMemberSecurityQuestion(user){
   }
  }).catch(error=>{
   card.hidden=true;
-  console.warn("Optional security-question status check skipped:",error);
  });
 }
 
