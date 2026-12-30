@@ -11675,7 +11675,8 @@ function initOptionalMemberSecurityQuestion(user){
  try{
   if(localStorage.getItem(setKey)==="1"||localStorage.getItem(dismissedKey)==="1"){card.hidden=true;return;}
  }catch(_){}
- card.hidden=false;
+ // Keep the reminder hidden until the optional status check succeeds.
+ card.hidden=true;
  const close=document.getElementById("closeMemberSecurityQuestionCard");
  const save=document.getElementById("saveMemberSecurityQuestion");
  const question=document.getElementById("memberSecurityQuestionSelect");
@@ -11701,12 +11702,24 @@ function initOptionalMemberSecurityQuestion(user){
  });
  // This check only controls the optional reminder. It never gates sign-in or dashboard access.
  invokeMemberSecurity({action:"status"},4000).then(async result=>{
-  if(result?.error){console.warn("Optional security-question status check failed:",await memberSecurityErrorMessage(result.error));return;}
+  if(result?.error){
+   card.hidden=true;
+   console.warn("Optional security-question status check failed:",await memberSecurityErrorMessage(result.error));
+   return;
+  }
   if(result?.data?.hasSecurityQuestion===true){
    try{localStorage.setItem(setKey,"1");}catch(_){}
    card.hidden=true;
+  }else if(result?.data?.hasSecurityQuestion===false){
+   card.hidden=false;
+  }else{
+   // An unexpected response is treated as a failed optional check.
+   card.hidden=true;
   }
- }).catch(error=>console.warn("Optional security-question status check skipped:",error));
+ }).catch(error=>{
+  card.hidden=true;
+  console.warn("Optional security-question status check skipped:",error);
+ });
 }
 
 // Restore the saved section immediately, before the account request finishes.
