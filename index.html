@@ -713,7 +713,13 @@ document.getElementById("forgotLookupForm").addEventListener("submit",async func
         document.getElementById("forgotLookupForm").classList.add("hidden");
         showStatus("forgotResetStatus","");
     }catch(error){
-        showStatus("forgotLookupStatus",error.message || "Could not retrieve the security question.");
+        const detail = String(error?.message || "");
+        const responseStatus = Number(error?.context?.status || error?.status || 0);
+        const noQuestion = responseStatus === 404 || /\\b404\\b/.test(detail) ||
+            /security question.*(not set|not enrolled|not found)|no security question/i.test(detail);
+        showStatus("forgotLookupStatus",noQuestion
+            ? "This account has not set a security question yet. Please contact admin on WhatsApp to reset your password."
+            : (detail || "Could not retrieve the security question."));
     }finally{
         setLoading("findSecurityQuestionButton",false,"Find Security Question");
     }
