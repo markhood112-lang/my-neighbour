@@ -4399,7 +4399,7 @@ async function loadUniversalListingAdmin(options={}){
  if(marketplaceRole!=="owner"&&marketplaceRole!=="admin")return;
  if(!silent)host.replaceChildren(mpNode("p","chat-muted","Loading pending listings..."));
  const results=await Promise.all(Object.entries(universalListingConfigs).map(async([category,config])=>{
-  const result=await communitySafeQuery(supabaseClient.from(config.table).select("*").eq("status","pending").order("created_at",{ascending:true}).limit(100));
+  const result=await communitySafeQuery(supabaseClient.from(config.table).select("id,title,description,neighbourhood,town,created_at").eq("status","pending").order("created_at",{ascending:true}).limit(100));
   return {category,config,result};
  }));
  if(silent&&results.some(item=>item.result.error)){memberToast("Couldn't refresh");return;}
@@ -9308,9 +9308,9 @@ async function loadSocialRewardWithdrawalsAdmin(){
  const queue=document.getElementById("socialRewardAdminWithdrawalQueue"),banksHost=document.getElementById("socialRewardAdminMemberBanks"),historyHost=document.getElementById("socialRewardAdminBankChangeHistory");
  if(!queue||!banksHost||!historyHost)return;
  const [requests,banks,changes]=await Promise.all([
-  communitySafeAdminQuery("social_reward_withdrawal_requests",supabaseClient.from("social_reward_withdrawal_requests").select("*").order("created_at",{ascending:false}).limit(150)),
+  communitySafeAdminQuery("social_reward_withdrawal_requests",supabaseClient.from("social_reward_withdrawal_requests").select("id,member_id,bank_name,account_name,account_number,amount_ngn,fee_ngn,transfer_amount_ngn,created_at,status,transfer_reference,rejection_reason").order("created_at",{ascending:false}).limit(150)),
   communitySafeQuery(supabaseClient.from("social_reward_member_bank_accounts").select("user_id,bank_name,account_name,account_number,updated_at").order("updated_at",{ascending:false}).limit(300)),
-  communitySafeQuery(supabaseClient.from("social_reward_member_bank_account_changes").select("*").order("changed_at",{ascending:false}).limit(100))
+  communitySafeQuery(supabaseClient.from("social_reward_member_bank_account_changes").select("id,member_id,changed_by,old_bank_name,old_account_name,old_account_number,new_bank_name,new_account_name,new_account_number,reason,changed_at").order("changed_at",{ascending:false}).limit(100))
  ]);
  queue.replaceChildren();banksHost.replaceChildren();historyHost.replaceChildren();
  if(requests.error)queue.append(socialRewardNode("div","home-feed-empty","Withdrawal requests could not be loaded."));
@@ -9389,11 +9389,11 @@ async function loadSocialRewardsAdmin(){
  if(!socialRewardsState.admin)return;
  const [walletAdmin,campaigns,funding,submissions,managedCampaigns,refunds]=await Promise.all([
   loadSocialRewardWalletAdmin(),
-  communitySafeAdminQuery("social_reward_campaigns (pending review)",supabaseClient.from("social_reward_campaigns").select("*").eq("status","pending_review").order("created_at",{ascending:true}).limit(100)),
-  communitySafeQuery(supabaseClient.from("social_reward_funding_records").select("*,social_reward_campaigns(campaign_title,campaign_budget_ngn,status)").eq("status","submitted").order("created_at",{ascending:true}).limit(100)),
+  communitySafeAdminQuery("social_reward_campaigns (pending review)",supabaseClient.from("social_reward_campaigns").select("id,campaign_title,platform,account_handle,campaign_budget_ngn,platform_fee_ngn,max_completions,reward_per_member_ngn,account_url").eq("status","pending_review").order("created_at",{ascending:true}).limit(100)),
+  communitySafeQuery(supabaseClient.from("social_reward_funding_records").select("id,amount_ngn,payment_method,payment_reference,social_reward_campaigns(campaign_title,campaign_budget_ngn,status)").eq("status","submitted").order("created_at",{ascending:true}).limit(100)),
   communitySafeAdminQuery("social_reward_submissions",supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,member_social_handle,proof_note,proof_url,proof_image_path,proof_image_sha256,proof_submitted_at,duplicate_proof,username_reused,reward_ngn,status,created_at").eq("status","pending_review").order("created_at",{ascending:true}).limit(100)),
   communitySafeAdminQuery("social_reward_campaigns (managed campaigns)",supabaseClient.from("social_reward_campaigns").select("id,advertiser_id,campaign_title,platform,account_handle,account_url,reward_per_member_ngn,campaign_budget_ngn,status,funding_status,approved_completions,max_completions,created_at").in("status",["approved","active","paused","completed","cancelled"]).order("created_at",{ascending:false}).limit(200)),
-  communitySafeQuery(supabaseClient.from("social_reward_refund_records").select("*").order("created_at",{ascending:false}).limit(100))
+  communitySafeQuery(supabaseClient.from("social_reward_refund_records").select("id,campaign_id,refund_amount_ngn,funded_amount_ngn,member_rewards_paid_ngn,status,reason,refund_reference,paid_at,created_at").order("created_at",{ascending:false}).limit(100))
  ]);
  const managedOwnerIds=[...new Set((managedCampaigns.data||[]).map(row=>row.advertiser_id).filter(Boolean))];
  const managedOwnerProfiles=managedOwnerIds.length?await communitySafeAdminQuery("campaign owner usernames",supabaseClient.from("member_profiles").select("user_id,username").in("user_id",managedOwnerIds)):{data:[],error:null};
