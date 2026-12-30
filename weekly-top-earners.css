@@ -64,7 +64,7 @@
 }
 .weekly-leaderboard-row.is-viewer{border-color:#e02b32;background:#211012;box-shadow:inset 3px 0 #e02b32}
 .weekly-leaderboard-rank{flex:0 0 31px;color:#d1d1d1;font-size:12px;font-weight:900}
-.weekly-leaderboard-rank.is-medal{color:#e6bd55;font-size:17px}
+.weekly-leaderboard-rank.is-first{color:#e6bd55;font-size:17px}
 .weekly-leaderboard-avatar{display:grid;place-items:center;flex:0 0 35px;width:35px;height:35px;border:1px solid #8c292f;border-radius:50%;background:#241012;color:#fff;font-size:13px;font-weight:900}
 .weekly-leaderboard-copy{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
 .weekly-leaderboard-copy strong{overflow:hidden;color:#fff;font-size:12px;text-overflow:ellipsis;white-space:nowrap}

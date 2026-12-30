@@ -12,6 +12,7 @@
  }
  function writeCache(data){try{localStorage.setItem(safeCacheKey(),JSON.stringify(data));}catch(_){}}
  function currentRows(){return Array.isArray(state.data?.top_earners)?state.data.top_earners:[];}
+ function safeDisplayName(item){const value=String(item?.display_name||"").trim();return value.includes(" ")?value:"Member";}
  function entryAmount(){return Math.max(0,Number(state.data?.top50_entry_amount_ngn||100));}
  function makeAvatar(name,extraClass){
   const avatar=document.createElement("span");avatar.className=extraClass;
@@ -22,8 +23,8 @@
   const real=!!item;
   const row=document.createElement("div");row.className="weekly-top-earners-home-row"+(real?"":" is-placeholder");
   const rank=document.createElement("span");rank.className="weekly-top-earners-home-rank";rank.textContent="#"+(index+1);
-  const avatar=makeAvatar(real?item.display_name:"Your Name Here","weekly-top-earners-avatar");
-  const name=document.createElement("span");name.className="weekly-top-earners-home-name";name.textContent=real?item.display_name:"Your Name Here";
+  const avatar=makeAvatar(real?safeDisplayName(item):"Your Name Here","weekly-top-earners-avatar");
+  const name=document.createElement("span");name.className="weekly-top-earners-home-name";name.textContent=real?safeDisplayName(item):"Your Name Here";
   const amount=document.createElement("span");amount.className="weekly-top-earners-home-amount";amount.textContent=real?money(item.amount_ngn):"—";
   row.append(rank,avatar,name,amount);return row;
  }
@@ -41,9 +42,9 @@
    const rank=document.createElement("span");rank.className="weekly-top-earners-rotator-rank"+(index===0?" is-first":"");
    rank.textContent="#"+(index+1)+(index===0?" 🏆":"");
    const person=document.createElement("span");person.className="weekly-top-earners-rotator-person";
-   person.append(makeAvatar(item?item.display_name:"Your Name Here","weekly-top-earners-avatar"));
+   person.append(makeAvatar(item?safeDisplayName(item):"Your Name Here","weekly-top-earners-avatar"));
    const copy=document.createElement("span");copy.className="weekly-top-earners-rotator-copy";
-   const name=document.createElement("strong");name.textContent=item?item.display_name:"Your Name Here 👑";
+   const name=document.createElement("strong");name.textContent=item?safeDisplayName(item):"Your Name Here 👑";
    const amount=document.createElement("small");amount.textContent=item?money(item.amount_ngn)+" this week":"Earn "+money(entryAmount())+" to enter Top 50";
    copy.append(name,amount);person.append(copy);
    const label=document.createElement("span");label.className="weekly-top-earners-rotator-label";label.textContent="Top Earners";
@@ -57,8 +58,8 @@
  function makeLeaderboardRow(item,index){
   const rankNumber=index+1,real=!!item;
   const row=document.createElement("article");row.className="weekly-leaderboard-row"+(real&&item.member_id===state.uid?" is-viewer":"")+(real?"":" is-placeholder");
-  const rank=document.createElement("span");rank.className="weekly-leaderboard-rank"+(rankNumber<=3?" is-medal":"");rank.textContent=medal(rankNumber);
-  const name=real?item.display_name:"Your Name Here";
+  const rank=document.createElement("span");rank.className="weekly-leaderboard-rank"+(rankNumber===1?" is-first":"");rank.textContent=medal(rankNumber);
+  const name=real?safeDisplayName(item):"Your Name Here";
   const avatar=makeAvatar(name,"weekly-leaderboard-avatar");
   const copy=document.createElement("span");copy.className="weekly-leaderboard-copy";
   const strong=document.createElement("strong");strong.textContent=name+(real&&item.member_id===state.uid?" · You":"");
