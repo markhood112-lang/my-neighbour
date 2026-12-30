@@ -613,6 +613,27 @@ document.getElementById("signinForm").addEventListener("submit",async function(e
     }
 });
 
+
+async function getSecurityFunctionError(error) {
+    const fallback = error?.message || "The security request failed.";
+    try {
+        const response = error?.context;
+        if (response && typeof response.clone === "function") {
+            const copy = response.clone();
+            const contentType = copy.headers.get("content-type") || "";
+            if (contentType.includes("application/json")) {
+                const payload = await copy.json();
+                return new Error(payload.error || payload.message || fallback);
+            }
+            const detail = (await copy.text()).trim();
+            if (detail) return new Error(detail);
+        }
+    } catch (readError) {
+        console.warn("Could not read MY Neighbour security error response:", readError);
+    }
+    return new Error(fallback);
+}
+
 // FORGOT PASSWORD — security-question recovery
 document.getElementById("forgotPassword").addEventListener("click",function(event){
  event.preventDefault();document.getElementById("resetForm").reset();
@@ -628,7 +649,7 @@ document.getElementById("findSecurityQuestionButton").addEventListener("click",a
   if(error)throw error;const label=securityQuestionLabels[data?.question_key];if(!label)throw new Error("No security question is available.");
   document.getElementById("resetQuestionText").value=label;document.getElementById("resetQuestionArea").classList.remove("hidden");
   showStatus("resetStatus","Answer the question to continue.",true);
- }catch(error){showStatus("resetStatus",error.message||"Could not retrieve the security question.");}
+ }catch(error){const detail=await getSecurityFunctionError(error);showStatus("resetStatus",detail.message||"Could not retrieve the security question.");}
  finally{button.disabled=false;button.textContent="Find Security Question";}
 });
 document.getElementById("resetForm").addEventListener("submit",async function(event){
@@ -642,7 +663,7 @@ document.getElementById("resetForm").addEventListener("submit",async function(ev
   if(error)throw error;if(data?.success!==true)throw new Error("Password reset could not be completed.");
   showStatus("resetStatus","Your password has been updated. Sign in with your new password.",true);
   document.getElementById("resetForm").reset();document.getElementById("resetQuestionArea").classList.add("hidden");setTimeout(showSignin,1800);
- }catch(error){showStatus("resetStatus",error.message||"Password reset failed. Please try again.");}
+ }catch(error){const detail=await getSecurityFunctionError(error);showStatus("resetStatus",detail.message||"Password reset failed. Please try again.");}
  finally{setLoading("resetButton",false,"Update Password");}
 });
 document.getElementById("securitySetupForm").addEventListener("submit",async function(event){
