@@ -2049,6 +2049,17 @@ if ("serviceWorker" in navigator) {
 .social-reward-proof-muted{font-size:11px;color:#aaa}
 @media(max-width:560px){.social-reward-proof-review-grid{grid-template-columns:1fr}}
 </style>
+<style id="optional-member-security-question-style">
+.member-security-question-card{margin:0 0 14px;padding:14px;border:1px solid #ff1e1e;border-radius:14px;background:#111;color:#fff;display:grid;gap:9px}
+.member-security-question-card[hidden]{display:none!important}
+.member-security-question-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.member-security-question-head strong{font-size:15px}
+.member-security-question-head button{background:transparent;border:1px solid #555;color:#fff;border-radius:8px;padding:6px 10px}
+.member-security-question-card p{margin:0;color:#aaa;font-size:13px;line-height:1.45}
+.member-security-question-card label{font-size:12px;color:#aaa}
+.member-security-question-card select,.member-security-question-card input{width:100%;min-height:42px;padding:10px;border:1px solid #444;border-radius:9px;background:#080808;color:#fff}
+.member-security-question-card #saveMemberSecurityQuestion{min-height:40px;border:0;border-radius:9px;background:#ff1e1e;color:#fff;font-weight:700}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -2100,6 +2111,22 @@ if ("serviceWorker" in navigator) {
   <main class="content">
 <section class="page-panel active" id="page-home">
 <section class="home-greeting"><h1><span id="homeGreetingPeriod">Good morning</span>, <strong id="homeGreetingName"></strong> 👋</h1><p>What would you like to do today?</p></section>
+<section id="memberSecurityQuestionCard" class="member-security-question-card" hidden aria-label="Optional account security question">
+ <div class="member-security-question-head"><strong>Set security question</strong><button type="button" id="closeMemberSecurityQuestionCard" aria-label="Close security question reminder">Close</button></div>
+ <p>Add a security question so you can recover your password with your phone number. You can close this and skip it.</p>
+ <label for="memberSecurityQuestionSelect">Security question</label>
+ <select id="memberSecurityQuestionSelect">
+  <option value="">Choose a security question</option>
+  <option value="mother_first_name">What is your mother's first name?</option>
+  <option value="first_school">What was the name of your first school?</option>
+  <option value="town_of_birth">In which town were you born?</option>
+  <option value="favourite_food">What is your favourite food?</option>
+ </select>
+ <label for="memberSecurityQuestionAnswer">Your answer</label>
+ <input id="memberSecurityQuestionAnswer" type="text" minlength="2" maxlength="100" autocomplete="off" placeholder="Enter your answer">
+ <button type="button" id="saveMemberSecurityQuestion">Save security question</button>
+ <p id="memberSecurityQuestionStatus" role="status" aria-live="polite"></p>
+</section>
 
 <script>
 (function(){
@@ -11612,6 +11639,76 @@ window.addEventListener("pageshow",event=>{
   }
  })();
 });
+// Optional security setup is never part of authentication or dashboard readiness.
+const MEMBER_SECURITY_QUESTIONS = new Set(["mother_first_name","first_school","town_of_birth","favourite_food"]);
+async function memberSecurityErrorMessage(error){
+ const fallback=error?.message||"The account security request failed.";
+ try{
+  const response=error?.context;
+  if(response&&typeof response.clone==="function"){
+   const copy=response.clone();
+   const type=copy.headers.get("content-type")||"";
+   if(type.includes("application/json")){
+    const payload=await copy.json();
+    return payload.error||payload.message||fallback;
+   }
+   const detail=(await copy.text()).trim();
+   if(detail)return detail;
+  }
+ }catch(readError){console.warn("Could not read member security response:",readError);}
+ return fallback;
+}
+async function invokeMemberSecurity(body,timeoutMs=4000){
+ let timer;
+ try{
+  return await Promise.race([
+   supabaseClient.functions.invoke("mn-account-security",{body}),
+   new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Security question service timed out. You can try again later.")),timeoutMs);})
+  ]);
+ }finally{if(timer)clearTimeout(timer);}
+}
+function initOptionalMemberSecurityQuestion(user){
+ const card=document.getElementById("memberSecurityQuestionCard");
+ if(!card||!user?.id)return;
+ const setKey="myNeighbour:security-question-set:"+user.id;
+ const dismissedKey="myNeighbour:security-question-dismissed:"+user.id;
+ try{
+  if(localStorage.getItem(setKey)==="1"||localStorage.getItem(dismissedKey)==="1"){card.hidden=true;return;}
+ }catch(_){}
+ card.hidden=false;
+ const close=document.getElementById("closeMemberSecurityQuestionCard");
+ const save=document.getElementById("saveMemberSecurityQuestion");
+ const question=document.getElementById("memberSecurityQuestionSelect");
+ const answer=document.getElementById("memberSecurityQuestionAnswer");
+ const status=document.getElementById("memberSecurityQuestionStatus");
+ close.addEventListener("click",()=>{
+  try{localStorage.setItem(dismissedKey,"1");}catch(_){}
+  card.hidden=true;
+ });
+ save.addEventListener("click",async()=>{
+  const questionKey=question.value,answerText=answer.value.trim().toLowerCase();
+  if(!MEMBER_SECURITY_QUESTIONS.has(questionKey)){status.textContent="Choose a security question.";return;}
+  if(answerText.length<2||answerText.length>100){status.textContent="Enter an answer between 2 and 100 characters.";return;}
+  save.disabled=true;save.textContent="Saving...";
+  status.textContent="";
+  try{
+   const result=await invokeMemberSecurity({action:"save",question_key:questionKey,answer:answerText},5000);
+   if(result?.error)throw new Error(await memberSecurityErrorMessage(result.error));
+   try{localStorage.setItem(setKey,"1");}catch(_){}
+   card.hidden=true;
+  }catch(error){status.textContent=error.message||"Could not save your security question. You can try again later.";}
+  finally{save.disabled=false;save.textContent="Save security question";}
+ });
+ // This check only controls the optional reminder. It never gates sign-in or dashboard access.
+ invokeMemberSecurity({action:"status"},4000).then(async result=>{
+  if(result?.error){console.warn("Optional security-question status check failed:",await memberSecurityErrorMessage(result.error));return;}
+  if(result?.data?.hasSecurityQuestion===true){
+   try{localStorage.setItem(setKey,"1");}catch(_){}
+   card.hidden=true;
+  }
+ }).catch(error=>console.warn("Optional security-question status check skipped:",error));
+}
+
 // Restore the saved section immediately, before the account request finishes.
 restoreMemberPageFromUrl();
 // Rebuild a selected private conversation synchronously before the browser paints.
@@ -11624,6 +11721,7 @@ restorePrivateConversationSnapshot();
   const user=data.session.user;
   memberSessionUserId=user.id;
   revealMemberPage();
+  try{initOptionalMemberSecurityQuestion(user);}catch(securityCardError){console.warn("Optional security-question card unavailable:",securityCardError);}
   try{Promise.resolve(registerCurrentDevice(supabaseClient)).catch(error=>console.warn("Device registration delayed:",error));}catch(error){console.warn("Device registration delayed:",error);}
   try{Promise.resolve(initPrivateChat(user.id)).catch(error=>console.warn("Private chat initialisation delayed:",error));}catch(error){console.warn("Private chat initialisation delayed:",error);}
   try{Promise.resolve(initMemberNotifications(user.id)).catch(error=>console.warn("Notifications initialisation delayed:",error));}catch(error){console.warn("Notifications initialisation delayed:",error);}
