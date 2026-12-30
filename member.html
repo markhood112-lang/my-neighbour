@@ -5270,7 +5270,19 @@ function updateMemberNotificationBadge(count){
  if(button)button.setAttribute("aria-label",unread?"Notifications, "+unread+" unread":"Notifications");
 }
 function memberNotificationIcon(type){
- return ({like:"♥",comment:"💬",reply:"↩",follow:"＋",announcement:"📢",marketplace:"🛍",job:"💼",chat:"✉",account:"✓",system:"ℹ",suspension:"⚠",appeal_decision:"⚖",appeal_submitted:"⚖",room_request:"▣",community:"🏘",safety:"⚠"})[type]||"🔔";
+ return ({like:"♥",comment:"💬",reply:"↩",follow:"＋",announcement:"📢",marketplace:"🛍",job:"💼",chat:"✉",account:"✓",system:"ℹ",suspension:"⚠",appeal_decision:"⚖",appeal_submitted:"⚖",room_request:"▣",community:"🏘",safety:"⚠",proof_approved:"🎉",proof_rejected:"❌",withdrawal_paid:"💸",withdrawal_rejected:"⚠",referral_bonus:"🎁",advertiser_new_proof:"📩"})[type]||"🔔";
+}
+function formatMemberNotificationTime(value){
+ if(!value)return "";
+ const date=new Date(value);if(Number.isNaN(date.getTime()))return "";
+ const now=new Date(),diff=Math.max(0,now.getTime()-date.getTime()),minutes=Math.floor(diff/60000),hours=Math.floor(diff/3600000),days=Math.floor(diff/86400000);
+ if(minutes<1)return "Just now";
+ if(minutes<60)return minutes+"m ago";
+ if(hours<24)return hours+"h ago";
+ const yesterday=new Date(now);yesterday.setDate(now.getDate()-1);
+ if(date.toDateString()===yesterday.toDateString())return "Yesterday";
+ if(days<7)return days+"d ago";
+ return date.toLocaleDateString();
 }
 function safeMemberNotificationPath(path){
  return typeof path==="string"&&path.startsWith("/")&&!path.startsWith("//")&&!path.includes("\\");
@@ -5293,7 +5305,7 @@ function renderMemberNotifications(){
   const copy=document.createElement("span");copy.className="notification-copy";
   const title=document.createElement("strong");title.textContent=item.title||"Notification";
   const body=document.createElement("p");body.textContent=item.body||"";
-  const date=document.createElement("small");date.textContent=item.created_at?new Date(item.created_at).toLocaleString():"";
+  const date=document.createElement("small");date.textContent=formatMemberNotificationTime(item.created_at);date.title=item.created_at?new Date(item.created_at).toLocaleString():"";
   copy.append(title);if(item.body)copy.append(body);copy.append(date);row.append(symbol,copy);
   if(!item.read_at){const dot=document.createElement("span");dot.className="notification-unread-dot";dot.setAttribute("aria-label","Unread");row.append(dot);}
   card.append(row);
@@ -5339,10 +5351,13 @@ async function loadMemberNotifications(options={}){
  const silent=!!options.silent;
  const status=document.getElementById("memberNotificationStatus");
  if(status&&!silent&&!hydrateMemberNotificationCache())status.textContent="Loading notifications...";
- let listResult,countResult;try{[listResult,countResult]=await Promise.all([
-  supabaseClient.rpc("get_my_notifications_inbox",{p_limit:50}),
-  supabaseClient.rpc("get_my_notification_unread_count_inbox")
- ]);}catch(error){console.warn("Notification refresh failed:",error);if(silent)memberToast("Could not refresh");else if(status)status.textContent="Notifications could not be loaded. Please refresh and try again.";return;}
+ let listResult,countResult,notificationTimeout;try{[listResult,countResult]=await Promise.race([
+  Promise.all([
+   supabaseClient.rpc("get_my_notifications_inbox",{p_limit:50}),
+   supabaseClient.rpc("get_my_notification_unread_count_inbox")
+  ]),
+  new Promise((_,reject)=>{notificationTimeout=setTimeout(()=>reject(new Error("Notification request timed out after 5 seconds")),5000);})
+ ]);}catch(error){console.warn("Notification refresh failed:",error);if(!silent&&status)status.textContent="Notifications could not be loaded. Please try again.";return;}finally{if(notificationTimeout)clearTimeout(notificationTimeout);}
  if(listResult.error||countResult.error){
   if(silent)memberToast("Could not refresh");
   else if(status)status.textContent="Notifications could not be loaded. Please refresh and try again.";
@@ -5366,9 +5381,14 @@ async function openMemberNotification(item){
   if(error){const status=document.getElementById("memberNotificationStatus");if(status)status.textContent="Could not mark this notification as read.";return;}
   item.read_at=new Date().toISOString();invalidateMemberPageCache("notifications");renderMemberNotifications();
  }
+ const meta=item.metadata||{},event=meta.event||"";
+ const socialRewardDestinations={"my-earnings":"my-earnings","my-tasks":"my-tasks","refer-earn":"refer-earn","my-campaigns":"my-campaigns"};
+ if(item.notification_type&&item.notification_type.startsWith("proof_")){showPage(item.notification_type==="proof_approved"?"my-earnings":"my-tasks");await loadMemberNotifications({silent:true});return;}
+ if(item.notification_type==="withdrawal_paid"||item.notification_type==="withdrawal_rejected"){showPage("my-earnings");await loadMemberNotifications({silent:true});return;}
+ if(item.notification_type==="referral_bonus"){showPage("refer-earn");await loadMemberNotifications({silent:true});return;}
+ if(item.notification_type==="advertiser_new_proof"){showPage("my-campaigns");await loadMemberNotifications({silent:true});return;}
  const path=item.link_path;
  if(path&&safeMemberNotificationPath(path)){window.location.assign(path);return;}
- const meta=item.metadata||{},event=meta.event||"";
  if(meta.post_id||["post_like","post_comment","comment_reply"].includes(event)){
   showPage("home");await loadHomeFeed();
   const card=Array.from(document.querySelectorAll(".home-feed-post[data-post-id]")).find(node=>node.dataset.postId===meta.post_id);
