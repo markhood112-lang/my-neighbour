@@ -10284,6 +10284,7 @@ async function retrySocialRewardsForCurrentPage(){
 }
 function initSocialRewards(userId,profile){
  socialRewardsState={userId,role:String(profile?.role||"member").toLowerCase(),campaigns:[],campaignsLoaded:false,campaignsLoadedAt:0,campaignsLoading:false,campaignsPromise:null,myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:["owner","admin"].includes(String(profile?.role||"member").toLowerCase())};
+ hydrateSocialRewardWalletCache();
  const hasSavedCampaigns=hydrateCampaignListCache(userId);
  renderHomeTasksImmediately();
  if(hasSavedCampaigns)renderSocialRewardCampaignMemoryCache();
@@ -10304,7 +10305,6 @@ function initSocialRewards(userId,profile){
  document.getElementById("refreshMySocialRewardTasks").addEventListener("click",loadMySocialRewardTasks);
  document.getElementById("openSocialRewardReferrals").addEventListener("click",()=>{
   showPage("refer-earn");
-  loadCommunityInvitations();
  });
  document.getElementById("socialRewardCampaignForm").addEventListener("submit",socialRewardSubmitCampaign);
  document.getElementById("socialRewardWalletDepositForm").addEventListener("submit",socialRewardSubmitWalletDeposit);
