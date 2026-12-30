@@ -213,6 +213,22 @@ if ("serviceWorker" in navigator) {
             </div>
 
             <div class="field">
+                <label for="signupSecurityQuestion">Security Question</label>
+                <select id="signupSecurityQuestion" required>
+                    <option value="">Choose a security question</option>
+                    <option value="mother_first_name">What is your mother's first name?</option>
+                    <option value="first_school">What was the name of your first school?</option>
+                    <option value="town_of_birth">In which town were you born?</option>
+                    <option value="favourite_food">What is your favourite food?</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="signupSecurityAnswer">Security Answer</label>
+                <input type="text" id="signupSecurityAnswer" minlength="2" maxlength="100" autocomplete="off" placeholder="Enter your answer" required>
+                <small>Your answer helps you recover your account if you forget your password.</small>
+            </div>
+
+            <div class="field">
                 <label for="signupPassword">Password</label>
                 <div class="password-box">
                     <input type="password" id="signupPassword" minlength="8" placeholder="Create a password" autocomplete="new-password" required>
@@ -266,6 +282,46 @@ if ("serviceWorker" in navigator) {
         <div class="switch-auth">
             Don't have an account?
             <button type="button" onclick="showSignup()">Create Account</button>
+        </div>
+    </div>
+
+    <!-- SECURITY QUESTION PASSWORD RECOVERY -->
+    <div id="forgotPanel" class="hidden">
+        <h2>Forgot Password?</h2>
+        <p class="subtitle">Recover your account using your phone number and security answer.</p>
+        <form id="forgotLookupForm">
+            <div class="field">
+                <label for="recoveryPhone">Phone Number</label>
+                <input type="tel" id="recoveryPhone" placeholder="08012345678 or +2348012345678" autocomplete="tel" required>
+            </div>
+            <div id="forgotLookupStatus" class="status-message" role="status"></div>
+            <button type="submit" class="submit-btn" id="findSecurityQuestionButton">Find Security Question</button>
+        </form>
+        <form id="forgotResetForm" class="hidden">
+            <div class="field">
+                <label>Security Question</label>
+                <p id="recoveryQuestionText" aria-live="polite"></p>
+            </div>
+            <div class="field">
+                <label for="recoveryAnswer">Your Answer</label>
+                <input type="text" id="recoveryAnswer" minlength="2" maxlength="100" autocomplete="off" required>
+            </div>
+            <div class="field">
+                <label for="recoveryNewPassword">New Password</label>
+                <div class="password-box">
+                    <input type="password" id="recoveryNewPassword" minlength="8" maxlength="128" autocomplete="new-password" required>
+                    <button type="button" class="eye-btn" onclick="togglePassword('recoveryNewPassword',this)">👁</button>
+                </div>
+            </div>
+            <div class="field">
+                <label for="recoveryConfirmPassword">Confirm New Password</label>
+                <input type="password" id="recoveryConfirmPassword" minlength="8" maxlength="128" autocomplete="new-password" required>
+            </div>
+            <div id="forgotResetStatus" class="status-message" role="status"></div>
+            <button type="submit" class="submit-btn" id="forgotResetButton">Reset Password</button>
+        </form>
+        <div class="switch-auth">
+            <button type="button" onclick="showSignin()">Back to Sign In</button>
         </div>
     </div>
 
@@ -324,7 +380,7 @@ function currentAuthPanel() {
 }
 
 function showAuthPanel(panel, options = {}) {
-    const validPanels = ["signup", "signin", "reset"];
+    const validPanels = ["signup", "signin", "reset", "forgot"];
     if (!validPanels.includes(panel)) panel = "signup";
 
     hidePanels();
@@ -333,7 +389,8 @@ function showAuthPanel(panel, options = {}) {
     const headerLabels = {
         signup: "Sign In",
         signin: "Create Account",
-        reset: "Password Reset"
+        reset: "Password Reset",
+        forgot: "Password Recovery"
     };
     document.getElementById("headerAction").textContent = headerLabels[panel];
 
@@ -349,6 +406,7 @@ function showAuthPanel(panel, options = {}) {
 function showSignin(options) { showAuthPanel("signin", options); }
 function showSignup(options) { showAuthPanel("signup", options); }
 function showReset(options) { showAuthPanel("reset", options); }
+function showForgot(options) { showAuthPanel("forgot", options); }
 
 function restoreAuthPanelFromUrl() {
     const panel = window.location.hash.replace(/^#/, "").toLowerCase();
@@ -437,6 +495,47 @@ function phoneToEmail(phone) {
     return clean + '@my-neighbour.app';
 }
 
+const SECURITY_QUESTION_LABELS = {
+    mother_first_name: "What is your mother's first name?",
+    first_school: "What was the name of your first school?",
+    town_of_birth: "In which town were you born?",
+    favourite_food: "What is your favourite food?"
+};
+
+async function securityFunctionErrorMessage(error) {
+    const fallback = error?.message || "The account security request failed.";
+    try {
+        const response = error?.context;
+        if (response && typeof response.clone === "function") {
+            const copy = response.clone();
+            const type = copy.headers.get("content-type") || "";
+            if (type.includes("application/json")) {
+                const payload = await copy.json();
+                return payload.error || payload.message || fallback;
+            }
+            const detail = (await copy.text()).trim();
+            if (detail) return detail;
+        }
+    } catch (readError) {
+        console.warn("Could not read account security response:", readError);
+    }
+    return fallback;
+}
+
+async function invokeAccountSecurity(body, timeoutMs = 8000) {
+    let timer;
+    try {
+        return await Promise.race([
+            supabaseClient.functions.invoke("mn-account-security", { body }),
+            new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error("Account security request timed out. Please try again.")), timeoutMs);
+            })
+        ]);
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
 function isAtLeast18(dateString) {
     const birth = new Date(dateString + "T00:00:00");
     if (Number.isNaN(birth.getTime())) return false;
@@ -513,8 +612,24 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
         if (error) throw error;
 
         if (data.session) {
+            // Security-question saving is best-effort: never undo or block a successful account creation.
+            try {
+                const saveResult = await invokeAccountSecurity({
+                    action: "save",
+                    question_key: document.getElementById("signupSecurityQuestion").value,
+                    answer: document.getElementById("signupSecurityAnswer").value.trim().toLowerCase()
+                }, 2500);
+                if (saveResult?.error) {
+                    console.warn("Security question was not saved during signup:", await securityFunctionErrorMessage(saveResult.error));
+                } else {
+                    try { localStorage.setItem("myNeighbour:security-question-set:" + data.session.user.id, "1"); } catch (_) {}
+                }
+            } catch (securityError) {
+                console.warn("Security question setup skipped after signup:", securityError);
+            }
             if (typeof registerCurrentDevice === "function") {
-                await registerCurrentDevice(supabaseClient);
+                try { await registerCurrentDevice(supabaseClient); }
+                catch (deviceError) { console.warn("Device registration delayed after signup:", deviceError); }
             }
             window.location.replace("member.html");
             return;
@@ -569,32 +684,63 @@ document.getElementById("signinForm").addEventListener("submit",async function(e
     }
 });
 
-// FORGOT PASSWORD
-document.getElementById("forgotPassword").addEventListener("click",async function(event){
+// FORGOT PASSWORD: phone number -> security question -> answer + new password.
+document.getElementById("forgotPassword").addEventListener("click",function(event){
     event.preventDefault();
-
     const identifier = document.getElementById("signinIdentifier").value.trim();
-    const email = identifier.includes("@") ? identifier.toLowerCase() : "";
+    document.getElementById("recoveryPhone").value = identifier.includes("@") ? "" : identifier;
+    document.getElementById("forgotResetForm").classList.add("hidden");
+    document.getElementById("forgotLookupForm").classList.remove("hidden");
+    showStatus("forgotLookupStatus","");
+    showStatus("forgotResetStatus","");
+    showForgot();
+});
 
-    if (!email) {
-        showStatus("signinStatus","Enter your account email address to request a password reset.");
-        document.getElementById("signinIdentifier").focus();
-        return;
+document.getElementById("forgotLookupForm").addEventListener("submit",async function(event){
+    event.preventDefault();
+    const phone = normalizeNigerianPhone(document.getElementById("recoveryPhone").value);
+    if(!phone){showStatus("forgotLookupStatus","Enter a valid Nigerian phone number.");return;}
+    setLoading("findSecurityQuestionButton",true,"Find Security Question");
+    showStatus("forgotLookupStatus","");
+    try{
+        const result = await invokeAccountSecurity({action:"question",phone},10000);
+        if(result?.error) throw new Error(await securityFunctionErrorMessage(result.error));
+        const questionKey = result?.data?.question_key;
+        const label = SECURITY_QUESTION_LABELS[questionKey];
+        if(!label) throw new Error("The account security service returned an unrecognised question. Please contact support.");
+        document.getElementById("recoveryQuestionText").textContent = label;
+        document.getElementById("forgotResetForm").classList.remove("hidden");
+        document.getElementById("forgotLookupForm").classList.add("hidden");
+        showStatus("forgotResetStatus","");
+    }catch(error){
+        showStatus("forgotLookupStatus",error.message || "Could not retrieve the security question.");
+    }finally{
+        setLoading("findSecurityQuestionButton",false,"Find Security Question");
     }
+});
 
-    showStatus("signinStatus","Sending password reset email...",true);
-
-    try {
-        const {error} = await supabaseClient.auth.resetPasswordForEmail(email,{
-            redirectTo: SITE_URL
-        });
-
-        if (error) throw error;
-
-        showStatus("signinStatus","If an account exists for this email, a password reset link has been sent. Check your inbox.",true);
-
-    } catch(error) {
-        showStatus("signinStatus",error.message || "Could not send password reset email.");
+document.getElementById("forgotResetForm").addEventListener("submit",async function(event){
+    event.preventDefault();
+    const phone = normalizeNigerianPhone(document.getElementById("recoveryPhone").value);
+    const answer = document.getElementById("recoveryAnswer").value.trim().toLowerCase();
+    const password = document.getElementById("recoveryNewPassword").value;
+    const confirm = document.getElementById("recoveryConfirmPassword").value;
+    if(!phone){showStatus("forgotResetStatus","Enter a valid Nigerian phone number.");return;}
+    if(answer.length<2){showStatus("forgotResetStatus","Enter your security answer.");return;}
+    if(password.length<8||password.length>128){showStatus("forgotResetStatus","Your new password must contain at least 8 characters.");return;}
+    if(password!==confirm){showStatus("forgotResetStatus","The passwords do not match.");return;}
+    setLoading("forgotResetButton",true,"Reset Password");
+    showStatus("forgotResetStatus","");
+    try{
+        const result=await invokeAccountSecurity({action:"reset",phone,answer,password},12000);
+        if(result?.error)throw new Error(await securityFunctionErrorMessage(result.error));
+        showStatus("forgotResetStatus","Your password has been reset successfully. You can now sign in.",true);
+        document.getElementById("forgotResetForm").reset();
+        setTimeout(()=>showSignin(),2200);
+    }catch(error){
+        showStatus("forgotResetStatus",error.message || "Password reset failed. Please try again.");
+    }finally{
+        setLoading("forgotResetButton",false,"Reset Password");
     }
 });
 
