@@ -8853,7 +8853,11 @@ async function loadMySocialRewardTasksInternal(options={}){
  ]);
  const asResult=item=>item.status==="fulfilled"?item.value:{data:null,error:item.reason};
  const [tasks,ledger,withdrawals,notificationResult,balanceResult,allocationResult,offsetResult]=settled.map(asResult);
- if(!options.silent)memberTimed(loadSocialRewardMemberBankAccount(),"Bank details",5000).catch(error=>console.warn("Bank details refresh timed out or failed:",error));
+ if(!options.silent)memberTimed(loadSocialRewardMemberBankAccount(),"Member bank details",5000).catch(error=>{
+  console.warn("Member bank details refresh timed out or failed:",error);
+  const status=document.getElementById("socialRewardMemberBankStatus");
+  if(status)socialRewardShowInlineError(status,error,()=>memberTimed(loadSocialRewardMemberBankAccount(),"Member bank details",5000),"Member bank details");
+ });
  if(withdrawals.error){
   socialRewardsState.withdrawals=null;
   socialRewardMessage("socialRewardWithdrawalStatus","Withdrawal information could not be loaded. Please refresh before requesting money.");
