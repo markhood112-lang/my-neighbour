@@ -431,6 +431,12 @@ function normalizeNigerianPhone(value) {
     return "+234" + digits;
 }
 
+function phoneToEmail(phone) {
+    let clean = phone.replace(/\D/g, '');
+    if (clean.startsWith('0')) clean = '234' + clean.slice(1);
+    return clean + '@my-neighbour.app';
+}
+
 function isAtLeast18(dateString) {
     const birth = new Date(dateString + "T00:00:00");
     if (Number.isNaN(birth.getTime())) return false;
@@ -493,11 +499,12 @@ document.getElementById("signupForm").addEventListener("submit",async function(e
 
     try {
         const {data,error} = await supabaseClient.auth.signUp({
-            phone: phone,
+            email: phoneToEmail(phone),
             password: password,
             options: {
                 data: {
                     full_name: fullName,
+                    phone: phone,
                     invitation_code: invitationCode
                 }
             }
@@ -542,7 +549,7 @@ document.getElementById("signinForm").addEventListener("submit",async function(e
                 showStatus("signinStatus","Enter a valid Nigerian phone number or your existing account email.");
                 return;
             }
-            credentials = { phone: phone, password: password };
+            credentials = { email: phoneToEmail(phone), password: password };
         }
 
         const {data,error} = await supabaseClient.auth.signInWithPassword(credentials);
