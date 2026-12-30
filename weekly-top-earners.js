@@ -25,7 +25,7 @@
   const rank=document.createElement("span");rank.className="weekly-top-earners-home-rank";rank.textContent="#"+(index+1);
   const avatar=makeAvatar(real?safeDisplayName(item):"Your Name Here","weekly-top-earners-avatar");
   const name=document.createElement("span");name.className="weekly-top-earners-home-name";name.textContent=real?safeDisplayName(item):"Your Name Here";
-  const amount=document.createElement("span");amount.className="weekly-top-earners-home-amount";amount.textContent=real?money(item.amount_ngn):"—";
+  const amount=document.createElement("span");amount.className="weekly-top-earners-home-amount";amount.textContent=real?money(item.amount_ngn):"Earn "+money(entryAmount())+" to claim";
   row.append(rank,avatar,name,amount);return row;
  }
  function renderTopFive(){
@@ -47,8 +47,7 @@
    const name=document.createElement("strong");name.textContent=item?safeDisplayName(item):"Your Name Here 👑";
    const amount=document.createElement("small");amount.textContent=item?money(item.amount_ngn)+" this week":"Earn "+money(entryAmount())+" to enter Top 50";
    copy.append(name,amount);person.append(copy);
-   const label=document.createElement("span");label.className="weekly-top-earners-rotator-label";label.textContent="Top Earners";
-   fragment.append(rank,person,label);slide.replaceChildren(fragment);slide.classList.remove("is-fading");
+   fragment.append(rank,person);slide.replaceChildren(fragment);slide.classList.remove("is-fading");
   };
   slide.classList.add("is-fading");
   if(state.fadeTimer)clearTimeout(state.fadeTimer);

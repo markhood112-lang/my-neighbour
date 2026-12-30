@@ -7,8 +7,8 @@
 #page-home .home-greeting-row .home-greeting h1{margin:0 0 7px;overflow-wrap:anywhere}
 #page-home .home-greeting-row .home-greeting p{margin:0}
 #page-home .weekly-top-earners-rotator{
- display:flex;flex:0 0 112px;flex-direction:column;align-items:stretch;justify-content:flex-start;
- width:112px;min-width:0;min-height:104px;padding:7px;
+ display:flex;flex:0 0 124px;flex-direction:column;align-items:stretch;justify-content:flex-start;
+ width:124px;min-width:0;min-height:112px;padding:8px;
  border:1px solid #8c292f;border-radius:12px;background:#111;color:#fff;text-align:left;
  box-shadow:0 5px 18px rgba(215,25,32,.12);overflow:hidden;
 }
@@ -27,9 +27,8 @@
  border-radius:50%;background:#241012;color:#fff;font-size:10px;font-weight:900;overflow:hidden;
 }
 .weekly-top-earners-rotator-copy{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
-.weekly-top-earners-rotator-copy strong{display:block;overflow:hidden;color:#fff;font-size:8px;line-height:1.2;text-overflow:ellipsis;white-space:nowrap}
-.weekly-top-earners-rotator-copy small{display:block;color:#d2b66a;font-size:7px;line-height:1.2;overflow-wrap:anywhere}
-.weekly-top-earners-rotator-label{display:block;margin-top:1px;color:#aaa;font-size:7px;font-weight:700;letter-spacing:.35px}
+.weekly-top-earners-rotator-copy strong{display:block;overflow:visible;color:#fff;font-size:13px;font-weight:800;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+.weekly-top-earners-rotator-copy small{display:block;color:#e6bd55;font-size:12px;font-weight:800;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
 .weekly-home-top5{
  margin:18px 0 20px;padding:12px;border:1px solid #303036;border-radius:14px;background:#111;
 }
@@ -46,8 +45,8 @@
 .weekly-top-earners-home-amount{flex:0 0 auto;color:#fff;font-size:10px;font-weight:800}
 .weekly-top-earners-home-row.is-placeholder{border-style:dashed;border-color:#333;background:#0b0b0b;color:#777}
 .weekly-top-earners-home-row.is-placeholder .weekly-top-earners-home-rank,
-.weekly-top-earners-home-row.is-placeholder .weekly-top-earners-home-name,
-.weekly-top-earners-home-row.is-placeholder .weekly-top-earners-home-amount{color:#777}
+.weekly-top-earners-home-row.is-placeholder .weekly-top-earners-home-name{color:#777}
+.weekly-top-earners-home-row.is-placeholder .weekly-top-earners-home-amount{color:#e6bd55;font-size:10px;font-weight:800;white-space:nowrap}
 #page-top-earners{max-width:760px;margin:0 auto}
 #page-top-earners .weekly-top-earners-page-content{padding-top:12px}
 .weekly-top-earners-banner{
@@ -84,7 +83,7 @@
 .weekly-top-earners-manual-note{margin:16px 2px 8px;padding:12px;border-top:1px solid #292929;color:#999;font-size:10px;line-height:1.5;text-align:center}
 @media(max-width:380px){
  #page-home .home-greeting-row{gap:7px}
- #page-home .weekly-top-earners-rotator{flex-basis:98px;width:98px;min-height:100px;padding:6px}
+ #page-home .weekly-top-earners-rotator{flex-basis:108px;width:108px;min-height:112px;padding:6px}
  #page-home .weekly-top-earners-campaign-tag{font-size:6px;letter-spacing:.25px}
  #page-home .home-greeting-row .home-greeting h1{font-size:23px}
 }

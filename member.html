@@ -1502,15 +1502,15 @@ body:has(#page-home.active) .layout{max-width:560px!important;margin:0 auto!impo
 #page-home .home-greeting{margin:5px 3px 17px}
 #page-home .home-greeting h1{font-size:24px;line-height:1.2;color:#fff;font-weight:800}
 #page-home .home-greeting p{font-size:13px;color:#aaa;line-height:1.5}
-#page-home .home-install-card{position:relative;z-index:0;display:flex;align-items:center;gap:12px;width:100%;min-height:68px;margin:0 0 15px;padding:12px 14px;border:1px solid #7d252b;border-radius:14px;background:linear-gradient(110deg,#211012,#141414);color:#fff;text-decoration:none;box-sizing:border-box;cursor:pointer}#page-home .home-install-card{appearance:none;width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer;border:1px solid #343434;background:#111}
+#page-home .home-install-card{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-height:36px;margin:8px 0 0;padding:0 12px;border:1px solid #e02b32;border-radius:999px;background:#e00008;color:#fff;font-size:12px;font-weight:800;line-height:1;white-space:nowrap;box-sizing:border-box;cursor:pointer}
 .home-install-fallback{margin:8px 2px 12px;padding:10px 12px;border:1px solid #454545;border-radius:10px;background:#111;color:#c9c9c9;font-size:12px;line-height:1.5}
 .home-install-fallback[hidden]{display:none}
 
-#page-home .home-install-icon{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border-radius:12px;background:#351316;color:#ff555b;font-size:22px}
-#page-home .home-install-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:4px}
-#page-home .home-install-copy strong{font-size:13px;font-weight:800;color:#fff}
-#page-home .home-install-copy small{font-size:10px;line-height:1.4;color:#b9b9b9}
-#page-home .home-install-arrow{color:#ff555b;font-size:25px;line-height:1}
+#page-home 
+
+
+
+
 #page-home .home-install-card:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #page-home .home-wallet-card{width:100%;max-width:none;margin:0 0 20px;padding:18px 17px 16px;border:1px solid #f00;border-radius:20px;background:#111!important;box-shadow:0 8px 25px #f001;color:#fff}
 #page-home .home-wallet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#fff;font-size:14px;font-weight:700}
@@ -2113,13 +2113,12 @@ if ("serviceWorker" in navigator) {
   <main class="content">
 <section class="page-panel active" id="page-home">
 <div class="home-greeting-row">
-<section class="home-greeting"><h1><span id="homeGreetingPeriod">Good morning</span>, <strong id="homeGreetingName"></strong> 👋</h1><p>What would you like to do today?</p></section>
+<section class="home-greeting"><h1><span id="homeGreetingPeriod">Good morning</span>, <strong id="homeGreetingName"></strong> 👋</h1><p>What would you like to do today?</p><button class="home-install-card" id="homeInstallButton" type="button" aria-label="Install MY Neighbour">⬇ Install App</button></section>
 <button type="button" class="weekly-top-earners-rotator" id="weeklyTopEarnersRotator" aria-label="Open weekly top earners leaderboard">
  <span class="weekly-top-earners-campaign-tag">WEEKLY CAMPAIGN</span>
  <span class="weekly-top-earners-rotator-slide" id="weeklyTopEarnersRotatorSlide">
   <span class="weekly-top-earners-rotator-rank">#1 🏆</span>
   <span class="weekly-top-earners-rotator-person"><span class="weekly-top-earners-avatar">Y</span><span class="weekly-top-earners-rotator-copy"><strong>Your Name Here 👑</strong><small>Earn ₦100 to enter Top 50</small></span></span>
-  <span class="weekly-top-earners-rotator-label">Top Earners</span>
  </span>
 </button>
 </div>
@@ -2154,7 +2153,7 @@ if ("serviceWorker" in navigator) {
  }catch(_){}
 })();
 </script>
-<button class="home-install-card" id="homeInstallButton" type="button" aria-label="Install MY Neighbour on your device"><span class="home-install-icon" aria-hidden="true">⬇</span><span class="home-install-copy"><strong>Install MY Neighbour</strong><small>Add the app to your home screen for quick access.</small></span><span class="home-install-arrow" aria-hidden="true">›</span></button><p id="homeInstallFallback" class="home-install-fallback" hidden>Tap your browser Menu, choose Install app or Add page to, then Home screen.</p>
+<p id="homeInstallFallback" class="home-install-fallback" hidden>Tap your browser Menu, choose Install app or Add page to, then Home screen.</p>
 <script>
 (function(){
  const fallback=document.getElementById("homeInstallFallback");
