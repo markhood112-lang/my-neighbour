@@ -5359,14 +5359,14 @@ async function loadMemberNotifications(options={}){
   new Promise((_,reject)=>{notificationTimeout=setTimeout(()=>reject(new Error("Notification request timed out after 5 seconds")),5000);})
  ]);}catch(error){console.warn("Notification refresh failed:",error);if(!silent&&status)status.textContent="Notifications could not be loaded. Please try again.";return;}finally{if(notificationTimeout)clearTimeout(notificationTimeout);}
  if(listResult.error||countResult.error){
-  if(silent)memberToast("Could not refresh");
+  
   else if(status)status.textContent="Notifications could not be loaded. Please refresh and try again.";
   return;
  }
  const nextNotificationRows=Array.isArray(listResult.data)?listResult.data:[];
  writeMemberPageCache("notifications",memberNotificationUserId,{rows:nextNotificationRows,unreadCount:Number(countResult.data||0),suspension:null});
   let nextSuspension=memberPublicChatSuspension;
-  if(nextNotificationRows.some(row=>row.notification_type==="suspension")){const suspensionResult=await communitySafeQuery(supabaseClient.rpc("public_chat_get_my_suspension"));if(suspensionResult.error){if(silent)memberToast("Could not refresh");else if(status)status.textContent="Notifications could not be loaded. Please refresh and try again.";return;}nextSuspension=Array.isArray(suspensionResult.data)?suspensionResult.data[0]||null:null;}else{nextSuspension=null;}
+  if(nextNotificationRows.some(row=>row.notification_type==="suspension")){const suspensionResult=await communitySafeQuery(supabaseClient.rpc("public_chat_get_my_suspension"));if(suspensionResult.error){else if(status)status.textContent="Notifications could not be loaded. Please refresh and try again.";return;}nextSuspension=Array.isArray(suspensionResult.data)?suspensionResult.data[0]||null:null;}else{nextSuspension=null;}
   writeMemberPageCache("notifications",memberNotificationUserId,{rows:nextNotificationRows,unreadCount:Number(countResult.data||0),suspension:nextSuspension});
   memberNotificationRows=nextNotificationRows;
   memberPublicChatSuspension=nextSuspension;
@@ -5486,11 +5486,11 @@ function initMemberNotifications(userId){
  loadMemberNotificationPreferences();
  if(memberNotificationChannel)supabaseClient.removeChannel(memberNotificationChannel);
  memberNotificationChannel=supabaseClient.channel("member-notifications-"+userId)
-  .on("postgres_changes",{event:"INSERT",schema:"public",table:"public_chat_notifications",filter:"user_id=eq."+userId},loadMemberNotifications)
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"public_chat_notifications",filter:"user_id=eq."+userId},()=>loadMemberNotifications({silent:true}))
   .subscribe();
  if(memberNotificationRefreshTimer)clearInterval(memberNotificationRefreshTimer);
- memberNotificationRefreshTimer=setInterval(loadMemberNotifications,20000);
- document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadMemberNotifications();});
+ memberNotificationRefreshTimer=setInterval(()=>loadMemberNotifications({silent:true}),20000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadMemberNotifications({silent:true});});
 }
 
 
