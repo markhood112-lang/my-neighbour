@@ -76,7 +76,7 @@ begin
   update public.social_reward_submissions
   set status=case when p_approve then 'approved' else 'rejected' end,
       review_note=case when p_approve then v_note else v_reason end,
-      rejection_reason=case when p_approve then null else v_reason end,
+      rejection_reason=case when p_approve then null else 'Other' end,
       reviewed_by=v_actor,reviewed_at=pg_catalog.clock_timestamp()
   where id=v_submission.id and status='pending_review';
   get diagnostics v_updated=row_count;
