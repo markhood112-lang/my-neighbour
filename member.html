@@ -2971,6 +2971,7 @@ if ("serviceWorker" in navigator) {
     <h4>Advertiser wallet deposits awaiting confirmation</h4><div id="socialRewardAdminWalletDeposits" class="social-reward-list"></div>
     <h4>Historical campaign funding references</h4><div id="socialRewardAdminFunding" class="social-reward-list"></div>
     <h4>Member tasks awaiting review</h4><div id="socialRewardAdminSubmissions" class="social-reward-list"></div>
+    <h4>Member proof disputes</h4><div id="socialRewardAdminDisputes" class="social-reward-list"><div class="home-feed-empty">Loading proof disputes...</div></div>
     <h4>Unfollow reports awaiting Admin review</h4><div id="socialRewardAdminUnfollowReports" class="social-reward-list"><div class="home-feed-empty">Loading unfollow reports...</div></div>
     <h4>Social Rewards member bans</h4><div id="socialRewardAdminBans" class="social-reward-list"><div class="home-feed-empty">Loading member bans...</div></div>
     <h4>Social Rewards warning history</h4><p class="social-reward-payout-note">Permanent warning and ban history, grouped by member and warning cycle. Lifting a ban starts a new cycle without deleting earlier warnings.</p><div id="socialRewardAdminWarningHistory" class="social-reward-list"><div class="home-feed-empty">Loading warning history...</div></div>
@@ -9572,12 +9573,13 @@ async function loadSocialRewardsAdmin(){
   communitySafeAdminQuery("social_reward_campaigns (managed campaigns)",supabaseClient.from("social_reward_campaigns").select("id,advertiser_id,campaign_title,platform,account_handle,account_url,reward_per_member_ngn,campaign_budget_ngn,status,funding_status,approved_completions,max_completions,created_at").in("status",["approved","active","paused","completed","cancelled"]).order("created_at",{ascending:false}).limit(200)),
   communitySafeQuery(supabaseClient.from("social_reward_refund_records").select("id,campaign_id,refund_amount_ngn,funded_amount_ngn,member_rewards_paid_ngn,status,reason,refund_reference,paid_at,created_at").order("created_at",{ascending:false}).limit(100))
  ]);
+ const disputeResult=await communitySafeAdminQuery("social_reward_submission_disputes",supabaseClient.from("social_reward_submission_disputes").select("id,submission_id,campaign_id,member_id,reason,status,created_at").in("status",["open","under_review"]).order("created_at",{ascending:true}).limit(100));
  const managedOwnerIds=[...new Set((managedCampaigns.data||[]).map(row=>row.advertiser_id).filter(Boolean))];
  const managedOwnerProfiles=managedOwnerIds.length?await communitySafeAdminQuery("campaign owner usernames",supabaseClient.from("member_profiles").select("user_id,username").in("user_id",managedOwnerIds)):{data:[],error:null};
  const ownerUsernameById=new Map((managedOwnerProfiles.data||[]).map(row=>[row.user_id,row.username]));
- const cHost=document.getElementById("socialRewardAdminCampaigns"),managedHost=document.getElementById("socialRewardAdminCampaignControls"),refundHost=document.getElementById("socialRewardAdminRefunds"),fHost=document.getElementById("socialRewardAdminFunding"),sHost=document.getElementById("socialRewardAdminSubmissions"),pHost=document.getElementById("socialRewardAdminPayouts"),aHost=document.getElementById("socialRewardAdminAudit"),financeHost=document.getElementById("socialRewardAdminFinancialSummary"),reconcileHost=document.getElementById("socialRewardAdminCampaignReconciliation"),attentionHost=document.getElementById("socialRewardAdminAttention");
+ const cHost=document.getElementById("socialRewardAdminCampaigns"),managedHost=document.getElementById("socialRewardAdminCampaignControls"),refundHost=document.getElementById("socialRewardAdminRefunds"),fHost=document.getElementById("socialRewardAdminFunding"),sHost=document.getElementById("socialRewardAdminSubmissions"),pHost=document.getElementById("socialRewardAdminPayouts"),aHost=document.getElementById("socialRewardAdminAudit"),financeHost=document.getElementById("socialRewardAdminFinancialSummary"),reconcileHost=document.getElementById("socialRewardAdminCampaignReconciliation"),attentionHost=document.getElementById("socialRewardAdminAttention");const disputeHost=document.getElementById("socialRewardAdminDisputes");
  cHost.replaceChildren();managedHost.replaceChildren();refundHost.replaceChildren();fHost.replaceChildren();sHost.replaceChildren();pHost.replaceChildren();aHost.replaceChildren();
- financeHost.replaceChildren();reconcileHost.replaceChildren();attentionHost.replaceChildren();
+ financeHost.replaceChildren();reconcileHost.replaceChildren();attentionHost.replaceChildren();if(disputeHost)disputeHost.replaceChildren();
  const readAllSocialRewardRows=async(table,columns,filterColumn,filterValue)=>{
   const rows=[];let offset=0;
   while(true){
@@ -10105,6 +10107,30 @@ async function loadSocialRewardsAdmin(){
    });actions.append(b);});
    card.append(actions);sHost.append(card);
   }
+  }
+ }
+ if(disputeHost){
+  if(disputeResult.error)disputeHost.append(socialRewardLoadErrorNode(disputeResult.error,()=>loadSocialRewardsAdmin(),"Proof disputes"));
+  else if(!(disputeResult.data||[]).length)disputeHost.append(socialRewardNode("div","home-feed-empty","No open member proof disputes."));
+  else{
+   const ds=disputeResult.data||[],submissionIds=[...new Set(ds.map(d=>d.submission_id))],campaignIds=[...new Set(ds.map(d=>d.campaign_id))],memberIds=[...new Set(ds.map(d=>d.member_id))];
+   const [proofResult,campaignResult,nameResult]=await Promise.all([
+    communitySafeAdminQuery("disputed proof submissions",supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,status,member_social_handle,reward_ngn,proof_image_path,review_note,rejection_reason").in("id",submissionIds)),
+    communitySafeAdminQuery("dispute campaigns",supabaseClient.from("social_reward_campaigns").select("id,campaign_title,platform,account_handle,account_url").in("id",campaignIds)),
+    communitySafeQuery(supabaseClient.rpc("get_public_member_names",{p_user_ids:memberIds}))
+   ]);
+   if(proofResult.error||campaignResult.error||nameResult.error)disputeHost.append(socialRewardNode("div","home-feed-empty","Disputed proof details could not be loaded."));
+   else{
+    const proofs=new Map((proofResult.data||[]).map(x=>[x.id,x])),campaignsById=new Map((campaignResult.data||[]).map(x=>[x.id,x])),members=new Map((nameResult.data||[]).map(x=>[x.user_id,x]));
+    for(const d of ds){
+     const proof=proofs.get(d.submission_id),campaign=campaignsById.get(d.campaign_id),member=members.get(d.member_id),card=socialRewardNode("article","social-reward-card");
+     card.append(socialRewardNode("strong","", "Dispute · "+(member?.username?"@"+member.username:"Member")),socialRewardNode("p","",campaign?.campaign_title||"Campaign"),socialRewardNode("p","","Earner username: "+(proof?.member_social_handle||"Unavailable")),socialRewardNode("p","social-reward-proof-rejection","Member's reason: "+d.reason));
+     if(proof?.proof_image_path){const signed=await supabaseClient.storage.from("social-reward-proofs").createSignedUrl(proof.proof_image_path,300);if(!signed.error&&signed.data?.signedUrl){const a=socialRewardNode("a","social-reward-proof-image-link","View disputed screenshot");a.href=signed.data.signedUrl;a.target="_blank";a.rel="noopener noreferrer";const img=document.createElement("img");img.src=signed.data.signedUrl;img.alt="Disputed screenshot proof";img.className="social-reward-proof-thumbnail";a.prepend(img);card.append(a);}}
+     const actions=socialRewardNode("div","social-reward-actions"),approve=socialRewardNode("button","social-reward-button","Admin override: approve and pay"),dismiss=socialRewardNode("button","social-reward-button secondary","Uphold rejection");approve.type=dismiss.type="button";
+     const resolve=async(ok)=>{approve.disabled=dismiss.disabled=true;try{const note=await memberPrompt(ok?"Optional Admin approval note":"Reason for upholding rejection (optional)","");if(note===null)return;const result=await communitySafeQuery(supabaseClient.rpc("admin_resolve_social_reward_submission_dispute",{p_dispute_id:d.id,p_approve:ok,p_admin_note:note.trim()||null}));if(result.error)throw result.error;memberToast(ok?"Admin override approved; earner credited.":"Dispute reviewed; rejection upheld.");await loadSocialRewardsAdmin();await loadMySocialRewardTasks({silent:true});}catch(e){memberToast("Dispute resolution failed: "+String(e?.message||e));}finally{approve.disabled=dismiss.disabled=false;}};
+     approve.addEventListener("click",()=>resolve(true));dismiss.addEventListener("click",()=>resolve(false));actions.append(approve,dismiss);card.append(actions);disputeHost.append(card);
+    }
+   }
   }
  }
  const auditCards=[];
