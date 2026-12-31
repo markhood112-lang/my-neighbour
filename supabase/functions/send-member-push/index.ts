@@ -32,9 +32,16 @@ function notificationUrl(item: Record<string, unknown>): string {
   if (typeof meta.actor_username === "string" && meta.actor_username) {
     return "member-profile.html?username=" + encodeURIComponent(meta.actor_username);
   }
+  const type = String(item.notification_type || "");
   if (meta.conversation_id) return "member.html#page-inbox";
   if (meta.room_id || meta.source === "public_chat") return "member.html#page-chat";
   if (meta.post_id) return "member.html#page-home";
+  if (type === "withdrawal_paid" || type === "withdrawal_rejected") return "member.html#page-withdraw";
+  if (type === "deposit_confirmed" || type === "deposit_rejected") return "member.html#page-recharge";
+  if (type === "advertiser_new_proof" || type === "proof_approved" || type === "proof_rejected") return "member.html#page-my-campaigns";
+  if (type === "campaign_available") return "member.html#page-available-campaigns";
+  if (type === "referral_bonus" || type === "referral_signup") return "member.html#page-refer-earn";
+  if (type === "withdrawal_requested" || type === "deposit_submitted") return "member.html#page-social-rewards";
   const destination = String(meta.destination || "");
   const pages: Record<string, string> = {
     "admin-deposits": "social-rewards", "admin-withdrawals": "social-rewards",
