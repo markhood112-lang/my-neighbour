@@ -9278,6 +9278,9 @@ async function socialRewardSubmitTask(event){
   const proofFile=await socialRewardPrepareProofImage(sourceFile);
   const ext=proofFile.type==="image/png"?"png":proofFile.type==="image/jpeg"?"jpg":"webp";
   const auth=await supabaseClient.auth.getUser();if(auth.error||!auth.data?.user)throw new Error("Your sign-in session has expired. Sign in again.");
+  const existing=await communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,status").eq("member_id",auth.data.user.id).eq("campaign_id",campaignId).in("status",["pending_review","approved"]).limit(1).maybeSingle());
+  if(existing.error)throw existing.error;
+  if(existing.data)throw new Error("You already submitted proof for this campaign. Check My Tasks for its current status.");
   proofPath=auth.data.user.id+"/"+campaignId+"/"+crypto.randomUUID()+"."+ext;
   const upload=await supabaseClient.storage.from("social-reward-proofs").upload(proofPath,proofFile,{contentType:proofFile.type,upsert:false,cacheControl:"3600"});
   if(upload.error)throw upload.error;
