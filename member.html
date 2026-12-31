@@ -10660,7 +10660,7 @@ function showPage(page, options = {}){
   if(page==="coin-admin")scheduleMemberPageTask(page,()=>loadUnifiedAdminTab(document.querySelector("#unifiedAdminTabs [data-admin-tab].active")?.dataset.adminTab||"tasks"));
   if(page==="my-tasks"||page==="my-earnings")scheduleMemberPageTask(page,()=>socialRewardsState.userId?loadMySocialRewardTasks():null);
   if(page==="advertise")scheduleMemberPageTask(page,()=>socialRewardsState.userId?Promise.all([loadSocialRewardBankAccount(),loadSocialRewardAdvertiserWallet()]):null);
-  if(page==="my-campaigns")scheduleMemberPageTask(page,()=>socialRewardsState.userId?Promise.all([loadMySocialRewardCampaigns(),loadMySocialRewardTasks({silent:true})]):null);
+  if(page==="my-campaigns")scheduleMemberPageTask(page,()=>socialRewardsState.userId?setMemberCampaignTab("owned"):null);
   // Paint the destination page before starting network/data work.
   if(page==="refer-earn"&&typeof loadCommunityInvitations==="function")loadCommunityInvitations();
   if (page === "notifications") scheduleMemberPageTask(page,loadMemberNotifications);
