@@ -8452,7 +8452,7 @@ function initCommunityFeatures(userId,profile){
 }
 
 
-let socialRewardsState={userId:null,role:"member",campaigns:[],campaignsLoaded:false,campaignsLoadedAt:0,campaignsLoading:false,campaignsPromise:null,myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:false,selectedCampaign:null};
+let socialRewardsState={userId:null,role:"member",campaigns:[],campaignsLoaded:false,campaignsLoadedAt:0,campaignsLoading:false,campaignsPromise:null,submittedCampaignIds:[],submittedCampaignIdsLoaded:false,myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:false,selectedCampaign:null};
 function socialRewardNode(tag,cls,text){
  const el=document.createElement(tag);
  if(cls)el.className=cls;
@@ -8497,6 +8497,7 @@ function socialRewardSetTab(tab){
 
 function socialRewardPlatformLabel(platform){return ({tiktok:"TikTok",instagram:"Instagram",facebook:"Facebook"})[platform]||platform;}
 function socialRewardStatusLabel(value){return String(value||"pending").replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());}
+function socialRewardSubmissionStatusLabel(value){const status=String(value||"").toLowerCase();if(status==="pending_review")return "Proof submitted - pending review";if(status==="approved")return "Completed ✓";if(status==="rejected")return "Rejected";return socialRewardStatusLabel(status);}
 function socialRewardCampaignCard(campaign,mode){
  const card=socialRewardNode("article","social-reward-card");
  if(mode==="available"){card.id="homeCampaignTask-"+String(campaign.id||"").replace(/[^a-zA-Z0-9_-]/g,"");card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label","View campaign details: "+campaign.campaign_title);const openDetails=()=>socialRewardOpenTask(campaign);card.addEventListener("click",event=>{if(event.target.closest("a,button"))return;openDetails();});card.addEventListener("keydown",event=>{if((event.key==="Enter"||event.key===" ")&&!event.target.closest("a,button")){event.preventDefault();openDetails();}});}
@@ -8545,6 +8546,7 @@ function socialRewardCloseTaskDialog(options={}){
 let socialRewardTaskDialogHistoryEntry=false;
 function socialRewardOpenTask(campaign){
  if(!campaign||!campaign.id){memberToast("This task is no longer available. Refresh and try again.");return;}
+ if(socialRewardsState.submittedCampaignIdsLoaded&&(socialRewardsState.submittedCampaignIds||[]).includes(String(campaign.id))){memberToast("You have already submitted proof for this campaign. Check My Tasks for its status.");loadMySocialRewardTasks({silent:true});return;}
  const dialog=document.getElementById("socialRewardTaskDialog");
  const campaignIdInput=document.getElementById("socialRewardTaskCampaignId");
  const campaignName=document.getElementById("socialRewardTaskCampaignName");
@@ -8643,7 +8645,7 @@ function hydrateCampaignListCache(userId){
 }
 function scheduleSocialRewardPrefetch(){
  if(!socialRewardsState.userId||socialRewardsState.campaignsLoading||socialRewardsState.campaignsPromise)return;
- const run=()=>{if(!socialRewardsState.userId)return;const age=Math.max(0,Date.now()-Number(socialRewardsState.campaignsLoadedAt||0));if(!socialRewardsState.campaignsLoaded||age>=60000)loadSocialRewardCampaigns({silent:true,prefetch:true}).catch(error=>console.warn("Campaign prefetch failed:",error));};
+ const run=()=>{if(!socialRewardsState.userId)return;const age=Math.max(0,Date.now()-Number(socialRewardsState.campaignsLoadedAt||0));if(!socialRewardsState.submittedCampaignIdsLoaded||!socialRewardsState.campaignsLoaded||age>=60000)loadSocialRewardCampaigns({silent:true,prefetch:true}).catch(error=>console.warn("Campaign prefetch failed:",error));};
  if(typeof window.requestIdleCallback==="function")window.requestIdleCallback(run,{timeout:1200});else window.setTimeout(run,180);
 }
 function renderCampaignListSkeletons(){
@@ -8657,13 +8659,16 @@ function renderHomeTaskSkeletons(){const host=document.getElementById("homeSocia
 function renderHomeTasksImmediately(){if(socialRewardsState.campaignsLoaded){renderHomeAvailableCampaigns(socialRewardsState.campaigns);return;}const cached=readHomeTasksCache();if(cached!==null){renderHomeAvailableCampaigns(cached);return;}renderHomeTaskSkeletons();}
 function renderHomeAvailableCampaigns(sourceCampaigns){
  const host=document.getElementById("homeSocialRewardCampaignList");if(!host)return;
+ if(!socialRewardsState.submittedCampaignIdsLoaded){renderHomeTaskSkeletons();return;}
  if(!host.dataset.taskCardEventsBound){
   host.dataset.taskCardEventsBound="true";
   host.addEventListener("click",event=>{const target=event.target instanceof Element?event.target:event.target?.parentElement;const card=target?.closest(".home-task-card[data-campaign-id]");if(!card||!host.contains(card))return;openHomeCampaignTaskCard(card);});
   host.addEventListener("keydown",event=>{const target=event.target instanceof Element?event.target:event.target?.parentElement;const card=target?.closest(".home-task-card[data-campaign-id]");if(!card||!host.contains(card)||(event.key!=="Enter"&&event.key!==" "))return;event.preventDefault();openHomeCampaignTaskCard(card);});
  }
  const query=String(document.getElementById("homeCampaignSearch")?.value||"").trim().toLowerCase();
- const campaigns=Array.isArray(sourceCampaigns)?sourceCampaigns:(socialRewardsState.campaigns||[]);
+ const allCampaigns=Array.isArray(sourceCampaigns)?sourceCampaigns:(socialRewardsState.campaigns||[]);
+ const submittedIds=new Set((socialRewardsState.submittedCampaignIds||[]).map(String));
+ const campaigns=allCampaigns.filter(c=>!submittedIds.has(String(c.id)));
  const matches=query?campaigns.filter(c=>[c.campaign_title,c.platform,c.account_handle,c.instructions].some(value=>String(value||"").toLowerCase().includes(query))):campaigns;
  const signature=JSON.stringify({query,items:matches.slice(0,3).map(c=>[String(c.id||""),String(c.campaign_title||""),String(c.platform||""),String(c.created_at||""),Number(c.reward_per_member_ngn||0)])});
  if(host.dataset.renderSignature===signature)return;
@@ -8684,12 +8689,15 @@ function renderHomeAvailableCampaigns(sourceCampaigns){
 }
 function renderSocialRewardCampaignMemoryCache(){
  if(!socialRewardsState.campaignsLoaded||!Array.isArray(socialRewardsState.campaigns))return false;
+ if(!socialRewardsState.submittedCampaignIdsLoaded){renderCampaignListSkeletons();return false;}
  const startedAt=performance.now();const host=document.getElementById("socialRewardCampaignList");if(!host)return false;
- const signature=JSON.stringify(socialRewardsState.campaigns.map(c=>[String(c.id||""),String(c.campaign_title||""),String(c.platform||""),String(c.account_handle||""),String(c.account_url||""),String(c.instructions||""),Number(c.reward_per_member_ngn||0),Number(c.max_completions||0),Number(c.approved_completions||0),String(c.status||"")]));
+ const submittedIds=new Set((socialRewardsState.submittedCampaignIds||[]).map(String));
+ const availableCampaigns=socialRewardsState.campaigns.filter(c=>!submittedIds.has(String(c.id)));
+ const signature=JSON.stringify(availableCampaigns.map(c=>[String(c.id||""),String(c.campaign_title||""),String(c.platform||""),String(c.account_handle||""),String(c.account_url||""),String(c.instructions||""),Number(c.reward_per_member_ngn||0),Number(c.max_completions||0),Number(c.approved_completions||0),String(c.status||"")]));
  if(host.dataset.renderSignature===signature)return true;
  const fragment=document.createDocumentFragment();
- if(!socialRewardsState.campaigns.length)fragment.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));
- else socialRewardsState.campaigns.forEach(c=>fragment.append(socialRewardCampaignCard(c,"available")));
+ if(!availableCampaigns.length)fragment.append(socialRewardNode("div","home-feed-empty","No active campaigns are available yet."));
+ else availableCampaigns.forEach(c=>fragment.append(socialRewardCampaignCard(c,"available")));
  host.replaceChildren(fragment);host.dataset.renderSignature=signature;
  console.log("[available-campaigns] revisit-paint",{rows:socialRewardsState.campaigns.length,durationMs:Number((performance.now()-startedAt).toFixed(2))});
  return true;
@@ -8736,7 +8744,7 @@ async function loadSocialRewardCampaignsInternal(options={}){
   const cacheRenderMs=Number((performance.now()-cachePaintStartedAt).toFixed(2));
   const cacheAgeMs=Math.max(0,Date.now()-Number(socialRewardsState.campaignsLoadedAt||0));
   log("cache-rendered",{rows:socialRewardsState.campaigns.length,cacheRenderMs,cacheAgeMs});
-  if(!options.force&&cacheAgeMs<60000){
+  if(!options.force&&cacheAgeMs<60000&&socialRewardsState.submittedCampaignIdsLoaded){
    log("load-timing",{kind:"memory-cache-hit",durationMs:Number((performance.now()-loadStartedAt).toFixed(2))});
    return;
   }
@@ -8761,9 +8769,12 @@ async function loadSocialRewardCampaignsInternal(options={}){
    }
    return campaigns;
   };
-  const campaigns=await Promise.race([fetchCampaigns(),new Promise((_,reject)=>{timeoutId=window.setTimeout(()=>reject(new Error("Campaign query exceeded the 5-second section limit.")),5000);})]);
+  const [campaigns,activeSubmissions]=await Promise.race([Promise.all([fetchCampaigns(),memberTimed(communitySafeQuery(supabaseClient.from("social_reward_submissions").select("campaign_id").eq("member_id",socialRewardsState.userId).in("status",["pending_review","approved"])),"Your submitted tasks",5000)]),new Promise((_,reject)=>{timeoutId=window.setTimeout(()=>reject(new Error("Campaign and submission checks exceeded the 5-second section limit.")),5000);})]);
+  if(activeSubmissions.error)throw activeSubmissions.error;
   if(requestId!==homeCampaignLoadSequence){log("stale-result-discarded");return;}
   phase="render";
+  socialRewardsState.submittedCampaignIds=[...new Set((activeSubmissions.data||[]).map(row=>String(row.campaign_id)))];
+  socialRewardsState.submittedCampaignIdsLoaded=true;
   socialRewardsState.campaigns=campaigns;
   socialRewardsState.campaignsLoaded=true;
   socialRewardsState.campaignsLoadedAt=Date.now();
@@ -8923,7 +8934,7 @@ async function loadMySocialRewardTasksInternal(options={}){
  if(tasks.error){socialRewardShowLoadError(host,tasks.error,()=>loadMySocialRewardTasks(options),"My Tasks");}
  else{const taskFragment=document.createDocumentFragment();
  (notificationResult.data||[]).forEach(note=>{const notice=socialRewardNode("article","social-reward-card");notice.append(socialRewardNode("strong","",note.notification_type==="unfollow_warning"?"Social Rewards warning":"Under review"),socialRewardNode("p","",note.message),socialRewardNode("small","",new Date(note.created_at).toLocaleString()));taskFragment.append(notice);});
- if(!(tasks.data||[]).length)taskFragment.append(socialRewardNode("div","home-feed-empty","You have not submitted any tasks yet."));else (tasks.data||[]).forEach(t=>{const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",socialRewardStatusLabel(t.status)),socialRewardNode("p","",t.member_social_handle+" · "+socialRewardMoney(t.reward_ngn)));if(t.proof_note)card.append(socialRewardNode("p","",t.proof_note));if(t.rejection_reason)card.append(socialRewardNode("p","social-reward-proof-rejection","Rejection reason: "+t.rejection_reason));if(t.review_note)card.append(socialRewardNode("small","",t.review_note));if(t.status==="rejected"&&(tasks.data||[]).filter(row=>row.campaign_id===t.campaign_id&&row.status==="rejected").length===1){const retry=socialRewardNode("button","social-reward-button secondary","Resubmit with a new screenshot");retry.type="button";retry.addEventListener("click",async()=>{retry.disabled=true;try{let campaign=socialRewardsState.campaigns.find(row=>row.id===t.campaign_id);if(!campaign){const result=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,max_completions,approved_completions,status,funding_status").eq("id",t.campaign_id).maybeSingle());if(result.error)throw result.error;campaign=result.data;}if(!campaign||campaign.status!=="active"||campaign.funding_status!=="funded"){memberToast("This campaign is no longer accepting resubmissions.");return;}const reserved=await communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id",{count:"exact",head:true}).eq("campaign_id",t.campaign_id).in("status",["pending_review","approved"]));if(reserved.error)throw reserved.error;if(Number(reserved.count||0)>=Number(campaign.max_completions||0)){memberToast("This campaign has no remaining task slots.");return;}socialRewardOpenTask(campaign);}catch(error){memberToast("Resubmission could not be opened: "+String(error?.message||error));}finally{retry.disabled=false;}});card.append(retry);}taskFragment.append(card);});if((tasks.data||[]).length===100)taskFragment.append(socialRewardNode("p","social-reward-muted","Showing up to your latest 100 task submissions."));if(notificationResult.error)taskFragment.prepend(socialRewardLoadErrorNode(notificationResult.error,()=>loadMySocialRewardTasks(options),"Social Rewards notifications"));
+ if(!(tasks.data||[]).length)taskFragment.append(socialRewardNode("div","home-feed-empty","You have not submitted any tasks yet."));else (tasks.data||[]).forEach(t=>{const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",socialRewardSubmissionStatusLabel(t.status)),socialRewardNode("p","",t.member_social_handle+" · "+socialRewardMoney(t.reward_ngn)));if(t.proof_note)card.append(socialRewardNode("p","",t.proof_note));if(t.rejection_reason)card.append(socialRewardNode("p","social-reward-proof-rejection","Rejection reason: "+t.rejection_reason));if(t.review_note)card.append(socialRewardNode("small","",t.review_note));if(t.status==="rejected"&&!(tasks.data||[]).some(row=>row.campaign_id===t.campaign_id&&["pending_review","approved"].includes(String(row.status||"").toLowerCase()))&&(tasks.data||[]).find(row=>row.campaign_id===t.campaign_id)?.id===t.id){const retry=socialRewardNode("button","social-reward-button secondary","Resubmit with a new screenshot");retry.type="button";retry.addEventListener("click",async()=>{retry.disabled=true;try{let campaign=socialRewardsState.campaigns.find(row=>row.id===t.campaign_id);if(!campaign){const result=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,max_completions,approved_completions,status,funding_status").eq("id",t.campaign_id).maybeSingle());if(result.error)throw result.error;campaign=result.data;}if(!campaign||campaign.status!=="active"||campaign.funding_status!=="funded"){memberToast("This campaign is no longer accepting resubmissions.");return;}const reserved=await communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id",{count:"exact",head:true}).eq("campaign_id",t.campaign_id).in("status",["pending_review","approved"]));if(reserved.error)throw reserved.error;if(Number(reserved.count||0)>=Number(campaign.max_completions||0)){memberToast("This campaign has no remaining task slots.");return;}socialRewardOpenTask(campaign);}catch(error){memberToast("Resubmission could not be opened: "+String(error?.message||error));}finally{retry.disabled=false;}});card.append(retry);}taskFragment.append(card);});if((tasks.data||[]).length===100)taskFragment.append(socialRewardNode("p","social-reward-muted","Showing up to your latest 100 task submissions."));if(notificationResult.error)taskFragment.prepend(socialRewardLoadErrorNode(notificationResult.error,()=>loadMySocialRewardTasks(options),"Social Rewards notifications"));
   host.replaceChildren(taskFragment);}
  if(ledger.error){socialRewardShowLoadError(ledgerHost,ledger.error,()=>loadMySocialRewardTasks(options),"Reward history");return;}
  const rows=ledger.data||[];
@@ -9259,7 +9270,7 @@ async function socialRewardSubmitTask(event){
  if(!handle){socialRewardMessage("socialRewardTaskFormStatus","Enter your social media username.");return;}
  if(!sourceFile){socialRewardMessage("socialRewardTaskFormStatus","A screenshot showing Following is required.");return;}
  if(proofUrl){try{const u=new URL(proofUrl);if(u.protocol!=="https:")throw new Error();}catch(_){socialRewardMessage("socialRewardTaskFormStatus","The proof link must use HTTPS.");return;}}
- const button=document.getElementById("submitSocialRewardTask");button.disabled=true;button.textContent="Preparing screenshot...";
+ const button=document.getElementById("submitSocialRewardTask");if(!button||button.disabled)return;button.disabled=true;button.textContent="Submitting...";
  let proofPath=null;
  try{
   const proofFile=await socialRewardPrepareProofImage(sourceFile);
@@ -9268,10 +9279,11 @@ async function socialRewardSubmitTask(event){
   proofPath=auth.data.user.id+"/"+campaignId+"/"+crypto.randomUUID()+"."+ext;
   const upload=await supabaseClient.storage.from("social-reward-proofs").upload(proofPath,proofFile,{contentType:proofFile.type,upsert:false,cacheControl:"3600"});
   if(upload.error)throw upload.error;
-  button.textContent="Verifying screenshot...";
   const {data:submissionResult,error}=await supabaseClient.functions.invoke("verify-social-reward-proof",{body:{campaign_id:campaignId,proof_image_path:proofPath,member_social_handle:handle,proof_note:note,proof_url:proofUrl||null}});
   if(error)throw error;if(submissionResult?.error)throw new Error(submissionResult.error);
   if(!submissionResult?.submission_id)throw new Error("The task submission could not be confirmed. Refresh and check My Tasks.");
+  if(!socialRewardsState.submittedCampaignIds.includes(String(campaignId)))socialRewardsState.submittedCampaignIds.push(String(campaignId));
+  socialRewardsState.submittedCampaignIdsLoaded=true;
   document.getElementById("socialRewardTaskForm").reset();socialRewardCloseTaskDialog();
   let notice="Task submitted with screenshot proof for Admin review.";
   if(submissionResult.duplicate_proof)notice+=" The screenshot matches another submission and has been flagged for manual review.";
@@ -10395,7 +10407,7 @@ async function retrySocialRewardsForCurrentPage(){
  }
 }
 function initSocialRewards(userId,profile){
- socialRewardsState={userId,role:String(profile?.role||"member").toLowerCase(),campaigns:[],campaignsLoaded:false,campaignsLoadedAt:0,campaignsLoading:false,campaignsPromise:null,myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:["owner","admin"].includes(String(profile?.role||"member").toLowerCase())};
+ socialRewardsState={userId,role:String(profile?.role||"member").toLowerCase(),campaigns:[],campaignsLoaded:false,campaignsLoadedAt:0,campaignsLoading:false,campaignsPromise:null,submittedCampaignIds:[],submittedCampaignIdsLoaded:false,myCampaigns:[],myTasks:[],ledger:[],withdrawals:[],admin:["owner","admin"].includes(String(profile?.role||"member").toLowerCase())};
  hydrateSocialRewardWalletCache();
  if(typeof window.initWeeklyTopEarners==="function")window.initWeeklyTopEarners(userId);
  const hasSavedCampaigns=hydrateCampaignListCache(userId);
