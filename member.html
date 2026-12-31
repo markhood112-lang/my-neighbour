@@ -5539,7 +5539,7 @@ async function loadMemberNotificationPreferences(){
  const status=document.getElementById("memberNotificationPreferenceStatus");
  if(error){if(status)status.textContent="Notification preferences could not be loaded.";return;}
  memberNotificationPreferences=Array.isArray(data)?data[0]:data;
- if(!memberNotificationPreferences)return;
+ if(!memberNotificationPreferences){memberNotificationPreferences={push_enabled:false};updateMemberPushControls();return;}
  document.getElementById("notificationPrefChat").checked=!!memberNotificationPreferences.push_chat;
  document.getElementById("notificationPrefAnnouncements").checked=!!memberNotificationPreferences.push_announcements;
  document.getElementById("notificationPrefMarketplace").checked=!!memberNotificationPreferences.push_marketplace;
