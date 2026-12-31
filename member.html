@@ -10461,7 +10461,7 @@ async function loadSocialRewards(options={}){
  const sectionJobs=[
   ["available campaigns",()=>loadSocialRewardCampaigns(campaignOptions),document.getElementById("socialRewardCampaignList")],
   ["my campaigns",()=>loadMySocialRewardCampaigns(options),document.getElementById("mySocialRewardCampaignList")],
-  ["my tasks",()=>loadMySocialRewardTasks(options),document.getElementById("mySocialRewardTaskList")],
+  ["submitted tasks",()=>loadMySocialRewardTasks(options),document.getElementById("mySocialRewardTaskList")],
   ["advertiser wallet",()=>loadSocialRewardAdvertiserWallet(options),document.getElementById("socialRewardAdvertiserWalletBalance")]
  ];
  const results=await Promise.allSettled(sectionJobs.map(([label,run])=>memberTimed(run(),label,5000)));
@@ -10472,13 +10472,13 @@ async function loadSocialRewards(options={}){
  });
  const failed=results.map((result,index)=>({result,index})).filter(item=>item.result.status==="rejected");
  failed.forEach(({result,index})=>console.error("[MY Neighbour Social Rewards load failed]",{
-  section:["available campaigns","my campaigns","my tasks","advertiser wallet"][index]||("section "+(index+1)),
+  section:["available campaigns","my campaigns","submitted tasks","advertiser wallet"][index]||("section "+(index+1)),
   code:result.reason?.code||"NO_CODE",
   message:result.reason?.message||String(result.reason)
  }));
  const criticalFailures=failed.filter(({index})=>index===0&&["social-rewards","available-campaigns"].includes(currentMemberPage));
  if(criticalFailures.length){
-  const diagnostics=failed.map(({result,index})=>({section:["available campaigns","my campaigns","my tasks","advertiser wallet"][index]||("section "+(index+1)),code:result.reason?.code||"NO_CODE",message:result.reason?.message||String(result.reason)}));
+  const diagnostics=failed.map(({result,index})=>({section:["available campaigns","my campaigns","submitted tasks","advertiser wallet"][index]||("section "+(index+1)),code:result.reason?.code||"NO_CODE",message:result.reason?.message||String(result.reason)}));
   showMemberStartupError("Available campaigns could not be loaded. Check your connection and tap Retry.",retrySocialRewardsForCurrentPage,diagnostics);
  }
  return {ok:failed.length===0,failed:failed.length};
