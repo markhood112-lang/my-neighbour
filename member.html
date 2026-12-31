@@ -9712,27 +9712,7 @@ async function loadSocialRewardsAdmin(){
    const metricRows=metrics.map(([label,value])=>"<tr><th>"+escapeHtml(label)+"</th><td>"+socialRewardMoney(value)+"</td></tr>").join("");
    const printWindow=window.open("","_blank");
    if(!printWindow){memberToast("Please allow pop-ups to print the financial statement.");return;}
-   printWindow.document.write("<!doctype html><html><head><title>MY Neighbour Social Rewards Financial Statement</title><meta charset='utf-8'><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1,h2{margin-bottom:8px}p{color:#555}.meta{margin-bottom:22px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#f1f1f1}.note{font-size:12px;color:#555}@media print{body{margin:12mm}button{display:none}}</style></head><body><h1>MY Neighbour</h1><h2>Social Rewards Financial Statement</h2><p class='meta'>Reporting period: "+escapeHtml(reportFrom||"All available dates")+" to "+escapeHtml(reportTo||"Latest available")+"<br>Generated: "+escapeHtml(new Date().toLocaleString())+"</p><h2>Financial summary</h2><table><tbody>"+metricRows+"</tbody></table><h2>Campaign reconciliation</h2><table><thead><tr><th>Campaign</th><th>Platform</th><th>Budget</th><th>Planned reward pool</th><th>Remaining reward reserve</th><th>Slots remaining</th><th>Gross confirmed legacy funding</th><th>Wallet campaign debit</th><th>Refunds paid</th><th>Net recorded campaign funding</th><th>Unconfirmed claims</th><th>Rewards paid</th><th>Rewards outstanding</th><th>Tasks pending review</th><th>Commission allocated</th><th>Commission earned (wallet campaigns)</th></tr></thead><tbody>"+campaignRows+"</tbody></table><p class='note'>This statement is generated from MY Neighbour database records. It is not a bank statement, does not independently verify bank transfers or cash balances, and pending task claims are not approved payout liabilities. Manual payout records indicate entries marked paid in the application; they do not independently prove bank settlement.</p><button onclick='window.print()'>Print</button> <style id="home-wallet-balance-redesign">
-#page-home .home-wallet-card{padding:15px 14px 13px!important;margin:0 0 12px!important;border:1px solid #d71920!important;border-radius:17px!important;background:#111!important;box-shadow:0 7px 22px rgba(215,25,32,.10)!important;overflow:hidden}
-#page-home .home-wallet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#fff;font-size:14px;font-weight:800}
-#page-home .home-wallet-title{display:flex;align-items:center;gap:9px}
-#page-home .home-wallet-icon{display:grid;place-items:center;width:29px;height:29px;border-radius:9px;background:#2a0a0a;color:#ff3038;font-size:17px}
-#page-home .home-wallet-visibility{display:grid;place-items:center;width:34px;height:34px;border:1px solid #4b2528;border-radius:50%;background:#211012;color:#ff646b;padding:7px}
-#page-home .home-wallet-visibility svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#page-home .home-wallet-amount{display:block;margin:8px 0 2px!important;color:#fff;font-size:clamp(27px,7vw,39px)!important;line-height:1.1!important;font-weight:850;letter-spacing:-.7px}
-#page-home .home-wallet-available{margin:0!important;color:#aaa;font-size:10px!important;line-height:1.35}
-#page-home .home-wallet-mini-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:13px 0}
-#page-home .home-wallet-mini{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;min-height:78px;padding:10px;border:1px solid #3b2224;border-radius:11px;background:#191112}
-#page-home .home-wallet-mini>span{color:#c5bfc0;font-size:10px;font-weight:700;line-height:1.25}
-#page-home .home-wallet-mini>strong{max-width:100%;color:#fff;font-size:clamp(14px,4vw,18px);font-weight:850;line-height:1.2;overflow-wrap:anywhere}
-#page-home .home-wallet-mini>small{color:#999;font-size:9px;line-height:1.2}
-#page-home .home-wallet-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin:0!important;padding:0!important}
-#page-home .home-wallet-button{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:42px!important;height:42px;padding:8px 10px;border:1px solid #d71920;border-radius:10px;background:#101010;color:#fff;font-size:12px;font-weight:800;line-height:1.2}
-#page-home .home-wallet-button.primary{background:#d71920;border-color:#d71920;color:#fff}
-#page-home .home-wallet-button.secondary{background:#171010;border-color:#d71920;color:#fff}
-#page-home .home-wallet-card.wallet-balances-hidden #socialRewardsBalance,#page-home .home-wallet-card.wallet-balances-hidden #homeRechargeBalance,#page-home .home-wallet-card.wallet-balances-hidden #homeTodayEarnings{filter:blur(7px);user-select:none}
-@media(max-width:380px){#page-home .home-wallet-card{padding:12px 10px 10px!important}#page-home .home-wallet-mini{min-height:72px;padding:8px}#page-home .home-wallet-mini>span{font-size:9px}#page-home .home-wallet-button{min-height:39px!important;height:39px;font-size:11px}}
-</style>
+   printWindow.document.write("<!doctype html><html><head><title>MY Neighbour Social Rewards Financial Statement</title><meta charset='utf-8'><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1,h2{margin-bottom:8px}p{color:#555}.meta{margin-bottom:22px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#f1f1f1}.note{font-size:12px;color:#555}@media print{body{margin:12mm}button{display:none}}</style></head><body><h1>MY Neighbour</h1><h2>Social Rewards Financial Statement</h2><p class='meta'>Reporting period: "+escapeHtml(reportFrom||"All available dates")+" to "+escapeHtml(reportTo||"Latest available")+"<br>Generated: "+escapeHtml(new Date().toLocaleString())+"</p><h2>Financial summary</h2><table><tbody>"+metricRows+"</tbody></table><h2>Campaign reconciliation</h2><table><thead><tr><th>Campaign</th><th>Platform</th><th>Budget</th><th>Planned reward pool</th><th>Remaining reward reserve</th><th>Slots remaining</th><th>Gross confirmed legacy funding</th><th>Wallet campaign debit</th><th>Refunds paid</th><th>Net recorded campaign funding</th><th>Unconfirmed claims</th><th>Rewards paid</th><th>Rewards outstanding</th><th>Tasks pending review</th><th>Commission allocated</th><th>Commission earned (wallet campaigns)</th></tr></thead><tbody>"+campaignRows+"</tbody></table><p class='note'>This statement is generated from MY Neighbour database records. It is not a bank statement, does not independently verify bank transfers or cash balances, and pending task claims are not approved payout liabilities. Manual payout records indicate entries marked paid in the application; they do not independently prove bank settlement.</p><button onclick='window.print()'>Print</button> 
 </body></html>");
    printWindow.document.close();printWindow.focus();
    setTimeout(()=>printWindow.print(),300);
@@ -13956,5 +13936,25 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
 })();
 </script>
 <script src="./weekly-top-earners.js?v=1"></script>
-</body>
+<style id="home-wallet-balance-redesign">
+#page-home .home-wallet-card{padding:15px 14px 13px!important;margin:0 0 12px!important;border:1px solid #d71920!important;border-radius:17px!important;background:#111!important;box-shadow:0 7px 22px rgba(215,25,32,.10)!important;overflow:hidden}
+#page-home .home-wallet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#fff;font-size:14px;font-weight:800}
+#page-home .home-wallet-title{display:flex;align-items:center;gap:9px}
+#page-home .home-wallet-icon{display:grid;place-items:center;width:29px;height:29px;border-radius:9px;background:#2a0a0a;color:#ff3038;font-size:17px}
+#page-home .home-wallet-visibility{display:grid;place-items:center;width:34px;height:34px;border:1px solid #4b2528;border-radius:50%;background:#211012;color:#ff646b;padding:7px}
+#page-home .home-wallet-visibility svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#page-home .home-wallet-amount{display:block;margin:8px 0 2px!important;color:#fff;font-size:clamp(27px,7vw,39px)!important;line-height:1.1!important;font-weight:850;letter-spacing:-.7px}
+#page-home .home-wallet-available{margin:0!important;color:#aaa;font-size:10px!important;line-height:1.35}
+#page-home .home-wallet-mini-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:13px 0}
+#page-home .home-wallet-mini{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;min-height:78px;padding:10px;border:1px solid #3b2224;border-radius:11px;background:#191112}
+#page-home .home-wallet-mini>span{color:#c5bfc0;font-size:10px;font-weight:700;line-height:1.25}
+#page-home .home-wallet-mini>strong{max-width:100%;color:#fff;font-size:clamp(14px,4vw,18px);font-weight:850;line-height:1.2;overflow-wrap:anywhere}
+#page-home .home-wallet-mini>small{color:#999;font-size:9px;line-height:1.2}
+#page-home .home-wallet-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin:0!important;padding:0!important}
+#page-home .home-wallet-button{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:42px!important;height:42px;padding:8px 10px;border:1px solid #d71920;border-radius:10px;background:#101010;color:#fff;font-size:12px;font-weight:800;line-height:1.2}
+#page-home .home-wallet-button.primary{background:#d71920;border-color:#d71920;color:#fff}
+#page-home .home-wallet-button.secondary{background:#171010;border-color:#d71920;color:#fff}
+#page-home .home-wallet-card.wallet-balances-hidden #socialRewardsBalance,#page-home .home-wallet-card.wallet-balances-hidden #homeRechargeBalance,#page-home .home-wallet-card.wallet-balances-hidden #homeTodayEarnings{filter:blur(7px);user-select:none}
+@media(max-width:380px){#page-home .home-wallet-card{padding:12px 10px 10px!important}#page-home .home-wallet-mini{min-height:72px;padding:8px}#page-home .home-wallet-mini>span{font-size:9px}#page-home .home-wallet-button{min-height:39px!important;height:39px;font-size:11px}}
+</style></body>
 </html>
