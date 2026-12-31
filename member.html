@@ -5380,7 +5380,9 @@ async function openMemberNotification(item){
   const {error}=await communitySafeQuery(supabaseClient.rpc("mark_my_notification_read",{p_notification_id:item.notification_id}));
   if(error){if(status)status.textContent="Could not mark this notification as read.";return;}
   item.read_at=new Date().toISOString();
-  const unreadCount=memberNotificationRows.filter(row=>!row.read_at).length;
+  const cachedNotificationState=readMemberPageCache("notifications",memberNotificationUserId);
+  const previousUnreadCount=Number(cachedNotificationState?.data?.unreadCount ?? memberNotificationRows.filter(row=>!row.read_at).length+1);
+  const unreadCount=Math.max(0,previousUnreadCount-1);
   updateMemberNotificationBadge(unreadCount);
   writeMemberPageCache("notifications",memberNotificationUserId,{rows:memberNotificationRows,unreadCount,suspension:memberPublicChatSuspension||null});
   renderMemberNotifications();
