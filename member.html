@@ -2877,6 +2877,7 @@ if ("serviceWorker" in navigator) {
     <div class="social-reward-bank-card" id="socialRewardAdvertiserBankCard" aria-live="polite">
       <h3>Official MY Neighbour payment account</h3>
       <p id="socialRewardBankAccountMessage">Loading official payment details...</p>
+      <button type="button" class="social-reward-button secondary" id="retrySocialRewardBankAccount" hidden>Retry</button>
       <div id="socialRewardAdvertiserBankDetails" hidden>
         <div class="social-reward-bank-row"><span>Bank name</span><strong id="socialRewardPublicBankName"></strong></div>
         <div class="social-reward-bank-row"><span>Account name</span><strong id="socialRewardPublicAccountName"></strong></div>
@@ -10492,6 +10493,8 @@ async function loadSocialRewardUnfollowReportsAdmin(){
 function renderSocialRewardBankAccount(data){
  const message=document.getElementById("socialRewardBankAccountMessage");
  const details=document.getElementById("socialRewardAdvertiserBankDetails");
+ const retry=document.getElementById("retrySocialRewardBankAccount");
+ if(retry)retry.hidden=true;
  if(!data||!data.is_active||!data.bank_name||!data.account_name||!/^[0-9]{10}$/.test(data.account_number||"")){
   if(details)details.hidden=true;
   if(message)message.textContent="Official payment details are not available yet. Please contact MY Neighbour support.";
@@ -10510,6 +10513,7 @@ function renderSocialRewardBankAccount(data){
  document.getElementById("socialRewardPublicPaymentInstructions").textContent=data.payment_instructions||"";
  if(message)message.textContent="Transfer payments only to this verified MY Neighbour account.";
  if(details)details.hidden=false;
+ if(retry)retry.hidden=true;
  const copyNumber=document.getElementById("copySocialRewardAccountNumber");
  if(copyNumber)copyNumber.onclick=async()=>{
   try{await navigator.clipboard.writeText(String(data.account_number));copyNumber.textContent="Copied";setTimeout(()=>copyNumber.textContent="Copy account number",1800);}
@@ -10529,15 +10533,19 @@ async function loadSocialRewardBankAccount(options={}){
  const userId=socialRewardsState.userId;
  const cached=userId?readMemberPageCache("official-payment-account",userId):null;
  const hasCached=!!(cached&&renderSocialRewardBankAccount(cached.data));
+ const retry=document.getElementById("retrySocialRewardBankAccount");
+ if(retry){retry.hidden=true;retry.onclick=()=>loadSocialRewardBankAccount({force:true}).catch(error=>console.warn("Payment details retry failed:",error));}
  if(!hasCached&&message)message.textContent="Loading official payment details...";
  if(socialRewardBankAccountRequest)return socialRewardBankAccountRequest;
  socialRewardBankAccountRequest=(async()=>{
   try{
-   const timeout=new Promise(resolve=>setTimeout(()=>resolve({data:null,error:new Error("Payment details request timed out. Check your connection and retry.")}),15000));
+   let timeoutId;
+   const timeout=new Promise(resolve=>{timeoutId=setTimeout(()=>resolve({data:null,error:new Error("Payment details request timed out after 15 seconds. Check your connection and retry.")}),15000);});
    const result=await Promise.race([
     communitySafeQuery(supabaseClient.from("social_reward_bank_account").select("bank_name,account_name,account_number,payment_instructions,is_active").eq("singleton",true).maybeSingle()),
     timeout
    ]);
+   clearTimeout(timeoutId);
    if(result.error)throw result.error;
    if(!result.data)throw new Error("No official payment account is configured yet. Please contact MY Neighbour support.");
    if(!renderSocialRewardBankAccount(result.data))throw new Error("The official payment account is inactive or has incomplete details. Please contact MY Neighbour support.");
@@ -10549,6 +10557,7 @@ async function loadSocialRewardBankAccount(options={}){
    }else if(message){
     message.textContent="Official payment details could not be loaded: "+String(error?.message||error);
    }
+   if(retry)retry.hidden=false;
    throw error;
   }finally{socialRewardBankAccountRequest=null;}
  })();
