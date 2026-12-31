@@ -6990,7 +6990,11 @@ async function loadCommunityInvitations(options={}){
   const codeCacheKeyFor=id=>"myNeighbour:invitation-code:v1:"+id;
   const readCache=key=>{try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):null;}catch(_){return null;}};
   const makeLink=code=>{
-    const url=new URL("index.html",window.location.href);
+    const hostname=String(window.location.hostname||"").toLowerCase();
+    const base=(hostname==="github.io"||hostname.endsWith(".github.io"))
+      ?"https://my-neighbour.pages.dev/"
+      :window.location.origin+"/";
+    const url=new URL(base);
     url.searchParams.set("ref",code);
     return url.toString();
   };
@@ -7001,12 +7005,12 @@ async function loadCommunityInvitations(options={}){
   const toggleCodeActions=enabled=>{
     [document.getElementById("copyCommunityInviteCode"),document.getElementById("copyCommunityInviteLink"),document.getElementById("shareCommunityInviteWhatsApp")].forEach(button=>{if(button)button.disabled=!enabled;});
   };
-  const renderCode=(code,link)=>{
+  const renderCode=(code)=>{
     const clean=String(code||"").trim().toUpperCase();
     if(!clean)return false;
     codeNode.textContent=clean;
     codeNode.dataset.code=clean;
-    linkInput.value=link||makeLink(clean);
+    linkInput.value=makeLink(clean);
     toggleCodeActions(true);
     if(codeRetry)codeRetry.hidden=true;
     timing("code displayed",{codeAvailable:true});
@@ -7098,7 +7102,8 @@ async function loadCommunityInvitations(options={}){
   const initialCode=profileCode||(fixedMatches&&fixedCodeSnapshot.code)||(savedCode&&savedCode.code)||null;
   if(initialCode){
     renderCode(initialCode,(fixedMatches&&fixedCodeSnapshot.link)||(savedCode&&savedCode.link)||makeLink(initialCode));
-    if(profileCode||savedCode)writeCodeCache(initialCode);
+    // Refresh any previously cached URL so old GitHub Pages links are never reused.
+    writeCodeCache(initialCode);
   }else{
     // Do not overwrite a code already painted from the fixed cache while identity is being confirmed.
     if(!codeNode.dataset.code){codeNode.textContent="Loading your code...";toggleCodeActions(false);}
