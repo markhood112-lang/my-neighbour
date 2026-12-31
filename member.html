@@ -8869,7 +8869,7 @@ async function loadMySocialRewardCampaignsInternal(options={}){
  data.forEach(c=>{
   const rows=submissions.filter(s=>s.campaign_id===c.id),reserved=rows.filter(s=>["pending_review","approved"].includes(s.status)),pending=rows.filter(s=>s.status==="pending_review");
   const approved=Number(c.approved_completions||0),max=Number(c.max_completions||0),slotCost=Number(c.reward_per_member_ngn||0)+(max?Number(c.platform_fee_ngn||0)/max:0);
-  const remaining=Math.max(0,Number(c.campaign_budget_ngn||0)-approved*slotCost),raw=String(c.status||"").toLowerCase(),complete=raw==="completed"||(max>0&&approved>=max);
+  const remaining=Math.max(0,Number(c.campaign_budget_ngn||0)-reserved.length*slotCost),raw=String(c.status||"").toLowerCase(),complete=raw==="completed"||(max>0&&approved>=max);
   const card=socialRewardNode("article","social-reward-card member-owned-campaign-card"),top=socialRewardNode("div","social-reward-card-top");
   top.append(socialRewardNode("span","social-reward-platform",socialRewardPlatformLabel(c.platform)),socialRewardNode("span","social-reward-status-pill",complete?"Completed":raw==="paused"?"Paused":raw==="active"?"Active":socialRewardStatusLabel(c.status)));
   card.append(top,socialRewardNode("h4","",c.campaign_title),socialRewardNode("p","member-campaign-metrics","Budget remaining: "+socialRewardMoney(remaining)),socialRewardNode("p","member-campaign-metrics","Slots used: "+reserved.length+" / "+max+" · Pending proofs: "+pending.length));
