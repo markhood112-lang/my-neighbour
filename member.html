@@ -10592,6 +10592,7 @@ function showPage(page, options = {}){
   const openComposerPage=page==="create-post";
   if(openComposerPage)page="home";
   if(page==="my-tasks")page="my-campaigns";
+  if(page==="my-campaigns"&&typeof setMemberCampaignTab==="function")setMemberCampaignTab("owned");
   if (!MEMBER_PAGES.includes(page)) page = "home";
   if(page==="refer-earn")window.__myNeighbourInvitationPageOpenAt=performance.now();
   if(page!=="community"&&typeof communityCloseSubpage==="function"&&communitySubpageOverlay)communityCloseSubpage({history:false});
