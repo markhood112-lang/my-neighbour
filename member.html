@@ -9295,8 +9295,22 @@ async function socialRewardSubmitTask(event){
  }catch(error){
   if(proofPath)await supabaseClient.storage.from("social-reward-proofs").remove([proofPath]).catch(()=>{});
   console.warn("Social reward task submission failed:",error);
-  const rawError=String(error?.context?.body?.error||error?.message||"");
-  const friendlyError=/row-level security|new row violates/i.test(rawError)?"This campaign is not eligible for proof submission from your account. Choose an active campaign from another advertiser, and make sure your membership is active.":rawError||"Your task could not be submitted. Please try again."; 
+  let rawError="";
+  const response=error?.context;
+  if(response&&typeof response.clone==="function"){
+   try{const payload=await response.clone().json();rawError=String(payload?.error||payload?.message||"");}
+   catch(_){try{rawError=String(await response.clone().text()||"");}catch(__){}}
+  }
+  if(!rawError)rawError=String(error?.message||"");
+  let friendlyError="We couldn't verify your screenshot right now. Please try again. If the problem continues, contact support.";
+  if(/already have an active submission|already submitted proof|unique constraint|proof file was already attached/i.test(rawError))friendlyError="You've already submitted proof for this campaign. Check My Tasks for its current status; pending or approved tasks cannot be submitted again.";
+  else if(/all task slots|slots for this campaign have been reserved|campaign is not accepting tasks|campaign.*full/i.test(rawError))friendlyError="This campaign is full or no longer accepting tasks. Please choose another active campaign.";
+  else if(/cannot submit a task for your own campaign|own campaign/i.test(rawError))friendlyError="You cannot submit proof for your own campaign. Choose another advertiser's campaign.";
+  else if(/screenshot could not be found|uploaded screenshot could not be found/i.test(rawError))friendlyError="Your uploaded screenshot could not be retrieved. Please upload it again.";
+  else if(/valid JPG, PNG or WebP|no larger than 5MB|invalid.*image/i.test(rawError))friendlyError="The screenshot must be a valid JPG, PNG or WebP image no larger than 5MB. Please choose another image.";
+  else if(/session could not be verified|sign in again|sign in before submitting/i.test(rawError))friendlyError="Your sign-in session has expired. Sign in again, then resubmit your proof.";
+  else if(/only active members|membership.*active/i.test(rawError))friendlyError="Your membership must be active before you can submit proof. Please contact support if this is unexpected.";
+  else if(/row-level security|new row violates/i.test(rawError))friendlyError="This campaign is not eligible for proof submission from your account. Choose an active campaign from another advertiser, and make sure your membership is active.";
   socialRewardMessage("socialRewardTaskFormStatus",friendlyError);
  }finally{button.disabled=false;button.textContent="Send for verification";}
 }
