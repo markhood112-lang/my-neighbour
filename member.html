@@ -8648,7 +8648,7 @@ function hydrateCampaignListCache(userId){
  const saved=readCampaignListCache(userId);if(!saved)return false;
  socialRewardsState.campaigns=saved.campaigns;socialRewardsState.campaignsLoaded=true;socialRewardsState.campaignsLoadedAt=Number(saved.savedAt)||0;
  socialRewardsState.submittedCampaignIds=Array.isArray(saved.submittedCampaignIds)?saved.submittedCampaignIds.map(String):[];
- socialRewardsState.submittedCampaignIdsLoaded=true;
+ socialRewardsState.submittedCampaignIdsLoaded=Array.isArray(saved.submittedCampaignIds);
  return true;
 }
 function scheduleSocialRewardPrefetch(){
