@@ -8869,6 +8869,23 @@ function socialRewardDataCacheKey(kind,userId=socialRewardsState.userId){return 
 function readSocialRewardDataCache(kind,userId=socialRewardsState.userId){if(!userId)return null;try{const x=JSON.parse(localStorage.getItem(socialRewardDataCacheKey(kind,userId))||"null");return x&&x.version===1&&String(x.userId)===String(userId)&&x.data?x.data:null;}catch(_){return null;}}
 function saveSocialRewardDataCache(kind,data,userId=socialRewardsState.userId){if(!userId||!data)return;try{localStorage.setItem(socialRewardDataCacheKey(kind,userId),JSON.stringify({version:1,userId:String(userId),savedAt:Date.now(),data}));}catch(e){console.warn("Could not save "+kind+" cache:",e);}}
 function renderSocialRewardSectionSkeleton(host,count=3){if(!host||host.childElementCount)return;const f=document.createDocumentFragment();for(let i=0;i<count;i++){const n=socialRewardNode("div","home-task-skeleton");n.setAttribute("aria-hidden","true");n.innerHTML='<span></span><span></span><span></span>';f.append(n);}host.replaceChildren(f);}
+function hydrateSocialRewardCachesForFirstPaint(userId){
+ if(!userId)return;
+ socialRewardsState.userId=userId;
+ hydrateSocialRewardWalletCache();
+ const hasCampaigns=hydrateCampaignListCache(userId);
+ const submittedCache=readSocialRewardDataCache("submitted-tasks",userId);
+ if(!socialRewardsState.submittedCampaignIdsLoaded){
+  const ids=(submittedCache?.tasks||[]).filter(row=>["pending_review","approved"].includes(String(row.status||"").toLowerCase())).map(row=>String(row.campaign_id));
+  socialRewardsState.submittedCampaignIds=[...new Set(ids)];
+  socialRewardsState.submittedCampaignIdsLoaded=true;
+ }
+ if(hasCampaigns)renderSocialRewardCampaignMemoryCache();
+ renderHomeTasksImmediately();
+ const ownedCache=readSocialRewardDataCache("my-campaigns",userId);
+ if(ownedCache)loadMySocialRewardCampaignsInternal({cachedData:ownedCache,silent:true}).catch(error=>console.warn("Cached My Campaigns paint failed:",error));
+ if(submittedCache)loadMySocialRewardTasksInternal({cachedData:submittedCache,silent:true}).catch(error=>console.warn("Cached Submitted Tasks paint failed:",error));
+}
 async function loadMySocialRewardCampaigns(options={}){
   const host=document.getElementById("mySocialRewardCampaignList");if(!host)return;
   const cached=!options.skipCache?readSocialRewardDataCache("my-campaigns"):null;
@@ -11994,6 +12011,8 @@ restorePrivateConversationSnapshot();
   const user=data.session.user;
   memberSessionUserId=user.id;
   revealMemberPage();
+  // Paint per-account Social Rewards snapshots before waiting for the profile query.
+  try{hydrateSocialRewardCachesForFirstPaint(user.id);}catch(cacheError){console.warn("Early Social Rewards cache restore failed:",cacheError);}
   try{initOptionalMemberSecurityQuestion(user);}catch(securityCardError){console.warn("Optional security-question card unavailable:",securityCardError);}
   try{Promise.resolve(registerCurrentDevice(supabaseClient)).catch(error=>console.warn("Device registration delayed:",error));}catch(error){console.warn("Device registration delayed:",error);}
   try{Promise.resolve(initPrivateChat(user.id)).catch(error=>console.warn("Private chat initialisation delayed:",error));}catch(error){console.warn("Private chat initialisation delayed:",error);}
