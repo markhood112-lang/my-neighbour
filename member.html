@@ -2891,6 +2891,7 @@ if ("serviceWorker" in navigator) {
       <p>Your confirmed deposits are added to this wallet. Campaign costs are deducted automatically when you publish.</p>
       <p><strong>Available balance: <span id="socialRewardAdvertiserWalletBalance">₦0.00</span></strong></p>
       <form id="socialRewardWalletDepositForm" class="social-reward-form">
+        <label>Sender name (name on the bank account you transferred from)<input id="socialRewardWalletDepositSenderName" type="text" maxlength="120" autocomplete="name" required placeholder="e.g. Ovie Ezekiel"></label>
         <label>Amount transferred (₦)<input id="socialRewardWalletDepositAmount" type="number" min="1" step="1" required></label>
         <label>Bank transfer reference<input id="socialRewardWalletDepositReference" maxlength="200" required></label>
         <label>Transfer note (optional)<textarea id="socialRewardWalletDepositNote" maxlength="1000" rows="2"></textarea></label>
@@ -9185,7 +9186,7 @@ async function loadSocialRewardAdvertiserWalletInternal(options={}){
  if(!socialRewardsState.userId)return;
  const [wallet,deposits,transactions]=await Promise.all([
   communitySafeQuery(supabaseClient.from("social_reward_advertiser_wallets").select("balance_ngn").eq("user_id",socialRewardsState.userId).maybeSingle()),
-  communitySafeQuery(supabaseClient.from("social_reward_wallet_deposits").select("id,amount_ngn,status,payment_reference,review_note,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(10)),
+  communitySafeQuery(supabaseClient.from("social_reward_wallet_deposits").select("id,amount_ngn,status,payment_reference,sender_name,review_note,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(10)),
   communitySafeQuery(supabaseClient.from("social_reward_wallet_ledger").select("id,transaction_type,amount_ngn,balance_after_ngn,deposit_id,campaign_id,created_at,social_reward_wallet_deposits(payment_reference),social_reward_campaigns(campaign_title)").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(50))
  ]);
 
@@ -9198,7 +9199,7 @@ async function loadSocialRewardAdvertiserWalletInternal(options={}){
   else if(!(deposits.data||[]).length)historyNode.append(socialRewardNode("p","social-reward-small","No wallet deposits submitted yet."));
   else deposits.data.forEach(d=>{
    const item=socialRewardNode("article","social-reward-card compact");
-   item.append(socialRewardNode("strong","",socialRewardMoney(d.amount_ngn)),socialRewardNode("span","social-reward-status-pill",socialRewardStatusLabel(d.status)),socialRewardNode("small","",d.payment_reference+" · "+new Date(d.created_at).toLocaleString()));
+   item.append(socialRewardNode("strong","", "Sender: "+(d.sender_name||"Not provided (older request)")),socialRewardNode("strong","",socialRewardMoney(d.amount_ngn)),socialRewardNode("span","social-reward-status-pill",socialRewardStatusLabel(d.status)),socialRewardNode("small","",d.payment_reference+" · "+new Date(d.created_at).toLocaleString()));
    if(d.review_note)item.append(socialRewardNode("small","",d.review_note));
    historyNode.append(item);
   });
@@ -9229,14 +9230,17 @@ async function loadSocialRewardAdvertiserWalletInternal(options={}){
 }
 async function socialRewardSubmitWalletDeposit(event){
  event.preventDefault();
+ const senderName=document.getElementById("socialRewardWalletDepositSenderName").value.trim();
  const amount=Number(document.getElementById("socialRewardWalletDepositAmount").value);
  const reference=document.getElementById("socialRewardWalletDepositReference").value.trim();
  const note=document.getElementById("socialRewardWalletDepositNote").value.trim();
  const status=document.getElementById("socialRewardWalletDepositStatus");
+ if(!senderName){status.textContent="Enter the sender name shown on the bank account you transferred from.";document.getElementById("socialRewardWalletDepositSenderName").focus();return;}
+ if(senderName.length<2||senderName.length>120){status.textContent="Sender name must be between 2 and 120 characters.";return;}
  if(!Number.isSafeInteger(amount)||amount<1||reference.length<3||reference.length>200){status.textContent="Enter a valid whole-naira amount and bank transfer reference.";return;}
  const button=document.getElementById("submitSocialRewardWalletDeposit");button.disabled=true;button.textContent="Submitting...";
  let result;
- try{result=await supabaseClient.rpc("submit_social_reward_wallet_deposit",{p_amount_ngn:amount,p_payment_reference:reference,p_transfer_note:note});}
+ try{result=await supabaseClient.rpc("submit_social_reward_wallet_deposit",{p_amount_ngn:amount,p_payment_reference:reference,p_sender_name:senderName,p_transfer_note:note});}
  catch(error){button.disabled=false;button.textContent="Submit deposit for confirmation";status.textContent="The request could not be confirmed because of a connection problem. Check your deposit history before submitting again. "+String(error?.message||"");return;}
  const {data,error}=result;
  button.disabled=false;button.textContent="Submit deposit for confirmation";
@@ -9260,7 +9264,7 @@ async function communitySafeAdminQuery(table,query){
 }
 async function loadSocialRewardWalletAdmin(){
  const host=document.getElementById("socialRewardAdminWalletDeposits");if(!host)return;
- const {data,error}=await communitySafeAdminQuery("social_reward_wallet_deposits",supabaseClient.from("social_reward_wallet_deposits").select("id,advertiser_id,amount_ngn,payment_reference,transfer_note,created_at").eq("status","submitted").order("created_at",{ascending:true}).limit(100));
+ const {data,error}=await communitySafeAdminQuery("social_reward_wallet_deposits",supabaseClient.from("social_reward_wallet_deposits").select("id,advertiser_id,amount_ngn,payment_reference,sender_name,transfer_note,created_at").eq("status","submitted").order("created_at",{ascending:true}).limit(100));
  host.replaceChildren();
  if(error){host.append(socialRewardNode("div","home-feed-empty","Wallet deposits could not be loaded."));return;}
  if(!(data||[]).length){host.append(socialRewardNode("div","home-feed-empty","No wallet deposits awaiting confirmation."));return;}
@@ -9272,6 +9276,7 @@ async function loadSocialRewardWalletAdmin(){
  const advertiserProfiles=new Map((profileResult.data||[]).map(profile=>[profile.user_id,profile]));
  for(const deposit of data){
   const card=socialRewardNode("article","social-reward-card");
+  card.append(socialRewardNode("strong","social-reward-sender-name","Sender: "+(deposit.sender_name||"Not provided (older request)")));
   card.append(socialRewardNode("strong","",socialRewardMoney(deposit.amount_ngn)+" · Bank transfer"));
   card.append(socialRewardNode("p","", "Reference: "+deposit.payment_reference));
   if(deposit.transfer_note)card.append(socialRewardNode("p","",deposit.transfer_note));
