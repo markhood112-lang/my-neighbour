@@ -8795,13 +8795,15 @@ async function loadSocialRewardCampaignsInternal(options={}){
   console.error("[available-campaigns] loader failed", {requestId,phase,error});
   if(requestId===homeCampaignLoadSequence){
    try{
-    if(rewardsHost)socialRewardShowLoadError(rewardsHost,error,retry,"Available campaigns");
-    if(homeHost&&readHomeTasksCache()===null&&currentMemberPage==="home")socialRewardShowLoadError(homeHost,error,retry,"Homepage campaigns");
-    if(pageHost&&!rewardsHost) socialRewardShowLoadError(pageHost,error,retry,"Available campaigns");
+    // Keep the last successful render visible if a silent background refresh fails.
+    if(!hasMemoryCache){
+     if(rewardsHost)socialRewardShowLoadError(rewardsHost,error,retry,"Available campaigns");
+     if(homeHost&&readHomeTasksCache()===null&&currentMemberPage==="home")socialRewardShowLoadError(homeHost,error,retry,"Homepage campaigns");
+     if(pageHost&&!rewardsHost)socialRewardShowLoadError(pageHost,error,retry,"Available campaigns");
+    }else log("background-refresh-failed-cache-preserved",{message:error?.message||String(error)});
    }catch(renderError){
     console.error("[available-campaigns] catch error UI failed",renderError);
-    if(rewardsHost)rewardsHost.textContent="Available campaigns failed: "+String(error?.message||error);
-    else if(pageHost)pageHost.textContent="Available campaigns failed: "+String(error?.message||error);
+    if(!hasMemoryCache){if(rewardsHost)rewardsHost.textContent="Available campaigns failed: "+String(error?.message||error);else if(pageHost)pageHost.textContent="Available campaigns failed: "+String(error?.message||error);}
    }
    if(window.__myNeighbourHomeCampaignTargetId){window.__myNeighbourHomeCampaignTargetId=null;memberToast("That task is no longer available.");}
   }
@@ -8866,9 +8868,9 @@ async function loadMySocialRewardCampaignsInternal(options={}){
  if(options.cachedData){data=options.cachedData.campaigns||[];submissions=options.cachedData.submissions||[];names=new Map(options.cachedData.names||[]);}
  else{
   const cr=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,platform_fee_ngn,max_completions,approved_completions,status,funding_status,created_at,expires_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100));
-  if(cr.error){if(!host.childElementCount)socialRewardShowLoadError(host,cr.error,()=>loadMySocialRewardCampaigns(options),"My campaigns");return;}data=cr.data||[];
+  if(cr.error){if(!host.childElementCount||host.querySelector(".home-task-skeleton"))socialRewardShowLoadError(host,cr.error,()=>loadMySocialRewardCampaigns(options),"My campaigns");return;}data=cr.data||[];
   if(data.length){const ids=data.map(c=>c.id);const sr=await communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,status,reviewed_at,member_social_handle,reward_ngn,proof_note,proof_url,proof_image_path,duplicate_proof,username_reused,rejection_reason,review_note,created_at").in("campaign_id",ids).order("created_at",{ascending:false}));
-   if(sr.error){if(!host.childElementCount)socialRewardShowLoadError(host,sr.error,()=>loadMySocialRewardCampaigns(options),"My campaign proofs");return;}
+   if(sr.error){if(!host.childElementCount||host.querySelector(".home-task-skeleton"))socialRewardShowLoadError(host,sr.error,()=>loadMySocialRewardCampaigns(options),"My campaign proofs");return;}
    submissions=sr.data||[];const pendingIds=[...new Set(submissions.filter(x=>x.status==="pending_review").map(x=>x.member_id))];
    if(pendingIds.length){const n=await communitySafeQuery(supabaseClient.rpc("get_public_member_names",{p_user_ids:pendingIds}));if(!n.error)names=new Map((n.data||[]).map(x=>[x.user_id,x]));}
   }
@@ -8975,7 +8977,7 @@ async function loadMySocialRewardTasksInternal(options={}){
   socialRewardsState.withdrawals=withdrawals.data||[];
   renderSocialRewardWithdrawalHistory(socialRewardsState.withdrawals);
  }
- if(tasks.error){if(!host.childElementCount)socialRewardShowLoadError(host,tasks.error,()=>loadMySocialRewardTasks(options),"Submitted Tasks");}
+ if(tasks.error){if(!host.childElementCount||host.querySelector(".home-task-skeleton"))socialRewardShowLoadError(host,tasks.error,()=>loadMySocialRewardTasks(options),"Submitted Tasks");}
  else{const taskFragment=document.createDocumentFragment();
  (notificationResult.data||[]).forEach(note=>{const notice=socialRewardNode("article","social-reward-card");notice.append(socialRewardNode("strong","",note.notification_type==="unfollow_warning"?"Social Rewards warning":"Under review"),socialRewardNode("p","",note.message),socialRewardNode("small","",new Date(note.created_at).toLocaleString()));taskFragment.append(notice);});
  if(!(tasks.data||[]).length)taskFragment.append(socialRewardNode("div","home-feed-empty","You have not submitted any tasks yet."));else (tasks.data||[]).forEach(t=>{const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",socialRewardSubmissionStatusLabel(t.status)),socialRewardNode("p","",t.member_social_handle+" · "+socialRewardMoney(t.reward_ngn)));if(t.proof_note)card.append(socialRewardNode("p","",t.proof_note));if(t.proof_image_path){const proofView=socialRewardNode("button","social-reward-button secondary","View submitted screenshot");proofView.type="button";proofView.addEventListener("click",async()=>{proofView.disabled=true;try{const signed=await supabaseClient.storage.from("social-reward-proofs").createSignedUrl(t.proof_image_path,300);if(signed.error)throw signed.error;window.open(signed.data.signedUrl,"_blank","noopener");}catch(e){memberToast("Your screenshot could not be opened: "+String(e?.message||e));}finally{proofView.disabled=false;}});card.append(proofView);}if(t.status==="rejected"&&(t.review_note||t.rejection_reason))card.append(socialRewardNode("p","social-reward-proof-rejection","Rejection reason: "+(t.review_note||t.rejection_reason)));else if(t.review_note)card.append(socialRewardNode("small","",t.review_note));
@@ -10762,10 +10764,14 @@ function scheduleMemberDataPrefetch(){
  if(!socialRewardsState.userId)return;
  const uid=socialRewardsState.userId;
  const schedule=(delay,task)=>window.setTimeout(()=>{if(String(socialRewardsState.userId)!==String(uid))return;try{Promise.resolve(task()).catch(error=>console.warn("Background prefetch failed:",error));}catch(error){console.warn("Background prefetch failed:",error);}},delay);
- // Home is painted synchronously; campaigns/tasks follow, then wallet, notifications and profile.
- schedule(250,()=>loadSocialRewardCampaigns({silent:true,prefetch:true}));
- schedule(1100,()=>prefetchMemberWalletSummary());
- schedule(1900,()=>loadMemberNotifications({silent:true,prefetch:true}));
+ // Home paints synchronously; refresh all rewards sections and preload both tabs together.
+ schedule(250,()=>Promise.allSettled([
+  loadSocialRewardCampaigns({silent:true,prefetch:true}),
+  loadMySocialRewardCampaigns({silent:true}),
+  loadMySocialRewardTasks({silent:true}),
+  prefetchMemberWalletSummary(),
+  loadMemberNotifications({silent:true,prefetch:true})
+ ]));
  schedule(2700,()=>refreshOwnProfileDetails({silent:true,prefetch:true}));
  // Community and admin are intentionally opened on demand; history/report loaders stay deferred.
 }
