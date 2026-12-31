@@ -5375,38 +5375,108 @@ async function loadMemberNotifications(options={}){
  if(status)status.textContent=memberNotificationRows.length?memberNotificationRows.length+" notification"+(memberNotificationRows.length===1?"":"s")+" shown.":"You are all caught up.";
 }
 async function openMemberNotification(item){
+ const status=document.getElementById("memberNotificationStatus");
  if(!item.read_at){
   const {error}=await communitySafeQuery(supabaseClient.rpc("mark_my_notification_read",{p_notification_id:item.notification_id}));
-  if(error){const status=document.getElementById("memberNotificationStatus");if(status)status.textContent="Could not mark this notification as read.";return;}
-  item.read_at=new Date().toISOString();invalidateMemberPageCache("notifications");renderMemberNotifications();
+  if(error){if(status)status.textContent="Could not mark this notification as read.";return;}
+  item.read_at=new Date().toISOString();
+  const unreadCount=memberNotificationRows.filter(row=>!row.read_at).length;
+  updateMemberNotificationBadge(unreadCount);
+  writeMemberPageCache("notifications",memberNotificationUserId,{rows:memberNotificationRows,unreadCount,suspension:memberPublicChatSuspension||null});
+  renderMemberNotifications();
  }
+ const meta=item.metadata||{},event=meta.event||"",type=String(item.notification_type||"");
+ const scrollToTarget=(target)=>{
+  if(!target)return;
+  target.scrollIntoView({behavior:"smooth",block:"center"});
+  target.style.outline="2px solid #d71920";
+  target.style.outlineOffset="3px";
+  setTimeout(()=>{target.style.outline="";target.style.outlineOffset="";},2600);
+ };
+ const destination=String(meta.destination||"");
+ // Existing explicit safe in-app paths remain authoritative.
  const path=item.link_path;
  if(path&&safeMemberNotificationPath(path)){window.location.assign(path);return;}
- const meta=item.metadata||{},event=meta.event||"";
+
+ if(type==="deposit_submitted"||destination==="admin-deposits"){
+  showPage("social-rewards");
+  await loadSocialRewardsAdmin();
+  scrollToTarget(document.getElementById("socialRewardAdminWalletDeposits"));
+  return;
+ }
+ if(type==="deposit_confirmed"||type==="deposit_rejected"||destination==="recharge"){
+  showPage("recharge");
+  await loadSocialRewardAdvertiserWallet({force:true});
+  scrollToTarget(document.getElementById("socialRewardWalletDepositHistory"));
+  return;
+ }
+ if(type==="withdrawal_requested"||destination==="admin-withdrawals"){
+  showPage("social-rewards");
+  await loadSocialRewardsAdmin();
+  scrollToTarget(document.getElementById("socialRewardAdminWithdrawalQueue"));
+  return;
+ }
+ if(type==="withdrawal_paid"||type==="withdrawal_rejected"||destination==="withdraw"){
+  showPage("withdraw");
+  await loadMySocialRewardTasks({force:true});
+  scrollToTarget(document.getElementById("socialRewardWithdrawalHistory"));
+  return;
+ }
+ if(type==="advertiser_new_proof"||destination==="my-campaigns"){
+  showPage("my-campaigns");
+  await loadMySocialRewardCampaigns({skipCache:true});
+  const campaignId=String(meta.campaign_id||"");
+  const card=Array.from(document.querySelectorAll(".member-owned-campaign-card")).find(node=>node.dataset.campaignId===campaignId);
+  if(card){
+   const view=card.querySelector(".member-campaign-proof-details")?.previousElementSibling;
+   if(view&&view.textContent.startsWith("View proofs"))view.click();
+   scrollToTarget(card);
+  }
+  return;
+ }
+ if(type==="proof_approved"||type==="proof_rejected"||destination==="my-earnings"){
+  showPage("my-campaigns");
+  setMemberCampaignTab("submitted");
+  await loadMySocialRewardTasks({force:true});
+  scrollToTarget(document.getElementById("memberSubmittedTasksTab"));
+  return;
+ }
+ if(type==="campaign_available"||destination==="available-campaigns"){
+  showPage("available-campaigns");
+  await loadSocialRewardCampaigns({force:true});
+  const campaignId=String(meta.campaign_id||"");
+  const card=campaignId?document.getElementById("homeCampaignTask-"+campaignId.replace(/[^a-zA-Z0-9_-]/g,"")):null;
+  if(card)scrollToTarget(card);
+  return;
+ }
+ if(["referral_signup","referral_bonus"].includes(type)||destination==="refer-earn"){
+  showPage("refer-earn");
+  await loadCommunityInvitations();
+  return;
+ }
  if(meta.post_id||["post_like","post_comment","comment_reply"].includes(event)){
   showPage("home");await loadHomeFeed();
   const card=Array.from(document.querySelectorAll(".home-feed-post[data-post-id]")).find(node=>node.dataset.postId===meta.post_id);
-  if(card){card.scrollIntoView({behavior:"smooth",block:"center"});card.style.outline="2px solid #d71920";setTimeout(()=>card.style.outline="",2500);}
-  await loadMemberNotifications();return;
+  if(card)scrollToTarget(card);
+  return;
  }
- if(meta.actor_username&&item.notification_type==="follow"){
+ if(meta.actor_username&&type==="follow"){
   window.location.assign("member-profile.html?username="+encodeURIComponent(meta.actor_username));return;
  }
  if(meta.conversation_id){
   showPage("inbox");
-  await openPrivateConversation(meta.conversation_id);await loadMemberNotifications();return;
+  await openPrivateConversation(meta.conversation_id);return;
  }
  if(meta.room_id){
   showPage("chat");document.getElementById("publicChatTab")?.click();
-  await loadPublicChatRooms();await openPublicChatRoom(meta.room_id);await loadMemberNotifications();return;
+  await loadPublicChatRooms();await openPublicChatRoom(meta.room_id);return;
  }
- if(meta.source==="public_chat"||["suspension","appeal_decision","appeal_submitted","room_request"].includes(item.notification_type)){
+ if(meta.source==="public_chat"||["suspension","appeal_decision","appeal_submitted","room_request"].includes(type)){
   showPage("chat");document.getElementById("publicChatTab")?.click();
-  await loadPublicChatRooms();await loadMemberNotifications();return;
+  await loadPublicChatRooms();return;
  }
- if(item.notification_type==="marketplace"||item.notification_type==="job")showPage("explore");
- if(item.notification_type==="community"||item.notification_type==="safety")showPage("community");
- await loadMemberNotifications();
+ if(type==="marketplace"||type==="job")showPage("explore");
+ if(type==="community"||type==="safety")showPage("community");
 }
 async function dismissMemberNotification(notificationId,button){
  const status=document.getElementById("memberNotificationStatus");
@@ -8930,7 +9000,7 @@ async function loadMySocialRewardCampaignsInternal(options={}){
   const rows=submissions.filter(s=>s.campaign_id===c.id),reserved=rows.filter(s=>["pending_review","approved"].includes(s.status)),pending=rows.filter(s=>s.status==="pending_review");
   const approved=Number(c.approved_completions||0),max=Number(c.max_completions||0),slotCost=Number(c.reward_per_member_ngn||0)+(max?Number(c.platform_fee_ngn||0)/max:0);
   const remaining=Math.max(0,Number(c.campaign_budget_ngn||0)-reserved.length*slotCost),raw=String(c.status||"").toLowerCase(),complete=raw==="completed"||(max>0&&approved>=max);
-  const card=socialRewardNode("article","social-reward-card member-owned-campaign-card"),top=socialRewardNode("div","social-reward-card-top");
+  const card=socialRewardNode("article","social-reward-card member-owned-campaign-card"),top=socialRewardNode("div","social-reward-card-top");card.dataset.campaignId=String(c.id||"");
   const campaignStatusPill=socialRewardNode("span","social-reward-status-pill",complete?"Completed":raw==="paused"?"Paused":raw==="active"?"Active":socialRewardStatusLabel(c.status));
   top.append(socialRewardNode("span","social-reward-platform",socialRewardPlatformLabel(c.platform)),campaignStatusPill);
   card.append(top,socialRewardNode("h4","",c.campaign_title),socialRewardNode("p","member-campaign-metrics","Budget remaining: "+socialRewardMoney(remaining)),socialRewardNode("p","member-campaign-metrics","Slots used: "+reserved.length+" / "+max+" · Pending proofs: "+pending.length));
