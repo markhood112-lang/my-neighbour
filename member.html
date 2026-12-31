@@ -8910,7 +8910,7 @@ async function loadMySocialRewardCampaignsInternal(options={}){
    }
   };
   view.setAttribute("aria-expanded","false");view.addEventListener("click",event=>{event.stopPropagation();openDetails();});
-  card.addEventListener("click",event=>{if(!event.target.closest("button,a"))openDetails();});
+  card.addEventListener("click",event=>{if(event.target.closest(".member-campaign-proof-details"))return;if(!event.target.closest("button,a"))openDetails();});
   card.append(view,details);frag.append(card);
  });
  socialRewardsState.myCampaigns=data;host.replaceChildren(frag);
