@@ -5,7 +5,7 @@ import webpush from "npm:web-push@3.6.7";
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const cronSecret = Deno.env.get("PUSH_CRON_SECRET") ?? "";
-const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY") ?? "";
+const vapidPublicKey = "BLxcvQUKcExCl0OyDV3MnRa4Ree-10hsRCEnDZu5Og5TI_yfMxvGU1uMkvyvgecp4g-1a0zS-lBOIvnirVXfWT0";
 const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
 const publishableKeys = (() => {
   try { return JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}"); }
@@ -87,7 +87,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   if (!supabaseUrl || !serviceRoleKey || !vapidPublicKey || !vapidPrivateKey) {
-    return json({ error: "Push service configuration is incomplete. Check VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY in Supabase Edge Function secrets." }, 500);
+    return json({ error: "Push service configuration is incomplete. Check VAPID_PRIVATE_KEY in Supabase Edge Function secrets." }, 500);
   }
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
