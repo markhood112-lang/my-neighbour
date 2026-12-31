@@ -8647,8 +8647,13 @@ function saveCampaignListCache(campaigns,submittedIds=socialRewardsState.submitt
 function hydrateCampaignListCache(userId){
  const saved=readCampaignListCache(userId);if(!saved)return false;
  socialRewardsState.campaigns=saved.campaigns;socialRewardsState.campaignsLoaded=true;socialRewardsState.campaignsLoadedAt=Number(saved.savedAt)||0;
- socialRewardsState.submittedCampaignIds=Array.isArray(saved.submittedCampaignIds)?saved.submittedCampaignIds.map(String):[];
- socialRewardsState.submittedCampaignIdsLoaded=Array.isArray(saved.submittedCampaignIds);
+ let submittedIds=Array.isArray(saved.submittedCampaignIds)?saved.submittedCampaignIds.map(String):null;
+ if(!submittedIds){
+  const taskCache=readSocialRewardDataCache("submitted-tasks",userId);
+  submittedIds=(taskCache?.tasks||[]).filter(row=>["pending_review","approved"].includes(String(row.status||"").toLowerCase())).map(row=>String(row.campaign_id));
+ }
+ socialRewardsState.submittedCampaignIds=[...new Set(submittedIds||[])];
+ socialRewardsState.submittedCampaignIdsLoaded=true;
  return true;
 }
 function scheduleSocialRewardPrefetch(){
@@ -8752,10 +8757,7 @@ async function loadSocialRewardCampaignsInternal(options={}){
   const cacheRenderMs=Number((performance.now()-cachePaintStartedAt).toFixed(2));
   const cacheAgeMs=Math.max(0,Date.now()-Number(socialRewardsState.campaignsLoadedAt||0));
   log("cache-rendered",{rows:socialRewardsState.campaigns.length,cacheRenderMs,cacheAgeMs});
-  if(!options.force&&cacheAgeMs<60000&&socialRewardsState.submittedCampaignIdsLoaded){
-   log("load-timing",{kind:"memory-cache-hit",durationMs:Number((performance.now()-loadStartedAt).toFixed(2))});
-   return;
-  }
+  // Cached content is a first paint, never a reason to skip the fresh background fetch.
   options={...options,silent:true};
  }
  if(!hasMemoryCache&&rewardsHost)renderCampaignListSkeletons();
