@@ -8860,14 +8860,11 @@ async function loadMySocialRewardCampaignsInternal(options={}){
  if(error){socialRewardShowLoadError(host,error,()=>loadMySocialRewardCampaigns(options),"My campaigns");return;}
  if(!data?.length){socialRewardsState.myCampaigns=[];const empty=socialRewardNode("div","home-feed-empty","You have not created a campaign yet.");const create=socialRewardNode("button","social-reward-button","Create Campaign");create.type="button";create.addEventListener("click",()=>showPage("advertise"));empty.append(create);host.replaceChildren(empty);return;}
  const ids=data.map(c=>c.id);
- const [sr,rr]=await Promise.all([
-  communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,status,reviewed_at,member_social_handle,reward_ngn,proof_note,proof_url,proof_image_path,duplicate_proof,username_reused,rejection_reason,review_note,created_at").in("campaign_id",ids).order("created_at",{ascending:false})),
-  communitySafeQuery(supabaseClient.from("social_reward_unfollow_reports").select("id,submission_id,status").eq("advertiser_id",socialRewardsState.userId))
- ]);
- if(sr.error||rr.error){const e=sr.error||rr.error;socialRewardShowLoadError(host,e,()=>loadMySocialRewardCampaigns(options),"My campaign proofs");return;}
+ const sr=await communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,status,reviewed_at,member_social_handle,reward_ngn,proof_note,proof_url,proof_image_path,duplicate_proof,username_reused,rejection_reason,review_note,created_at").in("campaign_id",ids).order("created_at",{ascending:false}));
+ if(sr.error){socialRewardShowLoadError(host,sr.error,()=>loadMySocialRewardCampaigns(options),"My campaign proofs");return;}
  const submissions=sr.data||[],pendingIds=[...new Set(submissions.filter(s=>s.status==="pending_review").map(s=>s.member_id))];
  let names=new Map();if(pendingIds.length){const n=await communitySafeQuery(supabaseClient.rpc("get_public_member_names",{p_user_ids:pendingIds}));if(!n.error)names=new Map((n.data||[]).map(x=>[x.user_id,x]));}
- const reports=new Map((rr.data||[]).map(x=>[x.submission_id,x])),frag=document.createDocumentFragment();
+ const frag=document.createDocumentFragment();
  data.forEach(c=>{
   const rows=submissions.filter(s=>s.campaign_id===c.id),reserved=rows.filter(s=>["pending_review","approved"].includes(s.status)),pending=rows.filter(s=>s.status==="pending_review");
   const approved=Number(c.approved_completions||0),max=Number(c.max_completions||0),slotCost=Number(c.reward_per_member_ngn||0)+(max?Number(c.platform_fee_ngn||0)/max:0);
@@ -8876,11 +8873,11 @@ async function loadMySocialRewardCampaignsInternal(options={}){
   top.append(socialRewardNode("span","social-reward-platform",socialRewardPlatformLabel(c.platform)),socialRewardNode("span","social-reward-status-pill",complete?"Completed":raw==="paused"?"Paused":raw==="active"?"Active":socialRewardStatusLabel(c.status)));
   card.append(top,socialRewardNode("h4","",c.campaign_title),socialRewardNode("p","member-campaign-metrics","Budget remaining: "+socialRewardMoney(remaining)),socialRewardNode("p","member-campaign-metrics","Slots used: "+reserved.length+" / "+max+" · Pending proofs: "+pending.length));
   if(c.expires_at)card.append(socialRewardNode("small","social-reward-small","Expires: "+new Intl.DateTimeFormat("en-NG",{dateStyle:"medium"}).format(new Date(c.expires_at))));
-  const actions=socialRewardNode("div","social-reward-actions"),view=socialRewardNode("button","social-reward-button secondary","View proofs ("+pending.length+" pending)");view.type="button";
-const details=socialRewardNode("div","member-campaign-proof-details");details.hidden=true;
+  const view=socialRewardNode("button","social-reward-button secondary","View proofs ("+pending.length+" pending)");view.type="button";
+  const details=socialRewardNode("div","member-campaign-proof-details");details.hidden=true;
   const openDetails=async()=>{
-   if(!details.hidden){details.hidden=true;view.textContent="View proofs ("+pending.length+" pending)";return;}
-   details.hidden=false;view.textContent="Hide proofs";if(details.dataset.loaded==="yes")return;details.dataset.loaded="yes";
+   if(!details.hidden){details.hidden=true;view.textContent="View proofs ("+pending.length+" pending)";view.setAttribute("aria-expanded","false");return;}
+   details.hidden=false;view.textContent="Hide proofs";view.setAttribute("aria-expanded","true");if(details.dataset.loaded==="yes")return;details.dataset.loaded="yes";
    if(!rows.length){details.append(socialRewardNode("div","home-feed-empty","No submissions for this campaign yet."));return;}
    for(const proof of rows){
     const pc=socialRewardNode("section","social-reward-card compact"),earner=names.get(proof.member_id);
@@ -8892,10 +8889,30 @@ const details=socialRewardNode("div","member-campaign-proof-details");details.hi
     if(proof.duplicate_proof)pc.append(socialRewardNode("p","social-reward-proof-warning","Duplicate screenshot flag — review manually."));
     if(proof.username_reused)pc.append(socialRewardNode("p","social-reward-proof-warning","Social username reused — review manually."));
     if(proof.status==="rejected"&&(proof.rejection_reason||proof.review_note))pc.append(socialRewardNode("p","social-reward-proof-rejection","Rejection reason: "+(proof.rejection_reason||proof.review_note)));
+    if(proof.status==="pending_review"){
+     const actions=socialRewardNode("div","social-reward-actions");
+     const approve=socialRewardNode("button","social-reward-button","Approve and pay");approve.type="button";
+     const reject=socialRewardNode("button","social-reward-button secondary","Reject proof");reject.type="button";
+     const status=socialRewardNode("p","social-reward-status","");status.setAttribute("role","status");
+     const finishReview=async(approved,reason=null)=>{
+      approve.disabled=true;reject.disabled=true;approve.textContent=approved?"Approving...":"Approve and pay";reject.textContent=approved?"Reject proof":"Rejecting...";
+      status.textContent=approved?"Approving proof and crediting the earner...":"Submitting rejection...";
+      const result=await communitySafeQuery(supabaseClient.rpc("advertiser_review_social_reward_submission",{p_submission_id:proof.id,p_approve:approved,p_review_note:reason,p_rejection_reason:reason}));
+      if(result.error){approve.disabled=false;reject.disabled=false;approve.textContent="Approve and pay";reject.textContent="Reject proof";status.textContent=result.error.message||"Review failed. Refresh and try again.";return;}
+      memberToast(approved?"Proof approved and earner credited.":"Proof rejected. The campaign slot is available again.");
+      await loadMySocialRewardCampaigns({silent:true});
+     };
+     approve.addEventListener("click",event=>{event.stopPropagation();finishReview(true);});
+     reject.addEventListener("click",event=>{event.stopPropagation();const reason=window.prompt("Why are you rejecting this proof? Enter at least 5 characters.");if(reason===null)return;const clean=reason.trim();if(clean.length<5||clean.length>2000){memberToast("Please enter a rejection reason between 5 and 2,000 characters.");return;}finishReview(false,clean);});
+     actions.append(approve,reject);pc.append(actions,status);
+    }
+    details.append(pc);
    }
   };
-  view.addEventListener("click",openDetails);card.addEventListener("click",e=>{if(!e.target.closest("button,a"))openDetails();});
-   });
+  view.setAttribute("aria-expanded","false");view.addEventListener("click",event=>{event.stopPropagation();openDetails();});
+  card.addEventListener("click",event=>{if(!event.target.closest("button,a"))openDetails();});
+  card.append(view,details);frag.append(card);
+ });
  socialRewardsState.myCampaigns=data;host.replaceChildren(frag);
 }
 async function loadAllMySocialRewardLedgerRows(){
