@@ -2880,7 +2880,7 @@ if ("serviceWorker" in navigator) {
       <div id="socialRewardAdvertiserBankDetails" hidden>
         <div class="social-reward-bank-row"><span>Bank name</span><strong id="socialRewardPublicBankName"></strong></div>
         <div class="social-reward-bank-row"><span>Account name</span><strong id="socialRewardPublicAccountName"></strong></div>
-        <div class="social-reward-bank-row"><span>Account number</span><strong id="socialRewardPublicAccountNumber"></strong></div>
+        <div class="social-reward-bank-row"><span>Account number</span><strong id="socialRewardPublicAccountNumber"></strong><button type="button" class="social-reward-button secondary" id="copySocialRewardAccountNumber">Copy account number</button></div>
         <p id="socialRewardPublicPaymentInstructions"></p>
         <button type="button" class="social-reward-button secondary" id="copySocialRewardBankDetails">Copy bank details</button>
       </div>
@@ -10489,18 +10489,14 @@ async function loadSocialRewardUnfollowReportsAdmin(){
  }
  host.replaceChildren(fragment);
 }
-async function loadSocialRewardBankAccount(){
- const message=document.getElementById("socialRewardBankAccountMessage");
- try{await loadSocialRewardBankAccountInternal();}
- catch(error){console.error("Advertiser payment details loader failed:",error);socialRewardShowInlineError(message,error,()=>loadSocialRewardBankAccount(),"Official advertiser payment details");}
- finally{if(message&&message.textContent==="Loading official payment details...")socialRewardShowInlineError(message,new Error("The advertiser payment details loader finished without a response."),()=>loadSocialRewardBankAccount(),"Official advertiser payment details");}
-}
-async function loadSocialRewardBankAccountInternal(){
+function renderSocialRewardBankAccount(data){
  const message=document.getElementById("socialRewardBankAccountMessage");
  const details=document.getElementById("socialRewardAdvertiserBankDetails");
- const {data,error}=await communitySafeQuery(supabaseClient.from("social_reward_bank_account").select("bank_name,account_name,account_number,payment_instructions,is_active").eq("singleton",true).maybeSingle());
- if(error){socialRewardShowInlineError(message,error,()=>loadSocialRewardBankAccount(),"Official advertiser payment details");return;}
-  if(!data){if(message)message.textContent="Official advertiser payment details have not been configured yet. Please check again later.";return;}
+ if(!data||!data.is_active||!data.bank_name||!data.account_name||!/^[0-9]{10}$/.test(data.account_number||"")){
+  if(details)details.hidden=true;
+  if(message)message.textContent="Official payment details are not available yet. Please contact MY Neighbour support.";
+  return false;
+ }
  if(socialRewardsState.admin){
   document.getElementById("socialRewardAdminBankName").value=data.bank_name||"";
   document.getElementById("socialRewardAdminAccountName").value=data.account_name||"";
@@ -10508,19 +10504,57 @@ async function loadSocialRewardBankAccountInternal(){
   document.getElementById("socialRewardAdminPaymentInstructions").value=data.payment_instructions||"";
   document.getElementById("socialRewardAdminBankActive").checked=!!data.is_active;
  }
- if(!data.is_active||!data.bank_name||!data.account_name||!/^\d{10}$/.test(data.account_number||"")){if(message)message.textContent="Official advertiser payment details are not available yet. MY Neighbour Admin is configuring the account.";return;}
  document.getElementById("socialRewardPublicBankName").textContent=data.bank_name;
  document.getElementById("socialRewardPublicAccountName").textContent=data.account_name;
  document.getElementById("socialRewardPublicAccountNumber").textContent=data.account_number;
  document.getElementById("socialRewardPublicPaymentInstructions").textContent=data.payment_instructions||"";
- if(message)message.textContent="Transfer campaign payments only to this verified MY Neighbour account.";
+ if(message)message.textContent="Transfer payments only to this verified MY Neighbour account.";
  if(details)details.hidden=false;
+ const copyNumber=document.getElementById("copySocialRewardAccountNumber");
+ if(copyNumber)copyNumber.onclick=async()=>{
+  try{await navigator.clipboard.writeText(String(data.account_number));copyNumber.textContent="Copied";setTimeout(()=>copyNumber.textContent="Copy account number",1800);}
+  catch(_){if(message)message.textContent="Copy is unavailable on this device. Select and copy the account number manually.";}
+ };
  const copyButton=document.getElementById("copySocialRewardBankDetails");
  if(copyButton)copyButton.onclick=async()=>{
-  const text="MY Neighbour advertiser payment account\nBank: "+data.bank_name+"\nAccount name: "+data.account_name+"\nAccount number: "+data.account_number+(data.payment_instructions?"\nInstructions: "+data.payment_instructions:"");
-  try{await navigator.clipboard.writeText(text);copyButton.textContent="Copied";setTimeout(()=>copyButton.textContent="Copy bank details",1800);}catch(_){if(message)message.textContent="Copy is unavailable on this device. You can copy the account details manually."}
+  const text="MY Neighbour payment account\nBank: "+data.bank_name+"\nAccount name: "+data.account_name+"\nAccount number: "+data.account_number+(data.payment_instructions?"\nInstructions: "+data.payment_instructions:"");
+  try{await navigator.clipboard.writeText(text);copyButton.textContent="Copied";setTimeout(()=>copyButton.textContent="Copy bank details",1800);}
+  catch(_){if(message)message.textContent="Copy is unavailable on this device. You can copy the account details manually."}
  };
+ return true;
 }
+let socialRewardBankAccountRequest=null;
+async function loadSocialRewardBankAccount(options={}){
+ const message=document.getElementById("socialRewardBankAccountMessage");
+ const userId=socialRewardsState.userId;
+ const cached=userId?readMemberPageCache("official-payment-account",userId):null;
+ const hasCached=!!(cached&&renderSocialRewardBankAccount(cached.data));
+ if(!hasCached&&message)message.textContent="Loading official payment details...";
+ if(socialRewardBankAccountRequest)return socialRewardBankAccountRequest;
+ socialRewardBankAccountRequest=(async()=>{
+  try{
+   const timeout=new Promise(resolve=>setTimeout(()=>resolve({data:null,error:new Error("Payment details request timed out. Check your connection and retry.")}),15000));
+   const result=await Promise.race([
+    communitySafeQuery(supabaseClient.from("social_reward_bank_account").select("bank_name,account_name,account_number,payment_instructions,is_active").eq("singleton",true).maybeSingle()),
+    timeout
+   ]);
+   if(result.error)throw result.error;
+   if(!result.data)throw new Error("No official payment account is configured yet. Please contact MY Neighbour support.");
+   if(!renderSocialRewardBankAccount(result.data))throw new Error("The official payment account is inactive or has incomplete details. Please contact MY Neighbour support.");
+   if(userId)writeMemberPageCache("official-payment-account",userId,result.data);
+  }catch(error){
+   console.error("Official payment details could not be refreshed:",error);
+   if(hasCached){
+    if(message)message.textContent="Showing saved payment details. Refresh failed: "+String(error?.message||error);
+   }else if(message){
+    message.textContent="Official payment details could not be loaded: "+String(error?.message||error);
+   }
+   throw error;
+  }finally{socialRewardBankAccountRequest=null;}
+ })();
+ return socialRewardBankAccountRequest;
+}
+
 async function saveSocialRewardBankAccount(event){
  event.preventDefault();
  if(!socialRewardsState.admin)return;
@@ -10684,6 +10718,7 @@ function showPage(page, options = {}){
   if(page!=="community"&&typeof communityCloseSubpage==="function"&&communitySubpageOverlay)communityCloseSubpage({history:false});
   if(page==="profile"){syncProfileAdminPanelAccess(memberAccountRole);if(typeof hydrateOwnProfileCache==="function")hydrateOwnProfileCache();}
   if(["advertise","recharge","withdraw","my-earnings"].includes(page)&&typeof hydrateSocialRewardWalletCache==="function")hydrateSocialRewardWalletCache();
+  if(page==="recharge"&&typeof loadSocialRewardBankAccount==="function")loadSocialRewardBankAccount({silent:true}).catch(error=>console.warn("Recharge payment details refresh failed:",error));
   if (page === "coin-admin" && coinAdminRole !== "owner" && coinAdminRole !== "admin") page = "home";
   if (page !== currentMemberPage) {
     if (options.history !== false) {
