@@ -8546,6 +8546,7 @@ function socialRewardCloseTaskDialog(options={}){
 let socialRewardTaskDialogHistoryEntry=false;
 function socialRewardOpenTask(campaign){
  if(!campaign||!campaign.id){memberToast("This task is no longer available. Refresh and try again.");return;}
+ if(String(campaign.advertiser_id||"")===String(socialRewardsState.userId||"")){memberToast("You cannot submit proof for your own campaign. Choose another advertiser’s campaign.");return;}
  if(socialRewardsState.submittedCampaignIdsLoaded&&(socialRewardsState.submittedCampaignIds||[]).includes(String(campaign.id))){memberToast("You have already submitted proof for this campaign. Check My Tasks for its status.");loadMySocialRewardTasks({silent:true});return;}
  const dialog=document.getElementById("socialRewardTaskDialog");
  const campaignIdInput=document.getElementById("socialRewardTaskCampaignId");
@@ -8759,7 +8760,7 @@ async function loadSocialRewardCampaignsInternal(options={}){
    const campaigns=[];let offset=0;const pageSize=500;
    while(true){
     log("query-start",{table:"social_reward_campaigns",offset,limit:pageSize});
-    const result=await memberTimed(communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,advertiser_id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("status","active").eq("funding_status","funded").order("created_at",{ascending:false}).limit(pageSize).range(offset,offset+pageSize-1)),"Available campaigns",5000);
+    const result=await memberTimed(communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,advertiser_id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("status","active").eq("funding_status","funded").neq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(pageSize).range(offset,offset+pageSize-1)),"Available campaigns",5000);
     if(result.error){log("query-error",{code:result.error.code||result.error.status||"UNKNOWN",message:result.error.message||String(result.error)});throw result.error;}
     const page=result.data||[];
     log("query-success",{rows:page.length});
@@ -9263,6 +9264,7 @@ async function socialRewardSubmitTask(event){
  const campaignId=document.getElementById("socialRewardTaskCampaignId").value;
  const campaign=socialRewardsState.campaigns.find(c=>c.id===campaignId);
  if(!campaign){socialRewardMessage("socialRewardTaskFormStatus","This campaign is no longer available.");return;}
+ if(String(campaign.advertiser_id||"")===String(socialRewardsState.userId||"")){socialRewardMessage("socialRewardTaskFormStatus","You cannot submit proof for your own campaign. Choose another advertiser’s campaign.");return;}
  const handle=document.getElementById("socialRewardMemberHandle").value.trim();
  const note=document.getElementById("socialRewardProofNote").value.trim();
  const proofUrl=document.getElementById("socialRewardProofUrl").value.trim();
@@ -9293,7 +9295,9 @@ async function socialRewardSubmitTask(event){
  }catch(error){
   if(proofPath)await supabaseClient.storage.from("social-reward-proofs").remove([proofPath]).catch(()=>{});
   console.warn("Social reward task submission failed:",error);
-  socialRewardMessage("socialRewardTaskFormStatus",error?.context?.body?.error||error.message||"Your task could not be submitted.");
+  const rawError=String(error?.context?.body?.error||error?.message||"");
+  const friendlyError=/row-level security|new row violates/i.test(rawError)?"This campaign is not eligible for proof submission from your account. Choose an active campaign from another advertiser, and make sure your membership is active.":rawError||"Your task could not be submitted. Please try again."; 
+  socialRewardMessage("socialRewardTaskFormStatus",friendlyError);
  }finally{button.disabled=false;button.textContent="Send for verification";}
 }
 async function loadSocialRewardMemberBankAccount(){
