@@ -8930,7 +8930,8 @@ async function loadMySocialRewardCampaignsInternal(options={}){
   const approved=Number(c.approved_completions||0),max=Number(c.max_completions||0),slotCost=Number(c.reward_per_member_ngn||0)+(max?Number(c.platform_fee_ngn||0)/max:0);
   const remaining=Math.max(0,Number(c.campaign_budget_ngn||0)-reserved.length*slotCost),raw=String(c.status||"").toLowerCase(),complete=raw==="completed"||(max>0&&approved>=max);
   const card=socialRewardNode("article","social-reward-card member-owned-campaign-card"),top=socialRewardNode("div","social-reward-card-top");
-  top.append(socialRewardNode("span","social-reward-platform",socialRewardPlatformLabel(c.platform)),socialRewardNode("span","social-reward-status-pill",complete?"Completed":raw==="paused"?"Paused":raw==="active"?"Active":socialRewardStatusLabel(c.status)));
+  const campaignStatusPill=socialRewardNode("span","social-reward-status-pill",complete?"Completed":raw==="paused"?"Paused":raw==="active"?"Active":socialRewardStatusLabel(c.status));
+  top.append(socialRewardNode("span","social-reward-platform",socialRewardPlatformLabel(c.platform)),campaignStatusPill);
   card.append(top,socialRewardNode("h4","",c.campaign_title),socialRewardNode("p","member-campaign-metrics","Budget remaining: "+socialRewardMoney(remaining)),socialRewardNode("p","member-campaign-metrics","Slots used: "+reserved.length+" / "+max+" · Pending proofs: "+pending.length));
   if(c.expires_at)card.append(socialRewardNode("small","social-reward-small","Expires: "+new Intl.DateTimeFormat("en-NG",{dateStyle:"medium"}).format(new Date(c.expires_at))));
   const view=socialRewardNode("button","social-reward-button secondary","View proofs ("+pending.length+" pending)");view.type="button";
@@ -8970,10 +8971,40 @@ async function loadMySocialRewardCampaignsInternal(options={}){
    }
   };
   view.setAttribute("aria-expanded","false");view.addEventListener("click",event=>{event.stopPropagation();openDetails();});
+  if(!complete&&(raw==="active"||raw==="paused")){
+   const toggle=socialRewardNode("button","social-reward-button secondary",raw==="paused"?"Resume campaign":"Pause campaign");
+   toggle.type="button";
+   toggle.addEventListener("click",event=>{event.stopPropagation();socialRewardToggleOwnedCampaign(c,toggle,campaignStatusPill);});
+   card.append(toggle);
+  }
   card.addEventListener("click",event=>{if(event.target.closest(".member-campaign-proof-details"))return;if(!event.target.closest("button,a"))openDetails();});
   card.append(view,details);frag.append(card);
  });
  socialRewardsState.myCampaigns=data;host.replaceChildren(frag);
+}
+async function socialRewardToggleOwnedCampaign(campaign,button,statusPill){
+ const wasPaused=String(campaign.status||"").toLowerCase()==="paused";
+ const nextPaused=!wasPaused;
+ if(nextPaused&&!await memberConfirm("Pause this campaign? It will disappear from Tasks For You and Available Campaigns. Existing pending proofs can still be reviewed."))return;
+ const previousStatus=campaign.status;
+ button.disabled=true;button.textContent=nextPaused?"Pausing...":"Resuming...";
+ const optimisticStatus=nextPaused?"paused":"active";
+ campaign.status=optimisticStatus;statusPill.textContent=nextPaused?"Paused":"Active";
+ try{
+  const result=await communitySafeQuery(supabaseClient.rpc("social_reward_set_campaign_paused",{p_campaign_id:campaign.id,p_pause:nextPaused}));
+  if(result.error)throw result.error;
+  if(result.data?.status&&result.data.status!==optimisticStatus)throw new Error("The server returned an unexpected campaign status. Refresh your campaigns.");
+  button.textContent=nextPaused?"Resume campaign":"Pause campaign";
+  memberToast(nextPaused?"Campaign paused. Pending proofs can still be reviewed.":"Campaign resumed and is visible to eligible members again.");
+  await Promise.allSettled([
+   loadMySocialRewardCampaigns({silent:true,force:true}),
+   loadSocialRewardCampaigns({silent:true,force:true})
+  ]);
+ }catch(error){
+  campaign.status=previousStatus;statusPill.textContent=previousStatus==="paused"?"Paused":"Active";
+  button.textContent=nextPaused?"Pause campaign":"Resume campaign";
+  memberToast(String(error?.message||"Campaign status could not be changed. Please retry."));
+ }finally{button.disabled=false;}
 }
 async function loadAllMySocialRewardLedgerRows(){
  const rows=[],pageSize=1000;let offset=0;const snapshotAt=new Date().toISOString();
