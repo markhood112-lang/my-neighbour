@@ -10534,7 +10534,8 @@ async function loadSocialRewards(options={}){
  results.forEach((result,index)=>{
   if(result.status!=="rejected")return;
   const [label,run,host]=sectionJobs[index];
-  if(host)socialRewardShowLoadError(host,result.reason,()=>run(),label);
+  // A timed-out background request must not replace already-rendered cached data.
+  if(host&&!host.childElementCount)socialRewardShowLoadError(host,result.reason,()=>run(),label);
  });
  const failed=results.map((result,index)=>({result,index})).filter(item=>item.result.status==="rejected");
  failed.forEach(({result,index})=>console.error("[MY Neighbour Social Rewards load failed]",{
