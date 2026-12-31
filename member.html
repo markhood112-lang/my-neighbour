@@ -8948,6 +8948,18 @@ async function loadMySocialRewardTasksInternal(options={}){
  const totalEarned=creditedRows.reduce((sum,r)=>sum+Number(r.amount_ngn||0),0);
  const todayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const todayEarned=creditedRows.filter(r=>r.created_at&&new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(r.created_at))===todayKey).reduce((sum,r)=>sum+Number(r.amount_ngn||0),0);
+ if(!window.__mnTodayEarningsResetTimer){
+  let currentLagosDay=todayKey;
+  window.__mnTodayEarningsResetTimer=window.setInterval(()=>{
+   const nextLagosDay=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+   if(nextLagosDay===currentLagosDay)return;
+   currentLagosDay=nextLagosDay;
+   const homeToday=document.getElementById("homeTodayEarnings"),hiddenToday=document.getElementById("socialRewardTodayEarnings");
+   if(homeToday)homeToday.textContent=socialRewardMoney(0);
+   if(hiddenToday)hiddenToday.textContent=socialRewardMoney(0);
+   if(socialRewardsState.userId)loadMySocialRewardTasks({silent:true});
+  },60000);
+ }
  const pendingStatuses=new Set(["pending","pending_review","submitted","under_review"]);
  const pending=(tasks.data||[]).filter(t=>pendingStatuses.has(String(t.status||"").toLowerCase())).reduce((sum,t)=>sum+Number(t.reward_ngn||0),0);
  document.getElementById("socialRewardsBalance").textContent=socialRewardMoney(available);
