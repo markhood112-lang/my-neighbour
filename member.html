@@ -8492,8 +8492,9 @@ function socialRewardShowInlineError(host,error,retry,label){
 }
 let socialRewardSubpageOverflowBefore=null;
 function socialRewardSetTab(tab){
- const destination=({campaigns:"available-campaigns","my-campaigns":"my-campaigns","my-tasks":"my-tasks",advertise:"advertise"})[tab]||"social-rewards";
+ const destination=({campaigns:"available-campaigns","my-campaigns":"my-campaigns","my-tasks":"my-campaigns",advertise:"advertise"})[tab]||"social-rewards";
  if(typeof showPage==="function")showPage(destination);
+ if(tab==="my-tasks")setMemberCampaignTab("submitted");else if(tab==="my-campaigns")setMemberCampaignTab("owned");
 }
 
 function socialRewardPlatformLabel(platform){return ({tiktok:"TikTok",instagram:"Instagram",facebook:"Facebook"})[platform]||platform;}
