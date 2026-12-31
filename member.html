@@ -2821,7 +2821,7 @@ if ("serviceWorker" in navigator) {
   <section class="social-rewards-panel" data-social-rewards-panel="my-tasks" hidden>
     <button type="button" id="closeSocialRewardMyTasks" class="social-rewards-back social-rewards-close" data-social-rewards-back aria-label="Close page" title="Close page">×</button>
     <div class="social-rewards-task-scroll">
-      <div class="social-rewards-panel-head"><div><h3>My tasks and earnings</h3><p>See your task reviews and verified rewards.</p></div><button type="button" id="refreshMySocialRewardTasks" hidden>Refresh</button></div>
+      <div class="social-rewards-panel-head"><div><h3>Submitted Tasks and earnings</h3><p>See your task reviews and verified rewards.</p></div><button type="button" id="refreshMySocialRewardTasks" hidden>Refresh</button></div>
       <section class="social-reward-member-bank-card" id="socialRewardMemberBankCard">
         <h3>Bank Details</h3>
         <p>Save your Nigerian bank details here. These details will be used automatically for withdrawals.</p>
@@ -3026,10 +3026,10 @@ if ("serviceWorker" in navigator) {
 <section class="page-panel member-rewards-page" id="page-recharge"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>Recharge</h1></header><div id="memberRechargeContent" class="member-rewards-page-content"></div></section>
 <section class="page-panel member-rewards-page" id="page-withdraw"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>Withdraw</h1></header><div id="memberWithdrawContent" class="member-rewards-page-content"></div></section>
 <section class="page-panel member-rewards-page" id="page-available-campaigns"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>Available Campaigns</h1></header><div id="memberAvailableCampaignsContent" class="member-rewards-page-content"></div></section>
-<section class="page-panel member-rewards-page" id="page-my-tasks"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>My Tasks</h1></header><div id="memberMyTasksContent" class="member-rewards-page-content"></div></section>
+<section class="page-panel member-rewards-page" id="page-my-tasks"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>My Campaigns</h1></header><div id="memberMyTasksContent" class="member-rewards-page-content"></div></section>
 <section class="page-panel member-rewards-page" id="page-advertise"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>Advertise</h1></header><div id="memberAdvertiseContent" class="member-rewards-page-content"></div></section>
 <section class="page-panel member-rewards-page" id="page-my-earnings"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>My Earnings</h1></header><div id="memberMyEarningsContent" class="member-rewards-page-content"></div></section>
-<section class="page-panel member-rewards-page" id="page-my-campaigns"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" id="profileAdvertisedTasksBack" aria-label="Back to Profile">←</button><h1>My Advertised Tasks</h1></header><div id="memberMyCampaignsContent" class="member-rewards-page-content"></div></section>
+<section class="page-panel member-rewards-page" id="page-my-campaigns"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" id="profileAdvertisedTasksBack" aria-label="Back to Profile">←</button><h1>My Campaigns</h1></header><div id="memberMyCampaignsContent" class="member-rewards-page-content"><div class="member-campaign-tabs" role="tablist" aria-label="Campaign views"><button type="button" class="active" data-member-campaign-tab="owned" aria-selected="true">My Campaigns</button><button type="button" data-member-campaign-tab="submitted" aria-selected="false">Submitted Tasks</button></div><div id="memberOwnedCampaignsTab"></div><div id="memberSubmittedTasksTab" hidden></div></div></section>
 <section class="page-panel member-rewards-page" id="page-refer-earn"><header class="member-rewards-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>Refer &amp; Earn</h1></header><div id="memberReferEarnContent" class="member-rewards-page-content"></div></section>
 </main>
 </div>
@@ -3037,7 +3037,7 @@ if ("serviceWorker" in navigator) {
 <nav class="mobile-nav home-main-nav" aria-label="Main navigation">
  <button type="button" class="active" id="homeMainNavHomeButton" data-page="home" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10H14v-6H10v6H3z"/></svg><span>Home</span></button>
  <button type="button" id="homeMainNavCampaignsButton" data-page="available-campaigns" aria-label="Campaigns"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 12 12 22 2 12Z"/></svg><span>Campaigns</span></button>
- <button type="button" id="homeMainNavTasksButton" data-page="my-tasks" aria-label="My Tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m7 12 3 3 7-7"/></svg><span>My Tasks</span></button>
+ <button type="button" id="homeMainNavTasksButton" data-page="my-campaigns" aria-label="My Campaigns"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m7 12 3 3 7-7"/></svg><span>My Campaigns</span></button>
  <button type="button" id="homeMainNavAdvertiseButton" data-page="advertise" aria-label="Advertise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 16 4l4 4L8 20H4zM13 7l4 4M3 21l5-1M17 3l1-2M21 8l2-1"/></svg><span>Advertise</span></button>
  <button type="button" id="homeMainNavEarningsButton" data-page="my-earnings" aria-label="Earnings"><span class="home-nav-naira" aria-hidden="true">₦</span><span>Earnings</span></button>
 </nav>
@@ -8547,7 +8547,7 @@ let socialRewardTaskDialogHistoryEntry=false;
 function socialRewardOpenTask(campaign){
  if(!campaign||!campaign.id){memberToast("This task is no longer available. Refresh and try again.");return;}
  if(String(campaign.advertiser_id||"")===String(socialRewardsState.userId||"")){memberToast("You cannot submit proof for your own campaign. Choose another advertiser’s campaign.");return;}
- if(socialRewardsState.submittedCampaignIdsLoaded&&(socialRewardsState.submittedCampaignIds||[]).includes(String(campaign.id))){memberToast("You have already submitted proof for this campaign. Check My Tasks for its status.");loadMySocialRewardTasks({silent:true});return;}
+ if(socialRewardsState.submittedCampaignIdsLoaded&&(socialRewardsState.submittedCampaignIds||[]).includes(String(campaign.id))){memberToast("You have already submitted proof for this campaign. Check Submitted Tasks for its status.");loadMySocialRewardTasks({silent:true});return;}
  const dialog=document.getElementById("socialRewardTaskDialog");
  const campaignIdInput=document.getElementById("socialRewardTaskCampaignId");
  const campaignName=document.getElementById("socialRewardTaskCampaignName");
@@ -8834,6 +8834,13 @@ async function socialRewardSubmitUnfollowReport(submissionId){
  },{once:true});
  picker.addEventListener("cancel",()=>picker.remove(),{once:true});picker.click();
 }
+function setMemberCampaignTab(tab){
+ const owned=document.getElementById("memberOwnedCampaignsTab"),submitted=document.getElementById("memberSubmittedTasksTab");
+ if(!owned||!submitted)return;
+ const showSubmitted=tab==="submitted";owned.hidden=showSubmitted;submitted.hidden=!showSubmitted;
+ document.querySelectorAll("[data-member-campaign-tab]").forEach(button=>{const active=button.dataset.memberCampaignTab===(showSubmitted?"submitted":"owned");button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));});
+ if(showSubmitted&&socialRewardsState.userId)loadMySocialRewardTasks({silent:true});
+}
 async function loadMySocialRewardCampaigns(options={}){
  const host=document.getElementById("mySocialRewardCampaignList");if(!host)return;
  try{await loadMySocialRewardCampaignsInternal(options);}
@@ -8842,47 +8849,60 @@ async function loadMySocialRewardCampaigns(options={}){
 }
 async function loadMySocialRewardCampaignsInternal(options={}){
  const host=document.getElementById("mySocialRewardCampaignList");if(!host)return;
- const {data,error}=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,platform_fee_ngn,max_completions,approved_completions,status,funding_status,created_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100));
+ const {data,error}=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,platform_fee_ngn,max_completions,approved_completions,status,funding_status,created_at,expires_at").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100));
  if(error){socialRewardShowLoadError(host,error,()=>loadMySocialRewardCampaigns(options),"My campaigns");return;}
- if(!data?.length){socialRewardsState.myCampaigns=[];const empty=socialRewardNode("div","home-feed-empty","You have not advertised any task yet.");const advertise=socialRewardNode("button","social-reward-button","Advertise Now");advertise.type="button";advertise.addEventListener("click",()=>showPage("advertise"));empty.append(advertise);host.replaceChildren(empty);return;}
- const [fundingResult,submissionResult,reportsResult]=await Promise.all([
-  communitySafeQuery(supabaseClient.from("social_reward_funding_records").select("campaign_id,status,review_note,created_at").in("campaign_id",data.map(c=>c.id)).order("created_at",{ascending:false})),
-  communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,status,reviewed_at,member_social_handle,reward_ngn").in("campaign_id",data.map(c=>c.id))),
+ if(!data?.length){socialRewardsState.myCampaigns=[];const empty=socialRewardNode("div","home-feed-empty","You have not created a campaign yet.");const create=socialRewardNode("button","social-reward-button","Create Campaign");create.type="button";create.addEventListener("click",()=>showPage("advertise"));empty.append(create);host.replaceChildren(empty);return;}
+ const ids=data.map(c=>c.id);
+ const [sr,rr]=await Promise.all([
+  communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,status,reviewed_at,member_social_handle,reward_ngn,proof_note,proof_url,proof_image_path,duplicate_proof,username_reused,rejection_reason,review_note,created_at").in("campaign_id",ids).order("created_at",{ascending:false})),
   communitySafeQuery(supabaseClient.from("social_reward_unfollow_reports").select("id,submission_id,status").eq("advertiser_id",socialRewardsState.userId))
  ]);
- if(fundingResult.error||submissionResult.error||reportsResult.error){const error=fundingResult.error||submissionResult.error||reportsResult.error;socialRewardShowLoadError(host,error,()=>loadMySocialRewardCampaigns(options),"My campaign details");return;}
- const fundingByCampaign=new Map(),submissionCounts=new Map(),submissionsByCampaign=new Map(),reportsBySubmission=new Map();
- (fundingResult.data||[]).forEach(record=>{if(!fundingByCampaign.has(record.campaign_id))fundingByCampaign.set(record.campaign_id,record);});
- (submissionResult.data||[]).forEach(record=>{submissionCounts.set(record.campaign_id,(submissionCounts.get(record.campaign_id)||0)+1);const list=submissionsByCampaign.get(record.campaign_id)||[];list.push(record);submissionsByCampaign.set(record.campaign_id,list);});
- (reportsResult.data||[]).forEach(record=>reportsBySubmission.set(record.submission_id,record));
- const fragment=document.createDocumentFragment();
+ if(sr.error||rr.error){const e=sr.error||rr.error;socialRewardShowLoadError(host,e,()=>loadMySocialRewardCampaigns(options),"My campaign proofs");return;}
+ const submissions=sr.data||[],pendingIds=[...new Set(submissions.filter(s=>s.status==="pending_review").map(s=>s.member_id))];
+ let names=new Map();if(pendingIds.length){const n=await communitySafeQuery(supabaseClient.rpc("get_public_member_names",{p_user_ids:pendingIds}));if(!n.error)names=new Map((n.data||[]).map(x=>[x.user_id,x]));}
+ const reports=new Map((rr.data||[]).map(x=>[x.submission_id,x])),frag=document.createDocumentFragment();
  data.forEach(c=>{
-  c.funding_record=fundingByCampaign.get(c.id)||null;
-  const card=socialRewardNode("article","social-reward-card");
-  const rawStatus=String(c.status||"").toLowerCase();
-  const completed=rawStatus==="completed"||(Number(c.max_completions)>0&&Number(c.approved_completions||0)>=Number(c.max_completions));
-  const displayStatus=completed?"Completed":rawStatus==="paused"?"Paused":rawStatus==="approved"?"Active":socialRewardStatusLabel(c.status);
-  const top=socialRewardNode("div","social-reward-card-top");
-  top.append(socialRewardNode("span","social-reward-platform",socialRewardPlatformLabel(c.platform)),socialRewardNode("span","social-reward-status-pill",displayStatus));
-  card.append(top,socialRewardNode("h4","",c.campaign_title));
-  card.append(socialRewardNode("p","","Budget: "+socialRewardMoney(c.campaign_budget_ngn)+" · Reward per person: "+socialRewardMoney(c.reward_per_member_ngn)));
-  card.append(socialRewardNode("p","",String(submissionCounts.get(c.id)||0)+" people joined/submitted"));
-  const created=c.created_at?new Intl.DateTimeFormat("en-NG",{dateStyle:"medium"}).format(new Date(c.created_at)):"Date unavailable";
-  card.append(socialRewardNode("p","social-reward-small","Created: "+created));
-  (submissionsByCampaign.get(c.id)||[]).filter(row=>row.status==="approved"&&row.reviewed_at&&Date.now()-new Date(row.reviewed_at).getTime()<=7*24*60*60*1000).forEach(row=>{
-   const report=reportsBySubmission.get(row.id),reportRow=socialRewardNode("div","social-reward-card compact");
-   reportRow.append(socialRewardNode("small","",row.member_social_handle+" · "+socialRewardMoney(row.reward_ngn)));
-   if(report?.status==="open")reportRow.append(socialRewardNode("span","social-reward-status-pill","Under Admin review"));
-   else if(report?.status==="confirmed")reportRow.append(socialRewardNode("span","social-reward-status-pill","Unfollow confirmed"));
-   else{const reportButton=socialRewardNode("button","social-reward-button secondary","Report unfollow");reportButton.type="button";reportButton.addEventListener("click",()=>socialRewardSubmitUnfollowReport(row.id));reportRow.append(reportButton);}
-   card.append(reportRow);
-  });
-  const funding=c.funding_record;
-  if(funding)card.append(socialRewardNode("p","social-reward-small","Funding: "+socialRewardStatusLabel(funding.status)));
-  fragment.append(card);
+  const rows=submissions.filter(s=>s.campaign_id===c.id),reserved=rows.filter(s=>["pending_review","approved"].includes(s.status)),pending=rows.filter(s=>s.status==="pending_review");
+  const approved=Number(c.approved_completions||0),max=Number(c.max_completions||0),slotCost=Number(c.reward_per_member_ngn||0)+(max?Number(c.platform_fee_ngn||0)/max:0);
+  const remaining=Math.max(0,Number(c.campaign_budget_ngn||0)-approved*slotCost),raw=String(c.status||"").toLowerCase(),complete=raw==="completed"||(max>0&&approved>=max);
+  const card=socialRewardNode("article","social-reward-card member-owned-campaign-card"),top=socialRewardNode("div","social-reward-card-top");
+  top.append(socialRewardNode("span","social-reward-platform",socialRewardPlatformLabel(c.platform)),socialRewardNode("span","social-reward-status-pill",complete?"Completed":raw==="paused"?"Paused":raw==="active"?"Active":socialRewardStatusLabel(c.status)));
+  card.append(top,socialRewardNode("h4","",c.campaign_title),socialRewardNode("p","member-campaign-metrics","Budget remaining: "+socialRewardMoney(remaining)),socialRewardNode("p","member-campaign-metrics","Slots used: "+reserved.length+" / "+max+" · Pending proofs: "+pending.length));
+  if(c.expires_at)card.append(socialRewardNode("small","social-reward-small","Expires: "+new Intl.DateTimeFormat("en-NG",{dateStyle:"medium"}).format(new Date(c.expires_at))));
+  const actions=socialRewardNode("div","social-reward-actions"),view=socialRewardNode("button","social-reward-button secondary","View proofs ("+pending.length+" pending)");view.type="button";
+  const pauseAllowed=["active","paused"].includes(raw)&&c.funding_status==="funded"&&!complete,canResume=raw==="paused"&&c.funding_status==="funded"&&(!c.expires_at||new Date(c.expires_at).getTime()>Date.now());
+  const toggle=socialRewardNode("button","social-reward-button",raw==="paused"?"Resume campaign":"Pause campaign");toggle.type="button";toggle.disabled=!pauseAllowed||(raw==="paused"&&!canResume);
+  const details=socialRewardNode("div","member-campaign-proof-details");details.hidden=true;
+  const openDetails=async()=>{
+   if(!details.hidden){details.hidden=true;view.textContent="View proofs ("+pending.length+" pending)";return;}
+   details.hidden=false;view.textContent="Hide proofs";if(details.dataset.loaded==="yes")return;details.dataset.loaded="yes";
+   if(!rows.length){details.append(socialRewardNode("div","home-feed-empty","No submissions for this campaign yet."));return;}
+   for(const proof of rows){
+    const pc=socialRewardNode("section","social-reward-card compact"),earner=names.get(proof.member_id);
+    pc.append(socialRewardNode("strong","",socialRewardSubmissionStatusLabel(proof.status)+" · "+(earner?.username?"@"+earner.username:"Member")),socialRewardNode("p","",proof.member_social_handle+" · "+socialRewardMoney(proof.reward_ngn)));
+    if(proof.proof_image_path){const signed=await supabaseClient.storage.from("social-reward-proofs").createSignedUrl(proof.proof_image_path,300);if(!signed.error&&signed.data?.signedUrl){const a=socialRewardNode("a","social-reward-proof-image-link","Tap screenshot to view full size");a.href=signed.data.signedUrl;a.target="_blank";a.rel="noopener noreferrer";const img=document.createElement("img");img.src=signed.data.signedUrl;img.alt="Submitted screenshot proof";img.loading="lazy";img.className="social-reward-proof-thumbnail";a.prepend(img);pc.append(a);}else pc.append(socialRewardNode("p","social-reward-proof-warning","Screenshot could not be opened."));}
+    else pc.append(socialRewardNode("p","social-reward-proof-muted","No screenshot is attached to this older submission."));
+    if(proof.proof_note)pc.append(socialRewardNode("p","","Note: "+proof.proof_note));
+    if(proof.proof_url){const a=socialRewardNode("a","social-reward-inline-link","Open proof link");a.href=proof.proof_url;a.target="_blank";a.rel="noopener noreferrer";pc.append(a);}
+    if(proof.duplicate_proof)pc.append(socialRewardNode("p","social-reward-proof-warning","Duplicate screenshot flag — review manually."));
+    if(proof.username_reused)pc.append(socialRewardNode("p","social-reward-proof-warning","Social username reused — review manually."));
+    if(proof.status==="pending_review"){
+     const pa=socialRewardNode("div","social-reward-actions"),approve=socialRewardNode("button","social-reward-button","Approve and pay"),reject=socialRewardNode("button","social-reward-button secondary","Reject proof");approve.type=reject.type="button";
+     const review=async(ok)=>{approve.disabled=reject.disabled=true;try{let reason=null,note=null;if(!ok){reason=await memberPrompt("Why are you rejecting this proof? (Required)","");if(reason===null)return;if(reason.trim().length<5){memberToast("Please enter a reason of at least 5 characters.");return;}}else note=await memberPrompt("Optional approval note","")||null;
+      const result=await communitySafeQuery(supabaseClient.rpc("advertiser_review_social_reward_submission",{p_submission_id:proof.id,p_approve:ok,p_review_note:ok?note:reason.trim(),p_rejection_reason:ok?null:reason.trim()}));if(result.error)throw result.error;if(ok&&result.data?.reward_credited!==true)throw new Error("The proof was not confirmed as paid.");
+      memberToast(ok?"Proof approved and reward credited.":"Proof rejected. The slot is available again.");invalidateMemberPageCache("tasks","wallet","campaigns");await Promise.all([loadMySocialRewardCampaigns(),loadMySocialRewardTasks({silent:true})]);
+     }catch(e){memberToast("Proof review failed: "+String(e?.message||e));}finally{approve.disabled=reject.disabled=false;}};
+     approve.addEventListener("click",()=>review(true));reject.addEventListener("click",()=>review(false));pa.append(approve,reject);pc.append(pa);
+    }else if(proof.status==="rejected"&&proof.review_note)pc.append(socialRewardNode("p","social-reward-proof-rejection","Rejection reason: "+proof.review_note));
+    const report=reports.get(proof.id);if(proof.status==="approved"&&proof.reviewed_at&&Date.now()-new Date(proof.reviewed_at).getTime()<=7*86400000){if(report?.status==="open")pc.append(socialRewardNode("span","social-reward-status-pill","Under Admin review"));else if(report?.status==="confirmed")pc.append(socialRewardNode("span","social-reward-status-pill","Unfollow confirmed"));else{const b=socialRewardNode("button","social-reward-button secondary","Report unfollow");b.type="button";b.addEventListener("click",()=>socialRewardSubmitUnfollowReport(proof.id));pc.append(b);}}
+    details.append(pc);
+   }
+  };
+  view.addEventListener("click",openDetails);card.addEventListener("click",e=>{if(!e.target.closest("button,a"))openDetails();});
+  toggle.addEventListener("click",async()=>{const pause=raw!=="paused";toggle.disabled=true;try{const reason=await memberPrompt(pause?"Reason for pausing (optional)":"Reason for resuming (optional)","");if(reason===null)return;const r=await communitySafeQuery(supabaseClient.rpc("set_social_reward_campaign_paused",{p_campaign_id:c.id,p_paused:pause,p_reason:reason.trim()||null}));if(r.error)throw r.error;memberToast(pause?"Campaign paused and hidden from task listings.":"Campaign resumed.");invalidateMemberPageCache("campaigns");await Promise.all([loadMySocialRewardCampaigns(),loadSocialRewardCampaigns({silent:true,force:true})]);}catch(e){memberToast("Campaign status could not be changed: "+String(e?.message||e));}finally{toggle.disabled=false;}});
+  actions.append(view,toggle);card.append(actions,details);frag.append(card);
  });
- socialRewardsState.myCampaigns=data||[];
- host.replaceChildren(fragment);
+ socialRewardsState.myCampaigns=data;host.replaceChildren(frag);
 }
 async function loadAllMySocialRewardLedgerRows(){
  const rows=[],pageSize=1000;let offset=0;const snapshotAt=new Date().toISOString();
@@ -8899,7 +8919,7 @@ async function loadMySocialRewardTasks(options={}){
  const host=document.getElementById("mySocialRewardTaskList"),ledgerHost=document.getElementById("socialRewardLedgerList"),withdrawalHost=document.getElementById("socialRewardWithdrawalHistory");
  if(!host||!ledgerHost)return;
  try{await loadMySocialRewardTasksInternal(options);}
- catch(error){console.error("My Tasks loader failed:",error);socialRewardShowLoadError(host,error,()=>loadMySocialRewardTasks(options),"My Tasks");socialRewardShowLoadError(ledgerHost,error,()=>loadMySocialRewardTasks(options),"Reward history");if(withdrawalHost)socialRewardShowLoadError(withdrawalHost,error,()=>loadMySocialRewardTasks(options),"Withdrawal history");}
+ catch(error){console.error("Submitted Tasks loader failed:",error);socialRewardShowLoadError(host,error,()=>loadMySocialRewardTasks(options),"Submitted Tasks");socialRewardShowLoadError(ledgerHost,error,()=>loadMySocialRewardTasks(options),"Reward history");if(withdrawalHost)socialRewardShowLoadError(withdrawalHost,error,()=>loadMySocialRewardTasks(options),"Withdrawal history");}
  finally{
   if(host.textContent.includes("Loading your tasks"))socialRewardShowLoadError(host,new Error("The My Tasks loader finished without rendering a result."),()=>loadMySocialRewardTasks(options),"My Tasks");
   if(ledgerHost.textContent.includes("Loading reward history"))socialRewardShowLoadError(ledgerHost,new Error("The reward history loader finished without rendering a result."),()=>loadMySocialRewardTasks(options),"Reward history");
@@ -8935,7 +8955,8 @@ async function loadMySocialRewardTasksInternal(options={}){
  if(tasks.error){socialRewardShowLoadError(host,tasks.error,()=>loadMySocialRewardTasks(options),"My Tasks");}
  else{const taskFragment=document.createDocumentFragment();
  (notificationResult.data||[]).forEach(note=>{const notice=socialRewardNode("article","social-reward-card");notice.append(socialRewardNode("strong","",note.notification_type==="unfollow_warning"?"Social Rewards warning":"Under review"),socialRewardNode("p","",note.message),socialRewardNode("small","",new Date(note.created_at).toLocaleString()));taskFragment.append(notice);});
- if(!(tasks.data||[]).length)taskFragment.append(socialRewardNode("div","home-feed-empty","You have not submitted any tasks yet."));else (tasks.data||[]).forEach(t=>{const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",socialRewardSubmissionStatusLabel(t.status)),socialRewardNode("p","",t.member_social_handle+" · "+socialRewardMoney(t.reward_ngn)));if(t.proof_note)card.append(socialRewardNode("p","",t.proof_note));if(t.rejection_reason)card.append(socialRewardNode("p","social-reward-proof-rejection","Rejection reason: "+t.rejection_reason));if(t.review_note)card.append(socialRewardNode("small","",t.review_note));if(t.status==="rejected"&&!(tasks.data||[]).some(row=>row.campaign_id===t.campaign_id&&["pending_review","approved"].includes(String(row.status||"").toLowerCase()))&&(tasks.data||[]).find(row=>row.campaign_id===t.campaign_id)?.id===t.id){const retry=socialRewardNode("button","social-reward-button secondary","Resubmit with a new screenshot");retry.type="button";retry.addEventListener("click",async()=>{retry.disabled=true;try{let campaign=socialRewardsState.campaigns.find(row=>row.id===t.campaign_id);if(!campaign){const result=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,max_completions,approved_completions,status,funding_status").eq("id",t.campaign_id).maybeSingle());if(result.error)throw result.error;campaign=result.data;}if(!campaign||campaign.status!=="active"||campaign.funding_status!=="funded"){memberToast("This campaign is no longer accepting resubmissions.");return;}const reserved=await communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id",{count:"exact",head:true}).eq("campaign_id",t.campaign_id).in("status",["pending_review","approved"]));if(reserved.error)throw reserved.error;if(Number(reserved.count||0)>=Number(campaign.max_completions||0)){memberToast("This campaign has no remaining task slots.");return;}socialRewardOpenTask(campaign);}catch(error){memberToast("Resubmission could not be opened: "+String(error?.message||error));}finally{retry.disabled=false;}});card.append(retry);}taskFragment.append(card);});if((tasks.data||[]).length===100)taskFragment.append(socialRewardNode("p","social-reward-muted","Showing up to your latest 100 task submissions."));if(notificationResult.error)taskFragment.prepend(socialRewardLoadErrorNode(notificationResult.error,()=>loadMySocialRewardTasks(options),"Social Rewards notifications"));
+ if(!(tasks.data||[]).length)taskFragment.append(socialRewardNode("div","home-feed-empty","You have not submitted any tasks yet."));else (tasks.data||[]).forEach(t=>{const card=socialRewardNode("article","social-reward-card");card.append(socialRewardNode("strong","",socialRewardSubmissionStatusLabel(t.status)),socialRewardNode("p","",t.member_social_handle+" · "+socialRewardMoney(t.reward_ngn)));if(t.proof_note)card.append(socialRewardNode("p","",t.proof_note));if(t.rejection_reason)card.append(socialRewardNode("p","social-reward-proof-rejection","Rejection reason: "+t.rejection_reason));if(t.review_note)card.append(socialRewardNode("small","",t.review_note));
+ if(t.status==="rejected"){const dispute=socialRewardNode("button","social-reward-button secondary","Dispute rejection");dispute.type="button";dispute.addEventListener("click",async()=>{const reason=await memberPrompt("Explain why you believe this rejection should be reviewed (5–2,000 characters).","");if(reason===null)return;if(reason.trim().length<5||reason.trim().length>2000){memberToast("Your dispute must be between 5 and 2,000 characters.");return;}dispute.disabled=true;try{const r=await communitySafeQuery(supabaseClient.rpc("dispute_social_reward_submission",{p_submission_id:t.id,p_reason:reason.trim()}));if(r.error)throw r.error;dispute.textContent="Dispute sent to Admin";memberToast("Your dispute has been sent to Admin.");}catch(e){memberToast("Dispute could not be sent: "+String(e?.message||e));dispute.disabled=false;}});card.append(dispute);}if(t.status==="rejected"&&!(tasks.data||[]).some(row=>row.campaign_id===t.campaign_id&&["pending_review","approved"].includes(String(row.status||"").toLowerCase()))&&(tasks.data||[]).find(row=>row.campaign_id===t.campaign_id)?.id===t.id){const retry=socialRewardNode("button","social-reward-button secondary","Resubmit with a new screenshot");retry.type="button";retry.addEventListener("click",async()=>{retry.disabled=true;try{let campaign=socialRewardsState.campaigns.find(row=>row.id===t.campaign_id);if(!campaign){const result=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,max_completions,approved_completions,status,funding_status").eq("id",t.campaign_id).maybeSingle());if(result.error)throw result.error;campaign=result.data;}if(!campaign||campaign.status!=="active"||campaign.funding_status!=="funded"){memberToast("This campaign is no longer accepting resubmissions.");return;}const reserved=await communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id",{count:"exact",head:true}).eq("campaign_id",t.campaign_id).in("status",["pending_review","approved"]));if(reserved.error)throw reserved.error;if(Number(reserved.count||0)>=Number(campaign.max_completions||0)){memberToast("This campaign has no remaining task slots.");return;}socialRewardOpenTask(campaign);}catch(error){memberToast("Resubmission could not be opened: "+String(error?.message||error));}finally{retry.disabled=false;}});card.append(retry);}taskFragment.append(card);});if((tasks.data||[]).length===100)taskFragment.append(socialRewardNode("p","social-reward-muted","Showing up to your latest 100 task submissions."));if(notificationResult.error)taskFragment.prepend(socialRewardLoadErrorNode(notificationResult.error,()=>loadMySocialRewardTasks(options),"Social Rewards notifications"));
   host.replaceChildren(taskFragment);}
  if(ledger.error){socialRewardShowLoadError(ledgerHost,ledger.error,()=>loadMySocialRewardTasks(options),"Reward history");return;}
  const rows=ledger.data||[];
@@ -9724,7 +9745,18 @@ async function loadSocialRewardsAdmin(){
    const metricRows=metrics.map(([label,value])=>"<tr><th>"+escapeHtml(label)+"</th><td>"+socialRewardMoney(value)+"</td></tr>").join("");
    const printWindow=window.open("","_blank");
    if(!printWindow){memberToast("Please allow pop-ups to print the financial statement.");return;}
-   printWindow.document.write("<!doctype html><html><head><title>MY Neighbour Social Rewards Financial Statement</title><meta charset='utf-8'><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1,h2{margin-bottom:8px}p{color:#555}.meta{margin-bottom:22px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#f1f1f1}.note{font-size:12px;color:#555}@media print{body{margin:12mm}button{display:none}}</style></head><body><h1>MY Neighbour</h1><h2>Social Rewards Financial Statement</h2><p class='meta'>Reporting period: "+escapeHtml(reportFrom||"All available dates")+" to "+escapeHtml(reportTo||"Latest available")+"<br>Generated: "+escapeHtml(new Date().toLocaleString())+"</p><h2>Financial summary</h2><table><tbody>"+metricRows+"</tbody></table><h2>Campaign reconciliation</h2><table><thead><tr><th>Campaign</th><th>Platform</th><th>Budget</th><th>Planned reward pool</th><th>Remaining reward reserve</th><th>Slots remaining</th><th>Gross confirmed legacy funding</th><th>Wallet campaign debit</th><th>Refunds paid</th><th>Net recorded campaign funding</th><th>Unconfirmed claims</th><th>Rewards paid</th><th>Rewards outstanding</th><th>Tasks pending review</th><th>Commission allocated</th><th>Commission earned (wallet campaigns)</th></tr></thead><tbody>"+campaignRows+"</tbody></table><p class='note'>This statement is generated from MY Neighbour database records. It is not a bank statement, does not independently verify bank transfers or cash balances, and pending task claims are not approved payout liabilities. Manual payout records indicate entries marked paid in the application; they do not independently prove bank settlement.</p><button onclick='window.print()'>Print</button> </body></html>");
+   printWindow.document.write("<!doctype html><html><head><title>MY Neighbour Social Rewards Financial Statement</title><meta charset='utf-8'><style>body{font:14px Arial,sans-serif;color:#222;margin:28px}h1,h2{margin-bottom:8px}p{color:#555}.meta{margin-bottom:22px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#f1f1f1}.note{font-size:12px;color:#555}@media print{body{margin:12mm}button{display:none}}</style></head><body><h1>MY Neighbour</h1><h2>Social Rewards Financial Statement</h2><p class='meta'>Reporting period: "+escapeHtml(reportFrom||"All available dates")+" to "+escapeHtml(reportTo||"Latest available")+"<br>Generated: "+escapeHtml(new Date().toLocaleString())+"</p><h2>Financial summary</h2><table><tbody>"+metricRows+"</tbody></table><h2>Campaign reconciliation</h2><table><thead><tr><th>Campaign</th><th>Platform</th><th>Budget</th><th>Planned reward pool</th><th>Remaining reward reserve</th><th>Slots remaining</th><th>Gross confirmed legacy funding</th><th>Wallet campaign debit</th><th>Refunds paid</th><th>Net recorded campaign funding</th><th>Unconfirmed claims</th><th>Rewards paid</th><th>Rewards outstanding</th><th>Tasks pending review</th><th>Commission allocated</th><th>Commission earned (wallet campaigns)</th></tr></thead><tbody>"+campaignRows+"</tbody></table><p class='note'>This statement is generated from MY Neighbour database records. It is not a bank statement, does not independently verify bank transfers or cash balances, and pending task claims are not approved payout liabilities. Manual payout records indicate entries marked paid in the application; they do not independently prove bank settlement.</p><button onclick='window.print()'>Print</button> <style id="member-campaign-management-tabs">
+#memberMyCampaignsContent .member-campaign-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+#memberMyCampaignsContent .member-campaign-tabs button{min-height:42px;border:1px solid #3a2527;border-radius:10px;background:#111;color:#bbb;font-size:13px;font-weight:800}
+#memberMyCampaignsContent .member-campaign-tabs button.active{background:#d71920;border-color:#d71920;color:#fff}
+#memberOwnedCampaignsTab,#memberSubmittedTasksTab{min-width:0}
+.member-owned-campaign-card{cursor:pointer}
+.member-campaign-metrics{margin:7px 0!important;color:#eee;font-size:13px!important}
+.member-campaign-proof-details{display:grid;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid #3a2527}
+.member-campaign-proof-details[hidden],#memberSubmittedTasksTab[hidden],#memberOwnedCampaignsTab[hidden]{display:none!important}
+.member-campaign-proof-details .social-reward-card{margin:0}
+#page-my-campaigns .member-rewards-page-content{padding-bottom:24px}
+</style></body></html>");
    printWindow.document.close();printWindow.focus();
    setTimeout(()=>printWindow.print(),300);
   };
@@ -10459,6 +10491,7 @@ function initSocialRewards(userId,profile){
  document.getElementById("refreshSocialRewardCampaigns").addEventListener("click",loadSocialRewardCampaigns);
   const homeCampaignSearch=document.getElementById("homeCampaignSearch");if(homeCampaignSearch)homeCampaignSearch.addEventListener("input",renderHomeAvailableCampaigns);
  document.getElementById("refreshMySocialRewardCampaigns").addEventListener("click",loadMySocialRewardCampaigns);
+ document.querySelectorAll("[data-member-campaign-tab]").forEach(button=>button.addEventListener("click",()=>setMemberCampaignTab(button.dataset.memberCampaignTab)));
  document.getElementById("refreshMySocialRewardTasks").addEventListener("click",loadMySocialRewardTasks);
  document.getElementById("openSocialRewardReferrals").addEventListener("click",()=>{
   showPage("refer-earn");
@@ -10539,6 +10572,7 @@ function mountMemberInnerPageHeading(page){
 function showPage(page, options = {}){
   const openComposerPage=page==="create-post";
   if(openComposerPage)page="home";
+  if(page==="my-tasks")page="my-campaigns";
   if (!MEMBER_PAGES.includes(page)) page = "home";
   if(page==="refer-earn")window.__myNeighbourInvitationPageOpenAt=performance.now();
   if(page!=="community"&&typeof communityCloseSubpage==="function"&&communitySubpageOverlay)communityCloseSubpage({history:false});
@@ -10606,7 +10640,7 @@ function showPage(page, options = {}){
   if(page==="coin-admin")scheduleMemberPageTask(page,()=>loadUnifiedAdminTab(document.querySelector("#unifiedAdminTabs [data-admin-tab].active")?.dataset.adminTab||"tasks"));
   if(page==="my-tasks"||page==="my-earnings")scheduleMemberPageTask(page,()=>socialRewardsState.userId?loadMySocialRewardTasks():null);
   if(page==="advertise")scheduleMemberPageTask(page,()=>socialRewardsState.userId?Promise.all([loadSocialRewardBankAccount(),loadSocialRewardAdvertiserWallet()]):null);
-  if(page==="my-campaigns")scheduleMemberPageTask(page,()=>socialRewardsState.userId?loadMySocialRewardCampaigns():null);
+  if(page==="my-campaigns")scheduleMemberPageTask(page,()=>socialRewardsState.userId?Promise.all([loadMySocialRewardCampaigns(),loadMySocialRewardTasks({silent:true})]):null);
   // Paint the destination page before starting network/data work.
   if(page==="refer-earn"&&typeof loadCommunityInvitations==="function")loadCommunityInvitations();
   if (page === "notifications") scheduleMemberPageTask(page,loadMemberNotifications);
@@ -10919,8 +10953,8 @@ function prepareIndependentRewardsPages(){
   if(withdrawal)document.getElementById("memberWithdrawContent").append(withdrawal);
   const ledger=tasks.querySelector(".social-rewards-ledger-wrap");
   if(ledger)document.getElementById("memberMyEarningsContent").append(ledger);
-  const heading=tasks.querySelector(".social-rewards-panel-head h3");if(heading)heading.textContent="My tasks";
-  document.getElementById("memberMyTasksContent").append(tasks);
+  const heading=tasks.querySelector(".social-rewards-panel-head h3");if(heading)heading.textContent="Submitted Tasks";
+  document.getElementById("memberSubmittedTasksTab").append(tasks);
  }
  const advertise=document.querySelector('#page-social-rewards [data-social-rewards-panel="advertise"]');
  if(advertise){
@@ -10934,13 +10968,13 @@ function prepareIndependentRewardsPages(){
   document.getElementById("memberAdvertiseContent").append(advertise);
  }
  const myCampaigns=document.querySelector("#page-social-rewards [data-social-rewards-panel=\"my-campaigns\"]");
- if(myCampaigns){myCampaigns.removeAttribute("data-social-rewards-panel");myCampaigns.hidden=false;myCampaigns.querySelector("[data-social-rewards-back]")?.remove();document.getElementById("memberMyCampaignsContent").append(myCampaigns);}
+ if(myCampaigns){myCampaigns.removeAttribute("data-social-rewards-panel");myCampaigns.hidden=false;myCampaigns.querySelector("[data-social-rewards-back]")?.remove();document.getElementById("memberOwnedCampaignsTab").append(myCampaigns);}
  const memberBankForm=document.getElementById("socialRewardMemberBankForm");
  const memberBankCard=memberBankForm?.closest(".social-reward-member-bank-card");
  if(memberBankCard)document.getElementById("memberProfileBankContent").append(memberBankCard);
  const advertisedTasksMenuButton=document.getElementById("profileAdvertisedTasksMenu");
  const advertisedTasksBackButton=document.getElementById("profileAdvertisedTasksBack");
- if(advertisedTasksMenuButton)advertisedTasksMenuButton.addEventListener("click",()=>{showPage("my-campaigns");loadMySocialRewardCampaigns();});
+ if(advertisedTasksMenuButton)advertisedTasksMenuButton.addEventListener("click",()=>{showPage("my-campaigns");setMemberCampaignTab("owned");loadMySocialRewardCampaigns();});
  if(advertisedTasksBackButton)advertisedTasksBackButton.addEventListener("click",()=>showPage("profile"));
  const bankMenuButton=document.getElementById("profileBankDetailsMenu");
  const installMenuButton=document.getElementById("profileInstallMenu");
