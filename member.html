@@ -2735,7 +2735,7 @@ if ("serviceWorker" in navigator) {
        <p class="weekly-top-earners-manual-note">Bonus paid manually by admin every Monday to #1 earner.</p>
       </div>
     </section>
-    <section class="page-panel" id="page-notifications"><header class="member-rewards-page-head member-inner-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>Notifications</h1></header><div class="notification-toolbar"><button type="button" id="refreshMemberNotifications">Refresh</button><button type="button" id="markAllMemberNotificationsRead">Mark all as read</button><button type="button" id="clearAllMemberNotifications">Clear inbox</button></div><p class="notification-status" id="memberNotificationStatus" role="status" aria-live="polite"></p><div class="notification-list" id="memberNotificationList"></div><section class="notification-preferences"><h3>Notification preferences</h3><p>Choose which types of phone or browser alerts MY Neighbour can send.</p><div class="notification-push-control"><button type="button" id="enableMemberPush">Enable phone/browser alerts</button><button type="button" id="disableMemberPush" hidden>Turn off push alerts</button><p class="notification-status" id="memberPushStatus" role="status" aria-live="polite">Push alerts are off.</p></div><label class="notification-preference"><span>Private chat updates</span><input type="checkbox" id="notificationPrefChat" checked></label><label class="notification-preference"><span>Announcements</span><input type="checkbox" id="notificationPrefAnnouncements" checked></label><label class="notification-preference"><span>Marketplace updates</span><input type="checkbox" id="notificationPrefMarketplace" checked></label><label class="notification-preference"><span>Job updates</span><input type="checkbox" id="notificationPrefJobs" checked></label><label class="notification-preference"><span>Account and social updates</span><input type="checkbox" id="notificationPrefAccount" checked></label><label class="notification-preference"><span>Neighbourhood community updates</span><input type="checkbox" id="notificationPrefCommunity" checked></label><label class="notification-preference"><span>Safety alerts</span><input type="checkbox" id="notificationPrefSafety" checked></label><button type="button" id="saveMemberNotificationPreferences">Save preferences</button><p class="notification-status" id="memberNotificationPreferenceStatus" role="status"></p></section></section>
+    <section class="page-panel" id="page-notifications"><header class="member-rewards-page-head member-inner-page-head"><button type="button" class="member-page-home-back member-back-button" data-member-home-back aria-label="Back to Homepage">←</button><h1>Notifications</h1></header><div class="notification-toolbar"><button type="button" id="refreshMemberNotifications">Refresh</button><button type="button" id="markAllMemberNotificationsRead">Mark all as read</button><button type="button" id="clearAllMemberNotifications">Clear inbox</button></div><p class="notification-status" id="memberNotificationStatus" role="status" aria-live="polite"></p><div class="notification-list" id="memberNotificationList"></div><section class="notification-preferences"><h3>Notification preferences</h3><p>Choose which types of phone or browser alerts MY Neighbour can send.</p><div class="notification-push-control"><button type="button" id="enableMemberPush">Turn on phone notifications</button><button type="button" id="sendMemberPushTest" hidden>Send test notification to my phone</button><button type="button" id="disableMemberPush" hidden>Turn off push alerts</button><p class="notification-status" id="memberPushInstallHint" role="status" aria-live="polite" hidden>Add to Home Screen to enable notifications. Open your browser Share menu, choose “Add to Home Screen”, then open MY Neighbour from your Home Screen.</p><p class="notification-status" id="memberPushStatus" role="status" aria-live="polite">Phone notifications are off.</p></div><label class="notification-preference"><span>Private chat updates</span><input type="checkbox" id="notificationPrefChat" checked></label><label class="notification-preference"><span>Announcements</span><input type="checkbox" id="notificationPrefAnnouncements" checked></label><label class="notification-preference"><span>Marketplace updates</span><input type="checkbox" id="notificationPrefMarketplace" checked></label><label class="notification-preference"><span>Job updates</span><input type="checkbox" id="notificationPrefJobs" checked></label><label class="notification-preference"><span>Account and social updates</span><input type="checkbox" id="notificationPrefAccount" checked></label><label class="notification-preference"><span>Neighbourhood community updates</span><input type="checkbox" id="notificationPrefCommunity" checked></label><label class="notification-preference"><span>Safety alerts</span><input type="checkbox" id="notificationPrefSafety" checked></label><button type="button" id="saveMemberNotificationPreferences">Save preferences</button><p class="notification-status" id="memberNotificationPreferenceStatus" role="status"></p></section></section>
     <section class="page-panel" id="page-profile"><header class="profile-page-heading"><button type="button" id="closeProfilePage" class="profile-page-close" aria-label="Back to Homepage">←</button><h1>Profile</h1></header><div class="profile-card">
   <div class="profile-top"><div class="cover-photo-wrap"><div class="cover-photo-image" id="profileCoverPhoto" role="img" aria-label="Profile cover photo"></div><div class="cover-controls"><label class="cover-upload-label" id="profileCoverLabel" for="profileCoverInput">Change cover photo</label><input id="profileCoverInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="cover-help" id="profileCoverHelp" role="status" aria-live="polite"></p></div></div><div class="avatar" id="profileAvatar">M</div><div class="photo-controls"><label class="photo-upload-label" id="profilePhotoLabel" for="profilePhotoInput">Change profile photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp"><p class="photo-help" id="profilePhotoHelp"></p></div><div><h2 id="profileName">Member</h2><p id="profileUsername">MY Neighbour member</p><p id="profileContactDetails" class="profile-contact-details">Email and phone not available</p><a class="public-profile-link" id="publicProfileLink" href="#" hidden>View your public profile</a>
   <div class="profile-tabs" aria-label="Profile sections">
@@ -5196,21 +5196,34 @@ function memberPushKeyBytes(base64String){
  const raw=atob(base64);
  return Uint8Array.from(raw,char=>char.charCodeAt(0));
 }
+function memberNeedsIosHomeScreen(){
+ const ua=String(navigator.userAgent||"").toLowerCase();
+ const ios=/iphone|ipad|ipod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+ const standalone=!!navigator.standalone||window.matchMedia("(display-mode: standalone)").matches;
+ return ios&&!standalone;
+}
 function updateMemberPushControls(){
  const enabled=!!(memberNotificationPreferences&&memberNotificationPreferences.push_enabled);
+ const needsInstall=memberNeedsIosHomeScreen();
  const enableButton=document.getElementById("enableMemberPush");
+ const testButton=document.getElementById("sendMemberPushTest");
  const disableButton=document.getElementById("disableMemberPush");
+ const installHint=document.getElementById("memberPushInstallHint");
  const status=document.getElementById("memberPushStatus");
- if(enableButton)enableButton.hidden=enabled;
+ if(enableButton)enableButton.hidden=enabled||needsInstall;
+ if(testButton)testButton.hidden=!enabled||needsInstall;
  if(disableButton)disableButton.hidden=!enabled;
- if(status&&enabled)status.textContent="Phone/browser push alerts are enabled.";
- if(status&&!enabled)status.textContent="Push alerts are off.";
+ if(installHint)installHint.hidden=!needsInstall;
+ if(status)status.textContent=needsInstall
+  ?"Add to Home Screen to enable notifications."
+  :enabled?"Phone notifications are enabled on this device.":"Phone notifications are off.";
 }
 async function enableMemberPush(){
  const status=document.getElementById("memberPushStatus");
  const button=document.getElementById("enableMemberPush");
  button.disabled=true;status.textContent="Setting up push alerts...";
  try{
+  if(memberNeedsIosHomeScreen())throw new Error("Add to Home Screen to enable notifications. Open Share → Add to Home Screen, then open MY Neighbour from your Home Screen.");
   if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))throw new Error("This browser does not support push notifications.");
   const permission=await Notification.requestPermission();
   if(permission!=="granted")throw new Error("Notification permission was not granted. Check your browser or phone settings.");
@@ -5230,6 +5243,23 @@ async function enableMemberPush(){
  }catch(error){
   console.error("Could not enable member push alerts",error);
   status.textContent=error&&error.message?error.message:"Could not enable push alerts. Please try again.";
+ }finally{button.disabled=false;}
+}
+async function sendMemberPushTest(){
+ const button=document.getElementById("sendMemberPushTest");
+ const status=document.getElementById("memberPushStatus");
+ if(!button||!status)return;
+ button.disabled=true;status.textContent="Sending a test notification to your phone...";
+ try{
+  if(memberNeedsIosHomeScreen())throw new Error("Add to Home Screen to enable notifications.");
+  if(!("Notification" in window)||Notification.permission!=="granted")throw new Error("Turn on phone notifications and allow permission first.");
+  const {data,error}=await supabaseClient.functions.invoke("send-member-push",{body:{action:"test"}});
+  if(error)throw error;
+  if(!data||Number(data.sent)<1)throw new Error(data&&data.error?data.error:"No test notification was delivered.");
+  status.textContent="Test notification sent to your phone.";
+ }catch(error){
+  console.error("Could not send push test",error);
+  status.textContent=error&&error.message?error.message:"Could not send a test notification. Please try again.";
  }finally{button.disabled=false;}
 }
 async function disableMemberPush(){
@@ -5547,6 +5577,7 @@ function initMemberNotifications(userId){
  document.getElementById("clearAllMemberNotifications").addEventListener("click",dismissAllMemberNotifications);
  document.getElementById("saveMemberNotificationPreferences").addEventListener("click",saveMemberNotificationPreferences);
  document.getElementById("enableMemberPush").addEventListener("click",enableMemberPush);
+ document.getElementById("sendMemberPushTest").addEventListener("click",sendMemberPushTest);
  document.getElementById("disableMemberPush").addEventListener("click",disableMemberPush);
  loadMemberNotifications();
  loadMemberNotificationPreferences();
