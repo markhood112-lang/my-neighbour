@@ -8860,7 +8860,7 @@ async function loadMySocialRewardCampaigns(options={}){
  const cached=!options.skipCache?readSocialRewardDataCache("my-campaigns"):null;
  if(cached){await loadMySocialRewardCampaignsInternal({cachedData:cached,silent:true});if(!options.skipCache&&!socialRewardsState.myCampaignsRefreshPromise){const p=loadMySocialRewardCampaignsInternal({silent:true,skipCache:true}).catch(e=>console.warn("My campaigns background refresh failed:",e)).finally(()=>{if(socialRewardsState.myCampaignsRefreshPromise===p)socialRewardsState.myCampaignsRefreshPromise=null;});socialRewardsState.myCampaignsRefreshPromise=p;}return;}
  if(!options.skipCache)renderSocialRewardSectionSkeleton(host,3);
- try{await loadMySocialRewardCampaignsInternal({...options,skipCache:true});}catch(error){console.error("My campaigns loader failed:",error);if(!host.childElementCount)socialRewardShowLoadError(host,error,()=>loadMySocialRewardCampaigns(options),"My campaigns");}
+ try{await loadMySocialRewardCampaignsInternal({...options,skipCache:true});}catch(error){console.error("My campaigns loader failed:",error);if(!host.childElementCount||host.querySelector(".home-task-skeleton"))socialRewardShowLoadError(host,error,()=>loadMySocialRewardCampaigns(options),"My campaigns");}
 }
 async function loadMySocialRewardCampaignsInternal(options={}){
  const host=document.getElementById("mySocialRewardCampaignList");if(!host)return;
@@ -8944,7 +8944,7 @@ async function loadMySocialRewardTasks(options={}){
  const cached=!options.skipCache?readSocialRewardDataCache("submitted-tasks"):null;
  if(cached){await loadMySocialRewardTasksInternal({cachedData:cached,silent:true});if(!options.skipCache&&!socialRewardsState.myTasksRefreshPromise){const p=loadMySocialRewardTasksInternal({silent:true,skipCache:true}).catch(e=>console.warn("Submitted Tasks background refresh failed:",e)).finally(()=>{if(socialRewardsState.myTasksRefreshPromise===p)socialRewardsState.myTasksRefreshPromise=null;});socialRewardsState.myTasksRefreshPromise=p;}return;}
  if(!options.skipCache)renderSocialRewardSectionSkeleton(host,3);
- try{await loadMySocialRewardTasksInternal({...options,skipCache:true});}catch(error){console.error("Submitted Tasks loader failed:",error);if(!host.childElementCount)socialRewardShowLoadError(host,error,()=>loadMySocialRewardTasks(options),"Submitted Tasks");if(!ledgerHost.childElementCount)socialRewardShowLoadError(ledgerHost,error,()=>loadMySocialRewardTasks(options),"Reward history");if(withdrawalHost&&!withdrawalHost.childElementCount)socialRewardShowLoadError(withdrawalHost,error,()=>loadMySocialRewardTasks(options),"Withdrawal history");}
+ try{await loadMySocialRewardTasksInternal({...options,skipCache:true});}catch(error){console.error("Submitted Tasks loader failed:",error);if(!host.childElementCount||host.querySelector(".home-task-skeleton"))socialRewardShowLoadError(host,error,()=>loadMySocialRewardTasks(options),"Submitted Tasks");if(!ledgerHost.childElementCount) socialRewardShowLoadError(ledgerHost,error,()=>loadMySocialRewardTasks(options),"Reward history");if(withdrawalHost&&!withdrawalHost.childElementCount)socialRewardShowLoadError(withdrawalHost,error,()=>loadMySocialRewardTasks(options),"Withdrawal history");}
 }
 async function loadMySocialRewardTasksInternal(options={}){
  const host=document.getElementById("mySocialRewardTaskList"),ledgerHost=document.getElementById("socialRewardLedgerList");if(!host||!ledgerHost)return;
