@@ -9024,7 +9024,7 @@ async function loadSocialRewardCampaignsInternal(options={}){
  }
 }
 async function socialRewardSubmitUnfollowReport(submissionId){
- const reason=await memberPrompt("Explain why you believe the member has unfollowed (at least 5 characters).","");
+ const reason=await memberPrompt("Explain why you believe the member reversed or removed the required social action (at least 5 characters).","");
  if(reason===null)return;if(reason.trim().length<5){memberToast("Enter a report reason of at least five characters.");return;}
  const picker=document.createElement("input");picker.type="file";picker.accept="image/jpeg,image/png,image/webp";picker.hidden=true;document.body.append(picker);
  picker.addEventListener("change",async()=>{
@@ -9035,8 +9035,8 @@ async function socialRewardSubmitUnfollowReport(submissionId){
    const form=new FormData();form.append("submission_id",submissionId);form.append("reason",reason.trim());form.append("evidence",file);
    const response=await fetch(supabaseClient.supabaseUrl+"/functions/v1/submit-social-reward-unfollow-report",{method:"POST",headers:{Authorization:"Bearer "+sessionData.session.access_token,apikey:supabaseClient.supabaseKey||""},body:form});
    const result=await response.json();if(!response.ok)throw new Error(result.error||"The report could not be submitted.");
-   memberToast("Unfollow report submitted. It is under Admin review; no penalty has been applied yet.");await loadMySocialRewardCampaigns();
-  }catch(error){memberToast("Unfollow report failed: "+String(error?.message||error));}
+   memberToast("Action reversal report submitted. It is under Admin review; no penalty has been applied yet.");await loadMySocialRewardCampaigns();
+  }catch(error){memberToast("Action reversal report failed: "+String(error?.message||error));}
   finally{picker.remove();}
  },{once:true});
  picker.addEventListener("cancel",()=>picker.remove(),{once:true});picker.click();
@@ -10758,8 +10758,8 @@ async function loadSocialRewardManualPayoutHistoryAdmin(){
 async function loadSocialRewardUnfollowReportsAdmin(){
  const host=document.getElementById("socialRewardAdminUnfollowReports");if(!host||!socialRewardsState.admin)return;
  const result=await communitySafeQuery(supabaseClient.from("social_reward_unfollow_reports").select("id,submission_id,campaign_id,advertiser_id,earner_id,reason,evidence_path,created_at").eq("status","open").order("created_at",{ascending:true}).limit(100));
- if(result.error){host.replaceChildren(socialRewardNode("div","home-feed-empty","Unfollow reports could not be loaded."));return;}
- if(!(result.data||[]).length){host.replaceChildren(socialRewardNode("div","home-feed-empty","No unfollow reports are awaiting review."));return;}
+ if(result.error){host.replaceChildren(socialRewardNode("div","home-feed-empty","Action reversal reports could not be loaded."));return;}
+ if(!(result.data||[]).length){host.replaceChildren(socialRewardNode("div","home-feed-empty","No action reversal reports are awaiting review."));return;}
  const fragment=document.createDocumentFragment();
  for(const report of result.data){
   const [submission,campaign,evidence]=await Promise.all([
@@ -10770,7 +10770,8 @@ async function loadSocialRewardUnfollowReportsAdmin(){
   const originalPath=submission.data?.proof_image_path;
   const original=originalPath?await supabaseClient.storage.from("social-reward-proofs").createSignedUrl(originalPath,300):{data:null,error:null};
   const card=socialRewardNode("article","social-reward-card");
-  card.append(socialRewardNode("strong","","Unfollow report · "+(campaign.data?.campaign_title||"Campaign")));
+  const reversalLabel=campaign.data?.platform==="youtube"?"Unsubscribe":campaign.data?.platform==="whatsapp_channel"?"Follow Channel":"Unfollow";
+  card.append(socialRewardNode("strong","",reversalLabel+" report · "+(campaign.data?.campaign_title||"Campaign")));
   card.append(socialRewardNode("p","","Platform: "+(campaign.data?.platform||"")+" · Target: "+(campaign.data?.account_handle||"")+" · Earner: "+(submission.data?.member_social_handle||"")));
   card.append(socialRewardNode("p","","Advertiser: "+report.advertiser_id+" · Earner ID: "+report.earner_id));
   card.append(socialRewardNode("p","","Reason: "+report.reason));
@@ -10782,13 +10783,13 @@ async function loadSocialRewardUnfollowReportsAdmin(){
    images.append(wrap);
   });
   card.append(images);const actions=socialRewardNode("div","social-reward-actions");
-  [["confirm","Confirm Unfollow"],["dismiss","Dismiss Report"]].forEach(([decision,label])=>{
+  [["confirm","Confirm "+reversalLabel],["dismiss","Dismiss Report"]].forEach(([decision,label])=>{
    const button=socialRewardNode("button","social-reward-button",label);button.type="button";
    button.addEventListener("click",async()=>{
     const note=await memberPrompt("Enter the reason for this Admin decision (at least 5 characters).","");if(note===null)return;
     if(note.trim().length<5){memberToast("A review reason of at least five characters is required.");return;}button.disabled=true;
     try{const reviewed=await communitySafeQuery(supabaseClient.rpc("admin_review_social_reward_unfollow_report",{p_report_id:report.id,p_decision:decision,p_admin_note:note.trim()}));if(reviewed.error)throw reviewed.error;
-     memberToast(decision==="confirm"?"Unfollow confirmed. Reward reversal and warning have been recorded.":"Report dismissed. No earner penalty was applied.");
+     memberToast(decision==="confirm"?reversalLabel+" confirmed. Reward reversal and warning have been recorded.":"Report dismissed. No earner penalty was applied.");
      await loadSocialRewardUnfollowReportsAdmin();await loadMySocialRewardTasks();
     }catch(error){memberToast("Report review failed: "+String(error?.message||error));button.disabled=false;}
    });actions.append(button);
