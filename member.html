@@ -2931,7 +2931,15 @@ if ("serviceWorker" in navigator) {
       <div id="socialRewardWalletTransactionHistory" class="social-reward-list"></div>
     </section>
     <form id="socialRewardCampaignForm" class="social-reward-form" novalidate>
-      <label>Campaign type<select id="socialRewardActionType" required><option value="follow">Follow</option><option value="like">Like</option><option value="comment">Comment</option></select></label>
+      <div class="social-reward-campaign-type-picker" role="group" aria-label="Choose campaign type">
+        <span class="social-reward-campaign-type-heading">Campaign type</span>
+        <div class="social-reward-campaign-type-cards">
+          <button type="button" class="social-reward-type-card is-selected" data-campaign-type="follow" aria-pressed="true"><span class="social-reward-type-icon" aria-hidden="true">＋</span><strong>Follow</strong><span class="social-reward-type-price">₦30</span><small>per action</small></button>
+          <button type="button" class="social-reward-type-card" data-campaign-type="like" aria-pressed="false"><span class="social-reward-type-icon" aria-hidden="true">♥</span><strong>Like</strong><span class="social-reward-type-price">₦20</span><small>per action</small></button>
+          <button type="button" class="social-reward-type-card" data-campaign-type="comment" aria-pressed="false"><span class="social-reward-type-icon" aria-hidden="true">▤</span><strong>Comment</strong><span class="social-reward-type-price">₦50</span><small>per action</small></button>
+        </div>
+        <select id="socialRewardActionType" required aria-label="Campaign type" tabindex="-1"><option value="follow">Follow</option><option value="like">Like</option><option value="comment">Comment</option></select>
+      </div>
       <label>Social media platform
         <select id="socialRewardPlatform" required>
           <option value="">Choose platform</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option>
@@ -10930,6 +10938,12 @@ function initSocialRewards(userId,profile){
   updateSocialRewardCampaignTotal();
  });
  document.getElementById("socialRewardTaskForm").addEventListener("submit",socialRewardSubmitTask);
+ document.querySelectorAll(".social-reward-type-card").forEach(card=>card.addEventListener("click",()=>{
+  const selector=document.getElementById("socialRewardActionType");
+  if(!selector)return;
+  selector.value=card.dataset.campaignType||"follow";
+  selector.dispatchEvent(new Event("change",{bubbles:true}));
+ }));
  document.getElementById("socialRewardActionType").addEventListener("change",updateSocialRewardCampaignTypeFields);
  document.getElementById("socialRewardCopyComment").addEventListener("click",async()=>{const value=document.getElementById("socialRewardTaskCommentText")?.textContent||"";try{await navigator.clipboard.writeText(value);memberToast("Comment copied.");}catch(_){memberToast("Copy failed. Select and copy the comment manually.");}});
  updateSocialRewardCampaignTypeFields();
@@ -14475,5 +14489,19 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
 .member-action-reversal-form textarea{resize:vertical}
 .member-action-reversal-form .social-reward-actions{display:flex;gap:8px;flex-wrap:wrap}
 .member-action-reversal-form button{min-height:39px}
+</style><style id="social-reward-campaign-type-cards">
+.social-reward-campaign-type-picker{display:grid;gap:8px;min-width:0}
+.social-reward-campaign-type-heading{color:#fff;font-size:12px;font-weight:700}
+.social-reward-campaign-type-picker>#socialRewardActionType{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.social-reward-campaign-type-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;min-width:0}
+.social-reward-type-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:112px;padding:10px 3px;border:1px solid #393939;border-radius:12px;background:#191919;color:#aaa;text-align:center;font:inherit;cursor:pointer;touch-action:manipulation;transition:background .15s ease,border-color .15s ease}
+.social-reward-type-card .social-reward-type-icon{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#292929;color:#bdbdbd;font-size:19px;line-height:1}
+.social-reward-type-card strong{font-size:12px;font-weight:700;color:inherit}
+.social-reward-type-card .social-reward-type-price{font-size:15px;font-weight:800;color:inherit;white-space:nowrap}
+.social-reward-type-card small{font-size:9px;color:inherit;line-height:1.1}
+.social-reward-type-card.is-selected,.social-reward-type-card[aria-pressed="true"]{border:2px solid #ff1e1e;background:#321313;color:#fff;padding:9px 2px}
+.social-reward-type-card.is-selected .social-reward-type-icon,.social-reward-type-card[aria-pressed="true"] .social-reward-type-icon{background:#541919;color:#fff}
+.social-reward-type-card:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:360px){.social-reward-campaign-type-cards{gap:5px}.social-reward-type-card{min-height:106px;padding-left:2px;padding-right:2px}.social-reward-type-card strong{font-size:11px}}
 </style></body>
 </html>
