@@ -8679,6 +8679,7 @@ function socialRewardSetTab(tab){
 
 function socialRewardPlatformLabel(platform){return ({tiktok:"TikTok",instagram:"Instagram",facebook:"Facebook",youtube:"YouTube",whatsapp_channel:"WhatsApp Channel"})[String(platform||"").toLowerCase()]||platform||"Social platform";}
 function socialRewardPlatformActionLabel(platform){return ({youtube:"Subscribe",whatsapp_channel:"Follow Channel"})[String(platform||"").toLowerCase()]||"Follow";}
+function socialRewardProofStateLabel(platform){return String(platform||"").toLowerCase()==="youtube"?"Subscribed":"Following";}
 function updateSocialRewardPlatformCards(){
  const selector=document.getElementById("socialRewardPlatform");
  if(!selector)return;
@@ -8757,7 +8758,7 @@ function socialRewardOpenTask(campaign){
  campaignIdInput.value=String(campaign.id);
  campaignName.textContent=campaign.campaign_title+" · "+socialRewardMoney(campaign.reward_per_member_ngn);
  targetLink.href=campaign.action_type==="follow"?campaign.account_url:(campaign.post_url||campaign.account_url);targetLink.textContent=campaign.action_type==="follow"?"Open account":"Open post";
- taskInstructions.textContent=campaign.action_type==="follow"?socialRewardPlatformActionLabel(campaign.platform)+" the advertised account, then upload a screenshot showing the completed action.":campaign.action_type==="like"?"Like the advertised post, then upload a screenshot proving the Like.":"Post the requested comment, then upload a screenshot showing your comment.";
+ taskInstructions.textContent=campaign.action_type==="follow"?(campaign.platform==="youtube"?"Subscribe to the advertised YouTube channel, then upload a screenshot showing Subscribed.":campaign.platform==="whatsapp_channel"?"Follow the advertised WhatsApp Channel, then upload a screenshot showing Following.":"Follow the advertised account, then upload a screenshot showing Following."):campaign.action_type==="like"?"Like the advertised post, then upload a screenshot proving the Like.":"Post the requested comment, then upload a screenshot showing your comment.";
  commentPanel.hidden=campaign.action_type!=="comment"||!campaign.comment_instruction;commentText.textContent=campaign.comment_instruction||"";
  dialog.hidden=false;
  if(!socialRewardTaskDialogHistoryEntry){
@@ -9669,8 +9670,8 @@ async function socialRewardSubmitCampaign(event){
   button.dataset.publishing="";button.disabled=false;button.textContent="Publish campaign";
  }
 }
-async function socialRewardPrepareProofImage(file){
- if(!file)throw new Error("Choose a screenshot showing Following on the target account.");
+async function socialRewardPrepareProofImage(file,platform){
+ if(!file)throw new Error("Choose a screenshot showing "+socialRewardProofStateLabel(platform)+" on the target account.");
  if(!["image/jpeg","image/png","image/webp"].includes(String(file.type||"").toLowerCase()))throw new Error("Only JPG, PNG and WebP screenshots are accepted.");
  if(file.size>25*1024*1024)throw new Error("The selected image is too large to process. Choose an image under 25MB.");
  let output=file;const bitmap=await createImageBitmap(file);
@@ -9698,12 +9699,12 @@ async function socialRewardSubmitTask(event){
  const proofUrl=document.getElementById("socialRewardProofUrl").value.trim();
  const sourceFile=document.getElementById("socialRewardProofImage")?.files?.[0];
  if(!handle){socialRewardMessage("socialRewardTaskFormStatus","Enter your social media username.");return;}
- if(!sourceFile){socialRewardMessage("socialRewardTaskFormStatus","A screenshot showing Following is required.");return;}
+ if(!sourceFile){socialRewardMessage("socialRewardTaskFormStatus","A screenshot showing "+socialRewardProofStateLabel(campaign.platform)+" is required.");return;}
  if(proofUrl){try{const u=new URL(proofUrl);if(u.protocol!=="https:")throw new Error();}catch(_){socialRewardMessage("socialRewardTaskFormStatus","The proof link must use HTTPS.");return;}}
  const button=document.getElementById("submitSocialRewardTask");if(!button||button.disabled)return;button.disabled=true;button.textContent="Submitting...";
  let proofPath=null;
  try{
-  const proofFile=await socialRewardPrepareProofImage(sourceFile);
+  const proofFile=await socialRewardPrepareProofImage(sourceFile,campaign.platform);
   const ext=proofFile.type==="image/png"?"png":proofFile.type==="image/jpeg"?"jpg":"webp";
   const auth=await supabaseClient.auth.getUser();if(auth.error||!auth.data?.user)throw new Error("Your sign-in session has expired. Sign in again.");
   const existing=await communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,status").eq("member_id",auth.data.user.id).eq("campaign_id",campaignId).in("status",["pending_review","approved"]).limit(1).maybeSingle());
