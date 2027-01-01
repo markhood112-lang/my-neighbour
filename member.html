@@ -8679,7 +8679,7 @@ function socialRewardCampaignCard(campaign,mode){
  card.append(socialRewardNode("p","social-reward-account",campaign.account_handle+" · "+socialRewardPlatformLabel(campaign.platform)));
  card.append(socialRewardNode("p","",campaign.instructions));
  const meta=socialRewardNode("div","social-reward-meta");
- if(mode!=="mine")meta.append(socialRewardNode("strong","",socialRewardMoney(campaign.reward_per_member_ngn)+" per approved follow"));
+ if(mode!=="mine")meta.append(socialRewardNode("strong","",socialRewardMoney(campaign.reward_per_member_ngn)+" per approved action"));
  meta.append(socialRewardNode("span","",Math.max(0,Number(campaign.max_completions)-Number(campaign.approved_completions||0))+" places remaining"));
  
  card.append(meta);
@@ -8836,7 +8836,7 @@ function renderCampaignListSkeletons(){
  host.replaceChildren(fragment);host.dataset.renderSignature="campaign-skeleton";
 }
 function readHomeTasksCache(){if(!socialRewardsState.userId)return null;try{const saved=JSON.parse(localStorage.getItem(homeTasksCacheKey())||"null");if(saved&&String(saved.userId)!==String(socialRewardsState.userId))return null;if(!saved||!Array.isArray(saved.campaigns))return null;return saved.campaigns.map(item=>({id:String(item.campaignId||""),campaign_title:String(item.title||"Social media task"),platform:String(item.platform||""),created_at:item.date||null,reward_per_member_ngn:Number(item.rewardAmount||0),instructions:"Complete the advertised follow task."})).filter(item=>item.id);}catch(_){return null;}}
-function saveHomeTasksCache(campaigns){if(!socialRewardsState.userId)return;const saved={version:3,userId:String(socialRewardsState.userId),savedAt:Date.now(),campaigns:(campaigns||[]).slice(0,3).map(c=>({campaignId:String(c.id||""),title:String(c.campaign_title||"Social media task"),platform:String(c.platform||""),date:c.created_at||null,rewardAmount:Number(c.reward_per_member_ngn||0)})).filter(item=>item.campaignId)};try{localStorage.setItem(homeTasksCacheKey(),JSON.stringify(saved));}catch(error){console.warn("Could not save homepage tasks cache:",error);}}
+function saveHomeTasksCache(campaigns){if(!socialRewardsState.userId)return;const saved={version:3,userId:String(socialRewardsState.userId),savedAt:Date.now(),campaigns:(campaigns||[]).slice(0,3).map(c=>({campaignId:String(c.id||""),title:String(c.campaign_title||"Social media task"),platform:String(c.platform||""),date:c.created_at||null,rewardAmount:Number(c.reward_per_member_ngn||0),actionType:String(c.action_type||"follow")})).filter(item=>item.campaignId)};try{localStorage.setItem(homeTasksCacheKey(),JSON.stringify(saved));}catch(error){console.warn("Could not save homepage tasks cache:",error);}}
 function renderHomeTaskSkeletons(){const host=document.getElementById("homeSocialRewardCampaignList");if(!host)return;const fragment=document.createDocumentFragment();for(let i=0;i<3;i++){const card=socialRewardNode("div","home-task-skeleton");card.setAttribute("aria-hidden","true");card.innerHTML='<span></span><span></span><span></span>';fragment.append(card);}host.replaceChildren(fragment);host.dataset.renderSignature="skeleton";}
 function renderHomeTasksImmediately(){if(socialRewardsState.campaignsLoaded){renderHomeAvailableCampaigns(socialRewardsState.campaigns);return;}const cached=readHomeTasksCache();if(cached!==null){renderHomeAvailableCampaigns(cached);return;}renderHomeTaskSkeletons();}
 function renderHomeAvailableCampaigns(sourceCampaigns){
@@ -8852,7 +8852,7 @@ function renderHomeAvailableCampaigns(sourceCampaigns){
  const submittedIds=new Set((socialRewardsState.submittedCampaignIds||[]).map(String));
  const campaigns=allCampaigns.filter(c=>!submittedIds.has(String(c.id)));
  const matches=query?campaigns.filter(c=>[c.campaign_title,c.platform,c.account_handle,c.instructions].some(value=>String(value||"").toLowerCase().includes(query))):campaigns;
- const signature=JSON.stringify({query,items:matches.slice(0,3).map(c=>[String(c.id||""),String(c.campaign_title||""),String(c.platform||""),String(c.created_at||""),Number(c.reward_per_member_ngn||0)])});
+ const signature=JSON.stringify({query,items:matches.slice(0,3).map(c=>[String(c.id||""),String(c.campaign_title||""),String(c.platform||""),String(c.action_type||"follow"),String(c.created_at||""),Number(c.reward_per_member_ngn||0)])});
  if(host.dataset.renderSignature===signature)return;
  const fragment=document.createDocumentFragment();
  if(!campaigns.length)fragment.append(socialRewardNode("div","home-task-empty","No tasks available yet."));
@@ -9286,7 +9286,7 @@ async function loadMySocialRewardTasksInternal(options={}){
 let socialRewardWalletAvailableBalance=0;
 function updateSocialRewardCampaignFundingGate(){
  const max=Number(document.getElementById("socialRewardMaxCompletions")?.value||0);
- const required=Number.isInteger(max)&&max>0&&max<=100000?max*30:0;
+ const actionType=document.getElementById("socialRewardActionType")?.value||"follow";const rates={follow:30,like:20,comment:50};const required=Number.isInteger(max)&&max>0&&max<=100000?max*(rates[actionType]||30):0;
  const hint=document.getElementById("socialRewardCampaignFundingHint");
  const button=document.getElementById("submitSocialRewardCampaign");
  if(button&&!button.dataset.publishing)button.disabled=false;
