@@ -9144,8 +9144,8 @@ async function loadMySocialRewardCampaignsInternal(options={}){
     if(proof.status==="rejected"&&(proof.rejection_reason||proof.review_note))pc.append(socialRewardNode("p","social-reward-proof-rejection","Rejection reason: "+(proof.rejection_reason||proof.review_note)));
     if(proof.status==="approved"&&proof.reviewed_at){
      const action=String(c.action_type||"follow").toLowerCase();
-     const actionLabel=action==="like"?"Unlike":action==="comment"?"Deleted Comment":"Unfollow";
-     const reportLabel=action==="like"?"Report Unlike":action==="comment"?"Report Deleted Comment":"Report Unfollow";
+     const actionLabel=action==="like"?"Unlike":action==="comment"?"Deleted Comment":c.platform==="youtube"?"Unsubscribe":c.platform==="whatsapp_channel"?"Unfollow Channel":"Unfollow";
+     const reportLabel=action==="like"?"Report Unlike":action==="comment"?"Report Deleted Comment":c.platform==="youtube"?"Report Unsubscribe":c.platform==="whatsapp_channel"?"Report Unfollow Channel":"Report Unfollow";
      const approvedAt=new Date(proof.reviewed_at),expiresAt=new Date(approvedAt.getTime()+7*86400000),now=Date.now();
      const daysLeft=Math.max(0,Math.ceil((expiresAt.getTime()-now)/86400000));
      const report=reports.find(item=>item.submission_id===proof.id&&(item.status==="open"||item.status==="confirmed"));
@@ -9604,7 +9604,7 @@ async function socialRewardSubmitCampaign(event){
  let url;
  try{url=new URL(accountUrl);}catch(_){fail("Enter a valid HTTPS social media profile URL.");field("socialRewardAccountUrl").focus();return;}
  const allowed={tiktok:["tiktok.com"],instagram:["instagram.com"],facebook:["facebook.com","fb.com"],youtube:["youtube.com","youtu.be"],whatsapp_channel:["whatsapp.com/channel"]};
- if(url.protocol!=="https:"||!(platform==="whatsapp_channel"?url.hostname==="whatsapp.com"||url.hostname==="www.whatsapp.com"||url.hostname.endsWith(".whatsapp.com")&&url.pathname.startsWith("/channel/"):allowed[platform]?.some(domain=>url.hostname===domain||url.hostname.endsWith("."+domain)))){
+ if(url.protocol!=="https:"||!(platform==="whatsapp_channel"?/(^|\\.)whatsapp\\.com$/i.test(url.hostname)&&(url.pathname==="/channel"||url.pathname.startsWith("/channel/")):allowed[platform]?.some(domain=>url.hostname===domain||url.hostname.endsWith("."+domain)))){
   fail("The URL must be an HTTPS profile link for the selected platform.");field("socialRewardAccountUrl").focus();return;
  }
  if(!socialRewardsState.userId){fail("You are not signed in. Please sign in again before publishing.");return;}
