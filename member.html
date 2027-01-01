@@ -2941,8 +2941,15 @@ if ("serviceWorker" in navigator) {
         <select id="socialRewardActionType" required aria-label="Campaign type" tabindex="-1"><option value="follow">Follow</option><option value="like">Like</option><option value="comment">Comment</option></select>
       </div>
       <label>Social media platform
-        <select id="socialRewardPlatform" required>
-          <option value="">Choose platform</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option>
+        <div class="social-reward-platform-picker" role="group" aria-label="Choose social media platform">
+          <button type="button" class="social-reward-platform-chip" data-social-platform="tiktok" aria-pressed="false">♪ <span>TikTok</span></button>
+          <button type="button" class="social-reward-platform-chip" data-social-platform="instagram" aria-pressed="false">◎ <span>Instagram</span></button>
+          <button type="button" class="social-reward-platform-chip" data-social-platform="facebook" aria-pressed="false">f <span>Facebook</span></button>
+          <button type="button" class="social-reward-platform-chip" data-social-platform="youtube" aria-pressed="false">▶ <span>YouTube</span></button>
+          <button type="button" class="social-reward-platform-chip" data-social-platform="whatsapp_channel" aria-pressed="false">◉ <span>WhatsApp Channel</span></button>
+        </div>
+        <select id="socialRewardPlatform" required aria-label="Selected social media platform" tabindex="-1">
+          <option value="">Choose platform</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="youtube">YouTube</option><option value="whatsapp_channel">WhatsApp Channel</option>
         </select>
       </label>
       <label>Account profile URL<input id="socialRewardAccountUrl" type="url" required maxlength="500" placeholder="https://..."></label>
@@ -8670,7 +8677,17 @@ function socialRewardSetTab(tab){
  if(tab==="my-tasks")setMemberCampaignTab("submitted");else if(tab==="my-campaigns")setMemberCampaignTab("owned");
 }
 
-function socialRewardPlatformLabel(platform){return ({tiktok:"TikTok",instagram:"Instagram",facebook:"Facebook"})[platform]||platform;}
+function socialRewardPlatformLabel(platform){return ({tiktok:"TikTok",instagram:"Instagram",facebook:"Facebook",youtube:"YouTube",whatsapp_channel:"WhatsApp Channel"})[String(platform||"").toLowerCase()]||platform||"Social platform";}
+function socialRewardPlatformActionLabel(platform){return ({youtube:"Subscribe",whatsapp_channel:"Follow Channel"})[String(platform||"").toLowerCase()]||"Follow";}
+function updateSocialRewardPlatformCards(){
+ const selector=document.getElementById("socialRewardPlatform");
+ if(!selector)return;
+ document.querySelectorAll(".social-reward-platform-chip").forEach(chip=>{
+  const selected=chip.dataset.socialPlatform===selector.value;
+  chip.classList.toggle("is-selected",selected);
+  chip.setAttribute("aria-pressed",selected?"true":"false");
+ });
+}
 function socialRewardStatusLabel(value){return String(value||"pending").replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());}
 function socialRewardSubmissionStatusLabel(value){const status=String(value||"").toLowerCase();if(status==="pending_review")return "Waiting for review";if(status==="approved")return "Completed ✓";if(status==="rejected")return "Rejected";return socialRewardStatusLabel(status);}
 function socialRewardAutoApprovalCountdown(value){const submitted=Date.parse(value||"");if(!Number.isFinite(submitted))return "Auto-approval timing unavailable";const remaining=submitted+86400000-Date.now();if(remaining<=0)return "Auto-approval is due";const hours=Math.floor(remaining/3600000);const minutes=Math.floor((remaining%3600000)/60000);return hours>0?"Auto-approves in "+hours+"h":"Auto-approves in "+Math.max(1,minutes)+"m";}
@@ -8740,7 +8757,7 @@ function socialRewardOpenTask(campaign){
  campaignIdInput.value=String(campaign.id);
  campaignName.textContent=campaign.campaign_title+" · "+socialRewardMoney(campaign.reward_per_member_ngn);
  targetLink.href=campaign.action_type==="follow"?campaign.account_url:(campaign.post_url||campaign.account_url);targetLink.textContent=campaign.action_type==="follow"?"Open account":"Open post";
- taskInstructions.textContent=campaign.action_type==="follow"?"Follow the advertised account, then upload a screenshot showing Following.":campaign.action_type==="like"?"Like the advertised post, then upload a screenshot proving the Like.":"Post the requested comment, then upload a screenshot showing your comment.";
+ taskInstructions.textContent=campaign.action_type==="follow"?socialRewardPlatformActionLabel(campaign.platform)+" the advertised account, then upload a screenshot showing the completed action.":campaign.action_type==="like"?"Like the advertised post, then upload a screenshot proving the Like.":"Post the requested comment, then upload a screenshot showing your comment.";
  commentPanel.hidden=campaign.action_type!=="comment"||!campaign.comment_instruction;commentText.textContent=campaign.comment_instruction||"";
  dialog.hidden=false;
  if(!socialRewardTaskDialogHistoryEntry){
@@ -8867,9 +8884,9 @@ function renderHomeAvailableCampaigns(sourceCampaigns){
  else if(!matches.length)fragment.append(socialRewardNode("div","home-task-empty","No campaigns match your search."));
  else matches.slice(0,3).forEach(campaign=>{
   const card=socialRewardNode("article","home-task-card");card.dataset.campaignId=String(campaign.id||"");card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label","View task details: "+campaign.campaign_title);
-  const platform=String(campaign.platform||"").toLowerCase();const icons={instagram:"◎",tiktok:"♪",facebook:"f",youtube:"▶",x:"𝕏",twitter:"𝕏",whatsapp:"◉"};
+  const platform=String(campaign.platform||"").toLowerCase();const icons={instagram:"◎",tiktok:"♪",facebook:"f",youtube:"▶",whatsapp_channel:"◉"};
   const icon=socialRewardNode("span","home-task-icon",icons[platform]||"✓");icon.setAttribute("aria-hidden","true");
-  const details=socialRewardNode("span","home-task-details");details.append(socialRewardNode("strong","home-task-title",campaign.campaign_title||"Social media task"));details.append(socialRewardNode("span","home-task-description",String(campaign.instructions||"Complete the advertised task.")));details.append(socialRewardNode("span","home-task-type-badge",({follow:"Follow",like:"Like",comment:"Comment"})[campaign.action_type]||"Follow"));
+  const details=socialRewardNode("span","home-task-details");details.append(socialRewardNode("strong","home-task-title",campaign.campaign_title||"Social media task"));details.append(socialRewardNode("span","home-task-description",String(campaign.instructions||"Complete the advertised task.")));details.append(socialRewardNode("span","home-task-type-badge",campaign.action_type==="follow"?socialRewardPlatformActionLabel(campaign.platform):(({like:"Like",comment:"Comment"})[campaign.action_type]||"Follow")));
   const created=campaign.created_at?new Date(campaign.created_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"}):"Active";details.append(socialRewardNode("span","home-task-meta",socialRewardPlatformLabel(campaign.platform)+" · "+created));
   const currentMemberReward=Number(campaign.reward_per_member_ngn);
   const reward=socialRewardNode("strong","home-task-reward","+"+socialRewardMoney(Number.isFinite(currentMemberReward)?currentMemberReward:0));const arrow=socialRewardNode("span","home-task-arrow","›");arrow.setAttribute("aria-hidden","true");card.append(icon,details,reward,arrow);fragment.append(card);
@@ -9575,7 +9592,7 @@ async function socialRewardSubmitCampaign(event){
  const max=Number(field("socialRewardMaxCompletions").value);
  const actionType=field("socialRewardActionType")?.value||"follow";const postUrl=field("socialRewardPostUrl")?.value.trim()||"";const commentInstruction=field("socialRewardCommentInstruction")?.value.trim()||"";const rates={follow:30,like:20,comment:50};const budget=max*(rates[actionType]||30);
  const confirmation=field("socialRewardAdvertiserConfirmation").checked;
- if(!platform){fail("Please choose a social media platform.");field("socialRewardPlatform").focus();return;}
+ if(!platform){fail("Please choose a social media platform.");document.querySelector(".social-reward-platform-chip")?.focus();return;}
  if(!accountUrl){fail("Please enter the social account profile URL.");field("socialRewardAccountUrl").focus();return;}
  if(actionType!=="follow"){let post;try{post=new URL(postUrl);}catch(_){fail("Enter the post URL for this Like or Comment campaign.");field("socialRewardPostUrl").focus();return;}if(post.protocol!=="https:"){fail("The post URL must use HTTPS.");field("socialRewardPostUrl").focus();return;}}
  if(actionType!=="follow"){let post;try{post=new URL(postUrl);}catch(_){fail("Enter the post URL for this Like or Comment campaign.");field("socialRewardPostUrl").focus();return;}if(post.protocol!=="https:"){fail("The post URL must use HTTPS.");field("socialRewardPostUrl").focus();return;}}
@@ -9586,8 +9603,8 @@ async function socialRewardSubmitCampaign(event){
  if(!confirmation){fail("Please tick the authorisation checkbox to confirm you are allowed to promote this account.");field("socialRewardAdvertiserConfirmation").focus();return;}
  let url;
  try{url=new URL(accountUrl);}catch(_){fail("Enter a valid HTTPS social media profile URL.");field("socialRewardAccountUrl").focus();return;}
- const allowed={tiktok:["tiktok.com"],instagram:["instagram.com"],facebook:["facebook.com","fb.com"]};
- if(url.protocol!=="https:"||!allowed[platform]?.some(domain=>url.hostname===domain||url.hostname.endsWith("."+domain))){
+ const allowed={tiktok:["tiktok.com"],instagram:["instagram.com"],facebook:["facebook.com","fb.com"],youtube:["youtube.com","youtu.be"],whatsapp_channel:["whatsapp.com/channel"]};
+ if(url.protocol!=="https:"||!(platform==="whatsapp_channel"?url.hostname==="whatsapp.com"||url.hostname==="www.whatsapp.com"||url.hostname.endsWith(".whatsapp.com")&&url.pathname.startsWith("/channel/"):allowed[platform]?.some(domain=>url.hostname===domain||url.hostname.endsWith("."+domain)))){
   fail("The URL must be an HTTPS profile link for the selected platform.");field("socialRewardAccountUrl").focus();return;
  }
  if(!socialRewardsState.userId){fail("You are not signed in. Please sign in again before publishing.");return;}
@@ -9641,7 +9658,7 @@ async function socialRewardSubmitCampaign(event){
    return;
   }
   try{localStorage.removeItem(requestStorageKey);}catch(_){}
-  form.reset();updateSocialRewardCampaignTotal();
+  form.reset();updateSocialRewardPlatformCards();updateSocialRewardCampaignTotal();
   fail("Campaign published successfully. "+socialRewardMoney(budget)+" was deducted from your wallet. Remaining balance: "+socialRewardMoney(data?.wallet_balance_ngn)+".");
   socialRewardSetTab("my-campaigns");
   await Promise.allSettled([loadSocialRewardAdvertiserWallet(),loadMySocialRewardCampaigns(),loadSocialRewardCampaigns({silent:true,force:true}),loadHomeFeed({silent:true})]);
@@ -10939,6 +10956,14 @@ function initSocialRewards(userId,profile){
   updateSocialRewardCampaignTotal();
  });
  document.getElementById("socialRewardTaskForm").addEventListener("submit",socialRewardSubmitTask);
+ document.querySelectorAll(".social-reward-platform-chip").forEach(chip=>chip.addEventListener("click",()=>{
+  const selector=document.getElementById("socialRewardPlatform");
+  if(!selector)return;
+  selector.value=chip.dataset.socialPlatform||"";
+  selector.dispatchEvent(new Event("change",{bubbles:true}));
+ }));
+ document.getElementById("socialRewardPlatform").addEventListener("change",updateSocialRewardPlatformCards);
+ updateSocialRewardPlatformCards();
  document.querySelectorAll(".social-reward-type-card").forEach(card=>card.addEventListener("click",()=>{
   const selector=document.getElementById("socialRewardActionType");
   if(!selector)return;
@@ -14504,5 +14529,12 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
 .social-reward-type-card.is-selected .social-reward-type-icon,.social-reward-type-card[aria-pressed="true"] .social-reward-type-icon{background:#541919;color:#fff}
 .social-reward-type-card:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media(max-width:360px){.social-reward-campaign-type-cards{gap:5px}.social-reward-type-card{min-height:106px;padding-left:2px;padding-right:2px}.social-reward-type-card strong{font-size:11px}}
+</style><style id="social-reward-platform-chips">
+#socialRewardPlatform{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;pointer-events:none!important}
+.social-reward-platform-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;min-width:0;margin-top:8px}
+.social-reward-platform-chip{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:43px;padding:8px 5px;border:1px solid #393939;border-radius:10px;background:#1b1b1b;color:#aaa;font:inherit;font-size:12px;font-weight:700;line-height:1.15;text-align:center;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation}
+.social-reward-platform-chip.is-selected,.social-reward-platform-chip[aria-pressed="true"]{border:2px solid #ff1e1e;background:#321313;color:#fff;font-weight:800;padding:7px 4px}
+.social-reward-platform-chip:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:360px){.social-reward-platform-picker{gap:6px}.social-reward-platform-chip{font-size:10px;gap:3px;padding-left:3px;padding-right:3px}}
 </style></body>
 </html>
