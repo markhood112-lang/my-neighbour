@@ -2075,7 +2075,7 @@ if ("serviceWorker" in navigator) {
 #memberInnerPageHeadingHost .member-notifications-unread-count{margin-left:auto}
 @media(max-width:560px){#memberInnerPageHeadingHost .member-notification-settings-button{margin-left:0;flex:0 0 36px;width:36px;height:36px}#memberInnerPageHeadingHost .member-notifications-unread-count{font-size:10px}}
 </style>
-</head>
+<style id="social-reward-action-type-styles">.home-task-type-badge{display:inline-flex;align-self:flex-start;padding:3px 8px;border:1px solid #ff1e1e;border-radius:999px;color:#ff7777;font-size:10px;font-weight:700;margin-top:4px}#socialRewardCopyComment{padding:8px 12px;border:1px solid #ff1e1e;border-radius:8px;background:#160909;color:#fff}</style></head>
 <body>
 <header class="topbar">
   <div class="brand"><svg class="brand-shield" viewBox="0 0 40 46" aria-hidden="true"><path d="M20 2 37 9v13c0 10-7 17-17 22C10 39 3 32 3 22V9z" fill="#d71920" stroke="#f4f4f4" stroke-width="2.5"/><path d="M20 7 32 12v10c0 7-4.5 12.5-12 17-7.5-4.5-12-10-12-17V12z" fill="#ed343b" stroke="#8d1118" stroke-width="1"/></svg><span>MY Neighbour</span></div>
@@ -9291,6 +9291,16 @@ function updateSocialRewardCampaignFundingGate(){
   else hint.textContent="Your confirmed wallet balance currently covers this campaign.";
  }
 }
+function updateSocialRewardCampaignTypeFields(){
+ const type=document.getElementById("socialRewardActionType")?.value||"follow";
+ const post=document.getElementById("socialRewardPostUrlField"),comment=document.getElementById("socialRewardCommentField");
+ if(post)post.hidden=type==="follow";if(comment)comment.hidden=type!=="comment";
+ const postInput=document.getElementById("socialRewardPostUrl");if(postInput)postInput.required=type!=="follow";
+ const rate=({follow:30,like:20,comment:50})[type]||30;
+ const label=document.querySelector('label[for="socialRewardPerFollowAmount"]')||document.getElementById("socialRewardPerFollowAmount")?.parentElement;
+ const amount=document.getElementById("socialRewardPerFollowAmount");if(amount)amount.value="₦"+rate;
+ updateSocialRewardCampaignTotal();
+}
 function updateSocialRewardCampaignTotal(){
  const max=Number(document.getElementById("socialRewardMaxCompletions")?.value||0);
  const total=Number.isInteger(max)&&max>0&&max<=100000?max*30:0;
@@ -9480,6 +9490,7 @@ async function socialRewardSubmitCampaign(event){
  const confirmation=field("socialRewardAdvertiserConfirmation").checked;
  if(!platform){fail("Please choose a social media platform.");field("socialRewardPlatform").focus();return;}
  if(!accountUrl){fail("Please enter the social account profile URL.");field("socialRewardAccountUrl").focus();return;}
+ if(actionType!=="follow"){let post;try{post=new URL(postUrl);}catch(_){fail("Enter the post URL for this Like or Comment campaign.");field("socialRewardPostUrl").focus();return;}if(post.protocol!=="https:"){fail("The post URL must use HTTPS.");field("socialRewardPostUrl").focus();return;}}
  if(!handle){fail("Please enter the social account username or handle.");field("socialRewardAccountHandle").focus();return;}
  if(title.length<5){fail("Campaign title is required and must contain at least 5 characters.");field("socialRewardCampaignTitle").focus();return;}
  if(instructions.length<10){fail("Please enter campaign instructions of at least 10 characters.");field("socialRewardInstructions").focus();return;}
@@ -10839,6 +10850,9 @@ function initSocialRewards(userId,profile){
   updateSocialRewardCampaignTotal();
  });
  document.getElementById("socialRewardTaskForm").addEventListener("submit",socialRewardSubmitTask);
+ document.getElementById("socialRewardActionType").addEventListener("change",updateSocialRewardCampaignTypeFields);
+ document.getElementById("socialRewardCopyComment").addEventListener("click",async()=>{const value=document.getElementById("socialRewardTaskCommentText")?.textContent||"";try{await navigator.clipboard.writeText(value);memberToast("Comment copied.");}catch(_){memberToast("Copy failed. Select and copy the comment manually.");}});
+ updateSocialRewardCampaignTypeFields();
  document.getElementById("socialRewardMemberBankForm").addEventListener("submit",saveSocialRewardMemberBankAccount);
   document.getElementById("socialRewardWithdrawalForm").addEventListener("submit",submitSocialRewardWithdrawal);
   document.getElementById("socialRewardWithdrawalAmount").addEventListener("input",()=>updateSocialRewardWithdrawalControls(Number((document.getElementById("socialRewardWithdrawalAvailable").textContent||"").replace(/[^0-9]/g,""))));
