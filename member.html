@@ -2931,18 +2931,21 @@ if ("serviceWorker" in navigator) {
       <div id="socialRewardWalletTransactionHistory" class="social-reward-list"></div>
     </section>
     <form id="socialRewardCampaignForm" class="social-reward-form" novalidate>
+      <label>Campaign type<select id="socialRewardActionType" required><option value="follow">Follow</option><option value="like">Like</option><option value="comment">Comment</option></select></label>
       <label>Social media platform
         <select id="socialRewardPlatform" required>
           <option value="">Choose platform</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option>
         </select>
       </label>
       <label>Account profile URL<input id="socialRewardAccountUrl" type="url" required maxlength="500" placeholder="https://..."></label>
+      <label id="socialRewardPostUrlField" hidden>Post URL<input id="socialRewardPostUrl" type="url" maxlength="2048" placeholder="https://..."></label>
+      <label id="socialRewardCommentField" hidden>Comment to write (optional)<textarea id="socialRewardCommentInstruction" maxlength="1000" rows="2" placeholder="Enter the exact comment members should post."></textarea></label>
       <label>Account username / handle<input id="socialRewardAccountHandle" required maxlength="80" placeholder="@youraccount"></label>
       <label>Campaign title<input id="socialRewardCampaignTitle" required minlength="5" maxlength="120" placeholder="Follow our official account"></label>
       <label>Instructions for members<textarea id="socialRewardInstructions" required minlength="10" maxlength="2000" rows="3" placeholder="Explain the campaign and how members should complete the task."></textarea></label>
       <div class="social-reward-form-grid">
         <input id="socialRewardPerMember" type="hidden" value="15">
-        <label>Campaigner pays per follow (₦)<input id="socialRewardPerFollowAmount" type="text" value="₦30" readonly></label>
+        <label>Campaigner pays per action (₦)<input id="socialRewardPerFollowAmount" type="text" value="₦30" readonly></label>
         <label>Maximum approved follows<input id="socialRewardMaxCompletions" type="number" min="1" max="100000" step="1" required></label>
         <label>Total campaign payment (₦)<input id="socialRewardBudget" type="text" value="₦0" readonly aria-readonly="true"></label>
         <p class="social-reward-form-hint"></p>
@@ -3040,9 +3043,10 @@ if ("serviceWorker" in navigator) {
       <h3 id="socialRewardTaskDialogTitle">Submit completed task</h3>
       <p id="socialRewardTaskCampaignName"></p>
       <input id="socialRewardTaskCampaignId" type="hidden">
+      <p id="socialRewardTaskActionInstructions" class="social-reward-proof-hint"></p><a id="socialRewardTaskTargetLink" class="social-reward-button secondary" target="_blank" rel="noopener noreferrer">Open target</a><div id="socialRewardCommentCopyPanel" hidden><p id="socialRewardTaskCommentText"></p><button type="button" id="socialRewardCopyComment">Copy comment</button></div>
       <label>Your social media username<input id="socialRewardMemberHandle" required maxlength="80" placeholder="@yourusername"></label>
       <label>Screenshot proof <input id="socialRewardProofImage" type="file" accept="image/jpeg,image/png,image/webp" required></label>
-      <p class="social-reward-proof-hint">Upload a clear JPG, PNG or WebP screenshot showing Following on the target account. Maximum 5MB after compression.</p>
+      <p class="social-reward-proof-hint">Upload a clear JPG, PNG or WebP screenshot proving the advertised action was completed. Maximum 5MB after compression.</p>
       <label>Optional verification note<textarea id="socialRewardProofNote" maxlength="2000" rows="2" placeholder="Add any helpful details (optional)."></textarea></label>
       <label>Optional public profile or proof link<input id="socialRewardProofUrl" type="url" maxlength="500" placeholder="https://..."></label>
       <button type="submit" id="submitSocialRewardTask">Send for verification</button>
@@ -8716,7 +8720,7 @@ function socialRewardOpenTask(campaign){
  if(socialRewardsState.submittedCampaignIdsLoaded&&(socialRewardsState.submittedCampaignIds||[]).includes(String(campaign.id))){memberToast("You have already submitted proof for this campaign. Check Submitted Tasks for its status.");loadMySocialRewardTasks({silent:true});return;}
  const dialog=document.getElementById("socialRewardTaskDialog");
  const campaignIdInput=document.getElementById("socialRewardTaskCampaignId");
- const campaignName=document.getElementById("socialRewardTaskCampaignName");
+ const campaignName=document.getElementById("socialRewardTaskCampaignName");const targetLink=document.getElementById("socialRewardTaskTargetLink"),taskInstructions=document.getElementById("socialRewardTaskActionInstructions"),commentPanel=document.getElementById("socialRewardCommentCopyPanel"),commentText=document.getElementById("socialRewardTaskCommentText");
  const handleInput=document.getElementById("socialRewardMemberHandle");
  if(!dialog||!campaignIdInput||!campaignName||!handleInput){
   console.error("Social reward task details could not open: required dialog element is missing.");
@@ -8727,6 +8731,9 @@ function socialRewardOpenTask(campaign){
  socialRewardTaskDialogOpener=document.activeElement;
  campaignIdInput.value=String(campaign.id);
  campaignName.textContent=campaign.campaign_title+" · "+socialRewardMoney(campaign.reward_per_member_ngn);
+ targetLink.href=campaign.action_type==="follow"?campaign.account_url:(campaign.post_url||campaign.account_url);targetLink.textContent=campaign.action_type==="follow"?"Open account":"Open post";
+ taskInstructions.textContent=campaign.action_type==="follow"?"Follow the advertised account, then upload a screenshot showing Following.":campaign.action_type==="like"?"Like the advertised post, then upload a screenshot proving the Like.":"Post the requested comment, then upload a screenshot showing your comment.";
+ commentPanel.hidden=campaign.action_type!=="comment"||!campaign.comment_instruction;commentText.textContent=campaign.comment_instruction||"";
  dialog.hidden=false;
  if(!socialRewardTaskDialogHistoryEntry){
   window.history.pushState({...window.history.state,memberTaskDialog:true,memberTaskCampaignId:String(campaign.id)},"",window.location.href);
@@ -8854,7 +8861,7 @@ function renderHomeAvailableCampaigns(sourceCampaigns){
   const card=socialRewardNode("article","home-task-card");card.dataset.campaignId=String(campaign.id||"");card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label","View task details: "+campaign.campaign_title);
   const platform=String(campaign.platform||"").toLowerCase();const icons={instagram:"◎",tiktok:"♪",facebook:"f",youtube:"▶",x:"𝕏",twitter:"𝕏",whatsapp:"◉"};
   const icon=socialRewardNode("span","home-task-icon",icons[platform]||"✓");icon.setAttribute("aria-hidden","true");
-  const details=socialRewardNode("span","home-task-details");details.append(socialRewardNode("strong","home-task-title",campaign.campaign_title||"Social media task"));details.append(socialRewardNode("span","home-task-description",String(campaign.instructions||"Complete the advertised follow task.")));
+  const details=socialRewardNode("span","home-task-details");details.append(socialRewardNode("strong","home-task-title",campaign.campaign_title||"Social media task"));details.append(socialRewardNode("span","home-task-description",String(campaign.instructions||"Complete the advertised task.")));details.append(socialRewardNode("span","home-task-type-badge",({follow:"Follow",like:"Like",comment:"Comment"})[campaign.action_type]||"Follow"));
   const created=campaign.created_at?new Date(campaign.created_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"}):"Active";details.append(socialRewardNode("span","home-task-meta",socialRewardPlatformLabel(campaign.platform)+" · "+created));
   const currentMemberReward=Number(campaign.reward_per_member_ngn);
   const reward=socialRewardNode("strong","home-task-reward","+"+socialRewardMoney(Number.isFinite(currentMemberReward)?currentMemberReward:0));const arrow=socialRewardNode("span","home-task-arrow","›");arrow.setAttribute("aria-hidden","true");card.append(icon,details,reward,arrow);fragment.append(card);
@@ -9303,10 +9310,10 @@ function updateSocialRewardCampaignTypeFields(){
 }
 function updateSocialRewardCampaignTotal(){
  const max=Number(document.getElementById("socialRewardMaxCompletions")?.value||0);
- const total=Number.isInteger(max)&&max>0&&max<=100000?max*30:0;
+ const actionType=document.getElementById("socialRewardActionType")?.value||"follow";const rates={follow:30,like:20,comment:50};const total=Number.isInteger(max)&&max>0&&max<=100000?max*(rates[actionType]||30):0;
  const totalInput=document.getElementById("socialRewardBudget");
  if(totalInput)totalInput.value="₦"+total.toLocaleString("en-NG",{maximumFractionDigits:0});
- document.getElementById("socialRewardPerMember").value="15";
+ document.getElementById("socialRewardPerMember").value=({follow:"15",like:"10",comment:"25"})[actionType]||"15";
  updateSocialRewardCampaignFundingGate();
 }
 async function prefetchMemberWalletSummary(){
@@ -9486,10 +9493,11 @@ async function socialRewardSubmitCampaign(event){
  const title=field("socialRewardCampaignTitle").value.trim();
  const instructions=field("socialRewardInstructions").value.trim();
  const max=Number(field("socialRewardMaxCompletions").value);
- const budget=max*30;
+ const actionType=field("socialRewardActionType")?.value||"follow";const postUrl=field("socialRewardPostUrl")?.value.trim()||"";const commentInstruction=field("socialRewardCommentInstruction")?.value.trim()||"";const rates={follow:30,like:20,comment:50};const budget=max*(rates[actionType]||30);
  const confirmation=field("socialRewardAdvertiserConfirmation").checked;
  if(!platform){fail("Please choose a social media platform.");field("socialRewardPlatform").focus();return;}
  if(!accountUrl){fail("Please enter the social account profile URL.");field("socialRewardAccountUrl").focus();return;}
+ if(actionType!=="follow"){let post;try{post=new URL(postUrl);}catch(_){fail("Enter the post URL for this Like or Comment campaign.");field("socialRewardPostUrl").focus();return;}if(post.protocol!=="https:"){fail("The post URL must use HTTPS.");field("socialRewardPostUrl").focus();return;}}
  if(actionType!=="follow"){let post;try{post=new URL(postUrl);}catch(_){fail("Enter the post URL for this Like or Comment campaign.");field("socialRewardPostUrl").focus();return;}if(post.protocol!=="https:"){fail("The post URL must use HTTPS.");field("socialRewardPostUrl").focus();return;}}
  if(!handle){fail("Please enter the social account username or handle.");field("socialRewardAccountHandle").focus();return;}
  if(title.length<5){fail("Campaign title is required and must contain at least 5 characters.");field("socialRewardCampaignTitle").focus();return;}
@@ -9521,7 +9529,7 @@ async function socialRewardSubmitCampaign(event){
   }
   field("socialRewardPerMember").value="15";
   field("socialRewardBudget").value="₦"+budget.toLocaleString("en-NG",{maximumFractionDigits:0});
-  const requestPayload=JSON.stringify({platform,accountUrl,handle,title,instructions,max,confirmation});
+  const requestPayload=JSON.stringify({platform,accountUrl,handle,title,instructions,max,confirmation,actionType,postUrl,commentInstruction});
   const requestStorageKey="myNeighbourSocialRewardCampaignRequest";
   let savedRequest=null;
   try{savedRequest=JSON.parse(localStorage.getItem(requestStorageKey)||"null");}catch(_){}
@@ -9534,7 +9542,8 @@ async function socialRewardSubmitCampaign(event){
   try{
    result=await supabaseClient.rpc("create_social_reward_wallet_campaign",{
     p_platform:platform,p_account_url:accountUrl,p_account_handle:handle,p_campaign_title:title,
-    p_instructions:instructions,p_max_completions:max,p_advertiser_authorised:confirmation,p_request_id:savedRequest.requestId
+    p_instructions:instructions,p_max_completions:max,p_advertiser_authorised:confirmation,p_request_id:savedRequest.requestId,
+    p_action_type:actionType,p_post_url:postUrl||null,p_comment_instruction:commentInstruction||null
    });
   }catch(error){
    throw new Error("Network error while publishing. The request ID was retained for a safe retry. "+String(error?.message||error||""));
@@ -10850,6 +10859,9 @@ function initSocialRewards(userId,profile){
   updateSocialRewardCampaignTotal();
  });
  document.getElementById("socialRewardTaskForm").addEventListener("submit",socialRewardSubmitTask);
+ document.getElementById("socialRewardActionType").addEventListener("change",updateSocialRewardCampaignTypeFields);
+ document.getElementById("socialRewardCopyComment").addEventListener("click",async()=>{const value=document.getElementById("socialRewardTaskCommentText")?.textContent||"";try{await navigator.clipboard.writeText(value);memberToast("Comment copied.");}catch(_){memberToast("Copy failed. Select and copy the comment manually.");}});
+ updateSocialRewardCampaignTypeFields();
  document.getElementById("socialRewardActionType").addEventListener("change",updateSocialRewardCampaignTypeFields);
  document.getElementById("socialRewardCopyComment").addEventListener("click",async()=>{const value=document.getElementById("socialRewardTaskCommentText")?.textContent||"";try{await navigator.clipboard.writeText(value);memberToast("Comment copied.");}catch(_){memberToast("Copy failed. Select and copy the comment manually.");}});
  updateSocialRewardCampaignTypeFields();
