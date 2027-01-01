@@ -2940,7 +2940,8 @@ if ("serviceWorker" in navigator) {
         </div>
         <select id="socialRewardActionType" required aria-label="Campaign type" tabindex="-1"><option value="follow">Follow</option><option value="like">Like</option><option value="comment">Comment</option></select>
       </div>
-      <label>Social media platform
+      <div class="social-reward-platform-field">
+        <span class="social-reward-platform-label">Social media platform</span>
         <div class="social-reward-platform-picker" role="group" aria-label="Choose social media platform">
           <button type="button" class="social-reward-platform-chip" data-social-platform="tiktok" aria-pressed="false">♪ <span>TikTok</span></button>
           <button type="button" class="social-reward-platform-chip" data-social-platform="instagram" aria-pressed="false">◎ <span>Instagram</span></button>
@@ -2951,7 +2952,7 @@ if ("serviceWorker" in navigator) {
         <select id="socialRewardPlatform" required aria-label="Selected social media platform" tabindex="-1">
           <option value="">Choose platform</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="youtube">YouTube</option><option value="whatsapp_channel">WhatsApp Channel</option>
         </select>
-      </label>
+      </div>
       <label>Account profile URL<input id="socialRewardAccountUrl" type="url" required maxlength="500" placeholder="https://..."></label>
       <label id="socialRewardPostUrlField" hidden>Post URL<input id="socialRewardPostUrl" type="url" maxlength="2048" placeholder="https://..."></label>
       <label id="socialRewardCommentField" hidden>Comment to write (optional)<textarea id="socialRewardCommentInstruction" maxlength="1000" rows="2" placeholder="Enter the exact comment members should post."></textarea></label>
@@ -14531,6 +14532,8 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
 .social-reward-type-card:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media(max-width:360px){.social-reward-campaign-type-cards{gap:5px}.social-reward-type-card{min-height:106px;padding-left:2px;padding-right:2px}.social-reward-type-card strong{font-size:11px}}
 </style><style id="social-reward-platform-chips">
+.social-reward-platform-field{display:flex;flex-direction:column;gap:7px;min-width:0;color:#fff;font-size:12px;font-weight:700}
+.social-reward-platform-label{display:block;color:inherit;font-size:12px;font-weight:700}
 #socialRewardPlatform{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important;pointer-events:none!important}
 .social-reward-platform-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;min-width:0;margin-top:8px}
 .social-reward-platform-chip{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:43px;padding:8px 5px;border:1px solid #393939;border-radius:10px;background:#1b1b1b;color:#aaa;font:inherit;font-size:12px;font-weight:700;line-height:1.15;text-align:center;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation}
