@@ -9379,6 +9379,7 @@ function updateSocialRewardCampaignFundingGate(){
 }
 function updateSocialRewardCampaignTypeFields(){
  const type=document.getElementById("socialRewardActionType")?.value||"follow";
+ document.querySelectorAll(".social-reward-type-card").forEach(card=>{const selected=card.dataset.campaignType===type;card.classList.toggle("is-selected",selected);card.setAttribute("aria-pressed",selected?"true":"false");});
  const post=document.getElementById("socialRewardPostUrlField"),comment=document.getElementById("socialRewardCommentField");
  if(post)post.hidden=type==="follow";if(comment)comment.hidden=type!=="comment";
  const postInput=document.getElementById("socialRewardPostUrl");if(postInput)postInput.required=type!=="follow";
