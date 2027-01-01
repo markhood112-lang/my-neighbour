@@ -9604,7 +9604,7 @@ async function socialRewardSubmitCampaign(event){
  let url;
  try{url=new URL(accountUrl);}catch(_){fail("Enter a valid HTTPS social media profile URL.");field("socialRewardAccountUrl").focus();return;}
  const allowed={tiktok:["tiktok.com"],instagram:["instagram.com"],facebook:["facebook.com","fb.com"],youtube:["youtube.com","youtu.be"],whatsapp_channel:["whatsapp.com/channel"]};
- if(url.protocol!=="https:"||!(platform==="whatsapp_channel"?/(^|\\.)whatsapp\\.com$/i.test(url.hostname)&&(url.pathname==="/channel"||url.pathname.startsWith("/channel/")):allowed[platform]?.some(domain=>url.hostname===domain||url.hostname.endsWith("."+domain)))){
+ if(url.protocol!=="https:"||!(platform==="whatsapp_channel"?/(^|[.])whatsapp[.]com$/i.test(url.hostname)&&(url.pathname==="/channel"||url.pathname.startsWith("/channel/")):allowed[platform]?.some(domain=>url.hostname===domain||url.hostname.endsWith("."+domain)))){
   fail("The URL must be an HTTPS profile link for the selected platform.");field("socialRewardAccountUrl").focus();return;
  }
  if(!socialRewardsState.userId){fail("You are not signed in. Please sign in again before publishing.");return;}
