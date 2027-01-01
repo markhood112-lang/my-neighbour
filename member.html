@@ -9070,17 +9070,24 @@ async function loadMySocialRewardCampaigns(options={}){
 }
 async function loadMySocialRewardCampaignsInternal(options={}){
  const host=document.getElementById("mySocialRewardCampaignList");if(!host)return;
- let data=[],submissions=[],names=new Map();
- if(options.cachedData){data=options.cachedData.campaigns||[];submissions=options.cachedData.submissions||[];names=new Map(options.cachedData.names||[]);}
+ let data=[],submissions=[],reports=[],names=new Map();
+ if(options.cachedData){data=options.cachedData.campaigns||[];submissions=options.cachedData.submissions||[];reports=options.cachedData.reports||[];names=new Map(options.cachedData.names||[]);}
  else{
   const cr=await communitySafeQuery(supabaseClient.from("social_reward_campaigns").select("id,platform,account_url,account_handle,campaign_title,instructions,reward_per_member_ngn,campaign_budget_ngn,platform_fee_ngn,max_completions,approved_completions,status,funding_status,created_at,expires_at,action_type,post_url,comment_instruction").eq("advertiser_id",socialRewardsState.userId).order("created_at",{ascending:false}).limit(100));
   if(cr.error){if(!host.childElementCount||host.querySelector(".home-task-skeleton"))socialRewardShowLoadError(host,cr.error,()=>loadMySocialRewardCampaigns(options),"My campaigns");return;}data=cr.data||[];
   if(data.length){const ids=data.map(c=>c.id);const sr=await communitySafeQuery(supabaseClient.from("social_reward_submissions").select("id,campaign_id,member_id,status,reviewed_at,member_social_handle,reward_ngn,proof_note,proof_url,proof_image_path,proof_submitted_at,duplicate_proof,username_reused,rejection_reason,review_note,created_at").in("campaign_id",ids).order("created_at",{ascending:false}));
    if(sr.error){if(!host.childElementCount||host.querySelector(".home-task-skeleton"))socialRewardShowLoadError(host,sr.error,()=>loadMySocialRewardCampaigns(options),"My campaign proofs");return;}
-   submissions=sr.data||[];const pendingIds=[...new Set(submissions.filter(x=>x.status==="pending_review").map(x=>x.member_id))];
-   if(pendingIds.length){const n=await communitySafeQuery(supabaseClient.rpc("get_public_member_names",{p_user_ids:pendingIds}));if(!n.error)names=new Map((n.data||[]).map(x=>[x.user_id,x]));}
+   submissions=sr.data||[];
+   const memberIds=[...new Set(submissions.map(x=>x.member_id).filter(Boolean))];
+   if(memberIds.length){const n=await communitySafeQuery(supabaseClient.rpc("get_public_member_names",{p_user_ids:memberIds}));if(!n.error)names=new Map((n.data||[]).map(x=>[x.user_id,x]));}
   }
-  saveSocialRewardDataCache("my-campaigns",{campaigns:data,submissions,names:[...names.entries()]});
+  let reports=options.cachedData?.reports||[];
+  if(!options.cachedData&&data.length){
+   const rr=await communitySafeQuery(supabaseClient.from("social_reward_unfollow_reports").select("id,submission_id,status,created_at,reviewed_at").in("campaign_id",data.map(c=>c.id)));
+   if(rr.error){if(!host.childElementCount||host.querySelector(".home-task-skeleton"))socialRewardShowLoadError(host,rr.error,()=>loadMySocialRewardCampaigns(options),"Action reports");return;}
+   reports=rr.data||[];
+  }
+  saveSocialRewardDataCache("my-campaigns",{campaigns:data,submissions,reports,names:[...names.entries()]});
  }
  if(!data.length){socialRewardsState.myCampaigns=[];const empty=socialRewardNode("div","home-feed-empty","You have not created a campaign yet.");const create=socialRewardNode("button","social-reward-button","Create Campaign");create.type="button";create.addEventListener("click",()=>showPage("advertise"));empty.append(create);host.replaceChildren(empty);return;}
  const frag=document.createDocumentFragment();
@@ -9110,6 +9117,70 @@ async function loadMySocialRewardCampaignsInternal(options={}){
     if(proof.duplicate_proof)pc.append(socialRewardNode("p","social-reward-proof-warning","Duplicate screenshot flag — review manually."));
     if(proof.username_reused)pc.append(socialRewardNode("p","social-reward-proof-warning","Social username reused — review manually."));
     if(proof.status==="rejected"&&(proof.rejection_reason||proof.review_note))pc.append(socialRewardNode("p","social-reward-proof-rejection","Rejection reason: "+(proof.rejection_reason||proof.review_note)));
+    if(proof.status==="approved"&&proof.reviewed_at){
+     const action=String(c.action_type||"follow").toLowerCase();
+     const actionLabel=action==="like"?"Unlike":action==="comment"?"Deleted Comment":"Unfollow";
+     const reportLabel=action==="like"?"Report Unlike":action==="comment"?"Report Deleted Comment":"Report Unfollow";
+     const approvedAt=new Date(proof.reviewed_at),expiresAt=new Date(approvedAt.getTime()+7*86400000),now=Date.now();
+     const daysLeft=Math.max(0,Math.ceil((expiresAt.getTime()-now)/86400000));
+     const report=reports.find(item=>item.submission_id===proof.id&&(item.status==="open"||item.status==="confirmed"));
+     const reportArea=socialRewardNode("div","member-action-reversal-report");
+     const approvedDate=socialRewardNode("small","social-reward-small","Approved: "+new Intl.DateTimeFormat("en-NG",{dateStyle:"medium"}).format(approvedAt));
+     const windowText=socialRewardNode("small","social-reward-small",now>=expiresAt.getTime()?"Reporting window closed. Reports are allowed only within 7 days of approval.":daysLeft+" day"+(daysLeft===1?"":"s")+" left in the 7-day reporting window.");
+     reportArea.append(approvedDate,windowText);
+     if(report){
+      reportArea.append(socialRewardNode("p","social-reward-proof-muted",report.status==="open"?"A report is already open for this submission. Admin review is pending.":"This action-reversal report has already been confirmed."));
+     }else if(now>=expiresAt.getTime()){
+      const reason=socialRewardNode("p","social-reward-proof-warning","Disabled: the 7-day reporting period ended on "+new Intl.DateTimeFormat("en-NG",{dateStyle:"medium"}).format(expiresAt)+".");
+      reportArea.append(reason);
+     }else{
+      const reportButton=socialRewardNode("button","social-reward-button secondary",reportLabel);reportButton.type="button";
+      const form=socialRewardNode("form","member-action-reversal-form");form.hidden=true;
+      const evidenceLabel=socialRewardNode("label","","Evidence screenshot (required · JPG, PNG or WebP, max 5 MB)");
+      const evidence=socialRewardNode("input","");evidence.type="file";evidence.accept="image/jpeg,image/png,image/webp";evidence.required=true;
+      const note=socialRewardNode("textarea","");note.placeholder="Optional note for the admin (up to 1,000 characters)";note.maxLength=1000;note.rows=3;
+      const submit=socialRewardNode("button","social-reward-button","Submit report");submit.type="submit";
+      const cancel=socialRewardNode("button","social-reward-button secondary","Cancel");cancel.type="button";
+      const status=socialRewardNode("p","social-reward-status","");status.setAttribute("role","status");
+      evidenceLabel.append(evidence);form.append(evidenceLabel,note,submit,cancel,status);
+      reportButton.addEventListener("click",event=>{event.stopPropagation();form.hidden=false;reportButton.hidden=true;});
+      cancel.addEventListener("click",event=>{event.stopPropagation();form.reset();form.hidden=true;reportButton.hidden=false;status.textContent="";});
+      form.addEventListener("click",event=>event.stopPropagation());
+      form.addEventListener("submit",async event=>{
+       event.preventDefault();event.stopPropagation();
+       const file=evidence.files?.[0],cleanNote=note.value.trim();
+       if(!file){status.textContent="Choose an evidence screenshot before submitting.";return;}
+       if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){status.textContent="Use a JPG, PNG or WebP screenshot no larger than 5 MB.";return;}
+       submit.disabled=true;cancel.disabled=true;submit.textContent="Uploading evidence...";
+       let evidencePath=null;
+       try{
+        const auth=await supabaseClient.auth.getUser();
+        if(auth.error||!auth.data?.user?.id)throw auth.error||new Error("Sign in again before reporting.");
+        const bytes=await file.arrayBuffer(),digest=await crypto.subtle.digest("SHA-256",bytes);
+        const hash=Array.from(new Uint8Array(digest)).map(value=>value.toString(16).padStart(2,"0")).join("");
+        const extension=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+        evidencePath=auth.data.user.id+"/"+c.id+"/action-report-"+proof.id+"-"+crypto.randomUUID()+"."+extension;
+        const upload=await supabaseClient.storage.from("social-reward-proofs").upload(evidencePath,file,{contentType:file.type,upsert:false,cacheControl:"3600"});
+        if(upload.error)throw upload.error;
+        submit.textContent="Submitting report...";
+        const defaultReason="Advertiser reports that the required action ("+actionLabel.toLowerCase()+") was undone or removed.";
+        const result=await communitySafeQuery(supabaseClient.rpc("submit_social_reward_unfollow_report",{p_submission_id:proof.id,p_reason:cleanNote||defaultReason,p_evidence_path:evidencePath,p_evidence_sha256:hash}));
+        if(result.error)throw result.error;
+        status.textContent="Report submitted. The earner has been notified and admin review is pending.";
+        reportButton.hidden=true;form.hidden=true;
+        memberToast("Action-reversal report submitted.");
+        await loadMySocialRewardCampaigns({silent:true,force:true,skipCache:true});
+       }catch(error){
+        if(evidencePath){try{await supabaseClient.storage.from("social-reward-proofs").remove([evidencePath]);}catch(cleanupError){console.warn("Unsubmitted action report screenshot cleanup failed:",cleanupError);}}
+        const message=String(error?.message||"Report could not be submitted.");
+        status.textContent=/already open|already used|duplicate|23505/i.test(message)?"A report is already open for this submission, or this screenshot was already used.":/seven days|within seven|42501/i.test(message)?"This report is not allowed. Only the campaign owner can report an approved action within 7 days.":message;
+        submit.disabled=false;cancel.disabled=false;submit.textContent="Submit report";
+       }
+      });
+      reportArea.append(reportButton,form);
+     }
+     pc.append(reportArea);
+    }
     if(proof.status==="pending_review"){
      const actions=socialRewardNode("div","social-reward-actions");
      const approve=socialRewardNode("button","social-reward-button","Approve and pay");approve.type="button";
@@ -14394,5 +14465,15 @@ body.social-rewards-page-open .social-rewards-bottom-nav{display:none!important}
 .member-campaign-proof-details[hidden],#memberSubmittedTasksTab[hidden],#memberOwnedCampaignsTab[hidden]{display:none!important}
 .member-campaign-proof-details .social-reward-card{margin:0}
 #page-my-campaigns .member-rewards-page-content{padding-bottom:24px}
+</style><style id="member-action-reversal-report-ui">
+.member-action-reversal-report{display:grid;gap:7px;margin-top:12px;padding:11px;border:1px solid #492629;border-radius:10px;background:#171112}
+.member-action-reversal-report>small{color:#bdb5b5;font-size:10px;line-height:1.45}
+.member-action-reversal-form{display:grid;gap:9px;margin-top:5px}
+.member-action-reversal-form[hidden]{display:none!important}
+.member-action-reversal-form label{display:grid;gap:7px;color:#ddd;font-size:11px;font-weight:700}
+.member-action-reversal-form input[type=file],.member-action-reversal-form textarea{width:100%;min-width:0;padding:10px;border:1px solid #494949;border-radius:8px;background:#090909;color:#fff;font:inherit;font-size:11px}
+.member-action-reversal-form textarea{resize:vertical}
+.member-action-reversal-form .social-reward-actions{display:flex;gap:8px;flex-wrap:wrap}
+.member-action-reversal-form button{min-height:39px}
 </style></body>
 </html>
